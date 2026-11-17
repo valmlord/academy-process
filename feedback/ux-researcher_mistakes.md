@@ -987,3 +987,31 @@ vocabulary row, next to the older "`ready` lesson" for the same set (`progress.m
 Rule: After editing a flow file, `rg -n '<file>\.md:[0-9]'` across design/ and re-point every citation the edit
 shifted (or cite by section name); after rewording a rule, grep every quote of it; after registering a word rule or
 a new term, grep the word in the same diff and make the diff obey it.
+
+### 2026-11-18: Round-3 class sweep ran the link and new-state searches on two of the three pages (#147, judge_design round 3, usability)
+The §8.1 rows for "a sample link that lands in a state contradicting it" and "a new state whose sections are not
+specified" searched only the dashboard and catalog prototypes, and §8.2 ("every link of every new or changed state")
+lists no lesson state. The lesson page gets a new state too, `#state-passed-check-closed`, and its new enabled
+"Проверить" is told to go to `check-running`, which draws lesson L's single row "Идёт" and no closed row, while
+`checks.md` F13.3 and lesson acceptance :538-540 say a closed check keeps its word during a run (the page already
+draws `mixed` -> `mixed-running` for exactly this). The state's second, closed row is also left unnamed: no check,
+no panel text, no open or collapsed choice, and the new acceptance state row has no content.
+Rule: Run every class search over every page the work list touches (dashboard, catalog and lesson), list every new
+state of every page in the link table, and give each new sample row its title, status, panel text and open state.
+
+### 2026-11-18: New decision ids cited bare in files whose notation gives Dn to another issue (#147, judge_design round 3, consistency)
+The #147 flow edits cite #101's (and #147's) decisions as bare "D5" and "D6": `ia.md:71`, `:168`, `:483` "D5",
+`ia.md:492`, `:519` "D6", `checks.md:205`, `:254`, `:264`, `:493`, `:649`, `:656` "D5", `checks.md:583`,
+`catalog.md:34`, `dashboard.md:32`, `progress.md:61` "D6", `progress.md:90` "D5". `ia.md:3-5` says Dn in these
+docs are the #50 design notes' decisions, and `ia.md` already uses them: "editor (D5)" (`:87`, `:105`, `:146`), the
+"When" column's "D1-D5 in the #50 design notes" (`:67`, the same table as the new `:71`), and "the Agent tab (D6)"
+at `:508`, in the same R6 paragraph as the new `:519` "(D6, ...)". `catalog.md:31` keeps #50's "D1" in the step
+that now also holds #101's "D6". The same decision is also attributed two ways: "#147 D5" (`quiz.md:213`) and "D5,
+#147" (`ia.md:77`) against "#101 decision D6" (`dashboard.md:25`) and the issue's own "D5" of #101. One id, two
+meanings: the C5 class (one state glossed two ways) applied to ids.
+Rule: Before citing a decision id in a flow file, grep the id across design/flows and read the file's notation
+paragraph; when the id already means something else, cite it with its issue every time ("#101 D5"), the same way in
+every file.
+The C6 sweep also left one range short of its element: plan §5.1 "`:146-155` module 00 (round 3): the existing `li`"
+in the dashboard prototype, whose `li` runs 146-158 (`:156` `</span>`, `:157` `</a>`, `:158` `</li>`), by the plan's
+own test for `:244-246`.
