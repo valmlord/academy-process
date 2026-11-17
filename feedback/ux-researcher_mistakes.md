@@ -921,3 +921,69 @@ against that table, so an author who follows the list ships acceptance notes tha
 require it in another.
 Rule: When a design changes a rule, grep every page acceptance file for each sentence the old rule produced
 (here `rg -n 'for a load|notice|Открыть квиз' design/pages/`) and list each hit as a work item or say why it stays.
+
+### 2026-11-18: New dashboard outcomes added without their page-level retry focus target (#147, judge_design round 1, accessibility)
+The #147 flows added three things a successful course-error "Повторить" can now load into (the no-counted-lesson
+Empty, and from #35 the two finished Cards) and updated the R3 `F6` landings for them, but left the R2
+page-level retry table (`ia.md` "dashboard course error", Loads: "the Card heading "Следующий урок"") and
+`dashboard.md` "the Card opens with focus on its heading" as they were. The Empty title has no heading and the
+prototype's finished Card h2 has no `tabindex="-1"`, so a faithful build has no taker for the retry flag and focus
+falls to `body` when "Повторить" goes (the app already sends the no-ready-lesson Empty's retry to `main`).
+Rule: When a design adds or splits a state that replaces a retried block, add its row or target to the R2
+page-level retry table (heading with `tabindex="-1"`, or `main`) in the same change as its R3 landing.
+
+### 2026-11-18: A "one module, one status" rule drawn on one page only, and a second word for the catalog in new copy (#147, judge_design round 1, usability)
+D3 adds a dashboard `#state-module-uncounted` row reading "Доступен" and the AC "every page agrees: one module, one
+status word", but the work list says "no prototype change" for the catalog, whose every state draws modules 01-05
+"Готовится". So the drawn row's link lands on the same module reading "Готовится", and the new all-finished Card's
+"Открыть курс" lands on a catalog with no "Не пройден" lesson of that sample. The new copy also names the target page
+"каталог" ("Уроки можно открыть в каталоге", "... открыты в каталоге") next to the button "Открыть курс" and the
+top-bar "Курс", with two phrasings for one idea. The page work list also missed three lines the new rules make old
+(dashboard acceptance `:105`, lesson acceptance `:171`/`:176`) and prescribed "counted" for AC16 while F18.3 still
+says every `ready` lesson.
+Rule: For every new sample state that a cross-page rule is about, name the sample entity and the target state of each
+link it holds and walk it to the other page; for every new string, check each noun against the vocabulary and the
+labels of the controls beside it; a work item never asserts more than its flow step says.
+
+### 2026-11-18: Re-keyed S3 and widened S12 in checks.md, left the old definitions in the files that state them (#147, judge_design round 1, consistency)
+The design keyed S3 on the stored "Не пройден" and widened S12 to "a passed lesson for which a run would include no
+check", and updated B2, B10, the container sentence and the R1 row. The definitions themselves were left: `checks.md:18`
+and `ia.md:13-14` still define S12 as "counted checks all spend tokens", `ia.md:401` (R3 Проверка row) still reads "a
+passed lesson with only token-spending checks, S12", and `quiz.md:213` still defines S3 as "every counted check passed
+or closed, at least one closed" (so a passed lesson whose added quiz closes gets P8 and a disabled "Проверить", against
+the new checks.md), while `quiz.md:215` says "summary 5 means the lesson is passed, so the quiz is passed", which is
+false for state 4. FU17 registers only the P7 seam, and the design's "Left as is" says quiz.md is unaffected. The new
+`dashboard.md:100` "the not-passed lessons cannot be reopened" also contradicts `dashboard.md:31-33` and `ia.md:181`
+(a deploy moves "Не пройден" back to "В процессе"), and "uncounted" now names lessons while `ia.md:33` registers it as an
+attempt compound and the new vocabulary row registers only "counted".
+Rule: When a decision id or state changes meaning, grep the id and its old defining phrase across all of design/
+(including out-of-scope files) and either update every definition and sibling row or register each remaining one,
+by file:line, in the follow-up; grep every absolute a new sentence makes against the rules of the same file.
+
+### 2026-11-18: A new #35 sample drawn without its #35 sections, half its links, and a step element it hides (#147, judge_design round 2, usability)
+The round-2 work list adds dashboard `#state-all-finished` as a #35 state but never adds it to the F18.3/F18.4 section
+lists (`prototype.html:183`, `:228`) or says what they show, although `dashboard.md` "From #35" and AC32 require both,
+and the sample's "Не пройден" lesson 00/06 has a closed check that "Где трудно" must list. Its module 00 row still
+links the catalog default (02 "В процессе", no "Не пройден"), against the "5 из 6" it shows; only the Card link was
+walked. The F14.4 row gains `#state-passed-check-closed`, but its element is still the reason "Проверки завершены",
+which that state does not show. And "a lesson with no counted check only "Не начат" or "В процессе"" is stated as an
+absolute while `nextStoredStatus` keeps `completed` when a later deploy removes the lesson's counted checks, the very
+case D13 reasons about.
+Rule: For every new sample state, list each section its release draws and each link it holds (not only the new one)
+and walk each to its target; for every state added to a step row, check the row's element is shown in that state;
+check every new status absolute against the writer's stickiness rule.
+
+### 2026-11-18: Flow edits shifted ia.md under 30 page citations, and the new rules were broken by their own diff (#147, judge_design round 2, consistency)
+The round-2 `ia.md` edits add 7 lines above R2 and 24 above FU14, so every `ia.md:<line>` citation in
+`design/pages/` now points 7 or 24 lines off (dashboard acceptance `:158`, `:161`, `:171`, `:174`, `:338`, `:341`,
+`:348`, `:351`, `:409`, `:412`; catalog `:102`, `:105`, `:179`, `:182`; lesson `:514`-`:1781`, 16 sites), and the
+work list fixes none of them, though the lesson page may only take listed edits. The rewritten R1 paragraph
+(`ia.md:180-184`) now limits "never acts later" to "while the checks and the shipped kinds stay as they are", but the
+new `checks.md:584-586` still quotes it unlimited to argue against a check bar for an uncounted lesson. The new
+vocabulary row says "uncounted" alone stands only next to "check" or "lesson", and `catalog.md:33` ("the uncounted
+ones", "being uncounted") and `dashboard.md:42` break it. "visible lesson" became the flows' term (17 lines) with no
+vocabulary row, next to the older "`ready` lesson" for the same set (`progress.md:72` and `:79` in one step). F14.4
+(`checks.md:642`) glosses S3 with the phrase `checks.md:204` calls the wrong key.
+Rule: After editing a flow file, `rg -n '<file>\.md:[0-9]'` across design/ and re-point every citation the edit
+shifted (or cite by section name); after rewording a rule, grep every quote of it; after registering a word rule or
+a new term, grep the word in the same diff and make the diff obey it.
