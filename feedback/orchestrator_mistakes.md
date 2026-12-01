@@ -1208,3 +1208,14 @@ Rule: before the first judge_design of any change to a build input, the architec
 base as `origin/main` after `git fetch`, (b) every grep or pattern check run on origin/main with its real output and
 a statement that it passes on a correct implementation, (c) each cost (forward and rollback) stated once and pointed
 to. A check that goes red on a correct change is replaced by a check of the property, never tuned.
+
+### 2026-12-01: A known risk about a browser value's format reached the tester unmeasured, and a coder dropped a docker flag the design named (#192)
+judge_design passed 3/3 in round 3 with risk K1 still open: the design assumed Chromium returns the destructive
+button's computed colours as `oklch(...)`, taken from a replica page in #150. The first real stack run returned
+`lab(...)` and the stage went red; an amendment (lab to oklch converter, unit tests) followed, judged only at
+judge_code. Separately, the coder reused a running-only `docker ps` helper for the lesson lookup the design specified
+with `-a`; two code judges caught it, the coder's deviation list did not mention it.
+Rule: when a design names a risk about the form of a value only a real engine or stack produces (computed styles,
+CLI output formats), the architect measures it before judge_design (a Playwright read on a running page or a
+captured CLI output), or the design states the fallback it takes when the form differs. The coder brief asks for
+each external command the design dictates (docker, git, CLI argv) to be listed with the exact argv the code builds.
