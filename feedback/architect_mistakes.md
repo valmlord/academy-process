@@ -3747,6 +3747,183 @@ implementation keeping the evidence would go red, or the coder would delete it t
 Rule: Run every test-plan command, including its negative control, against the current tree before writing the
 expected output into the design, and diff against a freshly fetched `origin/main`, never a local `main`.
 
+### 2026-12-01: Tester procedure checked the shared run name once and then hard-coded t31 for two real runs (#192, judge_design round 1, security)
+The #192 design 8.0.3 checks that t31's project and ports are free and says "If not, the same for t32 ... and use
+t32 below", but 8.2 and 8.3 dictate `isolated-stack.sh t31` and grep `T31 ...` lines literally, and 8.3 (a second
+real isolated-stack run, after 8.2's teardown) repeats no free check. The binding constraints require the check
+before every real run, because t31/t32 are shared with parallel sessions; between the two runs another session can
+take t31, and a tester who picked t32 in 8.0 is still handed t31 commands.
+Rule: In a tester procedure on shared run names, put the run name and its prefix in one variable chosen by the free
+check, use that variable in every command and grep, and repeat the free check immediately before each real run.
+
+### 2026-12-01: Tester procedure for two full isolated-stack runs stated time but no disk cost, and its blocks do not run as written (#192, judge_design round 1, operations)
+The #192 design 5.4 C2 costs the two `isolated-stack.sh --e2e` runs (8.2, 8.3) in time only. Each run builds
+`academy-web:<run>` and `academy-workspace-service:<run>` and adds build cache; on this host 13 GiB were free with 57 GB
+of build cache, and tester_mistakes 2026-11-04 (#32) sets a 5 GiB stop line, yet 8.0 has no free-disk check. 8.0 also
+says "each block is one Bash call (no state carried)" while every block uses `$W` and `$S` without setting them
+(`mkdir -p "$S/shots-192"` becomes `mkdir -p /shots-192`), 8.2's colour check points at 9.3's loop whose `$file` and
+`$r` are not set, and `failed-results.cjs` / `proto-shots.cjs` are "copied into $S" with no step that writes them.
+Rule: A tester procedure that runs a stack states the Docker and disk cost per run with a free-disk precondition
+before each run, and every block sets every variable and file it uses, so it runs pasted into a fresh shell.
+
+### 2026-12-01: CI timing comment lost its figure while a new step was added, with no budget re-derived (#192, judge_design round 1, operations)
+The #192 design adds a CI e2e step bounded only by `test.setTimeout(300_000)` plus the setup project, and deletes
+"(up to 5.5 min)" from ci.yml:162-163 while keeping "The job's 35 leaves room for the later steps". 25 (build cap) +
+5.5 (measured later steps) + up to about 5.5 (the new step) exceeds 35, and the design neither bounds the step with
+`timeout-minutes` nor shows the slack, so the kept sentence is an unverified claim.
+Rule: When a design adds a step to a job with a timeout budget, it gives the step its own `timeout-minutes`, adds it
+to the budget arithmetic in the comment, and raises the job timeout or shows the measured slack.
+
+### 2026-12-01: Dictated guard comment called the user id regex "the service's id pattern" for course and lesson (#192, judge_design round 1, architecture)
+Design 2.1 checks course and lesson against `^[A-Za-z0-9_-]{1,64}$` (identity.ts:21, USER_ID_PATTERN) and says every
+slug id "also satisfies" it; the dictated header says "the user, course and lesson match the service's id pattern".
+The service validates course and lesson with the lesson-schema slug (identity.ts:23, schema.ts:8), which has no
+length cap, so the claim is false for a 65+ character id and the comment names a pattern the service does not apply.
+The same design's V1 step 1 says "Refusals first, before any state change", while D1's project/instance refusals sit
+inside `removeLessonWorkspace` at step 5, after the spec typed into the terminal and started a workspace.
+Rule: For every "matches X's pattern" or "every Y satisfies" in a design, open the validator X really applies to each
+field and check the bound; for every "first/before" ordering sentence, list where each named check actually runs.
+
+### 2026-12-01: Moved one doc line to the CI commit for being true only there, left two others with the same claim (#192, judge_design round 2, architecture)
+Round 2 moved `.env.example:74` from commit 2 to commit 3 because "CI sets WORKSPACE_INSTANCE only from this commit".
+The same commit 2 still adds README after :166 ("`E2E_VOLUME_RECREATED=1` is set only by CI and `isolated-stack.sh
+--e2e`") and `.env.example` after :66 ("CI and isolated-stack.sh --e2e only ..."), while CI sets E2E_VOLUME_RECREATED,
+E2E_COMPOSE_PROJECT and E2E_WORKSPACE_INSTANCE only in commit 3's ci.yml step. At commit 2 both lines are false for
+CI. The rule was applied to the line a judge named, not to the class.
+Rule: When a commit-plan fix moves a line because its claim is true only from a later commit, grep every line of the
+earlier commits for the same claim (here: "CI") and move or reword each one.
+
+### 2026-12-01: Dictated an unmeasured format for computed colours; the green run returned lab() (#192, tester run 1, K1)
+Design 2.2 step 8 made V1 assert `toMatch(/^oklch\(/)` on the destructive button's `getComputedStyle` color and
+background-color, and the 8.2 colour block fed them straight to `design_tokens.py pair` (oklch or hex only). The
+format came from the #150 replica, not from the real app in Chromium. The design named this as risk K1 and left it to
+the green run. That run returned `lab(98.26 0 0)` / `lab(45.8117 62.8782 44.761)` (light) and `lab(2.75381 0 0)` /
+`lab(63.8029 57.8438 29.6123)` (dark), so V1 and the colour block failed, and a full isolated-stack run (about 5 min)
+went into finding it. The 9.3 dry run fed the block a hand-written oklch record, which checked the block and the
+validator but not the browser. The values were correct: converted, they match the globals.css tokens exactly.
+Rule: Before you dictate an assertion on the form of a browser-computed value, measure that value in the real app or
+in the engine the test uses (one Playwright evaluate against a page that uses the same CSS pipeline), and quote the
+output. A risk named in the design does not replace the measurement when one read would settle it. A dry run of a
+consumer does not test the format of its input if you wrote that input yourself.
+
+### 2026-12-01: A deletion turned an exact socket length into an upper bound that a red expectation needed (#187, judge_design round 5, assessment)
+Round 5 removed the unsourced bound name from 2.2 and wrote the multiprocessing bind as "at most R + 60, plus NUL".
+That still carries S0's green (R at most 31 gives at most 92 bytes), but S0's red with the default macOS `TMPDIR`
+needs a lower bound: with only "at most", the bind may be as short as R + 44, which fits 104 at R = 49. Round 4's sweep
+had kept the red because of the per-release limits (43 and 35); round 5 deleted those limits and its sweep did not
+re-check what they supported. "Compare ... with 92" also states no consequence, so the "dir elsewhere" branch of the
+red has no 2.2 text behind it either.
+Rule: Before deleting a number or a sentence, list every expectation, control and sweep "kept" item that cites it,
+and re-derive each from the remaining text. An "at most" carries a green; a red needs an "at least".
+
+### 2026-12-01: Latest-read rule hides a known value, and the answer's emit is unspecified and untested (#170, judge_design round 1, architecture)
+The #170 design applies a settings answer only when it belongs to the latest read issued. When read 1 answers
+`false` while read 2 (from a `resumed: false` attach) is still in flight, the answer is dropped and the note stays
+hidden, although AC88 hides it only while "no read has answered, or the latest read failed" and says a read in
+flight keeps the previous value. The design also never says that applying an answer calls `#emit()`; every machine
+test reads the `status` getter (test/terminal-machine.ts:201), so a machine that changes the value without emitting
+passes C5, C6 and X2 while the region keeps rendering the old status. Only the panel tests C9/C12 see the shown
+direction; nothing sees the note hide after it showed.
+Rule: For "the latest read" semantics, drop only answers older than the newest answer already applied, and test an
+older answer landing while a newer read is in flight; for any value that changes the rendered status outside a state
+change, state the emit and assert on what `onStatus` received, not only on the getter.
+
+### 2026-12-01: New server action designed without the sequential action queue, and the tester's e2e scope narrower than CI (#170, judge_design round 1, operations)
+The #170 design adds `readAgentKeyStatus` as a server action issued on mount and on every `resumed: false` attach,
+and its failure table says only that a slow read (GET timeout 10 s) keeps the previous value. Next 16.4.3 runs
+server actions one at a time (`next/dist/client/sequential-call-server.js` dispatches into the router action
+queue, `app-router-instance.js` `runRemainingActions`), so the mount read sits between the peek and the start on
+every page load, and with a hung service each read holds "Повторить", restart, reset, the ticket renewal and the
+idle reads for up to 10 s. The tester section also ran only the three terminal specs, while CI runs the whole
+suite on a keyless stack where every lesson page now shows the note (lesson.spec layout assertions), plus the
+service-down and several-courses stages where the read fails and logs. The e2e RegExp got no red/green either.
+Rule: For any new server action, state where it sits in the page's sequential action queue and what waits behind
+it at its timeout; scope the tester's e2e run to every CI stage the change reaches (isolated-stack.sh --e2e), and
+give each e2e helper that changes a red/green that runs without a stack.
+
+### 2026-12-01: Moving the page-load read into the peek's result handler dropped it for the failure rows (#170, judge_design round 2, architecture)
+Round 1's read was in `mount()`, so every page load read the key. Revision 2 moved it to "last in the peek's result
+handler, after that row's own start or ticket call", which names only the running, absent, stopped and limits rows.
+The peek's failure row (`default: #onStartFailure`, machine.ts:486-487) and its reject handler (:490) issue no call,
+and the design does not say they read. After a peek answers `failed` (or rejects), "Повторить" starts a container that
+is still running and attaches `resumed: true`, so no read ever runs on that page and the note never shows on a
+keyless platform, against AC88 "read on page load". C7 checks only the running and absent answers, so a read placed in
+those branches alone stays green.
+Rule: When a trigger moves from one call site to a handler with several branches, list every branch (reject handler
+included), state what each does, and give the test one row per branch.
+
+### 2026-12-01: The 2 s settings bound that fixes the action queue delay is pinned by no test and explained by no comment (#170, judge_design round 2, operations)
+Round 1 failed the page-load read for holding the sequential server-action queue up to `GET_TIMEOUT_MS` (10 s).
+Revision 2 answers with `SETTINGS_TIMEOUT_MS = 2_000`, but K1-K4 have no timeout case, no mutation covers the bound,
+and the prescribed constant comment ("Used by settings() alone; a timeout answers `failed` ...") does not say why the
+value is 2 s while its neighbours at client.ts:72-82 each state their reason. A `settings()` that passes
+`getTimeoutMs` (10 s), or a later edit that "harmonises" the constant with `GET_TIMEOUT_MS`, passes every test and
+grep in the design, and every queued action waits 10 s again. client.test.ts:157-166 already shows the pattern for
+PUT's bound. The design itself lists the gap as R5 instead of closing it.
+Rule: When a constant is the fix for an operational finding, give it a test that goes red when the old value comes
+back, a mutation row for that test, and a comment that says where the number comes from.
+
+### 2026-12-01: Design dictated two client.ts comments with clauses about other files (#170, judge_code round 1, architecture)
+Decision 11 gave the `SETTINGS_TIMEOUT_MS` comment verbatim as "in client.ts terms only", yet it ends "and the agent
+key note hides": the hiding is machine.ts (`failed` -> null) and status-view.ts, so a change there falsifies the
+comment without touching client.ts. Section 3 row 1 dictated the `settings()` doc "web reads `hasAgentApiKey` only",
+an "only" over all of web rather than over this method. The coder copied both (client.ts:75, :90-91).
+Rule: A comment a design dictates is checked clause by clause against the file it lands in; every consequence in
+another file and every "only"/"every" over other components is cut before the design is judged.
+
+### 2026-12-01: Tester procedure pointed at an unreachable document for the owner snapshot and misquoted the disk cost (#263, judge_design round 1, operations)
+Design section 6 step 4 says `<s>/snap.sh` is "the text of #259 design 6.6 step 1 verbatim", and step 6 asks for "the
+eight reads of #259 design 6.6 step 3". The #259 design is not in the repo or in plans/, and no path to it is given
+in the design or its inputs, so the tester cannot build the only check that detects a change to the owner's stack.
+K8 also cites "0.45 GiB of disk per run (259-report section 5)", but that section measured 18 to 13 GiB free over six
+runs (about 0.85 GiB per run); 0.45 was #259's prediction. With 12 GiB free today the third run sits at the 10 GiB floor.
+Rule: A tester procedure inlines every safety-critical command (owner snapshot, leftover reads) or gives its absolute
+path, and cites the measured figure of a report, checked against today's `df`, never the earlier prediction.
+
+### 2026-12-01: "None" guards and most e2e mutant cells never watched red (#263, judge_design round 1, architecture)
+Design 5.6 lists 16 mutants, but no mutant turns A3a, A3b, A3c, A3d, A3f, A3g, E8's new "announces nothing" assert or
+E12 red, and these carry AC83's "none after every other walk" and AC92's "no status text" (6.7). Under M1 alone and
+M2 alone A3b and A3d stay green, as the walk notes say themselves, and no row covers them. 5.6 also states e2e red
+cells for M6, M7, M11, M14 and M15 (F1, E4, E10, E13, E14), but section 6 runs only mA (M2, M5, M13) and mB (M8), and
+step 3 checks only the unit and app part. K8 says e2e mutants are combined where disjoint, yet M14 (F1, E4), M15 (E10)
+and M6 (E13) are disjoint from mB in code and red set and were left out instead of folded in. So the e2e helper
+`expectEmptyDashboardStatus` (`h1 + #dashboard-status`) is never seen to fail.
+Rule: Every new assert, a "none"/"empty" assert included, has a named mutant that turns it red, and every red cell of
+the mutant table is either run by the procedure or marked "predicted, not run" with its reason.
+
+### 2026-12-01: Timeout sum skipped a step, cleanup tied to the step that can die, test rows masked by another rule (#271, judge_design round 1, architecture)
+The #271 design set the e2e job timeout to 40 from "miss path A 1 + D 3 + E 3 + F 1 = 8", but step B (restore) runs on
+every run with a key, a miss included; its own F3 row says "A+B+D+E+F". The real worst case (restore times out, then
+D/E/F) is 25 + 11 + 5.5 + 1 = 42.5, over the 40 the design derived. The 1 GB tarball's removal was made conditional on
+the step that writes it succeeding (F: `outcome == 'success'`) and, for the load, put inside the load step itself, so a
+`docker save` that fails on a full disk or a load killed by its timeout leaves up to 1 GB in $RUNNER_TEMP for the e2e
+steps, and F10 called that "as today". In the local test plan all checks run with CLAUDECODE set, so rule 4 (t33 only)
+refuses five of the seven rule-1 values even with rule 1 deleted, and the expectation ("a line naming the variable and
+the rule") does not tell rule 4's line from rule 1's.
+Rule: Sum a timeout over every step whose condition can be true on that path (read each `if:` against the path), put
+cleanup of a large artefact in a step that runs whenever the producer ran, and for every refusal row name the mutation
+(rule n deleted) and an expected exact line that only rule n prints, checked against the other rules active in that run.
+
+### 2026-12-01: Disk and time bounds derived for the success paths only (#271, judge_design round 1, operations)
+Section 4 of the #271 design sized runner disk for "hit" and "miss" only and summed the job timeout from the same two
+paths. The failure paths it lists itself in 3.2 and F3/F10 (restore killed by its 3-min timeout, `docker load` killed
+by its timeout, `docker save` failing on a full disk) were not walked: each leaves its artefact (the action's
+downloaded archive or partial extraction, the 1.04 GB tar) in $RUNNER_TEMP for the rest of the e2e job, because the
+cleanup sits inside the step that died or is gated on the producer's `outcome == 'success'`, and the time sum misses
+B + D + E + F (42.5 min against a 40-min job).
+Rule: For every new step with continue-on-error, walk its timeout and failure exits as their own paths and give each
+one a time sum and a disk state; cleanup of a large artefact goes in a separate step whose condition holds whenever
+the producer started.
+
+### 2026-12-01: Dictated a "the one variable the script reads" comment; the script also reads CLAUDECODE (#271, judge_code round 1, security)
+Design 2.3 dictated, for the comment above the docker build call, "the one variable the script reads picks a local
+image whose inline cache metadata BuildKit may use". The coder wrote it as given (scripts/build-workspace-image.sh:191,
+"The one variable this script reads, ACADEMY_WORKSPACE_CACHE_IMAGE, ..."). The same script reads `${CLAUDECODE-}` at
+:43 and :76, so the exclusivity claim is false, and it sits in the comment whose job is to say which caller input
+reaches the build. A trust-boundary comment that under-counts the inputs is the kind a reviewer relies on.
+Rule: Before dictating "the one/only X" in a comment, grep the file for every counter-example (here `\$\{?[A-Z_]+-?\}`
+reads of the environment) and scope the claim to what is true ("the one variable that changes the build").
+
 ### 2026-12-01: Run-name choice for isolated-stack.sh relied on the preflight alone (#98, judge_design round 1, security)
 The #98 design 5.2/5.3 told the tester to run `isolated-stack.sh t31` and switch to t32 only when the preflight prints
 `T31 STOP leftovers of academy-t31 exist`, while sibling sessions may run t31/t32 at the same time. The preflight
@@ -3952,3 +4129,40 @@ package.json), so the procedure as written produces a merge its own section 3 ca
 the ref before merging.
 Rule: When a step acts on a ref that later checks pin to a sha, act on the sha (or check the ref equals it first,
 with a stop), and recheck the ref at review time.
+
+### 2026-12-01: Dictated comment C3 names `spec_flags`, which U-smoke-flags counts (#169, judge_design round 1, architecture)
+The #169 design moves the `id` run line so U-smoke-flags stays green, then dictates comment C3 above it ending "the
+only two that use spec_flags". U-smoke-flags (smoke-flags.test.ts:253) collects every trimmed line of smoke.sh that
+`includes("spec_flags")`, comments too, and requires exactly `spec_flags=(` plus the two run lines; the comment line
+is a fourth entry and turns it red. The design's own tester step 1 (`grep -n 'spec_flags'` -> 3 lines) would stop on it.
+Rule: Before dictating a comment into a file a test greps, run the test's filter over the dictated text, not only over
+the code lines it was built around.
+
+### 2026-12-01: Tester procedure commands not run, and the parallel-session case not walked (#169, judge_design round 1, operations)
+Step 4 lists two image references in one `docker image ls`; Docker 29.9.2 refuses it ("'docker image ls' requires at
+most 1 argument", rc 1), so the tester stops at preflight. Step 6 wants the OK line as the line before `build-rc=`,
+but when the `academy-workspace:t33-169` tag that step 4 explicitly allows exists with another Id, the build script
+prints a second line after OK (build-workspace-image.sh:188-190) and leaves the old image untagged with no cleanup
+step. Step 9 wants an empty diff of the `academy.workspace.test-run` listings, which a parallel session's smoke run
+starting or finishing in between breaks, with no retry allowed.
+Rule: Run every listing command of a tester procedure once before dictating it, follow every allowed precondition to
+the script line it changes, and state for each before/after diff which lines another session can add or remove.
+
+### 2026-12-01: Round-2 sweep fixed the test-run diff but not the owner snapshot diff of the same step (#169, judge_design round 2, operations)
+Round 1 failed step 9's test-run diff because another session's run can change it. The rework made that diff
+report-only but left `diff snap-before snap-after` "prints nothing", while snap.sh's image line
+`^(academy-web|academy-workspace-service):` matches every tag, including `:t31`/`:t32`, which
+`services/workspace/test/manual/isolated-stack.sh` (TAG=$run) creates and removes in other sessions. During the
+round-2 review `academy-web:t32` and `academy-workspace-service:t32` were listed and gone a minute later. Step 4 also
+lets the tester remove a pre-existing `academy-workspace:t33-169` on a name match, which tester.md step 4 forbids
+("a name or label match alone never makes an object this run's own").
+Rule: When a finding is about one before/after diff, apply it to every diff and snapshot line of the procedure, and
+check each removal against tester.md's own-object rule before dictating it.
+
+### 2026-12-01: Dictated stub docstring claimed a rule the stub applies only to content-length bodies (#169, judge_code round 1, architecture)
+Design 4 C7 dictated "A request that offers the Bash tool ... gets one Bash tool call" while 1.2 has the stub read
+only `content-length` bytes. A POST sent with `Transfer-Encoding: chunked` and no length offers Bash but is read as
+an empty body and answered "stub done" (measured with http.client against the stub's Handler). The coder narrowed the
+sentence to POST for the non-POST case, and the chunked case stayed false.
+Rule: A dictated comment that states a decision rule over input names the input form the code actually parses
+(here: the body read by content-length), and is checked against every transport form, not only the request method.
