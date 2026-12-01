@@ -1310,3 +1310,14 @@ Rule: before every architect rework, copy the design to `plans/<n>-design.r<k>.m
 brief the architect to replace it with a stop reported with the log, and to state each stop rule once. Ask the
 judges to name a measured fact for every "derived" claim about tool output (reporters, timeouts, git status) in the
 first round, not after a FAIL.
+
+### 2026-12-01: An ADR docs PR built while other sessions edited the same ADRs failed judge_code on a moved main (#230)
+#230 lands about 300 lines of Proposed text into five ADRs while sibling sessions were merging work into the same
+files. #287 (ADR-0002 item 14) moved a line-number placement during judge_design (round 3 FAIL), and #292 (#125,
+ADR-0002/0010/0011) merged after my rebase and before judge_code, so the commit conflicted on two appends, quoted a
+sentence main no longer had (git would have auto-merged it silently) and left lists that omitted the new sweep exec.
+My own rebase checked only R8 and H0, the same gap the design's move procedure had.
+Rule: for a docs task whose blocks quote or append to files that parallel sessions touch, place blocks by text
+anchor, never by line number, and before every judge round run `git fetch` and `git diff --stat <base> origin/main --
+<files>`; any change there goes back to the architect for a quote check (R4-style) and a sweep of the changed hunks
+before anything is rebased or pasted. Never rebase such a branch and send it to the judges on gates alone.

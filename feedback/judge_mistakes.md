@@ -826,3 +826,9 @@ printed; in a turbo run with a slower test after it, the line was printed under 
 The design copied the general claim into 13 (d).
 Rule: Before a judge finding states how a tool behaves, run the case at least in the two run modes the procedure uses
 and say "may" when they differ.
+
+### 2026-12-01: Round 1 passed residual (3) "killed (SIGKILL, out of memory)" and the Slot trust "it ran before the process started" gloss (#230, judge_design round 2, architecture)
+Both glosses were in revision 1. I failed B1 and B5 for closed lists that omitted a case, but did not run the same test
+on the residual glosses; revision 2 then built R2-9 on residual (3), and round 2 had to raise both.
+Rule: In a round that fails a closed list, run every parenthesis that glosses a condition (who, how, when) through the
+same "which case does this omit" check in the same round, residuals included.

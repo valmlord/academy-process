@@ -3925,3 +3925,80 @@ timed-out `beforeAll` exits 1 with 1 failed / 2 skipped, so a file-only fire fai
 file-only scratch run the worker ended first and the line was not printed.
 Rule: A route added to one run mode of a step is added to every run mode the step lists, and the sweep names each
 sentence it changed, not the step number.
+
+### 2026-12-01: Rewrote "a restart loses only idle windows" into a closed list that still omits terminal sessions (#230, judge_design round 1, operations)
+E10.1 replaces ADR-0010 Consequences "a restart loses only idle windows" (X33) with "a restart loses what it holds
+in memory: idle windows, running checks and the start records of item 14". The service also holds the terminal
+sessions in memory (ADR-0011 item 4, "holds at most one session per workspace"), and a restart ends every one of
+them (ADR-0011 item 4 as amended by #115, Alternatives "tmux/dtach ... would survive a service restart"). The old
+sentence was already wrong about this since #32; the rewrite kept the defect while presenting the list as complete,
+in the very sentence a reader of a deploy consults.
+Rule: When a design rewrites a sentence that enumerates what a restart, crash or stop loses, it lists every piece of
+in-memory state the service holds by grepping all ADRs that amend that service (here ADR-0010 and ADR-0011), not
+only the state the current change adds.
+
+### 2026-12-01: Exposure lists carried over from #199 narrower than the mechanism they describe (#230, judge_design round 1, security)
+plans/230-design.md took three #199 sentences over unchanged, and each one states a security exposure more narrowly
+than its mechanism allows. (1) ADR-0002 item 14 "Where copies can go" lets a check's stdout carry a key copy only "in
+the learner's tree". But the copies that same bullet lists (the agent CLI's transcripts, `~/.bash_history`) are in the
+home, which is 0755 (tar.ts:23,54), and a slot uid reads any file there whose mode lets others read it, as the
+design's own item 10 rewrite says. (2) S199-10 says item 5 is complete "only with #187 (item k, residual 7)" and
+leaves out item (f), residual 6. That is a rule G break: uid 1000 can plant code a grader runs, and that code can
+print `checks/` into `message`. (3) The ADR-0001 Decision 5 note says the guarantee "fails only as" the residuals
+state, then lists residual (2) without "its state, sizes and times".
+Rule: When an amendment restates a residual or an exposure list, compare it with the mechanism and with the full
+residual text, word for word, even when it is copied from an earlier reviewed design. An "only" or "complete only
+with" sentence must name every residual that reaches the same sink.
+
+### 2026-12-01: Scoped the end kinds in ADR-0010 against #282 but left S199-6's "every other end of the container ... is the end `container-ended`" (#230, judge_design round 1, architecture)
+The design widened `no-result` and `container-ended` in ADR-0010 item 14 to what #282 does (X21, X22), and the research
+(finding 2) noted that a stop during a run ends "`container-ended` (or `no-result`/`exit` by timing)". S199-6 in the
+same design still says "every other end of the container after `started` is the end `container-ended`". In #282 a
+container that ends after `started` can also reach web as `no-result` (stream framing or socket error, D:583-586,
+decided without inspecting the container; exit-status read error, D:603-609), as `exit` with the code read when the
+container inspect fails (D:379-388), or as `timeout-kill` when the per-check timer fires first (D:589-594).
+Rule: When the design scopes an end, stage or bound to the code in one ADR, grep every sibling ADR text of the same
+design for that end's name and re-check each "every"/"is the" sentence about it against the same code lines.
+
+### 2026-12-01: The revision-2 sweep fix "unless the service is killed (residual 3)" rests on a gloss the sweep never checked (#230, judge_design round 2, architecture)
+R2-9 turned the Cleanup universal into "ends with one cleanup unless the service is killed (residual 3)", and residual
+(3) glosses that as "killed (SIGKILL, out of memory)". The service also ends with no cleanup without being killed: it
+has no `uncaughtException` handler (main.ts), #282's own `#finish` doc says a throw in a timer callback "ends the
+process" (D:686-689), and `main().catch` calls `process.exit(1)` when the startup reconcile pass rejects while the
+server already listens (main.ts:119-140). E10.1 Consequences then sends "a crash" to residual 3, which names only
+kills. The same sweep left the Slot trust gloss "(it ran before the process started: ...)" for "the service process
+did not make that start itself", false for a `docker start` by the host user while the process runs. Neither gloss has
+a row in plans/230-sweep-r2.md.
+Rule: When a fix replaces a universal with "unless X (residual n)", sweep residual n's own wording as a closed list
+against the code, and give every parenthesis that explains a condition its own sweep row; delete a gloss that only
+covers the common case.
+
+### 2026-12-01: Landed text names #187 as the pending owner of residuals 2, 6 and 7 after #187 closed (#230, judge_design round 2, operations)
+Revision 2 was finished at 16:36Z; #285 merged at 16:37Z, closed #187, did item (f) (no grader directory under `/tmp`
+or `/dev/shm`) and split item (k) into #275 to #278 and the port control into #274. The blocks still say "residual 6,
+until #187 item (f)", "(6) Graders that still name `/tmp` or `/dev/shm` (rule G), until #187 item (f)", "(7) ...
+until #187 item (k)" and "graders that still pass material there are #187's members", and section 7 sends residuals
+6 and 7 to #187. Applied to current origin/main, H0 to H5 and R1 to R5 all pass, so no gate sees it: an ADR would
+send its reader to a closed issue for open work (the reason A4 gives for #273 over #196). The drift mitigations F5
+and F8 watch #282's head and line numbers, not the state of the issues the text names as owners.
+Rule: Before handing a design over, and again in the coder's checklist, run `gh issue view <n> --json state` for
+every issue the landed text names as the owner of pending work, and re-read the text against any merge to main since
+the base that closed one.
+
+### 2026-12-01: E2.2 anchored "after :343" with no check of where the block lands (#230, judge_design round 3, operations)
+Revision 3 placed the ADR-0002 amendment by line number plus a quote of the last line. #287 added 13 lines to item 14,
+so on 0d74237 line 343 is the empty line before "## Amendments". Pasting after :343 puts the #199 bullet into
+Consequences, and every gate and review check stays green (H0 to H5, R1 to R3, numstat `126 1`): only ADR-0007 had a
+placement gate (H3). A judge simulation on 0d74237 showed it.
+Rule: Every block placed by line number gets a review check on its `git diff -U0` hunk headers (for an append,
+`@@ -<last>,0 +`), so a wrong place fails a check instead of relying on the coder to prefer the quote.
+
+### 2026-12-01: The "main moved" procedure of the #230 design treats a rebase as mechanical (#230, judge_code round 1, operations)
+Design 5.1 (H0 row) says that when main moves the coder rebases, places each block by its text anchor and the tester
+reruns R7 and R8. #292 (#125) then landed on main and changed ADR-0002 item 13 and item 14 "Entry", ADR-0010 item 8
+and ADR-0011's residuals. Git auto-merges ADR-0002, yet the #199 block quotes the Entry sentence "... the kill exec,
+any `Cmd` element or the image." that main no longer holds (it now reads "the kill and sweep execs"), and the new
+text would drop the sweep exec; the kill-exec and lock-holder lists of the other blocks omit the sweep. Nothing in
+the procedure reruns R4 or the sweep, so a clean rebase would have passed every gate.
+Rule: A design's "main moved" step reruns the old-text quote check (R4) and the sweep against every docs/adr change
+main brought, and a block that must change for it goes back to the architect, not to a mechanical rebase.
