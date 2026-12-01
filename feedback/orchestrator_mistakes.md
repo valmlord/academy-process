@@ -1310,3 +1310,15 @@ Rule: before every architect rework, copy the design to `plans/<n>-design.r<k>.m
 brief the architect to replace it with a stop reported with the log, and to state each stop rule once. Ask the
 judges to name a measured fact for every "derived" claim about tool output (reporters, timeouts, git status) in the
 first round, not after a FAIL.
+
+### 2026-12-02: A rework brief told the architect to drop a case the rule still produced (#274)
+The round-2 brief for #274 asked the architect to delete the execute-only `bin/server` case (0111) from the
+messages, lesson text and controls, because it depends on fs.suid_dumpable. The ownership rule still produced that
+case, so the remaining message told such a learner to remove a prctl call they never wrote; accuracy failed round 2
+on it and round 3 restored the row, the two-cause message and control P2. Separately, the first student pass stopped
+at H1 on a driver defect (helper-less runs exited mid-await on unref'd timers), which no dry run without Docker
+could show.
+Rule: "delete the disputed sentence" applies to claims, not to cases the mechanism produces: before a brief removes a
+case, check whether the rule still yields it; if it does, the brief asks for a message true for every producing case
+and a residual for the condition. Kits that reuse a driver with a changed run shape get one real throwaway run of
+each shape (with and without a helper) before the full batch.
