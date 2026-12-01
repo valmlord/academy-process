@@ -3802,6 +3802,39 @@ an "only" over all of web rather than over this method. The coder copied both (c
 Rule: A comment a design dictates is checked clause by clause against the file it lands in; every consequence in
 another file and every "only"/"every" over other components is cut before the design is judged.
 
+### 2026-12-01: Timeout sum skipped a step, cleanup tied to the step that can die, test rows masked by another rule (#271, judge_design round 1, architecture)
+The #271 design set the e2e job timeout to 40 from "miss path A 1 + D 3 + E 3 + F 1 = 8", but step B (restore) runs on
+every run with a key, a miss included; its own F3 row says "A+B+D+E+F". The real worst case (restore times out, then
+D/E/F) is 25 + 11 + 5.5 + 1 = 42.5, over the 40 the design derived. The 1 GB tarball's removal was made conditional on
+the step that writes it succeeding (F: `outcome == 'success'`) and, for the load, put inside the load step itself, so a
+`docker save` that fails on a full disk or a load killed by its timeout leaves up to 1 GB in $RUNNER_TEMP for the e2e
+steps, and F10 called that "as today". In the local test plan all checks run with CLAUDECODE set, so rule 4 (t33 only)
+refuses five of the seven rule-1 values even with rule 1 deleted, and the expectation ("a line naming the variable and
+the rule") does not tell rule 4's line from rule 1's.
+Rule: Sum a timeout over every step whose condition can be true on that path (read each `if:` against the path), put
+cleanup of a large artefact in a step that runs whenever the producer ran, and for every refusal row name the mutation
+(rule n deleted) and an expected exact line that only rule n prints, checked against the other rules active in that run.
+
+### 2026-12-01: Disk and time bounds derived for the success paths only (#271, judge_design round 1, operations)
+Section 4 of the #271 design sized runner disk for "hit" and "miss" only and summed the job timeout from the same two
+paths. The failure paths it lists itself in 3.2 and F3/F10 (restore killed by its 3-min timeout, `docker load` killed
+by its timeout, `docker save` failing on a full disk) were not walked: each leaves its artefact (the action's
+downloaded archive or partial extraction, the 1.04 GB tar) in $RUNNER_TEMP for the rest of the e2e job, because the
+cleanup sits inside the step that died or is gated on the producer's `outcome == 'success'`, and the time sum misses
+B + D + E + F (42.5 min against a 40-min job).
+Rule: For every new step with continue-on-error, walk its timeout and failure exits as their own paths and give each
+one a time sum and a disk state; cleanup of a large artefact goes in a separate step whose condition holds whenever
+the producer started.
+
+### 2026-12-01: Dictated a "the one variable the script reads" comment; the script also reads CLAUDECODE (#271, judge_code round 1, security)
+Design 2.3 dictated, for the comment above the docker build call, "the one variable the script reads picks a local
+image whose inline cache metadata BuildKit may use". The coder wrote it as given (scripts/build-workspace-image.sh:191,
+"The one variable this script reads, ACADEMY_WORKSPACE_CACHE_IMAGE, ..."). The same script reads `${CLAUDECODE-}` at
+:43 and :76, so the exclusivity claim is false, and it sits in the comment whose job is to say which caller input
+reaches the build. A trust-boundary comment that under-counts the inputs is the kind a reviewer relies on.
+Rule: Before dictating "the one/only X" in a comment, grep the file for every counter-example (here `\$\{?[A-Z_]+-?\}`
+reads of the environment) and scope the claim to what is true ("the one variable that changes the build").
+
 ### 2026-12-01: Run-name choice for isolated-stack.sh relied on the preflight alone (#98, judge_design round 1, security)
 The #98 design 5.2/5.3 told the tester to run `isolated-stack.sh t31` and switch to t32 only when the preflight prints
 `T31 STOP leftovers of academy-t31 exist`, while sibling sessions may run t31/t32 at the same time. The preflight
