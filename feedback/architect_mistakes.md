@@ -3657,6 +3657,75 @@ Rule: When deleting a function, grep every function it calls and delete or justi
 when a test selector counts elements by tag or role, list every element of that tag the page renders, not only the
 new ones.
 
+### 2026-12-01: D2 proof staged the root through a failing test whose afterEach still undoes it (#255, judge_design round 1, operations)
+Design 5.5 told the tester to prove the stage-level restore "once on the real stack" with a deliberately failing E4.
+Playwright runs `afterEach` after a failed test, so `stage.undo()` puts the root back before course-restore runs; the
+restore then diffs a clean root and proves nothing about a leftover. The instruction also did not say that
+isolated-stack.sh runs the specs of its own git toplevel (isolated-stack.sh:53-54), so a "scratch copy of the spec"
+needs a scratch clone the script runs from.
+Rule: A proof of a recovery path states how the state survives every earlier cleanup (hooks, traps, finally blocks)
+and where the modified code runs from, then names the negative control that shows the check can fail.
+
+### 2026-12-01: Replaced one FU14 clause and left the next sentence pointing at it; rev-2 additions not marked unverified (#255, judge_design round 1, architecture)
+Design item 7 replaced the ia.md:1089-1091 clause on the dead `isPageHeading={false}` h2 and said "the rest of FU14
+stays". The e2e sentence at ia.md:1098-1099 ("on the dashboard course error ... leaves focus on that h2") refers back to
+the replaced clause; after the edit the dashboard block error title is ES1's h3, so the doc still describes the dead
+composition the issue asked to remove. Separately, the Verification status lists the sketch's measurements as covering
+the design, while the revision-2 additions (item 9 error-text rule, item 13 record gating) were never in the sketch,
+and section 9 cites `bash -n` from measure 3 for an isolated-stack.sh that did not have them.
+Rule: When a design edits one sentence of a doc, read every sentence of the same item for back-references to it and
+settle each; when a revision adds behaviour after the measurement, list each addition as unverified by name.
+
+### 2026-12-01: FU14 settled sentence by sentence, but RG1 applied to one dashboard clause and not to the guard sentence (#255, judge_design round 2, architecture)
+Revision 3 item 7 stated the rule "a dashboard clause is deleted when a from-#220 id now states the dashboard's
+behaviour" and deleted ia.md:1104-1105 (Shift+Tab to the top bar) because RG1 states it. It kept ia.md:1093-1098 ("only
+when focus is then on the button, on `body` (where it falls when the success view removed the block it was in) ...;
+otherwise neither moves focus. This applies to every retry built on the button (dashboard and ...)"), reasoning only
+from RG2. RG1 (ia.md:842) states the dashboard's guard timing ("never as `body`") and its Why says FU14's after-mount
+check holds "on every page but the dashboard"; FB1-FB7 replace "neither moves focus" there. The kept sentence
+contradicts RG1 in the same file, and once #259 lands it is false of the code, with no hand-over to #259.
+Rule: When a design applies a deletion rule across an item, run every id that triggered a deletion against every
+kept sentence too, and cite in each "unchanged" reason every id that speaks about the same subject.
+
+### 2026-12-01: Scratch-clone proof named the script to run but not what the clone needs on disk (#255, judge_design round 2, operations)
+Revision 3 moved every changed-code proof into "the clone's isolated-stack.sh" without saying how the clone gets its
+dependencies. A fresh `git clone` has no node_modules, and the sketch clone of measure 1-6 symlinks only four of them
+(root, apps/web, packages/lesson-schema, packages/db), not services/workspace. The script's guard runs
+`node -e 'import { z } from "zod"'` from services/workspace (isolated-stack.sh:194), so either clone stops at
+`FAIL guard base` before any stage, and the expected lines never appear. `pnpm install --frozen-lockfile --offline`
+in a fresh clone took 3 s and made the import resolve.
+Rule: A procedure that runs a script from a new checkout lists the preparation of that checkout (install, builds)
+and was started at least up to its first stage, or says it was not.
+
+### 2026-12-01: Dictated CI comment misstates the step's own `if:`, and a quantifier left covering the dashboard (#255, judge_design round 3, architecture)
+Revision 4 item 12 (plans/255-design.md:230-232) dictates the comment above the restore step: "when the spec step
+fails GitHub skips the restore and service-down, and the restore's value there is its `diff`". The restore keeps
+`if: always() && steps.course_unreadable.outcome != 'skipped'` (ci.yml:243, and the design's own :228), so on a failed
+spec step it runs; only service-down (ci.yml:252, default `if:`) is skipped. The sentence also contradicts itself (a
+skipped step has no `diff`), and a coder copying it commits a comment that lies about CI. Separately, item 7 removed
+"dashboard" from the parenthesis of ia.md:1097-1098 but kept "This applies to every retry built on the button": the
+dashboard's block, root and progress retries are still built on `RetryButton` (components/dashboard/load-error.tsx:3,40),
+so the universal still claims FU14's after-mount `body` guard for them, against RG1 (ia.md:842). The sweep row checked
+only the parenthesis.
+Rule: A dictated comment about step conditions is checked against each step's `if:` in the file; when a design narrows a
+list governed by "every"/"all", it narrows the quantifier too, not only the list.
+
+### 2026-12-01: The CI restore comment fix said the opposite of the restore's `if:`, and the proof's expected lines were out of order (#255, judge_design round 3, operations)
+Same item 12 sentence as the architecture entry above, found on its own: the restore runs after a failed spec step
+(ci.yml:243 `always()`, outcome `failure` is not `skipped`), and only service-down (ci.yml:253, no `if:`) is skipped. In
+5.5 the expected lines read "then `FAIL course-unreadable`, `OK course-record`", but item 13 prints `OK course-record`
+before the stage it gates, so a tester matching the order sees a mismatch.
+Rule: Expected output in a tester procedure follows the script's print order, and a dictated comment about a step is
+checked against that step's `if:` and the `if:` of every step it names.
+
+### 2026-12-01: Dictated header listed what the specs do in the container without the undo's `rm -rf` (#255, judge_code round 1, architecture)
+Design item 8 dictated that the stack-web-container.ts header say the specs change the container with "chmod, mkdir and
+file writes". Item 9 of the same design has `undo()` remove every created directory, and course-stage.ts:113 runs
+`docker exec -u 0 <id> rm -rf <dir>`. The coder copied the list, so the header that inventories a destructive helper's
+effects leaves out its most destructive command.
+Rule: A dictated comment that lists the operations a module performs is built from every docker/shell call the
+design's own items prescribe (undo and cleanup included), counted, not from the staging verbs alone.
+
 ### 2026-12-01: Local side effect of editing a build input described from one RUN and without the README check (#258, judge_design round 1, operations)
 The #258 design says editing images/workspace/apt-download.sh makes a learner's next local rebuild "re-run the
 snapshot fetch once" and that "rebuilding is optional". The file is bind-mounted into two RUNs (Dockerfile:43 in the
@@ -3744,3 +3813,93 @@ cannot be read), but its error target, the block's h3, is gone with the block, a
 :863-865 names exactly this case: the RO row's target "is not rendered".
 Rule: When one clause of a two-branch sentence gets a condition ("and that target is shown"), run every case of the
 sweep against the other branch too and give it the same condition when one case makes it false.
+
+### 2026-12-01: Served-string model claimed complete while the pages compose learner fields into new strings (#195, judge_design round 1, security)
+The #195 design models the served strings as the view-model fields plus the LessonMarkdown walk and the TOC, and says
+it scans "every string the lesson and catalog pages serve from learner text" (section 1), that LessonText's composition
+is 3 lines (TOC + LessonMarkdown), and that the dashboard's learner strings "are titles that the catalog and lesson views
+already hold" (3.1). The pages build new strings from those fields: LessonText's theory footer `Sources` renders
+`sourceCheckedLabel(checkedAt)` = `проверено <date>` (sources.tsx:19, copy.ts:147-148), the catalog renders
+`${number}. ${title}` (lesson-row.tsx:29, module-list.tsx:19), the dashboard `Следующий урок: ${title}` (copy.ts:164-165,
+course-block.tsx:48). Each joins run characters to a learner field, so the served run differs from the field the model
+scans: the "runs only the served text has" class that 3.4 uses to reject the whole-file model. No residual names it.
+Rule: Before claiming a model covers "every string a page serves", grep the page's components for template literals
+and copy.ts helpers applied to learner fields, and either model each composed string or list the gap as a residual.
+
+### 2026-12-01: Mutant procedure checks `git diff --stat` on a file that is untracked in the clone (#195, judge_design round 2, operations)
+The #195 tester procedure (`plans/195-design.md` section 6 steps 3-4) brings the change into the scratch clone as
+`git diff HEAD` plus two copied new files, asserts "exactly the 6 files", then has every mutant edit
+`apps/web/test/fragment-scan.ts` and assert `git -C "$M" diff --stat` shows it. The copied file is untracked in the
+clone, so `git diff` never lists it and every mutant stops at its own check; if the coder has committed in `$W`,
+`git diff HEAD` is empty (the clone checks out the worktree's branch) and the 6-file check fails too. The backup path
+of step 4 is not named. Round 1 operations noted the committed case and backups outside the clone; the rework did not
+carry either.
+Rule: A tester procedure's git checks are run once against the state they assume (tracked or untracked, committed or
+not) before they go into a design; every scratch file has a named path.
+
+### 2026-12-01: Timeout derived from part of the hook it guards (#195, judge_design round 2, operations)
+`BUILD_TIMEOUT_MS` guards a `beforeAll` that runs `forbiddenFragments()`, the scanner and `servedLearnerTexts` over
+every course (LessonMarkdown, TOC, catalog, lesson and dashboard entries), but section 5.1 derives it from the printed
+fragment-build time only, and the printed line has no served-texts time. C1 runs on the 5 s default and is not in the
+measured set.
+Rule: A timeout is derived from a measurement of everything inside the hook or test it bounds, and the printed timing
+line carries every part.
+
+### 2026-12-01: Timing lines read from the stdout of a JSON-reporter-only vitest run (#195, judge_design round 3, operations)
+Section 6 step 2 runs the 5 file-only runs as `vitest run ... --reporter=json --outputFile=...` and copies the three
+5.1 timing lines "from the run's stdout". With only the JSON reporter, vitest 5.0.5 prints no `console.log` output: stdout
+holds just "JSON report written to ...", and the JSON file holds no console output either (run in a scratch dir). Half
+of the 10 runs the constants are derived from print no line. `--reporter=default --reporter=json
+--outputFile.json=<path>` prints the lines and writes the file.
+Rule: Before a procedure reads output from a tool invocation, run that exact invocation once and see the output appear.
+
+### 2026-12-01: "$W state" hash misses edits to the untracked new files the mutants target (#195, judge_design round 3, operations)
+The `$W` state is `git status --porcelain` plus `git diff HEAD --binary | shasum`. In the uncommitted case the two new
+files are untracked: status prints the same `??` line whatever they hold and `git diff HEAD` excludes them. Measured in
+a scratch clone: appending a line to the untracked `fragment-scan.ts` left both outputs byte-identical, so the per-mutant
+"`$W` state is unchanged" check cannot see an M1-M16 edit made in `$W` by mistake, the exact error it exists for. The
+design's own sentence "the hash does" holds for tracked files only. Also, nothing says when the derived 5.1 constants are
+written into `$W` or that the baseline and steps 1-2 are redone after.
+Rule: A "nothing changed" check hashes the content of every file in scope, tracked or not; a step that edits the
+checked tree names when, and which checks repeat after it.
+
+### 2026-12-01: Fact 0 htmlescape mapping lost its targets in the rewrite (#195, judge_design round 3, operations)
+`plans/195-design.md:40-41` says `htmlEscapeJsonString` maps `& > < U+2028 U+2029` to "`& > <    `" (the characters
+themselves and spaces). Next's table (`htmlescape.js:29-35`) maps them to `& > <    `, which
+is why the form creates `u0026...` runs at all. A coder writing the section 7 fallback copy from the fact would write an
+identity function.
+Rule: After rewriting a design file, diff every escape sequence and quoted literal in it against its cited source.
+
+### 2026-12-01: Walk rule silently yields nothing for values Flight serializes, against the design's own fail-closed decision (#195, judge_design round 3, security)
+`plans/195-design.md:209-211` walks "any other object, plain or not" by `Object.values`, so a Map, Set, Promise or class
+instance yields nothing, and 3.2 says the walk "mirrors what React's flight server does" (:195). React 19.3.1 Flight
+(`react-server-dom-turbopack-server.node.production.js:1791-1866`) serializes Map (`$Q`), Set (`$W`), any iterable
+(`$i` or a fragment), FormData and typed arrays, calls `toJSON` first (:1397, so a URL becomes its href string), and
+throws on class instances (:1867-1874). Flight also serializes every element `key` (:1319-1328, composed with the
+enclosing server component's key as `parent,key`), which the walk never collects. Decision 6 (:536-538) says skipping
+"would hide strings and report a clean scan", yet the object rule does exactly that, and R8 (:520) names only Map, Set
+and class-instance fields of views, not iterables, `toJSON` objects or keys. Nothing reaches these paths today, so no
+hit is lost on main, but the guard's coverage claim is not exact.
+Rule: In a model of a serializer, every value class the serializer emits is either collected or makes the model throw;
+"yields nothing" is allowed only for classes the serializer itself drops, checked against the serializer's source.
+
+### 2026-12-01: Timeout fallback triggered by "its line is not printed", which a timed-out hook still prints (#195, judge_design round 4, operations)
+Design 5.1 defines a fired provisional constant as "its line is not printed and the hook or test fails on its
+timeout", and 6 step 2a writes 120_000 only for such a constant. Under vitest 5.0.5 a `beforeAll` that runs past its
+timeout, sync or async, still runs to its end and prints its last `console.log` line, then fails with
+`Hook timed out in <n>ms`; its tests are `skipped` and the JSON holds no message for the hook. A sync test body over
+its timeout does the same. So the setup constant, the likeliest to fire, never meets the written trigger: the tester
+sees the line, the run exits 1, and step 2 has no instruction left but to stop. The sweep line (d) "The 120_000
+fallback: fixed" was not run.
+Rule: A procedure's trigger names the evidence the tool actually prints for that case (here `Hook timed out` /
+`Test timed out` under the `FAIL <file> > <name>` header), observed once in a scratch run, not inferred.
+
+### 2026-12-01: The fired-constant route added to half of step 2 (#195, judge_design round 5, operations)
+Round 5 added "unless a constant fired (definition in 5.1), which goes to step 2a" to the turbo sentence of 6 step 2
+only. The file-only half still demands "exit 0, 18 tests `passed`" from the JSON with no route, although 5.1 counts
+those 5 runs in the measurement pass and says a fire there leads to 120_000. A scratch run under vitest 5.0.5 with a
+timed-out `beforeAll` exits 1 with 1 failed / 2 skipped, so a file-only fire fails step 2 with no instruction. The 13
+(d) sweep line lists "6 step 2" as changed. The same line says a timed-out hook "still prints" its line; in a
+file-only scratch run the worker ended first and the line was not printed.
+Rule: A route added to one run mode of a step is added to every run mode the step lists, and the sweep names each
+sentence it changed, not the step number.
