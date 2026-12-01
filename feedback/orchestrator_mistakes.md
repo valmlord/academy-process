@@ -1230,6 +1230,20 @@ base as `origin/main` after `git fetch`, (b) every grep or pattern check run on 
 a statement that it passes on a correct implementation, (c) each cost (forward and rollback) stated once and pointed
 to. A check that goes red on a correct change is replaced by a check of the property, never tuned.
 
+### 2026-12-01: Three design rounds on when a browser read runs, and a code round on coder-written comments (#170)
+judge_design took three rounds for a web-only feature that adds one server action. Round 1 failed on an
+"apply only the latest issued read" rule that hid a known answer, on an answer applied without emitting, and on the
+Next 16 sequential server-action queue (a page-load read placed in front of the start, behind a 10 s bound). Round 2
+moved the read after the peek but only into the rows that issue a call, so the failure row and the reject handler
+never read; and the new short timeout had no test. Round 3 passed once the read was stated for every outcome of the
+peek and K5 pinned the bound. judge_code round 1 failed only on four comments the coder or the design wrote that
+described other files or held for some inputs only; a deletion-only fix with a sweep of every added comment passed.
+Rule: when a design adds a request from the browser, the architect brief asks up front for (a) the request's queue
+position against the existing server actions and its timeout with a test that pins it, (b) for each trigger,
+every outcome of the code path it hangs on (result rows, default row, reject handler), each with a test row, and
+(c) the rule for out-of-order answers stated against the spec's "unknown" wording. The coder brief asks for the
+added-comment sweep (other files, every/only, conditional truth) before the first judge_code round, not after it.
+
 ### 2026-12-01: A mutant added in a fix round showed an existing test asserted nothing (#263)
 judge_design round 1 failed because the "none" guards were never seen red. The architect added M18 and reasoned its
 red set. Before round 2 I had the researcher apply M18 in the measured sketch: A13 stayed green, because a

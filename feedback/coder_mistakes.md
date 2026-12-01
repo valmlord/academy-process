@@ -403,6 +403,15 @@ have caught it.
 Rule: A sweep backs every "every"/"only" claim against today's code and against each sibling issue that changes the
 code the claim names; a claim about another file's behaviour is stated so it survives that issue, or not stated.
 
+### 2026-12-01: Added comments claimed other files' behaviour and a doc dropped the function's condition (#170, judge_code round 1, architecture)
+The new apps/web/e2e/running-status.ts header says "Not a spec file, so neither Playwright project matches it ... so
+a unit test checks the pattern (test/running-status.test.ts)": the first clause is playwright.config.ts's testMatch,
+the second another file's existence; both turn false without this file changing. The coder copied the pattern from
+terminal-page.ts:7-8 instead of checking it against the rule. The `withAgentKeyNote` doc (machine.ts:944) says
+"Connecting and running carry the flag" while the function returns them unchanged when `isAgentKeyMissing` is false.
+Rule: Every added comment states only what its own file makes true, with the condition the code checks; a pattern
+copied from a neighbour file is re-checked, not inherited.
+
 ### 2026-12-01: A field doc comment described one throw site's value as the field's meaning (#144, judge_code round 1, security)
 services/workspace/test/integration/docker-cli.ts:27 adds `/** The CLI's stderr as printed, untrimmed: readers match
 substrings of it. */` on `DockerCliError.stderr`. That holds only for the integer-exit path of `docker()`. The same
