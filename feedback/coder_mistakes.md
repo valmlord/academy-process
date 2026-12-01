@@ -403,6 +403,42 @@ have caught it.
 Rule: A sweep backs every "every"/"only" claim against today's code and against each sibling issue that changes the
 code the claim names; a claim about another file's behaviour is stated so it survives that issue, or not stated.
 
+### 2026-12-01: New log builders printed our error fields directly, and the log-fields index was not updated (#196, judge_code round 1, architecture)
+`services/workspace/src/log-fields.ts:4-6` lists every place where our own error classes' fields are printed
+directly into a log line (http/errors.ts, reconcile.ts, main.ts), and that list was complete on main. The new
+`src/checks/lines.ts` prints `CheckNotStartedError.stage`/`.reason` and `ChecksRefusedError.reason` directly
+(`lines.ts:118-121`, `:134`) and was not added. So the audit index for ADR-0010 item 6 now misses the one place next
+to a class whose `path` is grader data. The #121 round failed the same header.
+Rule: When new code prints a field of one of our error classes (or a thrown value) into a log line, grep for the
+comment that indexes such prints (`log-fields.ts` header) and add the new file in the same commit, even if the
+design's "comments touched" list does not name it.
+
+### 2026-12-01: A gate run of Playwright hit the owner's web port (#192, orchestrator, from the security judge's note)
+To check that the new spec skips without its switch, the coder ran Playwright without `--no-deps` and without
+`E2E_BASE_URL`. The `setup` dependency project signed in against the default base URL 127.0.0.1:3080, the owner's
+running stack. It failed only because no SEED_* was set; with them it would have created a session there.
+Rule: a coder never runs Playwright against a port; for a skip or list check use `playwright test --list`, or
+`--no-deps` with `E2E_BASE_URL` set to an unused port. Real runs belong to the tester, on the isolated stack.
+
+### 2026-12-01: Lesson container lookup dropped `-a`, unreported, while the comments still say "exactly one container" (#192, judge_code round 1, architecture)
+Design 2.1 step 3 says `docker ps -a -q --no-trunc` with the six label filters for the lesson's container. The
+coder reused `onlyContainerId` (written for the running-only service lookup) for it, so the lookup counts running
+containers only, and the unit test's CONTAINER_PS encodes the same call. The header comment of
+stack-workspace-objects.ts and commit 1's body still say exactly one container carries the six labels, which is not
+what the code checks, and a stopped workspace container (the service stops idle ones) gets the refusal
+"0 workspace containers of the lesson found", which misinforms. The deviation was missing from the coder's list.
+Rule: When a shared helper is reused, diff its exact docker arguments against the design for each caller; every
+argument that differs is either fixed or listed as a deviation, and the comment/commit text is reread against it.
+
+### 2026-12-01: Added comments claimed other files' behaviour and a doc dropped the function's condition (#170, judge_code round 1, architecture)
+The new apps/web/e2e/running-status.ts header says "Not a spec file, so neither Playwright project matches it ... so
+a unit test checks the pattern (test/running-status.test.ts)": the first clause is playwright.config.ts's testMatch,
+the second another file's existence; both turn false without this file changing. The coder copied the pattern from
+terminal-page.ts:7-8 instead of checking it against the rule. The `withAgentKeyNote` doc (machine.ts:944) says
+"Connecting and running carry the flag" while the function returns them unchanged when `isAgentKeyMissing` is false.
+Rule: Every added comment states only what its own file makes true, with the condition the code checks; a pattern
+copied from a neighbour file is re-checked, not inherited.
+
 ### 2026-12-01: A field doc comment described one throw site's value as the field's meaning (#144, judge_code round 1, security)
 services/workspace/test/integration/docker-cli.ts:27 adds `/** The CLI's stderr as printed, untrimmed: readers match
 substrings of it. */` on `DockerCliError.stderr`. That holds only for the integer-exit path of `docker()`. The same

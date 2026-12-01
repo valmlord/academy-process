@@ -892,3 +892,101 @@ Rule: When a revision adds an "X passes" or "X is refused" sentence about a stag
 implements the rule and list every token kind it is applied to. Then walk the sentence's example against each kind,
 including a string that begins with the word and a segment after each separator. Make the rule line and the
 learner-facing sentence name the same token set.
+
+### 2026-12-01: The pass-run set named library copies as lesson 04/08's checks; no graded 04/08 check was run (#187, judge_design round 1, pedagogy)
+
+Design 7.3 P12-P13 ran "04/08 `verify_contract`" and "04/08 `verify_client_sync`" as the honest-solution runs of lesson
+04/08, and said 04/08's copies are byte-identical to 04/07's. Neither file is named by any `run:` line of
+`04-final-project/08-deploy-and-change/lesson.yaml`; they are libraries imported by `verify_visible_change.py:32` and
+`verify_hidden.py:38`. The lesson's graded command checks are `verify_docker`, `verify_visible_change` (calls
+`contract_check.evaluate` -> the changed `grader_root` caller, and `open_workbench`) and `verify_visible_gate`
+(`open_workbench` and `RefServerLauncher`), and none of them is in the run set. So acceptance item 7 ("the honest
+solution of every lesson whose grader changes passes") was not shown for 04/08, and running a library copy on its own is
+not what a learner is graded by.
+Rule: Build the pass-run set from the `run:` lines of each affected lesson.yaml, not from the list of changed files.
+For each changed file, trace which graded check imports it, and run that check.
+
+### 2026-12-01: A "not on its path" exclusion never traced the imports; a CPython path budget stated without its version (#187, judge_design round 1, accuracy)
+
+Design 7.3 excluded `verify_hidden` (04/08) because "it does not construct `RefServerLauncher`" and "the changed code
+is not on its path". `verify_hidden.py:366` calls `verify_visible_gate.run_gate`, which builds a `RefServerLauncher`
+(`verify_visible_gate.py:32-35`, the changed handshake dir) through `open_workbench` (the changed `grader_root`), and
+`verify_hidden.py:363` calls `verify_client_sync.evaluate` (the changed caller at `:100`). Section 2.1 also fixed the
+macOS demo TMPDIR at "at most 40 bytes" from the `/pymp-XXXXXXXX/listener-XXXXXXXX` names. That is CPython 3.12 (the
+image's 3.12.3). Since gh-132124 (3.14, backported to 3.13), `multiprocessing.util._get_base_temp_dir` names the
+socket `pymp-<8>/sock-<12>`, reserves 32 bytes, takes 92 as the limit on every non-Linux POSIX system, and when the
+path is too long it ignores TMPDIR and uses `/tmp` with a warning instead of crashing. So on a current Mac Python a
+40-byte TMPDIR moves the pymp dir to `/tmp`, and "only forkserver crashes" no longer holds.
+Rule: Before excluding a run because "the changed code is not on its path", grep the excluded entry point and every
+module it imports for each changed function and class. A path budget derived from stdlib names says which CPython
+version the names come from, and is checked against the current stdlib source as well.
+
+### 2026-12-01: Identity set taken from the research table, helper with no end, red plants for only some failure modes (#187, judge_design round 1, assessment)
+
+Design section 5 declared "exactly research 2.1" as the byte-identity set. A same-path md5 grouping over every
+non-reference `checks/` file at c3fa610 also finds `04-final-project/*/checks/data/model.py` (6 identical copies; its
+own docstring, line 4, says "The same file is copied unchanged into the checks of every lesson that needs it"),
+`tzdata-expected.json` (7, read by the byte-identical `slot_probes.py`), `openapi.expected.json` (4),
+`tsp-js-allowlist.json` (4) and `conformance.json` (3, read by the three byte-identical `verify_read_api.py`), plus
+module 03's `data/l1-reference-claude-config/` (4 lessons, undeclared in its existing script). The red plants covered a
+changed byte and an extra tree file, but not a deleted copy, a file missing from a tree, or the cross-module
+`sdd_grammar.py` path the module 01 script prints differently; and the course runner found module scripts by presence,
+so deleting one turned its module green. Section 7.1 started the uid-1000 poll under `timeout <timeoutSec + 120>` and
+then ran the leftover check right after the check's `terminate`, which ends only slot-uid processes: the poll is still
+running, so a correct run fails its own leftover check.
+Rule: Build a copy-identity set from a full grouping (same relative path, same hash) over the tree, and give every
+group a decision in writing, declared or excluded with the reason. Plant one red per failure mode the checker claims
+(differing, missing, extra, master, cross-module path, checker script missing). Give every helper an explicit end
+that the host triggers and waits for before the leftover check runs.
+
+### 2026-12-01: A rewritten "not run" reason searched one reference folder and missed the one that answers it (#187, judge_design round 2, pedagogy)
+
+Round 2 kept `verify_hidden` (04/08) out of the pass runs because "its honest input is the workspace after the
+hidden-task agent run", "no file under `04/08/checks/reference/` contains `maxBookingsPerDay`" and "part A has no agent
+budget". The same lesson ships `checks/reference-change/` (10 files: `limit_test.go`, `store.go`, `validate.go`,
+`models.tsp`, `schema.d.ts`, `docs/tasks.md` T-09 and others), which is the author's honest result of that hidden change
+and holds `maxBookingsPerDay` in 6 files. An honest input that needs no agent therefore exists. The Grep was scoped to
+the one folder that gives the answer the sentence needed. The coverage list under the bullet was correct. The premise
+in front of it was not, and it was the same finding class (a false "not run" reason) that round 1 had already raised.
+Rule: Before writing "no honest input exists without X", Glob the whole lesson `checks/` for every `reference*`
+directory and every overlay. Scope the search to the claim, not to the folder you expected.
+
+### 2026-12-01: A chosen safe budget restated as the failure threshold (#187, judge_design round 3, accuracy)
+
+Round 3's 2.2 derived "R at most 31" correctly as enough for both CPython forms on macOS, then added "Past the budget
+the pool either crashes or puts the dir outside `TMPDIR`". The real thresholds are wider: with no length check
+(3.9, 3.12.13, 3.13.0-3.13.5) the bind of R + 60 plus NUL fits 104 up to R = 43; with the check (3.13.18,
+`util.py:179-182`, `len + 14 + 14 < 92`) the dir stays in `TMPDIR` up to R = 35. So at R = 32-35 nothing crashes and
+nothing moves. 31 is a sufficient budget, not the edge.
+Rule: When a budget is a chosen bound below the computed limits, state only that it is enough. Any sentence about
+what happens past it uses the computed limit per version, or is not written.
+
+### 2026-12-01: A judge's version note copied without opening the tag; sweep thresholds stated for a whole release range (#187, judge_design round 4, accuracy)
+
+Round 4 wrote at 2.2 "`sock-<12 hex>` from 3.13.6, the same length" and in the section 13 sweep "With the check
+(3.13.6+) the dir stays in `TMPDIR` up to R = 35". At the tags, v3.13.6-v3.13.12 use `mktemp(prefix='sock-')`
+(8 chars, 4 bytes shorter than `listener-XXXXXXXX`), and v3.13.6-v3.13.9 compare `len + 28 <= 92` (R up to 36);
+`<` (R up to 35) starts at v3.13.10. The 12-hex name exists only on the later 3.13 branch. The 31-byte conclusion
+still holds; the added facts did not.
+Rule: A non-blocking judge note is a lead, not a source. Open the tagged file for every release the sentence names
+before writing a version range, and when a threshold changes inside the range, give each sub-range or drop the number.
+
+### 2026-12-01: Deleting a version scope made a branch-scoped expression claim every release (#187, judge_design round 5, accuracy)
+
+Round 5 deleted "(3.12 and 3.13 branches)" from the 2.2 socket paragraph and kept "compare `len(gettempdir()) + 14 + 14`
+(R + 56) ... 87 is below 92". Unscoped, that now covers 3.14, and released v3.14.10 (2026-10-25, gh-149527) and main
+compare `len(base_tempdir) + _SUN_PATH_LEN_RESERVED` with `_SUN_PATH_LEN_RESERVED` = 1+5+8+1+5+12 = 32, so R + 60 < 92.
+The 31-byte conclusion still holds there (91 < 92, now the exact edge); the stated expression and "87" do not.
+Rule: Deleting a scope widens every claim it limited. Before deleting "on branch X" or "in release Y", re-read the
+sentence as a claim about every release, current tags included, and keep only what is true for all of them (a bound,
+not one release's expression).
+
+### 2026-12-01: The dictated "Learner code a grader starts (#100)" list left out kinds the same table shows (#187, judge_content round 1, accuracy)
+Design 4 dictated the grader-channels.md section as five lines: the module 00 harness and hook, learner Makefile
+targets, the module 02/03/05 children, the module 03 pipelines, `agent_gate.py`. The table the same design dictated
+also has graders that start learner code with no #100 mark: the module 01 stop hook (01-3, `sdd_stophook.run_probe`
+runs `<project>/<hook path>`), the learner linter (01-4), the seam server and test children (01-1, 01-2), the learner
+linters and gate of 02-8 to 02-10, the learner engine and servers of 04-15 to 04-20 (`learner_executable`). The 00-3
+hook is listed and the 01-3 hook is not. The design's own reason for the file is that #100's reader needs one list.
+Rule: A section that says "the list of X" is checked row by row against the table it summarises: every row whose
+verdict or argv names learner code is in the list, or the heading states the narrower criterion it applies.
