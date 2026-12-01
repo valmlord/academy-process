@@ -3925,3 +3925,76 @@ timed-out `beforeAll` exits 1 with 1 failed / 2 skipped, so a file-only fire fai
 file-only scratch run the worker ended first and the line was not printed.
 Rule: A route added to one run mode of a step is added to every run mode the step lists, and the sweep names each
 sentence it changed, not the step number.
+
+### 2026-12-01: The lock's safety argument and the pid-reuse window were stated for the happy path only (#125, judge_design round 1, security)
+Design 10.4 says "a shell created after release writes its file after the glob expanded", and the ADR-0011 amendment
+says a session created meanwhile "waits". That holds only when the script expanded its glob within the 6 s cap. F6
+releases the lock while the exec may still be running, and nothing bounds when the script reaches its `for` line: it
+can be late if the container stalls at its memory limit or CPU quota, which is likely when orphans hold its resources.
+A shell opened after that release writes its file before the late glob. Its tag is not in `$*`, so the sweep HUPs and
+KILLs the learner's new live terminal. R3 also gives the pid-reuse window as "from the session's end to the next start,
+which can be the whole downtime of the service". But a file is also left whenever a #110 kill could not start while the
+service was up, and K3 counts those files. The window then starts when that session's last process died (an OOM kill,
+say), which can be hours of the container's run before the restart.
+Rule: Every "the lock covers X" claim is walked through the timeout path that releases the lock. Every residual window
+is measured from the earliest event that can leave the state behind, not from the scenario that motivated the feature.
+
+### 2026-12-01: The startup hook-in had no test, and the integration step ran without building dist (#125, judge_design round 1, architecture)
+Section 6 tests `sweepOrphanShells` and the script directly, but nothing runs the built entry point with an orphan
+present, so deleting the one call after `await reconciler.runPass()` in main.ts leaves every test green. Section 12
+itself predicts a conflict on that line with #272 and #282. Tester step 3 also runs `pnpm --filter @academy/workspace
+test:integration`, which skips turbo's `build` (turbo.json:60-63 adds it only for `turbo run`), while
+main.int.test.ts spawns `dist/main.js`, absent in this worktree. The ADR edits rewrote the #115 amendment entry in place
+and said a timed-out sweep "leaves" the shells, which F6 of the same design contradicts.
+Rule: When the feature is a hook-in at startup, one test runs the built entry point and goes red with the call removed;
+every tester step that spawns `dist/` builds the package first (and again after each mutation of `src/`); ADR edits add
+an amendment that replaces "as amended by #N" text, and every residual sentence is checked against the failure table.
+
+### 2026-12-01: The production wiring line had no test, and two log kinds had no line (#125, judge_design round 1, operations)
+Design 1.5 puts the whole feature behind one call in main.ts, but every test of 6.1 and 6.3 calls `sweepOrphanShells`
+directly; deleting the main.ts call keeps all of them green, and no negative run touches it, although the issue asks
+for "gone after a second instance's startup pass". Section 5 gives no text or level for the two common results,
+`nothing-owed` and `swept`, while U-sweep-lines pins "the exact line and level (section 5)" for six kinds and
+I-sweep-orphan asserts a `swept` line. The tester procedure also asked N1 to leave "every other test of that file green"
+when N1 necessarily reddens I-sweep-invalid too, and its step 5 scratch container had no name, label, uid or cleanup.
+Rule: For a feature reached through one wiring line, one test drives the real entry point (spawned main) and one
+negative run deletes that line; every result kind a test pins has its line and level written in the failure table;
+each negative run lists its full expected red set.
+
+### 2026-12-01: The early-release residual named the cap only, not every path that stops waiting on a running exec (#125, judge_design round 2, security)
+Round 2 added R5 and the ADR-0011 sentence "a sweep whose 6 s cap fired before its script listed the pid files ... can
+kill a session created after the service released the lock". But the cap is not the only way the lock is released
+while the sweep exec still runs. The design follows the check-process.ts:112-119 poll pattern, where an exec inspect
+that rejects ends the wait at once, and section 3 says `sweepShells` rejects with the runtime's classified errors. So
+an exec inspect answering 500 or failing on the socket, or a detached start whose answer is lost after Docker started
+the exec, rejects the task, F2 logs "failed" and releases the lock, and the script may still be before its glob. F2's
+outcome ("that container skipped") does not say the exec may still run, U-sweep-exec has no exec-inspect-500 row, and
+R5 and the ADR text name only the cap. The round 1 rule said "the timeout path"; the class is every exit of the wait
+that does not observe the exec's end.
+Rule: A residual about releasing a lock while remote work may still run lists every path out of the wait that did not
+observe that work's end (timeout, each rejecting call after the work may have started), and the failure table and the
+tests name each of them.
+
+### 2026-12-01: Round-1 scratch-container finding fixed in step 5 only, step 6 left; spawned main given an env that fails config (#125, judge_design round 2, operations)
+Round 1 failed the step 5 scratch container for having no name, label, uid or cleanup. Revision 2 deleted step 5
+but kept step 6 ("rehearse `[ -f ]` on a FIFO, `rm -f` of a FIFO, a name with a space through `set --`"), which per
+section 2 runs on `node:22.23.4-alpine`, i.e. in a container the procedure again does not name, label or remove.
+The new I-main-sweep spawns `dist/main.js` "with `WORKSPACE_INSTANCE` and `COURSE_ROOT`" only: `loadConfig` requires
+`WORKSPACE_SERVICE_SECRET` (32+ chars), so main exits 1 before the sweep, and without `WORKSPACE_PORT` it binds the
+default 4100 instead of a free port.
+Rule: When a finding names one step of a class (a container the procedure creates), grep the whole procedure and the
+"to be rehearsed" notes for every other step of that class; every spawned entry point lists its full env, checked
+against config.ts's required variables.
+
+### 2026-12-01: A copied poll pattern brought its early exits along, and the lock argument ignored them (#125, judge_design round 2, architecture)
+K1 adopts "the check-process.ts:108-126 pattern" for the sweep's wait. That pattern has three exits: the exec ended,
+the cap fired, and `inspectExec` rejected (check-process.ts:114-118, `finish` at once). Section 3 also makes
+`sweepShells` reject with the classified errors, so a lost answer to `startDetachedExec` after Docker started the
+exec ends the lock task too. Revision 2 walked only the cap exit into R5, F6 and the ADR-0011 text; F2 still says
+"that container skipped" with no word that the script may still run, and U-sweep-exec has no inspect-500 row. The
+round 2 hook-in test (I-main-sweep, the fix of the architecture round 1 finding) also spawns main with an env that
+`loadConfig` rejects (no `WORKSPACE_SERVICE_SECRET`, default port 4100), so it cannot reach the sweep: the fix was
+written against the test's intent, not against the entry point's startup preconditions.
+Rule: When a design reuses an existing function's pattern, list every exit of that pattern (each `finish`/`return`/
+rejection) and carry each one into the failure table, the residuals and a test row; a test added to drive a real
+entry point is traced through that entry point's config load before it is declared.

@@ -1310,3 +1310,15 @@ Rule: before every architect rework, copy the design to `plans/<n>-design.r<k>.m
 brief the architect to replace it with a stop reported with the log, and to state each stop rule once. Ask the
 judges to name a measured fact for every "derived" claim about tool output (reporters, timeouts, git status) in the
 first round, not after a FAIL.
+
+### 2026-12-01: Two design rounds on a startup hook nobody tested and a copied wait whose exits nobody listed (#125)
+judge_design passed 3/3 in round 3, judge_code 3/3 in round 1. Round 1 failed on, among others, the missing test
+through the real entry point (every test called the sweep function directly, so deleting the main.ts call stayed
+green) and on a lock argument stated for the cap path only. Round 2 then failed on the fix for each: the entry-point
+test spawned main without the env loadConfig requires, and the copied check-process wait pattern also ends the lock
+on an inspect or start rejection, which the residual did not name. Rehearsing the shell script before round 1
+(plans/125-rehearsal.md) kept every script fact out of the judge findings.
+Rule: when a design hooks behaviour into service startup, the architect brief asks from round 1 for one test that
+runs the built entry point with the full explicit config env (as main.int.test.ts serviceEnv does) and a negative
+run that deletes the hook. When a design copies an existing wait or poll pattern, the brief asks for every exit of
+that pattern to be listed with what the caller holds at that moment.
