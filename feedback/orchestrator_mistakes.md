@@ -1310,3 +1310,15 @@ Rule: before every architect rework, copy the design to `plans/<n>-design.r<k>.m
 brief the architect to replace it with a stop reported with the log, and to state each stop rule once. Ask the
 judges to name a measured fact for every "derived" claim about tool output (reporters, timeouts, git status) in the
 first round, not after a FAIL.
+
+### 2026-12-01: I rehearsed the design's Playwright items but not its grep checks, and judge_design took two rounds (#211)
+Before round 1 I ran the four "to rehearse" items of the #211 dev design in a scratch Playwright project (all passed)
+and caught one false expectation (the raw colour grep is not empty on main), but I did not run the design's other
+grep, the step 4 `rg ... --glob '!e2e/**'` that "lists exactly the two globals.css rules". Architecture and
+operations both ran it and got about 30 lines (the glob excludes nothing under the path `apps/web`, and
+`prefers-color-scheme` matches). Operations also measured two pixel-sample defects (terminal text glyphs in the
+frame clip, a code block below the fold for a clip screenshot). Round 2 passed 3/3 after deleting the rg check and
+fixing the two spec details; judge_code then passed 3/3 in round 1 and every mutant matched its predicted red set.
+Rule: before judge_design, run every command in the design's tester procedure whose expected output can be checked
+on the base (greps, git diffs, listings), not only the items the architect marked to rehearse; a pixel sample over a
+live widget is rehearsed on that widget's real content (text, scroll position), not on a data: URL stand-in.

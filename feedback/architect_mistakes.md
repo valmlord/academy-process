@@ -3925,3 +3925,22 @@ timed-out `beforeAll` exits 1 with 1 failed / 2 skipped, so a file-only fire fai
 file-only scratch run the worker ended first and the line was not printed.
 Rule: A route added to one run mode of a step is added to every run mode the step lists, and the sweep names each
 sentence it changed, not the step number.
+
+### 2026-12-01: An expected rg output written without running the rg on main (#211, judge_design round 1, architecture)
+Design 5 step 4 expects `rg -n 'color-scheme|colorScheme|scrollbar-|webkit-scrollbar|accent-color' apps/web
+--glob '!e2e/**' ...` run from the worktree root to list "exactly the two globals.css rules". Run on origin/main
+9840c36 it already prints 30 lines: the glob is matched against `apps/web/e2e/...` and excludes nothing, and
+`prefers-color-scheme` in apps/web/lib/theme-script.ts:1,4 matches `color-scheme`. Under the design's stop rule a
+correct branch stops the tester at step 4.
+Rule: Every expected output a tester procedure states for a grep or rg is first run on the base commit, and the
+design names what that run printed.
+
+### 2026-12-01: Pixel expectations of a stack-only temporary spec not checked against glyphs and the fold (#211, judge_design round 1, operations)
+Design 5 step 5 expects the frame clip to hold 0 pixels of the LIGHT set {#fafafa, #c1c1c1}. A dark box with
+the terminal's text colours and no scrollbar at all measured #c1c1c1 x36 (glyph anti-aliasing; the same box empty
+measured 0), so the line fails whenever xterm shows text. The S-code clip is taken from the pre's box with no
+scroll into view, and the AC75 block is at theory.md:104 of 150; a clip outside the viewport throws "Clipped area
+is either empty or outside the resulting image". The spec runs only inside a full isolated-stack.sh run under a
+no-rerun stop rule, so either defect costs a whole run and a design round.
+Rule: For a spec that can run only inside the stack, rehearse every exact-count pixel expectation on content like
+the real page (text, borders) and every clip on an element below the fold before the design states them.
