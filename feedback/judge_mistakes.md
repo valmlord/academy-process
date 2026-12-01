@@ -799,3 +799,10 @@ My round-1 note said "pnpm install first" for the tester procedure. I did not ch
 its `dist/`, absent in a fresh worktree. Revision 2 took the note as written and round 2 had to raise the build.
 Rule: Before a judge's note fixes a run order, check what each command needs on disk (workspace `dist/`, generated
 files) in a fresh worktree, not only what it needs installed.
+
+### 2026-12-01: Round 1 flagged "with no note" but not "Silent on purpose" beside it, nor R4's `hidden` pane (#108, judge_design round 2, consistency)
+In round 1 I reviewed the F9 platform-restart bullet and the R3 one-pane edit, but my finding quoted only "with no
+note"; "Silent on purpose" two lines below and `ia.md:482` ("Урок" is `hidden`, contradicting the edited R3 bullet)
+were already in the round-1 diff and had to be raised in round 2.
+Rule: For a finding about a sentence, read the whole bullet and grep the finding's key term across `design/flows/`;
+name every conflicting statement in the same round.
