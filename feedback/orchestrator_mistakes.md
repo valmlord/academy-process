@@ -1208,3 +1208,14 @@ Rule: before the first judge_design of any change to a build input, the architec
 base as `origin/main` after `git fetch`, (b) every grep or pattern check run on origin/main with its real output and
 a statement that it passes on a correct implementation, (c) each cost (forward and rollback) stated once and pointed
 to. A check that goes red on a correct change is replaced by a check of the property, never tuned.
+
+### 2026-12-01: A design round failed on a missed caller of a helper the design reshaped (#98)
+judge_design round 1 failed 1/3. Architecture found that the design changed the return shape of `ringOf` in
+lesson.spec.ts and treated the E-ring test as its only caller; the AC75 test at :391 spreads its result and would have
+gone red in both RED and GREEN. Security found the t31/t32 run name chosen by the preflight alone, which cannot see a
+sibling run still in its build stage. Round 2 kept `ringOf` as it was, added a pgrep check, and passed 3/3. The RED run
+also showed the probe serialising as `lab(...)` in the built app, where the design, measured on a static page, said
+`oklch(...)`; the assertion compares against the probe, so it held, but the tester stopped on the named line.
+Rule: the architect brief for any change to a shared test helper asks for a `git grep` of every identifier the design
+touches, with each call site and what happens to it, before judge_design. A tester's expected line names the property
+compared, not the serialised value a static-page measurement printed.
