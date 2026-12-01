@@ -3747,6 +3747,16 @@ implementation keeping the evidence would go red, or the coder would delete it t
 Rule: Run every test-plan command, including its negative control, against the current tree before writing the
 expected output into the design, and diff against a freshly fetched `origin/main`, never a local `main`.
 
+### 2026-12-01: A deletion turned an exact socket length into an upper bound that a red expectation needed (#187, judge_design round 5, assessment)
+Round 5 removed the unsourced bound name from 2.2 and wrote the multiprocessing bind as "at most R + 60, plus NUL".
+That still carries S0's green (R at most 31 gives at most 92 bytes), but S0's red with the default macOS `TMPDIR`
+needs a lower bound: with only "at most", the bind may be as short as R + 44, which fits 104 at R = 49. Round 4's sweep
+had kept the red because of the per-release limits (43 and 35); round 5 deleted those limits and its sweep did not
+re-check what they supported. "Compare ... with 92" also states no consequence, so the "dir elsewhere" branch of the
+red has no 2.2 text behind it either.
+Rule: Before deleting a number or a sentence, list every expectation, control and sweep "kept" item that cites it,
+and re-derive each from the remaining text. An "at most" carries a green; a red needs an "at least".
+
 ### 2026-12-01: Latest-read rule hides a known value, and the answer's emit is unspecified and untested (#170, judge_design round 1, architecture)
 The #170 design applies a settings answer only when it belongs to the latest read issued. When read 1 answers
 `false` while read 2 (from a `resumed: false` attach) is still in flight, the answer is dropped and the note stays

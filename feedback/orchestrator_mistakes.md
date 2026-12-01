@@ -1230,6 +1230,24 @@ base as `origin/main` after `git fetch`, (b) every grep or pattern check run on 
 a statement that it passes on a correct implementation, (c) each cost (forward and rollback) stated once and pointed
 to. A check that goes red on a correct change is replaced by a check of the property, never tuned.
 
+### 2026-12-01: Seven design rounds, five of them on one derived paragraph (#187)
+#187 part A (graders against the #163 sandbox rules) needed judge_design 7 rounds. Rounds 1-2 failed on
+classes the sweep then closed (run set not taken from lesson.yaml run: lines, an identity set missing groups,
+a helper never stopped before the leftover check, a "not run" reason that missed checks/reference-change/).
+Rounds 2-6 all failed on one 2.2 paragraph that derived the macOS demo TMPDIR budget from CPython
+multiprocessing internals: each edit that narrowed or widened its release scope opened a new release gap
+(3.13.0-3.13.5 vs 3.13.6, < vs <=, 28 vs 32 reserved bytes in 3.14.10), partly because a judge note dated
+a branch-head name to a release tag and the architect copied it. Round 6 deleted the derivation and made
+S0 an empirical per-interpreter check; round 7 only added the missing record fields. Separately the student
+phase stopped four times on the honest-run setup the design had not specified: the image build guard
+(t33* tags only for agents), a learner npm ci from task.md, a reference not laid out at workspace paths
+(03/06), and an npm ci 04/08 task.md never mentions.
+Rule: a design never derives a number from a third-party tool's internals when a measurement can settle it;
+state the chosen bound and the measurement that checks it. When a judge cites a version fact, the brief
+asks for the tag it was read from. Before the first judge_design of an audit that runs honest solutions,
+the architect brief asks how each lesson's honest workspace is built (overlay paths, task.md setup steps
+such as npm ci, the image tag the build script allows for agents), checked against every lesson in the run set.
+
 ### 2026-12-01: Three design rounds on when a browser read runs, and a code round on coder-written comments (#170)
 judge_design took three rounds for a web-only feature that adds one server action. Round 1 failed on an
 "apply only the latest issued read" rule that hid a known answer, on an answer applied without emitting, and on the
