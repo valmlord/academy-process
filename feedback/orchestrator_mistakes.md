@@ -1230,6 +1230,18 @@ base as `origin/main` after `git fetch`, (b) every grep or pattern check run on 
 a statement that it passes on a correct implementation, (c) each cost (forward and rollback) stated once and pointed
 to. A check that goes red on a correct change is replaced by a check of the property, never tuned.
 
+### 2026-12-01: Two judge_design rounds on what a live region announces and what "silent" means (#108)
+#108 (terminal states and the agent key note) passed judge_design only in round 3. Round 1 failed on six items,
+two of them a key-note rule the new-shell bullet contradicted ("with no note"). Round 2 failed on three more of the
+same family: the note's removal claimed as announced in a polite region, "silent" used for a reconnect whose status
+change is announced, and a one-pane mechanism ("`hidden`") that #106 had replaced. My round-1 rework brief swept
+"no note" sentences but not every announcement claim, so round 2 found the next ones. Round 3 deleted the
+disputed words and passed; judge_ux then passed in round 1.
+Rule: when a DESIGN task adds or changes text in a live region (status text, notes), the first architect brief
+states the region's model (polite, notes as child spans: additions and text changes announced, removal-only not)
+and asks for every "announced", "silent" and "not announced" claim the task touches to be checked against it in
+round 1. Fix disputed claims by deleting them, not by rewording.
+
 ### 2026-12-01: The worktree's process worktree was still on a merged task branch, and judge_design took three rounds (#211)
 `init DESIGN 211` refused: this Desktop worktree had run #228 before, so its `.claude/` was still on
 `docs/228-design-items`, clean and with its one commit squash-merged as academy-process PR 66. I checked that the

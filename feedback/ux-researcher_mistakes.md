@@ -1567,6 +1567,59 @@ blocks; title ES2). `dashboard.md:54` points to exactly that row for the same st
 Rule: When a pointer covers a sentence that names several pages, build a page x state grid (each page, each from-#220 state
 that replaces the sentence's state: one course, the root) and tick one target per cell before writing the pointer.
 
+### 2026-12-01: #108 round 1 wrote "with no note" for the new shell while the key note is re-read on that very shell (#108, judge_design round 1, usability)
+F9 "New shell after a platform restart" (`lesson-environment.md:362-363`) says the status reads "Окружение работает"
+"with no note", while F8 "Agent API key note" re-reads `hasAgentApiKey` on each `resumed: false` attach and shows the
+note whenever the platform has no key, so after a restart without a key the note is there. #170 builds the note from
+these two passages and gets two answers. In the same section A108-4 credits the copy to #115's owner comment, which
+holds only the facts; the wording came from research and Stepan's decision.
+Rule: After adding a status note, grep every passage that states the status text of a state where the note can show
+("with no note", "only", "reads") and make it name the note or point to its rule; attribute copy to whoever chose it.
+
+### 2026-12-01: R3 "cycle is off" bullet listed three modals and left out the user menu (#108, judge_design round 1, accessibility)
+The new `ia.md` R3 bullet says the F6 cycle is off "while the reset dialog, the budget confirmation or the "Действия"
+menu is open", with the reason "a modal keeps focus until it closes". The user menu is the same modal Radix
+DropdownMenu on the lesson page (`quiz.md` "Open menu or modal dialog" names it), and the app's `region-cycle.tsx`
+`isModalLayerOpen` already covers every `alertdialog` and every focused `menu`. Read with the bullet above it ("from
+anywhere on the page"), the rule sends focus out of an open user menu into a page that `hideOthers` made `aria-hidden`.
+Rule: A rule that turns behaviour off "while X is open" for a reason that names a class (modal, menu) covers the whole
+class: grep the flows for every member of it (quiz.md "Away" lists them) and the app's own check, then write the class.
+
+### 2026-12-01: New status action and states left a closed list and the work items' markup mapping behind (#108, judge_design round 1, consistency)
+#108 added the status action "Открыть здесь" to `ia.md` R2, R3 and F9, but `quiz.md:436` ("Away" table) still lists
+the status actions as "Повторить", "Запустить снова", "Переподключиться", "Открыть новый сеанс", "Открыть курс". The
+prototype work item 5 told the author to add `taken-over` "wherever `shell-exited` is", which includes the frame that
+ends with `exit` and has no cursor, the "Открыть новый сеанс" button and the "Сеанс терминала завершён" template, while
+F9 says the taken-over frame keeps the old output and the cursor; `start-failed` "wherever `docker-down` is" likewise
+hits the Docker status template. The `components.html` env status gallery (:413, :425) keeps `role="status"` on an
+inner span, so the reset note sits outside the live text, unlike the prototype (:3079) and the new flow text ("part of
+the status text, announced with it"); the work items touch that gallery and did not list it.
+Rule: After adding a member to a set (status action, state), grep every enumeration of the set across `design/flows/`
+by one existing member; write prototype work items as an explicit element list per new state, never "wherever <old
+state> is"; and when a flow states how a component's text is announced, grep every drawing of that component for the
+same markup.
+
+### 2026-12-01: The key note was "announced when it goes" with markup that cannot announce a removal (#108, judge_design round 2, accessibility)
+`lesson-environment.md` F8 "Agent API key note" says the note is announced when it appears or goes, and "Live regions
+on this page" counts "an appended note shown or removed" as a status text change. The note is its own span inside the
+`role="status"` container (the app's `StatusText`, the components.html work item), and the key note is the one note
+that can go while the status stays "Окружение работает" (a re-read after `resumed: false` finds the key, or fails).
+Unmounting that span is a removal-only mutation, which a polite live region does not announce (default
+`aria-relevant="additions text"`), so #170 cannot meet the sentence with the stated markup and has no announced text
+to test.
+Rule: For every live-region change a flow lists, name the text that is announced; a change that only removes a node
+is either stated silent or stated as a re-set of the whole container text.
+
+### 2026-12-01: Round-1 fix removed "with no note" but kept "Silent on purpose", and R4 still says the hidden pane is `hidden` (#108, judge_design round 2, consistency)
+Round 1 failed F9 "New shell after a platform restart" for "with no note". Revision 2 deleted those words but kept
+"Silent on purpose" there and "silent" in the A108-1 title. In these flows "silent" means not announced (`checks.md`
+B-table, `ia.md` R2), while "Live regions on this page" announces the restored status text and F8 "Agent API key note"
+re-reads the key on exactly this `resumed: false` attach and announces the note when it appears. Separately, the R3
+one-pane bullet was rewritten for #106 item 6 (the hidden pane stays laid out, no `hidden` attribute), but `ia.md:482`
+(R4) still says "Урок" is `hidden`, so the mechanism #106 avoided is stated again in the same file.
+Rule: When fixing a finding or accepting a deviation, grep the edited term ("silent", `hidden`, the state name) across
+`design/flows/` and change every statement of the same behaviour, not only the sentence the finding quoted.
+
 ### 2026-12-01: #211 change list wrote the color-scheme rule into three README bullets (#211, judge_design round 1, consistency)
 `plans/211-color-scheme-design.md` D2 asked for a new "Dark-mode rules" bullet (root `light`, `.dark` `dark`, terminal
 frame `dark`, why not `light dark`, no meta, JS off), an amended `README.md:170` bullet (terminal scrollbar, `color-scheme:
