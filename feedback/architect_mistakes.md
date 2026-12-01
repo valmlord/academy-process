@@ -3802,6 +3802,26 @@ an "only" over all of web rather than over this method. The coder copied both (c
 Rule: A comment a design dictates is checked clause by clause against the file it lands in; every consequence in
 another file and every "only"/"every" over other components is cut before the design is judged.
 
+### 2026-12-01: Tester procedure pointed at an unreachable document for the owner snapshot and misquoted the disk cost (#263, judge_design round 1, operations)
+Design section 6 step 4 says `<s>/snap.sh` is "the text of #259 design 6.6 step 1 verbatim", and step 6 asks for "the
+eight reads of #259 design 6.6 step 3". The #259 design is not in the repo or in plans/, and no path to it is given
+in the design or its inputs, so the tester cannot build the only check that detects a change to the owner's stack.
+K8 also cites "0.45 GiB of disk per run (259-report section 5)", but that section measured 18 to 13 GiB free over six
+runs (about 0.85 GiB per run); 0.45 was #259's prediction. With 12 GiB free today the third run sits at the 10 GiB floor.
+Rule: A tester procedure inlines every safety-critical command (owner snapshot, leftover reads) or gives its absolute
+path, and cites the measured figure of a report, checked against today's `df`, never the earlier prediction.
+
+### 2026-12-01: "None" guards and most e2e mutant cells never watched red (#263, judge_design round 1, architecture)
+Design 5.6 lists 16 mutants, but no mutant turns A3a, A3b, A3c, A3d, A3f, A3g, E8's new "announces nothing" assert or
+E12 red, and these carry AC83's "none after every other walk" and AC92's "no status text" (6.7). Under M1 alone and
+M2 alone A3b and A3d stay green, as the walk notes say themselves, and no row covers them. 5.6 also states e2e red
+cells for M6, M7, M11, M14 and M15 (F1, E4, E10, E13, E14), but section 6 runs only mA (M2, M5, M13) and mB (M8), and
+step 3 checks only the unit and app part. K8 says e2e mutants are combined where disjoint, yet M14 (F1, E4), M15 (E10)
+and M6 (E13) are disjoint from mB in code and red set and were left out instead of folded in. So the e2e helper
+`expectEmptyDashboardStatus` (`h1 + #dashboard-status`) is never seen to fail.
+Rule: Every new assert, a "none"/"empty" assert included, has a named mutant that turns it red, and every red cell of
+the mutant table is either run by the procedure or marked "predicted, not run" with its reason.
+
 ### 2026-12-01: Timeout sum skipped a step, cleanup tied to the step that can die, test rows masked by another rule (#271, judge_design round 1, architecture)
 The #271 design set the e2e job timeout to 40 from "miss path A 1 + D 3 + E 3 + F 1 = 8", but step B (restore) runs on
 every run with a key, a miss included; its own F3 row says "A+B+D+E+F". The real worst case (restore times out, then

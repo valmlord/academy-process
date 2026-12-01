@@ -1244,6 +1244,17 @@ every outcome of the code path it hangs on (result rows, default row, reject han
 (c) the rule for out-of-order answers stated against the spec's "unknown" wording. The coder brief asks for the
 added-comment sweep (other files, every/only, conditional truth) before the first judge_code round, not after it.
 
+### 2026-12-01: A mutant added in a fix round showed an existing test asserted nothing (#263)
+judge_design round 1 failed because the "none" guards were never seen red. The architect added M18 and reasoned its
+red set. Before round 2 I had the researcher apply M18 in the measured sketch: A13 stayed green, because a
+synchronous act() around the timer run kept the release from committing, so its last assert compared "" with "" on
+correct code too. The fix (async act plus a focus check after the release) and a sweep that gave every "empty
+status" test a proof that its re-read committed went into the same round, which then passed 3/3, and judge_code
+passed in round 1.
+Rule: a mutant added in a fix round is measured before the judges, like the first ones. A test that asserts an
+absence (empty text, no change) also asserts that the action it waits for happened; sweep every test of that kind
+when one is found without it.
+
 ### 2026-12-01: Shell-less judges could not read the issue, and a comment fix made CI cold again (#271)
 In judge_design round 1 two of three judges had no shell and could not run `gh issue view 271` or `gh pr view 260`,
 so the design's answer to PR #260's cost list went unchecked until I saved both texts to plans/. Separately, the
