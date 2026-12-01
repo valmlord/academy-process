@@ -807,3 +807,99 @@ armed through deciding (K6), so the cap can never extend a run past `started + t
 (as "1 865 s holding a slot").
 Rule: Before a judge's note states a duration bound, add up the timers from the design's own rule on which ones overlap
 and say whether the bound is for the response or for the slot.
+
+### 2026-12-01: Round 1 did not check the doc lines of each commit against what that commit wires (#192, judge_design round 2, architecture)
+Round-1 design already put the README after :166 and `.env.example` after :66 lines ("set only by CI and
+isolated-stack.sh --e2e") in commit 2, while the CI step that sets E2E_VOLUME_RECREATED lands in commit 3. I checked
+that each commit builds, not that each commit's docs are true at that commit, so round 2 had to raise it.
+Rule: For a commit plan, read every doc and comment line each commit adds and check it against the files of that
+commit and the ones before it, not against the final tree.
+
+### 2026-12-01: Round-2 PASS missed doc lines of commit 2 that describe commit 3's CI (#192, judge_design round 3, operations)
+My round-2 operations PASS checked that each commit builds and its tests pass, but not that the README after :166
+and `.env.example` after :66 lines in commit 2 ("set only by CI ...") were true at commit 2; CI sets the switch only in
+commit 3. Architecture raised it in round 2. "Docs land with the commit that makes them true" is an operations item too.
+Rule: For a commit plan, operations reads every README, .env.example and comment line per commit and checks it against
+that commit's tree, not the final one.
+
+### 2026-12-01: Round-1 accuracy finding stated CPython's gh-132124 budget from memory; the architect copied it "as cited in review" (#187, judge_design round 2, accuracy)
+Round 1 accuracy wrote that since gh-132124 "(3.14, backported to 3.13)" multiprocessing "reserves 32 bytes" and "takes
+92 as the limit on every non-Linux POSIX system". The source says otherwise: `_get_base_temp_dir` checks
+`len(gettempdir()) + 14 + 14` against `_SUN_PATH_MAX` (108 Linux, 104 FreeBSD/OpenBSD, 92 other non-Windows), with `<=`
+in v3.13.6 and v3.14.0 and `<` on the current branches (gh-140734). It is absent from v3.13.5 and earlier. The real
+socket name is `sock-<12 hex>`, so the bound file is 32 bytes past the pymp dir, but the check only reserves 28. Round-2
+design 2.2 and S0 took those words, so its "R at most 32 or 48" and its "3.13 and later" were wrong.
+Rule: A version or byte count in a judge finding is read from the tagged stdlib source (the first release that has it
+and the current branch) before it is written. Name the exact release range, not "backported to 3.x".
+
+### 2026-12-01: A branch-head socket name and comparison operator attributed to the first tagged release (#187, judge_design round 4, accuracy)
+Rounds 2-3 accuracy read `sock-{os.urandom(6).hex()}` and `len + 14 + 14 < 92` from the 3.13 branch head and attached
+them to "3.13.6". The tags say otherwise: v3.13.6 through at least v3.13.12 name the socket with
+`tempfile.mktemp(prefix='sock-')` (8 chars, 4 bytes shorter than `listener-XXXXXXXX`), and v3.13.6-v3.13.9 compare with
+`<=` (dir stays in `TMPDIR` up to R = 36), `<` only from v3.13.10 (R = 35). Round 4 design copied the note as "`sock-<12
+hex>` from 3.13.6, the same length" and its sweep wrote "up to R = 35" for all of 3.13.6+.
+Rule: Every behaviour attributed to a release is read at that release's tag, and at each later tag until it changes.
+The branch head shows only the latest form, never the first.
+
+### 2026-12-01: Rounds 2-4 accuracy read the 3.13 branch and v3.14.0 but not the newest 3.14 tag (#187, judge_design round 5, accuracy)
+Rounds 2-4 checked `_get_base_temp_dir` on 3.13 tags and v3.14.0 and called `len + 14 + 14 < 92` the current form. v3.14.10
+(2026-10-25, gh-149527) and main replaced `+ 14 + 14` with `_SUN_PATH_LEN_RESERVED` (32), so the design's "R + 56" was
+already false for the newest 3.14 release in round 4; it surfaced only once round 5 dropped the branch scope.
+Rule: For a stdlib behaviour, open the newest tag of every maintained branch and main (python.org/downloads lists the
+newest releases) in the first round, not only the tags where the feature first appeared.
+
+### 2026-12-01: S0 asks for a 31-byte budget T but does not record its length (#187, judge_design round 6, assessment; attributed to curriculum-architect)
+Round 6 made S0 empirical and required the budget `T` to have a realpath of exactly 31 bytes, because the round-3 record
+(26 bytes) "does not yet measure 31". The record list (path, `--version`, date, exit, stderr, `pymp-` listed) and the
+default-`T` realpath length do not include the budget `T`'s value, realpath or their byte counts, so a rerun at 26
+bytes passes S0 and nobody can tell from the record. Judge re-run 2026-12-01 at realpath 31: green on 3.9.6, 3.12.13,
+3.13.18; at realpath 40, 3.13.18 lists no `pymp-` dir, so the check can go red when the length is right.
+Rule: When a check's validity rests on an input property (a length, a mode, a version), that property is part of the
+recorded result, and the script asserts it before the run.
+
+### 2026-12-01: Round 1 flagged "with no note" but not "Silent on purpose" beside it, nor R4's `hidden` pane (#108, judge_design round 2, consistency)
+In round 1 I reviewed the F9 platform-restart bullet and the R3 one-pane edit, but my finding quoted only "with no
+note"; "Silent on purpose" two lines below and `ia.md:482` ("Урок" is `hidden`, contradicting the edited R3 bullet)
+were already in the round-1 diff and had to be raised in round 2.
+Rule: For a finding about a sentence, read the whole bullet and grep the finding's key term across `design/flows/`;
+name every conflicting statement in the same round.
+
+### 2026-12-01: Round-1 procedure defects left as notes under a PASS (#195, judge_design round 2, operations)
+In round 1 I passed the #195 design with notes on the committed-vs-uncommitted file count and backups outside the
+clone. Both describe a step that stops the tester; as notes they were not carried into the rework, and round 2 had to
+FAIL them together with the untracked-file `git diff --stat` check I had not run.
+Rule: A judge note that describes a procedure step which cannot succeed as written is a FAIL item, not a note.
+
+### 2026-12-01: Round 3 did not run the timeout-fallback trigger (#195, judge_design round 4, operations)
+The round-3 text already said a fired timeout shows as "no line printed". I flagged the missing write step for the
+120_000 fallback but did not check its trigger; round 4 ran a hook past its timeout and the line was printed.
+Rule: When a judge finding concerns a fallback path, run the condition that triggers it once, not only the step it
+leads to.
+
+### 2026-12-01: Round 4 stated "a timed-out hook still prints its line" from one run (#195, judge_design round 5, operations)
+Round 4 observed a timed-out `beforeAll` printing its line and reported it as the general behaviour. In round 5 a
+file-only scratch run with nothing after the hook ended the worker before the hook body resumed, and the line was not
+printed; in a turbo run with a slower test after it, the line was printed under that other test's `stdout` header.
+The design copied the general claim into 13 (d).
+Rule: Before a judge finding states how a tool behaves, run the case at least in the two run modes the procedure uses
+and say "may" when they differ.
+
+### 2026-12-01: Round 1 passed residual (3) "killed (SIGKILL, out of memory)" and the Slot trust "it ran before the process started" gloss (#230, judge_design round 2, architecture)
+Both glosses were in revision 1. I failed B1 and B5 for closed lists that omitted a case, but did not run the same test
+on the residual glosses; revision 2 then built R2-9 on residual (3), and round 2 had to raise both.
+Rule: In a round that fails a closed list, run every parenthesis that glosses a condition (who, how, when) through the
+same "which case does this omit" check in the same round, residuals included.
+
+### 2026-12-01: Missed "wraps at the width of the status bar" in round 1 (#286, judge_design round 2, usability)
+The round-1 A286-1 text already said each note "wraps at the width of the status bar". I checked the line counts
+against the research table but not the sentence's box against `status-bar.tsx`, where the note wraps in the
+`flex-[1_1_16rem]` status block beside the actions. Round 2 moved the sentence to F8 error states unchanged and it
+was caught only then.
+Rule: For every layout statement in a flow, open the component and confirm the named box is the one whose width or
+height the code uses, in round 1, not only the numbers next to it.
+
+### 2026-12-01: Round 1 flagged the test-run diff but not the snapshot diff in the same step (#169, judge_design round 2, operations)
+My round-1 finding said step 9's test-run diff breaks when another session runs. I did not apply it to the owner
+snapshot diff two bullets below, whose image line matches the `:t31`/`:t32` tags isolated-stack.sh creates in other
+sessions; round 2 had to raise it.
+Rule: A parallel-session finding is checked against every before/after comparison of the procedure in the same round.

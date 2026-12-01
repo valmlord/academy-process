@@ -1566,3 +1566,133 @@ page, but nothing for the dashboard's root error, which is "Rules (#218)" row "r
 blocks; title ES2). `dashboard.md:54` points to exactly that row for the same state.
 Rule: When a pointer covers a sentence that names several pages, build a page x state grid (each page, each from-#220 state
 that replaces the sentence's state: one course, the root) and tick one target per cell before writing the pointer.
+
+### 2026-12-01: #108 round 1 wrote "with no note" for the new shell while the key note is re-read on that very shell (#108, judge_design round 1, usability)
+F9 "New shell after a platform restart" (`lesson-environment.md:362-363`) says the status reads "Окружение работает"
+"with no note", while F8 "Agent API key note" re-reads `hasAgentApiKey` on each `resumed: false` attach and shows the
+note whenever the platform has no key, so after a restart without a key the note is there. #170 builds the note from
+these two passages and gets two answers. In the same section A108-4 credits the copy to #115's owner comment, which
+holds only the facts; the wording came from research and Stepan's decision.
+Rule: After adding a status note, grep every passage that states the status text of a state where the note can show
+("with no note", "only", "reads") and make it name the note or point to its rule; attribute copy to whoever chose it.
+
+### 2026-12-01: R3 "cycle is off" bullet listed three modals and left out the user menu (#108, judge_design round 1, accessibility)
+The new `ia.md` R3 bullet says the F6 cycle is off "while the reset dialog, the budget confirmation or the "Действия"
+menu is open", with the reason "a modal keeps focus until it closes". The user menu is the same modal Radix
+DropdownMenu on the lesson page (`quiz.md` "Open menu or modal dialog" names it), and the app's `region-cycle.tsx`
+`isModalLayerOpen` already covers every `alertdialog` and every focused `menu`. Read with the bullet above it ("from
+anywhere on the page"), the rule sends focus out of an open user menu into a page that `hideOthers` made `aria-hidden`.
+Rule: A rule that turns behaviour off "while X is open" for a reason that names a class (modal, menu) covers the whole
+class: grep the flows for every member of it (quiz.md "Away" lists them) and the app's own check, then write the class.
+
+### 2026-12-01: New status action and states left a closed list and the work items' markup mapping behind (#108, judge_design round 1, consistency)
+#108 added the status action "Открыть здесь" to `ia.md` R2, R3 and F9, but `quiz.md:436` ("Away" table) still lists
+the status actions as "Повторить", "Запустить снова", "Переподключиться", "Открыть новый сеанс", "Открыть курс". The
+prototype work item 5 told the author to add `taken-over` "wherever `shell-exited` is", which includes the frame that
+ends with `exit` and has no cursor, the "Открыть новый сеанс" button and the "Сеанс терминала завершён" template, while
+F9 says the taken-over frame keeps the old output and the cursor; `start-failed` "wherever `docker-down` is" likewise
+hits the Docker status template. The `components.html` env status gallery (:413, :425) keeps `role="status"` on an
+inner span, so the reset note sits outside the live text, unlike the prototype (:3079) and the new flow text ("part of
+the status text, announced with it"); the work items touch that gallery and did not list it.
+Rule: After adding a member to a set (status action, state), grep every enumeration of the set across `design/flows/`
+by one existing member; write prototype work items as an explicit element list per new state, never "wherever <old
+state> is"; and when a flow states how a component's text is announced, grep every drawing of that component for the
+same markup.
+
+### 2026-12-01: The key note was "announced when it goes" with markup that cannot announce a removal (#108, judge_design round 2, accessibility)
+`lesson-environment.md` F8 "Agent API key note" says the note is announced when it appears or goes, and "Live regions
+on this page" counts "an appended note shown or removed" as a status text change. The note is its own span inside the
+`role="status"` container (the app's `StatusText`, the components.html work item), and the key note is the one note
+that can go while the status stays "Окружение работает" (a re-read after `resumed: false` finds the key, or fails).
+Unmounting that span is a removal-only mutation, which a polite live region does not announce (default
+`aria-relevant="additions text"`), so #170 cannot meet the sentence with the stated markup and has no announced text
+to test.
+Rule: For every live-region change a flow lists, name the text that is announced; a change that only removes a node
+is either stated silent or stated as a re-set of the whole container text.
+
+### 2026-12-01: Round-1 fix removed "with no note" but kept "Silent on purpose", and R4 still says the hidden pane is `hidden` (#108, judge_design round 2, consistency)
+Round 1 failed F9 "New shell after a platform restart" for "with no note". Revision 2 deleted those words but kept
+"Silent on purpose" there and "silent" in the A108-1 title. In these flows "silent" means not announced (`checks.md`
+B-table, `ia.md` R2), while "Live regions on this page" announces the restored status text and F8 "Agent API key note"
+re-reads the key on exactly this `resumed: false` attach and announces the note when it appears. Separately, the R3
+one-pane bullet was rewritten for #106 item 6 (the hidden pane stays laid out, no `hidden` attribute), but `ia.md:482`
+(R4) still says "Урок" is `hidden`, so the mechanism #106 avoided is stated again in the same file.
+Rule: When fixing a finding or accepting a deviation, grep the edited term ("silent", `hidden`, the state name) across
+`design/flows/` and change every statement of the same behaviour, not only the sentence the finding quoted.
+
+### 2026-12-01: #211 change list wrote the color-scheme rule into three README bullets (#211, judge_design round 1, consistency)
+`plans/211-color-scheme-design.md` D2 asked for a new "Dark-mode rules" bullet (root `light`, `.dark` `dark`, terminal
+frame `dark`, why not `light dark`, no meta, JS off), an amended `README.md:170` bullet (terminal scrollbar, `color-scheme:
+dark` on the frame, xterm's own scrollbar) and an "App" bullet carrying all of D4 (root/`.dark`, no meta, terminal frame,
+xterm). The terminal frame rule would then stand three times, the xterm fact, "no meta" and the "root `light`, not `light
+dark`" reason twice each. The D5 rule "no styled scrollbar" went only into the ScrollArea inventory row ("never styled"),
+scoped to one component, while it binds every scroller in the prototype and in the app.
+Rule: Before a change list adds README text, write a fact x place table: each rule or fact gets exactly one owning bullet,
+every other line that mentions it is a pointer; an app bullet carries only what is app-only, and a system-wide rule never
+lives only in one inventory row.
+
+### 2026-12-01: #211 round 2 owner bullets: "the bullet above it" after a six-bullet run, and a prototype reason the design itself denies (#211, judge_design round 2, consistency)
+D2.1 inserts B1-B6 as one run after `README.md:170` in that order, yet B4 ("Terminal frame") points to its reason as
+"the bullet above it (`:170`)" and D2.2 says "B4 sits directly under it"; in README the bullet above B4 is B3 ("No
+meta"). B3, the only owner of the no-meta reason, says "the class is set before the first styled paint (prototype:
+render-blocking local stylesheets ...)", while proto.js loads at the end of `body` (research §2, `sign-in/prototype.html:90`)
+and D1.6/D1.7 of the same design say the class comes after CSS and the light-before-script flash is pre-existing.
+Rule: A positional pointer ("above", "below") is checked against the final order of the inserted run, or replaced by the
+lead words; an owner bullet worded "for the prototype and the app alike" is checked against each side's own decision
+row before it is written, and states each side's reason separately when they differ.
+
+### 2026-12-01: #286 decision records placed in the #108 list and carrying behaviour the flow does not state (#286, judge_design round 1, consistency)
+A286-1 and A286-2 were inserted between A108-4 and A108-5 under "Decisions after #32 and #106 (#108)", whose intro
+says its records are #108 decisions and that each behaviour "is stated only there" (in the flow body). A286-2 then
+held the behaviour itself (what waits, the 2 s bound, failed reads, later attaches) while F8 got one sentence, the
+general wrap rule for every appended note lived only in A286-1, a "Stated in:" line after a nested list rendered
+inside its last sub-bullet, and the record cited "the debounced resize of F9" and "renewal", which the flow never
+names. A286-1's "234 to 578 px of room" / "no supported width" ignored the split limits stated in F9 of the same file.
+Rule: A new issue's decisions go under their own heading; behaviour goes in the flow body with the record holding
+only the reason and "Stated in"; every term and cross-reference in a record is grepped in the flow first; a claim
+over "every supported width" is checked against the split and width limits the same file states.
+
+### 2026-12-01: A286-1 overstated the one-pane floor and A286-2 misstated the size during the wait (#286, judge_design round 1, accessibility)
+A286-1 said "At 375 and 320 px (one pane) the frame is already at its 12rem floor, so its rows stay", but the
+research's own section 3 measured 375x812 off the floor (339 -> 239 px, 21 -> 13 rows); only 375x667 and 320x568 were
+at it. A286-2 said the shell "keeps the service's start size, 80x24" until the delayed first resize, but START_SIZE
+is used only when the screen is created (`registry.ts:139`), so a resumed shell keeps the size its last page sent; and
+the record did not say that xterm fits its local grid at once (`environment-panel.tsx:200-204`) while input is
+accepted from `attached` (A108-7), so for up to 2 s the learner types into a grid whose size the shell does not have.
+Rule: A width or height claim in a decision names the exact measured viewports, never a bare width; a decision that
+delays a frame states what the screen, the shell and the input do during the delay, for a new and a resumed shell.
+
+### 2026-12-01: A286-2 took SETTINGS_TIMEOUT_MS as a 2 s bound from the read's issue, and its observable cannot be produced (#286, judge_design round 1, usability)
+A286-2 said the wait lasts "at most until 2 s after that read was issued, the read's own limit
+(`SETTINGS_TIMEOUT_MS`)" and that "the read's own bound keeps the worst case at 2 s". `readAgentKeyStatus` is a Next.js
+server action, Next dispatches server actions one at a time per client, and the machine issues the read right after
+`openTerminal` or `startEnvironment` (`machine.ts:486-503`); `SETTINGS_TIMEOUT_MS` (`client.ts:92`) bounds only the
+server's `GET /v1/settings`, after the queue and the session read. So the 2 s cap is a new client timer, not a
+property of the read. The observable "delayed past 2 s ... a second one follows when the note shows" cannot be
+produced by delaying the service's answer: past 2 s the read fails, the value is unknown and the note stays hidden.
+The research's "peek -> start and the read in parallel" has the same root. The record also used "frame" for both the
+terminal frame and the `resize` frame ("the rows of the frame that holds the note").
+Rule: Before stating a timing bound or an order of calls, read how each call is transported (server action queue,
+fetch, socket) and say which clock a bound runs on; an observable names where the tester injects the delay and is
+traced through the code path it triggers; one word per concept, also for protocol messages.
+
+### 2026-12-01: "Wraps at the width of the status bar" for a note that wraps in the status block (#286, judge_design round 2)
+The F8 error states intro says every appended note "wraps at the width of the status bar". In the app
+(`status-bar.tsx`) and the prototype (`.env-status`), the notes sit in the status text column of a block with
+`flex: 1 1 16rem` that shares the row with the actions group whenever both fit; the research's own table gives
+480 px of status block at 1280x720 two-pane, narrower than the bar. Only at 375 and 320 px, where the actions drop
+to their own row, does the block take the bar's inner width. A tester measuring against the sentence would call
+the shipped layout wrong.
+Rule: When a flow states a layout measure (width, height, which box wraps), name the box the code actually lays it
+out in, checked against the component's classes, not the outer container's name.
+
+### 2026-12-01: #286 rework moved the record to a new section but left the file's pointer to "the end" stale and broke the heading and vocabulary conventions (#286, judge_design round 2, consistency)
+The round-2 rework added `## Decisions for #286` after the #106 deviations table. The Sources paragraph
+(`lesson-environment.md:12-13`) still says the #108 section is "at the end" and names no #286 section, so the
+pointer became false. The heading breaks the trailing "(#n)" form every other issue heading in `design/flows/` uses
+("Decisions after #32 and #106 (#108)", "Decisions (#72)", "Several courses (#218)"). The new F8 intro says the
+terminal "refits" while the file calls the same xterm fit "reflows" (lines 29, 292), and the F10 and F11.4 pointers
+write "F8 error states, intro," while the record and #106 row 8 write "F8 error states (intro)".
+Rule: When adding a section, grep the file for every pointer to its neighbours ("at the end", "below", section
+names) and update them; new headings and pointers copy the exact form already used in `design/flows/`; a verb for an
+existing mechanism is grepped and reused, not reworded.
