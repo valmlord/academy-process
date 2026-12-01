@@ -1197,3 +1197,14 @@ more gaps of the same shape.
 Rule: a rework brief for a pointer finding asks for the two-way check over every pointer of that form in all of
 `design/flows/`, `ia.md` included, from the first rework on; the sweep's file list is all flow files, never the research
 file's list.
+
+### 2026-12-01: judge_design needed three rounds for a 3-file timeout change (#258)
+Round 1 failed (operations) because the design called the local cost of a comment edit in apt-download.sh "the
+snapshot fetch once" and "optional", while the file is bind-mounted into two RUNs and changes the
+`academy.image.context` tree, so every learner gets a full rebuild. Round 2 failed on the test plan: steps diffed
+against a stale local `main` (190 files in a worktree), a `[0-9]+-minute` grep went red on a correct change, and the
+rollback cost was missing. Both were classes, not instances, and my round-1 brief only swept cost statements.
+Rule: before the first judge_design of any change to a build input, the architect brief asks for (a) every diff
+base as `origin/main` after `git fetch`, (b) every grep or pattern check run on origin/main with its real output and
+a statement that it passes on a correct implementation, (c) each cost (forward and rollback) stated once and pointed
+to. A check that goes red on a correct change is replaced by a check of the property, never tuned.
