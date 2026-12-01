@@ -1310,3 +1310,14 @@ Rule: before every architect rework, copy the design to `plans/<n>-design.r<k>.m
 brief the architect to replace it with a stop reported with the log, and to state each stop rule once. Ask the
 judges to name a measured fact for every "derived" claim about tool output (reporters, timeouts, git status) in the
 first round, not after a FAIL.
+
+### 2026-12-02: The tester's "others" snapshot stopped twice on other sessions' Docker objects (#270)
+The design's step 3 stopped on any difference in the snapshot of Docker objects the run did not create. On a daemon
+shared with a dozen worktree sessions it fired after both stack runs: #276 and #277 dry runs, a t32 stack and judge
+containers came and went. I ruled twice mid-run (D-t33, then D-shared by owner-naming labels). The security judge
+noted the ownership rule alone is weak evidence; what proves the run touched nothing else is that every remover it
+starts is scoped to its own slot (isolated-stack.sh label filter and project down). I also briefed a fix round with a
+wrong figure (14/120 "natural") that the tester caught.
+Rule: a tester procedure on the shared daemon judges the others diff by the run's own removal scope (cite the
+scoped remover lines) plus an empty owner diff, never by "no difference at all"; brief it that way at design time.
+Figures in a fix brief are copied from the measurement file with their condition, never paraphrased.

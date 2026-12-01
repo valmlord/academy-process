@@ -3925,3 +3925,65 @@ timed-out `beforeAll` exits 1 with 1 failed / 2 skipped, so a file-only fire fai
 file-only scratch run the worker ended first and the line was not printed.
 Rule: A route added to one run mode of a step is added to every run mode the step lists, and the sweep names each
 sentence it changed, not the step number.
+
+### 2026-12-01: Sweep checked dictated sentences at the tip only; one guard half never seen red (#270, judge_design round 1, architecture)
+Section 7 lands `(dashboard)/layout.tsx` with its dictated comment ("it runs above loading.tsx's boundary, so ...
+answers 307 before the fallback streams") in commit 2, while loading.tsx arrives in commit 3: in commit 2's tree the
+comment names a boundary that does not exist, and the guard it explains has no reason to be there. The section 13
+sweep checked every sentence against the sketch tip, never per commit. The same comment's "requireSession's redirect
+answers 307" was checked for document GETs only (F6, E2, measure M2 probe), while it reads as covering the RSC
+request of a client navigation, where F8 shows the loading state at the click, before any answer. The sweep also
+did not catch the frame.tsx header saying the ES6 container is "shared by page.tsx" (page.tsx never renders
+`DashboardStatus`; retry-focus.tsx does), and it found lib/session.ts:17 no longer naming every reader but only
+dropped the design's claim instead of dictating the one-line fix. In section 4 no mutant breaks T3's "no Tab stop"
+half (M4 reds only its live-region half), so that guard is never watched go red.
+Rule: Check each dictated sentence in the tree of the commit that adds it, narrow every universal to the request
+kinds measured, and give each assert half of a test a mutant that turns it red.
+
+### 2026-12-01: Tester procedure moves on after a failed branch run and assumes a 0.27 GiB disk margin (#270, judge_design round 1, operations)
+Section 5 says a step stops only on its stated stop, and the branch run has none: a branch `RESULT FAIL` (image
+build, flaky e2e) leads straight into mA, whose red set is then unreadable and which spends about 1 GiB of a 10 GiB
+disk; only the mA row says what a stage-less `RESULT FAIL` means. Step 4 claims "with 10 today the branch run
+starts" from a rounded `df -g` reading; `df -k /` gave 10.27 GiB, and steps 1-3 plus the wt-branch install (four
+scratch worktrees, installs, turbo builds) spend disk before the first floor check while nothing may be freed. The
+slot rule picks t31 when no `pgrep` line names t31, but `isolated-stack.sh` with no slot argument runs t31
+(`run=${run:-t31}`, :40); during its image build no labelled object or port exists, so preflight and `lsof` pass and
+two runs share project academy-t31, whose teardown removes the other run's objects. Step 0's diff pathspec claims to
+cover "what the branch builds, tests or checks against" but omits course/, tests/fixtures/course-root,
+services/workspace and pnpm-workspace.yaml.
+Rule: Give every stack run a stop for its own failure before the next run, check the disk floor right before the
+evidence run that matters with the precise reading, treat a running stack line with no slot as t31, and derive a
+"main has not moved" pathspec from what the image build and the e2e stages read.
+
+### 2026-12-01: The per-assert mutant table missed an assert the measured sketch holds (#270, judge_design round 2, architecture)
+r3/r4 section 4.1 and sweep A3 claim every E2 assert has a mutant and list two (status 307, location). The sketch the
+design was measured on (95ce4da, protection.spec.ts) has a third, `expect(location).toBeDefined()`, written because
+`noUncheckedIndexedAccess` makes `headers().location` `string | undefined`. No mutant can turn it red: every mutant
+that drops the redirect turns the status assert red first, and a Next redirect always carries `Location`. It is a guard
+nobody can watch go red, and the table that claimed "every assert" did not see it. S1's two waits (skeleton visible,
+theme class) are also outside 4.1 with no stated reason.
+Rule: Build the assert-to-mutant table from the `expect` lines of the sketch's test files (grep `expect(`), not from
+the design's own test table, and either dictate the form that leaves no unkillable guard or list it as one with why.
+
+### 2026-12-01: Step-0 pathspec fixed by adding the judge's five paths, not by sweeping the class (#270, judge_design round 2, operations)
+Round 1 (O4) named five paths step 0's `git diff --stat base origin/main -- <pathspec>` missed. r3 added exactly
+those five and deleted the coverage sentence, but the pathspec still leaves out root files the procedure's own gates
+read: biome.json (`pnpm lint`, steps 1 and 6), tsconfig.base.json (extended by every package's tsconfig, typecheck),
+.dockerignore (the image build context of step 4's run), .nvmrc. A main change there passes step 0 silently and the
+branch is gated on a stale config. In the same section the floor is "derived" from "a run takes up to about 1 GiB
+(F20)", while F20 says "at most 1.0 GiB per run on average" from `df -g` readings that round down, so one run may take
+up to about 2 GiB and the stated "no run may end below 9" is neither backed nor checked after a run.
+Rule: When a judge lists members of a class (paths, readers, cases), derive the whole class from the code (what each
+command reads) and list it, instead of adding only the named members; a bound derived from an average is stated as an
+average, never as a per-run maximum.
+
+### 2026-12-02: A measured product gap left in a sweep file's "out of scope" list, not in the design's residuals (#270, judge_code round 1, architecture)
+measure "S1 race" and run 1's trace show that a client navigation to `/` whose request starts before the
+loading-boundary prefetch of `/` has ended draws the banner over an empty page (no `main`, no Skeleton) until the
+response: spike 14 of 120 natural, 10 of 10 forced, and the product's own run-1 trace. sweep-r6 reported it as "out of
+scope, not edited", but r6 kept the Scope line "AC68 for the `loading` state (first load and client navigation to
+`/`)", added no U-item, and the failure-mode table names the race for S1 only. So the tester marked AC68 "pass" without
+the case, the residual list omitted it, and commit 3's body says "while the dashboard page loads, the frame shows ...
+seven Skeletons" for every load.
+Rule: A measured case where the product does not do what an AC in scope says is a U-item or residual of the design
+itself, and the Scope line is narrowed to match, not a note in a sweep file the tester and coder never read.

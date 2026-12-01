@@ -826,3 +826,9 @@ printed; in a turbo run with a slower test after it, the line was printed under 
 The design copied the general claim into 13 (d).
 Rule: Before a judge finding states how a tool behaves, run the case at least in the two run modes the procedure uses
 and say "may" when they differ.
+
+### 2026-12-01: Round 1 raised T3's unkilled half but not E2's `toBeDefined` (#270, judge_design round 2, architecture)
+Round 1's A3 found one assert half without a mutant (T3 "no Tab stop"). The sketch's protection.spec.ts already had
+`expect(location).toBeDefined()` in E2, an assert no mutant can turn red; round 2 had to raise it.
+Rule: For an "every assert has a mutant" finding, grep `expect(` over every new test file of the sketch and match
+each line to a mutant in the same round.
