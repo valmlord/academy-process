@@ -1229,3 +1229,19 @@ Rule: before the first judge_design of any change to a build input, the architec
 base as `origin/main` after `git fetch`, (b) every grep or pattern check run on origin/main with its real output and
 a statement that it passes on a correct implementation, (c) each cost (forward and rollback) stated once and pointed
 to. A check that goes red on a correct change is replaced by a check of the property, never tuned.
+
+### 2026-12-01: Six design rounds, most of them on the tester procedure the design dictated (#195)
+judge_design took six rounds (rounds 4-6 approved by the main orchestrator); judge_code then passed 3/3 in round 1
+and every one of 23 mutants matched its predicted red set. Only round 1 was about the product model (composed learner
+strings). Rounds 2-6 failed on the design's own tester procedure: git checks that missed untracked or committed
+files, timeouts derived from part of a hook, a reporter mode that prints nothing, and a 120_000 retry loop whose
+trigger ("its line is not printed") was wrong and then applied to one run mode only. The architect role has no Edit
+tool, so each rework rewrote the whole 700-line file; in round 3 a rewrite from memory garbled a fact. From round 4 I
+snapshotted the design before each rework and sent the judges the byte diff, which caught nothing unintended and let
+rounds 5-6 be judged in minutes. What converged was deleting: round 6 removed the retry loop instead of patching it.
+The size also came out at about 773 lines in 7 files against a 315-400 estimate (formatting and fixture rows).
+Rule: before every architect rework, copy the design to `plans/<n>-design.r<k>.md` and pass the judges the
+`diff -u`; reject any hunk the brief did not ask for. When a design's procedure grows a retry or fallback branch,
+brief the architect to replace it with a stop reported with the log, and to state each stop rule once. Ask the
+judges to name a measured fact for every "derived" claim about tool output (reporters, timeouts, git status) in the
+first round, not after a FAIL.
