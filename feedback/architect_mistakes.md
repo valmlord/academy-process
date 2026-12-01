@@ -3746,3 +3746,160 @@ confirm lines 20-22 "name no number of minutes in any form", which that evidence
 implementation keeping the evidence would go red, or the coder would delete it to satisfy the check.
 Rule: Run every test-plan command, including its negative control, against the current tree before writing the
 expected output into the design, and diff against a freshly fetched `origin/main`, never a local `main`.
+
+### 2026-12-01: A design with new e2e and e2e mutants named no tester run procedure (#259, judge_design round 1, operations)
+Revision 2 of the #259 design adds E7-E10 to the course stage and says "Mutants are run by the coder and the tester",
+with e2e red sets for M1, M2, M3, M5 and M17, but names no isolated recipe, no t31/t32 choice, no scratch-clone rule
+for a mutated image, no owner snapshot command and no Docker budget. tester.md step 4 makes the tester stop BLOCKED
+when the design names no recipe. Part A had all of this in 255-design 5.5, and the researcher followed it for #259
+(measure "Docker hygiene"), so it was known and left out of the design.
+Rule: Every design whose tests touch a stack carries its own tester procedure section (recipe, run slot and fallback,
+where mutated code runs from, owner snapshot command with ids and lifetimes, before/after diff, cleanup check), or
+cites the earlier section by number and says it applies unchanged.
+
+### 2026-12-01: Dictated comments state FB for every removal and "every taker mounts" next to a rule-1 coordinator (#259, judge_design round 1, architecture)
+The #259 design's dictated retry-focus.tsx header says "when that result removes a focused element in main, FB1, FB2
+and FB5-FB7 place focus", and K5 says the coordinator "places focus by FB whether or not a retry flag was pending".
+Rule 1 of the same design runs first: in RO3 the pressed root "Повторить" is focused, in `main`, and removed, and
+focus goes to the Card heading, not to FB6's first block h2; M15 (rule 2 before rule 1) is exactly what the comment
+describes, and T5 goes red under it. RG1 scopes FB to a removed element outside the retry's block. The same header
+says cDU's order is why the component takes the flag first, while K3 and the sketch take it in gSBU. And the
+retry-button.tsx header edit adds the coordinator as the dashboard's taker but keeps "whatever mounts in the commit
+that ends the refresh decides" and "Every taker must therefore mount in the refresh's own commit", which is false
+for a taker that must be updated and loses its move on a remount (K1, F6, M7).
+Rule: For every dictated comment, run each sentence against every rule row of the design's own resolver and every
+mutant that implements the sentence literally; when a design adds a new actor to a shared protocol, reread every
+"every"/"whatever" sentence of that protocol's header with the new actor in it.
+
+### 2026-12-01: The revision-3 sweep kept K6 and D3 as "checked", and both quantify over cases they do not hold for (#259, judge_design round 2, architecture)
+The revision-3 sweep fixed the round-1 sentences but logged K6 as "checked and kept". K6 says "A root retry whose Card
+heading is not rendered falls to FB from where its "Повторить" was". That is false for RO5: a root retry that fails
+again renders no Card heading, and rule 1a sends focus to the root error title. It is also false for a root retry whose
+guard failed, for example with focus on `main`, where rule 3 makes no move. D3's reason says "the Card's one focusable
+element is its link". The Card h2 has `tabIndex={-1}` (next-lesson-card.tsx:31). It is RO3's target, and a click
+focuses it. The conclusion still holds, because React keeps the whole Card section across Card courses, but the
+stated reason is false. The sweep ran its case list against the sentences it changed, not against the rows it kept.
+Rule: In a class sweep, give every kept K/D/F row the same case-by-case run as a changed one: RO1-RO5, guard passed
+and failed, no flag. A row titled after one case (here RO4) must name that case's conditions in its subject.
+
+### 2026-12-01: The 6.6 tester procedure was not run against tester.md's read rule or the Bash tool's timeout (#259, judge_design round 2, operations)
+Revision 3's owner snapshot reads the owner set with `docker ps -aq`, `docker volume ls -q` and `docker network ls -q`.
+tester.md step 4 allows reads of the protected set only "each with an explicit `--format`" from its allowlist, so a
+tester who follows the letter has to stop at the design's own snapshot. `--format '{{.ID}}'` / `'{{.Name}}'` prints the
+same file (judge-verified, identical diff). The run command in step 3 is a plain `bash ... > log 2>&1` with no launch
+mode, while one `isolated-stack.sh t31 --e2e` run takes far longer than the 120 s default Bash timeout (the full e2e
+stage alone is 1.4 min, plus two image builds and five more stages). A killed run skips its EXIT-trap teardown on
+SIGKILL (bash 3.2: trap runs on TERM, rc 143, not on KILL, rc 137), leaves academy-t31 objects, and the next preflight
+stops with no removal rule for them.
+Rule: Before handing the tester a command, check each read of the protected set against tester.md's format allowlist
+word by word, and give every command that runs longer than 120 s its launch mode (`run_in_background`, wait for the
+notification, never kill it) and what to do when it ends without its result line.
+
+### 2026-12-01: The new no-result stop rule swallowed the t32 switch it sits next to (#259, judge_design round 3, operations)
+Revision 4 of plans/259-design.md 6.6 step 3 says a log that does not end with `T31 RESULT` means STATUS: BLOCKED and
+"start no further run". isolated-stack.sh's preflight refusal (`T31 STOP leftovers of academy-t31 exist`, :87, :92)
+exits before `trap teardown EXIT` (:447), so its log never has a RESULT line; the same section adopts 255-design 5.5,
+which tells the tester to switch to t32 on exactly that line. One log, two contradicting actions, and the stricter one
+removes the fallback 5.5 grants.
+Rule: When adding a stop rule keyed on a script's output, list every exit path of the script (before and after its
+trap) and state for each which rule applies, so the new rule does not override an existing one for the same output.
+
+### 2026-12-01: The dictated R2 sentence got "and that target is shown" on its success clause only (#259, judge_design round 3, architecture)
+Revision 4 rewrote the dictated retry-button.tsx header to "focus goes to the success target when the data now loads
+and that target is shown, and to the error target when it still fails". The sweep (item 6) ran FB2/FB7 against the
+success clause only. A block retry whose guard passed and whose re-read finds the root error still fails (the course
+cannot be read), but its error target, the block's h3, is gone with the block, and rule 1c sends focus to
+`#root-error-title` (FB7). That is the design's own V10, G5 and E10, so the header contradicts three of its tests. ia.md
+:863-865 names exactly this case: the RO row's target "is not rendered".
+Rule: When one clause of a two-branch sentence gets a condition ("and that target is shown"), run every case of the
+sweep against the other branch too and give it the same condition when one case makes it false.
+
+### 2026-12-01: Served-string model claimed complete while the pages compose learner fields into new strings (#195, judge_design round 1, security)
+The #195 design models the served strings as the view-model fields plus the LessonMarkdown walk and the TOC, and says
+it scans "every string the lesson and catalog pages serve from learner text" (section 1), that LessonText's composition
+is 3 lines (TOC + LessonMarkdown), and that the dashboard's learner strings "are titles that the catalog and lesson views
+already hold" (3.1). The pages build new strings from those fields: LessonText's theory footer `Sources` renders
+`sourceCheckedLabel(checkedAt)` = `проверено <date>` (sources.tsx:19, copy.ts:147-148), the catalog renders
+`${number}. ${title}` (lesson-row.tsx:29, module-list.tsx:19), the dashboard `Следующий урок: ${title}` (copy.ts:164-165,
+course-block.tsx:48). Each joins run characters to a learner field, so the served run differs from the field the model
+scans: the "runs only the served text has" class that 3.4 uses to reject the whole-file model. No residual names it.
+Rule: Before claiming a model covers "every string a page serves", grep the page's components for template literals
+and copy.ts helpers applied to learner fields, and either model each composed string or list the gap as a residual.
+
+### 2026-12-01: Mutant procedure checks `git diff --stat` on a file that is untracked in the clone (#195, judge_design round 2, operations)
+The #195 tester procedure (`plans/195-design.md` section 6 steps 3-4) brings the change into the scratch clone as
+`git diff HEAD` plus two copied new files, asserts "exactly the 6 files", then has every mutant edit
+`apps/web/test/fragment-scan.ts` and assert `git -C "$M" diff --stat` shows it. The copied file is untracked in the
+clone, so `git diff` never lists it and every mutant stops at its own check; if the coder has committed in `$W`,
+`git diff HEAD` is empty (the clone checks out the worktree's branch) and the 6-file check fails too. The backup path
+of step 4 is not named. Round 1 operations noted the committed case and backups outside the clone; the rework did not
+carry either.
+Rule: A tester procedure's git checks are run once against the state they assume (tracked or untracked, committed or
+not) before they go into a design; every scratch file has a named path.
+
+### 2026-12-01: Timeout derived from part of the hook it guards (#195, judge_design round 2, operations)
+`BUILD_TIMEOUT_MS` guards a `beforeAll` that runs `forbiddenFragments()`, the scanner and `servedLearnerTexts` over
+every course (LessonMarkdown, TOC, catalog, lesson and dashboard entries), but section 5.1 derives it from the printed
+fragment-build time only, and the printed line has no served-texts time. C1 runs on the 5 s default and is not in the
+measured set.
+Rule: A timeout is derived from a measurement of everything inside the hook or test it bounds, and the printed timing
+line carries every part.
+
+### 2026-12-01: Timing lines read from the stdout of a JSON-reporter-only vitest run (#195, judge_design round 3, operations)
+Section 6 step 2 runs the 5 file-only runs as `vitest run ... --reporter=json --outputFile=...` and copies the three
+5.1 timing lines "from the run's stdout". With only the JSON reporter, vitest 5.0.5 prints no `console.log` output: stdout
+holds just "JSON report written to ...", and the JSON file holds no console output either (run in a scratch dir). Half
+of the 10 runs the constants are derived from print no line. `--reporter=default --reporter=json
+--outputFile.json=<path>` prints the lines and writes the file.
+Rule: Before a procedure reads output from a tool invocation, run that exact invocation once and see the output appear.
+
+### 2026-12-01: "$W state" hash misses edits to the untracked new files the mutants target (#195, judge_design round 3, operations)
+The `$W` state is `git status --porcelain` plus `git diff HEAD --binary | shasum`. In the uncommitted case the two new
+files are untracked: status prints the same `??` line whatever they hold and `git diff HEAD` excludes them. Measured in
+a scratch clone: appending a line to the untracked `fragment-scan.ts` left both outputs byte-identical, so the per-mutant
+"`$W` state is unchanged" check cannot see an M1-M16 edit made in `$W` by mistake, the exact error it exists for. The
+design's own sentence "the hash does" holds for tracked files only. Also, nothing says when the derived 5.1 constants are
+written into `$W` or that the baseline and steps 1-2 are redone after.
+Rule: A "nothing changed" check hashes the content of every file in scope, tracked or not; a step that edits the
+checked tree names when, and which checks repeat after it.
+
+### 2026-12-01: Fact 0 htmlescape mapping lost its targets in the rewrite (#195, judge_design round 3, operations)
+`plans/195-design.md:40-41` says `htmlEscapeJsonString` maps `& > < U+2028 U+2029` to "`& > <    `" (the characters
+themselves and spaces). Next's table (`htmlescape.js:29-35`) maps them to `& > <    `, which
+is why the form creates `u0026...` runs at all. A coder writing the section 7 fallback copy from the fact would write an
+identity function.
+Rule: After rewriting a design file, diff every escape sequence and quoted literal in it against its cited source.
+
+### 2026-12-01: Walk rule silently yields nothing for values Flight serializes, against the design's own fail-closed decision (#195, judge_design round 3, security)
+`plans/195-design.md:209-211` walks "any other object, plain or not" by `Object.values`, so a Map, Set, Promise or class
+instance yields nothing, and 3.2 says the walk "mirrors what React's flight server does" (:195). React 19.3.1 Flight
+(`react-server-dom-turbopack-server.node.production.js:1791-1866`) serializes Map (`$Q`), Set (`$W`), any iterable
+(`$i` or a fragment), FormData and typed arrays, calls `toJSON` first (:1397, so a URL becomes its href string), and
+throws on class instances (:1867-1874). Flight also serializes every element `key` (:1319-1328, composed with the
+enclosing server component's key as `parent,key`), which the walk never collects. Decision 6 (:536-538) says skipping
+"would hide strings and report a clean scan", yet the object rule does exactly that, and R8 (:520) names only Map, Set
+and class-instance fields of views, not iterables, `toJSON` objects or keys. Nothing reaches these paths today, so no
+hit is lost on main, but the guard's coverage claim is not exact.
+Rule: In a model of a serializer, every value class the serializer emits is either collected or makes the model throw;
+"yields nothing" is allowed only for classes the serializer itself drops, checked against the serializer's source.
+
+### 2026-12-01: Timeout fallback triggered by "its line is not printed", which a timed-out hook still prints (#195, judge_design round 4, operations)
+Design 5.1 defines a fired provisional constant as "its line is not printed and the hook or test fails on its
+timeout", and 6 step 2a writes 120_000 only for such a constant. Under vitest 5.0.5 a `beforeAll` that runs past its
+timeout, sync or async, still runs to its end and prints its last `console.log` line, then fails with
+`Hook timed out in <n>ms`; its tests are `skipped` and the JSON holds no message for the hook. A sync test body over
+its timeout does the same. So the setup constant, the likeliest to fire, never meets the written trigger: the tester
+sees the line, the run exits 1, and step 2 has no instruction left but to stop. The sweep line (d) "The 120_000
+fallback: fixed" was not run.
+Rule: A procedure's trigger names the evidence the tool actually prints for that case (here `Hook timed out` /
+`Test timed out` under the `FAIL <file> > <name>` header), observed once in a scratch run, not inferred.
+
+### 2026-12-01: The fired-constant route added to half of step 2 (#195, judge_design round 5, operations)
+Round 5 added "unless a constant fired (definition in 5.1), which goes to step 2a" to the turbo sentence of 6 step 2
+only. The file-only half still demands "exit 0, 18 tests `passed`" from the JSON with no route, although 5.1 counts
+those 5 runs in the measurement pass and says a fire there leads to 120_000. A scratch run under vitest 5.0.5 with a
+timed-out `beforeAll` exits 1 with 1 failed / 2 skipped, so a file-only fire fails step 2 with no instruction. The 13
+(d) sweep line lists "6 step 2" as changed. The same line says a timed-out hook "still prints" its line; in a
+file-only scratch run the worker ended first and the line was not printed.
+Rule: A route added to one run mode of a step is added to every run mode the step lists, and the sweep names each
+sentence it changed, not the step number.
