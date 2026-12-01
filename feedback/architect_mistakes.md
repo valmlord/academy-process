@@ -3944,3 +3944,11 @@ is either empty or outside the resulting image". The spec runs only inside a ful
 no-rerun stop rule, so either defect costs a whole run and a design round.
 Rule: For a spec that can run only inside the stack, rehearse every exact-count pixel expectation on content like
 the real page (text, borders) and every clip on an element below the fold before the design states them.
+
+### 2026-12-01: Merge target named as a moving ref while its checks pin a sha (#289, judge_design round 1, operations)
+The #289 addendum merged `origin/main` and stated it equals 8a61f4a, while the judge_code input and the merge message
+expect exactly #280 (22 files, +821/-47). By review time origin/main was 300f316 (#285, 41 more files incl.
+package.json), so the procedure as written produces a merge its own section 3 calls a FAIL, with no step that checks
+the ref before merging.
+Rule: When a step acts on a ref that later checks pin to a sha, act on the sha (or check the ref equals it first,
+with a stop), and recheck the ref at review time.

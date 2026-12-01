@@ -1322,3 +1322,16 @@ fixing the two spec details; judge_code then passed 3/3 in round 1 and every mut
 Rule: before judge_design, run every command in the design's tester procedure whose expected output can be checked
 on the base (greps, git diffs, listings), not only the items the architect marked to rehearse; a pixel sample over a
 live widget is rehearsed on that widget's real content (text, scroll position), not on a data: URL stand-in.
+
+### 2026-12-01: The dev part of a split issue could not pass the pr gate, and its retest merged a moving ref (#211, #289)
+The #211 dev run reached `commit` with judges 3/3 twice, then `pr` refused: process origin/main already held 3b2e4b2,
+the merged process commit of the #211 design part (PR 75). Stepan moved the dev part to #289. I parked #211,
+ran `init TASK 289` on the same branch and every phase again on the existing artifacts; the #211 votes do not carry
+over. The orchestrator session first asked for a process-repo merge of main; `merge` in `.claude/` is Stepan's
+(section 3), so the process side got its `Refs valmlord/academy#289` from this compound entry instead. judge_design
+for #289 failed round 1 because the addendum merged `origin/main`, which had moved (#285) after my rehearsal; round
+2 passed after pinning the sha with a merge-tree stop check, and judge_code passed 3/3 in round 1.
+Rule: when an issue has a design part and a dev part, give the dev part its own issue at the start (the pr gate
+refuses any second process PR for an issue already on process main). A merge or diff target in a design is a pinned
+sha with a stop check on the expected tree, never a moving ref like `origin/main`; rehearse it again right before
+the judges, since main moves while a round runs.
