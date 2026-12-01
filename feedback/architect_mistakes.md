@@ -3747,6 +3747,25 @@ implementation keeping the evidence would go red, or the coder would delete it t
 Rule: Run every test-plan command, including its negative control, against the current tree before writing the
 expected output into the design, and diff against a freshly fetched `origin/main`, never a local `main`.
 
+### 2026-12-01: Isolation invariant of the slot table left untested; deferred security residual gated by a "should" (#196, judge_design round 1, security)
+The #196 design pinned rule T with tests and mutation rows but never stated or tested slot exclusivity: a refused
+no-free-slot run reaching the shared `finally` release, or an `await` between choosing and recording a slot, leaves
+every named test green while two checks share one slot uid (the second setup kills the first grader and each can read
+the other's `checks/` copy). It also recorded the deferred slot-trust residual (#273) for one trigger only (`exec-start`
+rejection), omitting every non-`clean` cleanup and a restart mid-check, and gated it as "#165 should be blocked by #273".
+Rule: For every isolation invariant a scope line names (exclusive slot, one owner), write the test and mutation row that
+break it the cheapest ways; and every security residual deferred to another issue lists all its triggers and is gated by
+a checkable precondition (a blocked-by link or Stepan's recorded acceptance), not a "should".
+
+### 2026-12-01: Check runner end lines logged a runner bug and a Docker outage at info (#196, judge_design round 1, operations)
+The #196 design set every end line to `info` except `scratch-not-empty` and an `exec-start` start failure, so
+`reason=internal` (a runner bug), a Docker-caused `not-started`, a hung inspect and the start bound all log at
+`info`, and it typed the run's logger as `ServiceLog`, which has no `error`. The route answers 200 before the runner
+starts, so the HTTP error handler (which logs the same Docker outage at `error` on `PUT W`) never sees these; the end
+line is the only trace, and an operator filtering at `warn` sees nothing.
+Rule: When a design moves failures behind a 200 (streams, background work), give each failure reason a log level
+that matches what the error handler would have used for it, and type the logger so that level exists.
+
 ### 2026-12-01: Tester procedure checked the shared run name once and then hard-coded t31 for two real runs (#192, judge_design round 1, security)
 The #192 design 8.0.3 checks that t31's project and ports are free and says "If not, the same for t32 ... and use
 t32 below", but 8.2 and 8.3 dictate `isolated-stack.sh t31` and grep `T31 ...` lines literally, and 8.3 (a second

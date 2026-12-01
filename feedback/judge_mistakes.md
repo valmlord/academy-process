@@ -800,6 +800,14 @@ its `dist/`, absent in a fresh worktree. Revision 2 took the note as written and
 Rule: Before a judge's note fixes a run order, check what each command needs on disk (workspace `dist/`, generated
 files) in a fresh worktree, not only what it needs installed.
 
+### 2026-12-01: Round-1 note added the decide cap to the check's run length (#196, judge_design round 2, operations)
+My round-1 N4 sized the interim shutdown cost as "up to `timeoutSec` 1800 s + 5 s". The design keeps the check timer
+armed through deciding (K6), so the cap can never extend a run past `started + timeoutSec`; the response bound is
+60 s + 1800 s, and the slot is held past it until `terminate` resolves. Revision 2 copied the "+5 s" into F8 and F10
+(as "1 865 s holding a slot").
+Rule: Before a judge's note states a duration bound, add up the timers from the design's own rule on which ones overlap
+and say whether the bound is for the response or for the slot.
+
 ### 2026-12-01: Round 1 did not check the doc lines of each commit against what that commit wires (#192, judge_design round 2, architecture)
 Round-1 design already put the README after :166 and `.env.example` after :66 lines ("set only by CI and
 isolated-stack.sh --e2e") in commit 2, while the CI step that sets E2E_VOLUME_RECREATED lands in commit 3. I checked
