@@ -826,3 +826,11 @@ printed; in a turbo run with a slower test after it, the line was printed under 
 The design copied the general claim into 13 (d).
 Rule: Before a judge finding states how a tool behaves, run the case at least in the two run modes the procedure uses
 and say "may" when they differ.
+
+### 2026-12-01: Missed "wraps at the width of the status bar" in round 1 (#286, judge_design round 2, usability)
+The round-1 A286-1 text already said each note "wraps at the width of the status bar". I checked the line counts
+against the research table but not the sentence's box against `status-bar.tsx`, where the note wraps in the
+`flex-[1_1_16rem]` status block beside the actions. Round 2 moved the sentence to F8 error states unchanged and it
+was caught only then.
+Rule: For every layout statement in a flow, open the component and confirm the named box is the one whose width or
+height the code uses, in round 1, not only the numbers next to it.
