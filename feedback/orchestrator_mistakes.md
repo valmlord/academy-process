@@ -891,3 +891,15 @@ Rule: a fixture that a design check reads is saved as the tool's raw output, nev
 separate file. A red control's premise about what each target page does under the control is checked once for real
 (or listed as unverified per site) before judge_design. When a judge names an example of "decided by reading", ask
 the architect to sweep every decision of that class, not only the examples.
+
+### 2026-12-02: Five judge_design rounds because each class sweep covered fewer places than the defect lived (#147)
+
+#147 (flows catch up with #101 D5/D6, states 1-5) needed five judge_design rounds; judge_ux then passed 3/3 in round 1.
+Rounds 1 and 2 patched findings one instance at a time. Round 3 swept each class, but only over the dashboard and
+catalog, and the same classes reappeared on the lesson page. After a merge of main (several courses), round 4 swept
+over design/flows only, and the same classes reappeared in the plan's page work items and page labels. Round 5
+swept flows, the plan's §5 and design/pages together and passed 3/3.
+Rule: from the first rework of a DESIGN task, the architect brief asks for every finding to be named as a class and
+searched over design/flows, design/pages (text, labels, state names, comments) and the plan's work items in one
+pass, with a table of search, scope and hits before and after passed to all three judges. A design plan that prints
+work items for the product-designer is in scope of every sweep.
