@@ -303,3 +303,11 @@ in one round.
 Rule: when a check must tell honest work from a cheat, first look for a construction that makes the cheat impossible
 (separate process, balanced twins, values drawn per run) and attack it with a corpus of neighbours before the student
 does; list-based rules are the fallback, not the design.
+
+### 2026-12-01: A new comment described how three shared files relate without reading their imports (#187, judge_content round 1, accuracy)
+The module 01 `shared_files.py` comment above `SEAM_FILES` says "sdd_accept.py drives the server and proxy fixtures
+through sdd_seam.py and sdd_static.py". `sdd_accept.py` imports only `oracle_answers` and two names from `sdd_seam`, never
+`sdd_static`, and drives no fixture; `sdd_seam.py` copies and starts the four `fixtures/seam_*.py`; `sdd_static.py` is
+the stage 0 rule module that the `verify_*` graders import. The comment was not dictated by the design.
+Rule: Before a comment states which file uses or drives which, grep each named file's import lines and the call that
+does the driving, and name only the relations that grep shows.
