@@ -1015,3 +1015,30 @@ every file.
 The C6 sweep also left one range short of its element: plan §5.1 "`:146-155` module 00 (round 3): the existing `li`"
 in the dashboard prototype, whose `li` runs 146-158 (`:156` `</span>`, `:157` `</a>`, `:158` `</li>`), by the plan's
 own test for `:244-246`.
+
+### 2026-12-01: Class sweeps ran on the flows, while the page work items carry the same defects (#147, judge_design round 4, usability)
+Round 3's id class ("a decision id cited without its issue") was swept in `design/flows` only. The §5 work items, which
+the product designer copies into the pages, still prescribe bare #147 ids: "(..., D1)" in the dashboard sample data,
+AC98 "(#220, D2)", AC99 "(#220, D3)", the lesson `#state-passed-check-closed` row "(D5, from #36 ...)" and AC91 "the D4
+line". The pages already use bare Dn for #50's decisions (lesson acceptance :274 and :1277 "D3" is the mentor), so a
+page "D3" or "D5" would mean two things. The "old rule" sweep likewise grepped the flows and the page copy but not
+the prototype state labels and the state-name column: dashboard prototype :574 "all ready lessons passed", :576 "all
+ready lessons finished" and acceptance :163 "all ready lessons passed" still state the `ready` rule for states that
+#147 redefines over counted lessons (34 of 34 with three visible lessons not passed), and no work item changes them.
+The new lesson sample also mixes limit modes: `passed-check-closed` row 2 is "Неудачных попыток: 10 из 10" (limit known,
+as `mixed` row b), while row 1, `model-routing` (`attempts.limit: 10`, drawn "из 10" in every limit-known state), reads
+"Неудачных попыток: 3", and the running state copies it.
+Rule: Run every class search over the §5 work-item text and over every page line it does not touch (labels, state
+names, AC ids), not only over the flows; and build each new sample row from one release's data for every row.
+
+### 2026-12-01: The counted-lesson word rule lists "none counted" as banned, and the same diff writes it (#147, judge_design round 4, consistency)
+The vocabulary row `ia.md:51` ("counted and uncounted check, counted and uncounted lesson") says "counted" is never a
+noun of its own and gives "none counted" as a banned example. The same diff writes `dashboard.md:85` "Visible lessons,
+none counted (state 1 of #147 ...)" and `ia.md:1203-1204` (FU27) "visible lessons, none counted", plus "M counted"
+(`progress.md:63-64`) and "N counted" (`progress.md:122`). The plan's §5.1 then hands the phrase to the pages (`:116`
+"whose course has visible lessons and none counted", D2's title). State 1 is also worded four ways in new text
+("none counted", "none is counted", "none of which is counted", "no counted lesson"). This is the round-2 class (a word
+rule broken by its own diff) again, after the rule was re-registered. The §5 work items also still prescribe bare #147
+ids into pages whose bare Dn are #50's (usability entry above).
+Rule: After writing or changing a vocabulary row, grep each of its banned examples verbatim (`rg -n 'none counted|N
+counted|M counted'`) across design/flows and the plan's §5 text, and word one state the same way in every new sentence.
