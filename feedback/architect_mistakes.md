@@ -3725,3 +3725,24 @@ file writes". Item 9 of the same design has `undo()` remove every created direct
 effects leaves out its most destructive command.
 Rule: A dictated comment that lists the operations a module performs is built from every docker/shell call the
 design's own items prescribe (undo and cleanup included), counted, not from the staging verbs alone.
+
+### 2026-12-01: Local side effect of editing a build input described from one RUN and without the README check (#258, judge_design round 1, operations)
+The #258 design says editing images/workspace/apt-download.sh makes a learner's next local rebuild "re-run the
+snapshot fetch once" and that "rebuilding is optional". The file is bind-mounted into two RUNs (Dockerfile:43 in the
+fetch stage, Dockerfile:140 in the final stage), so the rebuild re-runs the whole fetch stage (live archive, Go,
+Node, npm, the agent CLI download) as well as the snapshot fetch, i.e. a full build from every download host. And
+the README "When to rebuild" check (README.md:277-284) compares the image's academy.image.context label with
+HEAD:images/workspace, so after the merge it prints `rebuild` for every learner: the project's own procedure tells
+them to rebuild. The row, the deploy-awareness line and the commit body all carried the understated version.
+Rule: Before describing what a change to a build input costs locally, grep every Dockerfile instruction that mounts
+or copies it and every documented freshness check keyed on that path, and state the cost and the signal learners see.
+
+### 2026-12-01: Test-plan greps that fail on a correct implementation (#258, judge_design round 2, operations)
+The #258 design's test plan diffs against `main...HEAD`, but the worktree's local `main` (c1dc240) is far behind
+origin/main (8b29e06), so step 1 lists 190 files instead of the three it expects. Step 3 checks
+`rg '[0-9]+-minute'` over apt-download.sh and claims main matches only line 21, but main matches line 20 too
+("1- to 2-minute outage windows", evidence that justifies the retry bound); the same step asks the tester to
+confirm lines 20-22 "name no number of minutes in any form", which that evidence violates. A correct
+implementation keeping the evidence would go red, or the coder would delete it to satisfy the check.
+Rule: Run every test-plan command, including its negative control, against the current tree before writing the
+expected output into the design, and diff against a freshly fetched `origin/main`, never a local `main`.
