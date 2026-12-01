@@ -861,3 +861,9 @@ printed; in a turbo run with a slower test after it, the line was printed under 
 The design copied the general claim into 13 (d).
 Rule: Before a judge finding states how a tool behaves, run the case at least in the two run modes the procedure uses
 and say "may" when they differ.
+
+### 2026-12-01: Round 1 flagged the test-run diff but not the snapshot diff in the same step (#169, judge_design round 2, operations)
+My round-1 finding said step 9's test-run diff breaks when another session runs. I did not apply it to the owner
+snapshot diff two bullets below, whose image line matches the `:t31`/`:t32` tags isolated-stack.sh creates in other
+sessions; round 2 had to raise it.
+Rule: A parallel-session finding is checked against every before/after comparison of the procedure in the same round.

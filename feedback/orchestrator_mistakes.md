@@ -1363,3 +1363,17 @@ Rule: before every architect rework, copy the design to `plans/<n>-design.r<k>.m
 brief the architect to replace it with a stop reported with the log, and to state each stop rule once. Ask the
 judges to name a measured fact for every "derived" claim about tool output (reporters, timeouts, git status) in the
 first round, not after a FAIL.
+
+### 2026-12-01: Three design rounds on tester checks that other sessions' Docker objects could trip (#169)
+#169 measured the agent CLI's subprocess env scrub (CLI 2.1.311 refuses to start without bubblewrap under the
+workspace hardening), so the scrub stayed off and the task became an ADR note plus eight smoke rows. judge_design
+failed round 1 on a dictated comment that held the token `spec_flags`, which U-smoke-flags counts on every smoke.sh
+line, and on a `docker image ls` with two references. Round 2 failed on two more checks of one class: a snapshot
+regex that also matched other sessions' isolated-stack tags (:t31/:t32), and a step that removed `t33-169` on a name
+match. Round 3 passed after narrowing the snapshot to the compose project's own tags and deleting the test-run
+listings. judge_code failed round 1 on a stub docstring rule that a chunked POST breaks; deleting the paragraph and
+sweeping every added comment for "a rule over all inputs" passed round 2.
+Rule: in the first architect brief for a task whose tester touches Docker, say that every before/after comparison
+covers only objects of the owner's compose project or of this run, that a name match never makes an object ours,
+and that a dictated comment must not contain a token a guard test greps for. For a test stub, brief the coder that
+its docstring names what it is, not a rule over every request.
