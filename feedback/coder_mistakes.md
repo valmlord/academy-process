@@ -419,3 +419,13 @@ Operations reached the finding above on its own: the comment at docker-cli.ts:27
 while :60 and :81 can store `String(error)` and :132-136 and :215 store the harness's own text. For an incident reader
 that matters: a message from `dockerResult()` or the fallback looks like CLI output but is Node's error text.
 Rule: Before writing what a field "is", grep every `new <Class>(` and read the argument each site passes for it.
+
+### 2026-12-01: A "never quote" comment dropped the design's own exception, and a test header claimed an untested case (#255, judge_code round 1, architecture)
+apps/web/lib/course-stage.ts:18-21 says the three errors "never quote ... the docker command or its output". The
+restore mismatch at :109 quotes `stat`'s output twice (`recorded ${mode}, found ${shown}`); design item 9 (A1) allows
+exactly that, "the found one only when it passed the octal check", and the comment left the exception out. Separately,
+app/(app)/dashboard-retry-focus.test.tsx:25-26 says the file shows where focus lands "when a block or the root error
+loads or fails again"; no test in it presses the root retry with an answer that fails again (RO5 stays in
+dashboard-page.test.tsx).
+Rule: When a comment paraphrases a design rule as "never X", copy the rule's exceptions too and grep the code for each
+X it names; a test file's header lists only the cases its own tests run.
