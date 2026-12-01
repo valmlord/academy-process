@@ -3677,3 +3677,58 @@ confirm lines 20-22 "name no number of minutes in any form", which that evidence
 implementation keeping the evidence would go red, or the coder would delete it to satisfy the check.
 Rule: Run every test-plan command, including its negative control, against the current tree before writing the
 expected output into the design, and diff against a freshly fetched `origin/main`, never a local `main`.
+
+### 2026-12-01: Latest-read rule hides a known value, and the answer's emit is unspecified and untested (#170, judge_design round 1, architecture)
+The #170 design applies a settings answer only when it belongs to the latest read issued. When read 1 answers
+`false` while read 2 (from a `resumed: false` attach) is still in flight, the answer is dropped and the note stays
+hidden, although AC88 hides it only while "no read has answered, or the latest read failed" and says a read in
+flight keeps the previous value. The design also never says that applying an answer calls `#emit()`; every machine
+test reads the `status` getter (test/terminal-machine.ts:201), so a machine that changes the value without emitting
+passes C5, C6 and X2 while the region keeps rendering the old status. Only the panel tests C9/C12 see the shown
+direction; nothing sees the note hide after it showed.
+Rule: For "the latest read" semantics, drop only answers older than the newest answer already applied, and test an
+older answer landing while a newer read is in flight; for any value that changes the rendered status outside a state
+change, state the emit and assert on what `onStatus` received, not only on the getter.
+
+### 2026-12-01: New server action designed without the sequential action queue, and the tester's e2e scope narrower than CI (#170, judge_design round 1, operations)
+The #170 design adds `readAgentKeyStatus` as a server action issued on mount and on every `resumed: false` attach,
+and its failure table says only that a slow read (GET timeout 10 s) keeps the previous value. Next 16.4.3 runs
+server actions one at a time (`next/dist/client/sequential-call-server.js` dispatches into the router action
+queue, `app-router-instance.js` `runRemainingActions`), so the mount read sits between the peek and the start on
+every page load, and with a hung service each read holds "Повторить", restart, reset, the ticket renewal and the
+idle reads for up to 10 s. The tester section also ran only the three terminal specs, while CI runs the whole
+suite on a keyless stack where every lesson page now shows the note (lesson.spec layout assertions), plus the
+service-down and several-courses stages where the read fails and logs. The e2e RegExp got no red/green either.
+Rule: For any new server action, state where it sits in the page's sequential action queue and what waits behind
+it at its timeout; scope the tester's e2e run to every CI stage the change reaches (isolated-stack.sh --e2e), and
+give each e2e helper that changes a red/green that runs without a stack.
+
+### 2026-12-01: Moving the page-load read into the peek's result handler dropped it for the failure rows (#170, judge_design round 2, architecture)
+Round 1's read was in `mount()`, so every page load read the key. Revision 2 moved it to "last in the peek's result
+handler, after that row's own start or ticket call", which names only the running, absent, stopped and limits rows.
+The peek's failure row (`default: #onStartFailure`, machine.ts:486-487) and its reject handler (:490) issue no call,
+and the design does not say they read. After a peek answers `failed` (or rejects), "Повторить" starts a container that
+is still running and attaches `resumed: true`, so no read ever runs on that page and the note never shows on a
+keyless platform, against AC88 "read on page load". C7 checks only the running and absent answers, so a read placed in
+those branches alone stays green.
+Rule: When a trigger moves from one call site to a handler with several branches, list every branch (reject handler
+included), state what each does, and give the test one row per branch.
+
+### 2026-12-01: The 2 s settings bound that fixes the action queue delay is pinned by no test and explained by no comment (#170, judge_design round 2, operations)
+Round 1 failed the page-load read for holding the sequential server-action queue up to `GET_TIMEOUT_MS` (10 s).
+Revision 2 answers with `SETTINGS_TIMEOUT_MS = 2_000`, but K1-K4 have no timeout case, no mutation covers the bound,
+and the prescribed constant comment ("Used by settings() alone; a timeout answers `failed` ...") does not say why the
+value is 2 s while its neighbours at client.ts:72-82 each state their reason. A `settings()` that passes
+`getTimeoutMs` (10 s), or a later edit that "harmonises" the constant with `GET_TIMEOUT_MS`, passes every test and
+grep in the design, and every queued action waits 10 s again. client.test.ts:157-166 already shows the pattern for
+PUT's bound. The design itself lists the gap as R5 instead of closing it.
+Rule: When a constant is the fix for an operational finding, give it a test that goes red when the old value comes
+back, a mutation row for that test, and a comment that says where the number comes from.
+
+### 2026-12-01: Design dictated two client.ts comments with clauses about other files (#170, judge_code round 1, architecture)
+Decision 11 gave the `SETTINGS_TIMEOUT_MS` comment verbatim as "in client.ts terms only", yet it ends "and the agent
+key note hides": the hiding is machine.ts (`failed` -> null) and status-view.ts, so a change there falsifies the
+comment without touching client.ts. Section 3 row 1 dictated the `settings()` doc "web reads `hasAgentApiKey` only",
+an "only" over all of web rather than over this method. The coder copied both (client.ts:75, :90-91).
+Rule: A comment a design dictates is checked clause by clause against the file it lands in; every consequence in
+another file and every "only"/"every" over other components is cut before the design is judged.
