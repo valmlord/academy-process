@@ -800,6 +800,20 @@ its `dist/`, absent in a fresh worktree. Revision 2 took the note as written and
 Rule: Before a judge's note fixes a run order, check what each command needs on disk (workspace `dist/`, generated
 files) in a fresh worktree, not only what it needs installed.
 
+### 2026-12-01: Round 1 did not check the doc lines of each commit against what that commit wires (#192, judge_design round 2, architecture)
+Round-1 design already put the README after :166 and `.env.example` after :66 lines ("set only by CI and
+isolated-stack.sh --e2e") in commit 2, while the CI step that sets E2E_VOLUME_RECREATED lands in commit 3. I checked
+that each commit builds, not that each commit's docs are true at that commit, so round 2 had to raise it.
+Rule: For a commit plan, read every doc and comment line each commit adds and check it against the files of that
+commit and the ones before it, not against the final tree.
+
+### 2026-12-01: Round-2 PASS missed doc lines of commit 2 that describe commit 3's CI (#192, judge_design round 3, operations)
+My round-2 operations PASS checked that each commit builds and its tests pass, but not that the README after :166
+and `.env.example` after :66 lines in commit 2 ("set only by CI ...") were true at commit 2; CI sets the switch only in
+commit 3. Architecture raised it in round 2. "Docs land with the commit that makes them true" is an operations item too.
+Rule: For a commit plan, operations reads every README, .env.example and comment line per commit and checks it against
+that commit's tree, not the final one.
+
 ### 2026-12-01: Round-1 accuracy finding stated CPython's gh-132124 budget from memory; the architect copied it "as cited in review" (#187, judge_design round 2, accuracy)
 Round 1 accuracy wrote that since gh-132124 "(3.14, backported to 3.13)" multiprocessing "reserves 32 bytes" and "takes
 92 as the limit on every non-Linux POSIX system". The source says otherwise: `_get_base_temp_dir` checks

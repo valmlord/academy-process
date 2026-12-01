@@ -3747,6 +3747,65 @@ implementation keeping the evidence would go red, or the coder would delete it t
 Rule: Run every test-plan command, including its negative control, against the current tree before writing the
 expected output into the design, and diff against a freshly fetched `origin/main`, never a local `main`.
 
+### 2026-12-01: Tester procedure checked the shared run name once and then hard-coded t31 for two real runs (#192, judge_design round 1, security)
+The #192 design 8.0.3 checks that t31's project and ports are free and says "If not, the same for t32 ... and use
+t32 below", but 8.2 and 8.3 dictate `isolated-stack.sh t31` and grep `T31 ...` lines literally, and 8.3 (a second
+real isolated-stack run, after 8.2's teardown) repeats no free check. The binding constraints require the check
+before every real run, because t31/t32 are shared with parallel sessions; between the two runs another session can
+take t31, and a tester who picked t32 in 8.0 is still handed t31 commands.
+Rule: In a tester procedure on shared run names, put the run name and its prefix in one variable chosen by the free
+check, use that variable in every command and grep, and repeat the free check immediately before each real run.
+
+### 2026-12-01: Tester procedure for two full isolated-stack runs stated time but no disk cost, and its blocks do not run as written (#192, judge_design round 1, operations)
+The #192 design 5.4 C2 costs the two `isolated-stack.sh --e2e` runs (8.2, 8.3) in time only. Each run builds
+`academy-web:<run>` and `academy-workspace-service:<run>` and adds build cache; on this host 13 GiB were free with 57 GB
+of build cache, and tester_mistakes 2026-11-04 (#32) sets a 5 GiB stop line, yet 8.0 has no free-disk check. 8.0 also
+says "each block is one Bash call (no state carried)" while every block uses `$W` and `$S` without setting them
+(`mkdir -p "$S/shots-192"` becomes `mkdir -p /shots-192`), 8.2's colour check points at 9.3's loop whose `$file` and
+`$r` are not set, and `failed-results.cjs` / `proto-shots.cjs` are "copied into $S" with no step that writes them.
+Rule: A tester procedure that runs a stack states the Docker and disk cost per run with a free-disk precondition
+before each run, and every block sets every variable and file it uses, so it runs pasted into a fresh shell.
+
+### 2026-12-01: CI timing comment lost its figure while a new step was added, with no budget re-derived (#192, judge_design round 1, operations)
+The #192 design adds a CI e2e step bounded only by `test.setTimeout(300_000)` plus the setup project, and deletes
+"(up to 5.5 min)" from ci.yml:162-163 while keeping "The job's 35 leaves room for the later steps". 25 (build cap) +
+5.5 (measured later steps) + up to about 5.5 (the new step) exceeds 35, and the design neither bounds the step with
+`timeout-minutes` nor shows the slack, so the kept sentence is an unverified claim.
+Rule: When a design adds a step to a job with a timeout budget, it gives the step its own `timeout-minutes`, adds it
+to the budget arithmetic in the comment, and raises the job timeout or shows the measured slack.
+
+### 2026-12-01: Dictated guard comment called the user id regex "the service's id pattern" for course and lesson (#192, judge_design round 1, architecture)
+Design 2.1 checks course and lesson against `^[A-Za-z0-9_-]{1,64}$` (identity.ts:21, USER_ID_PATTERN) and says every
+slug id "also satisfies" it; the dictated header says "the user, course and lesson match the service's id pattern".
+The service validates course and lesson with the lesson-schema slug (identity.ts:23, schema.ts:8), which has no
+length cap, so the claim is false for a 65+ character id and the comment names a pattern the service does not apply.
+The same design's V1 step 1 says "Refusals first, before any state change", while D1's project/instance refusals sit
+inside `removeLessonWorkspace` at step 5, after the spec typed into the terminal and started a workspace.
+Rule: For every "matches X's pattern" or "every Y satisfies" in a design, open the validator X really applies to each
+field and check the bound; for every "first/before" ordering sentence, list where each named check actually runs.
+
+### 2026-12-01: Moved one doc line to the CI commit for being true only there, left two others with the same claim (#192, judge_design round 2, architecture)
+Round 2 moved `.env.example:74` from commit 2 to commit 3 because "CI sets WORKSPACE_INSTANCE only from this commit".
+The same commit 2 still adds README after :166 ("`E2E_VOLUME_RECREATED=1` is set only by CI and `isolated-stack.sh
+--e2e`") and `.env.example` after :66 ("CI and isolated-stack.sh --e2e only ..."), while CI sets E2E_VOLUME_RECREATED,
+E2E_COMPOSE_PROJECT and E2E_WORKSPACE_INSTANCE only in commit 3's ci.yml step. At commit 2 both lines are false for
+CI. The rule was applied to the line a judge named, not to the class.
+Rule: When a commit-plan fix moves a line because its claim is true only from a later commit, grep every line of the
+earlier commits for the same claim (here: "CI") and move or reword each one.
+
+### 2026-12-01: Dictated an unmeasured format for computed colours; the green run returned lab() (#192, tester run 1, K1)
+Design 2.2 step 8 made V1 assert `toMatch(/^oklch\(/)` on the destructive button's `getComputedStyle` color and
+background-color, and the 8.2 colour block fed them straight to `design_tokens.py pair` (oklch or hex only). The
+format came from the #150 replica, not from the real app in Chromium. The design named this as risk K1 and left it to
+the green run. That run returned `lab(98.26 0 0)` / `lab(45.8117 62.8782 44.761)` (light) and `lab(2.75381 0 0)` /
+`lab(63.8029 57.8438 29.6123)` (dark), so V1 and the colour block failed, and a full isolated-stack run (about 5 min)
+went into finding it. The 9.3 dry run fed the block a hand-written oklch record, which checked the block and the
+validator but not the browser. The values were correct: converted, they match the globals.css tokens exactly.
+Rule: Before you dictate an assertion on the form of a browser-computed value, measure that value in the real app or
+in the engine the test uses (one Playwright evaluate against a page that uses the same CSS pipeline), and quote the
+output. A risk named in the design does not replace the measurement when one read would settle it. A dry run of a
+consumer does not test the format of its input if you wrote that input yourself.
+
 ### 2026-12-01: A deletion turned an exact socket length into an upper bound that a red expectation needed (#187, judge_design round 5, assessment)
 Round 5 removed the unsourced bound name from 2.2 and wrote the multiprocessing bind as "at most R + 60, plus NUL".
 That still carries S0's green (R at most 31 gives at most 92 bytes), but S0's red with the default macOS `TMPDIR`
