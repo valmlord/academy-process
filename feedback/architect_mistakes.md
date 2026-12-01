@@ -3747,6 +3747,28 @@ implementation keeping the evidence would go red, or the coder would delete it t
 Rule: Run every test-plan command, including its negative control, against the current tree before writing the
 expected output into the design, and diff against a freshly fetched `origin/main`, never a local `main`.
 
+### 2026-12-01: Run-name choice for isolated-stack.sh relied on the preflight alone (#98, judge_design round 1, security)
+The #98 design 5.2/5.3 told the tester to run `isolated-stack.sh t31` and switch to t32 only when the preflight prints
+`T31 STOP leftovers of academy-t31 exist`, while sibling sessions may run t31/t32 at the same time. The preflight
+(`isolated-stack.sh:75-92`) sees only objects that already exist. A sibling run that passed its own preflight but is
+still in the guards, the owner snapshot, the node pull or the image builds (minutes) has no labelled container,
+volume or network and no `academy-*:t31` tag yet, so a second run passes the preflight, rebuilds the same tags, `up`s
+into the same project, and whichever teardown runs first does `compose down` and `docker image rm` on the other
+session's objects: a write to objects this run did not create.
+Rule: Before naming a run of a shared-name harness (t31/t32), check for an in-flight run of the same name with a
+read-only process listing (`pgrep -fl 'isolated-stack\.sh'`), pick a name no running command carries, and stop and
+report when both are taken; never rely on an existence preflight alone to detect a concurrent run.
+
+### 2026-12-01: Changed the return shape of a shared e2e reader without listing its callers (#98, judge_design round 1, architecture)
+The #98 design 2.2 changed `ringOf` in `apps/web/e2e/lesson.spec.ts` from returning the ring fields to
+`{ ring, ringColor }` and added `outlineColor` to `ring`, naming only the E-ring test as its user. `ringOf` has a
+third caller, the AC75 test (`lesson.spec.ts:391`), which does `expect({ ...ring, borderRadius }).toEqual({...})`.
+Under the new shape that spread yields `{ ring, ringColor, borderRadius }` and the test goes red in both RED and
+GREEN runs; typecheck does not catch it (`toEqual` takes any value). The design's own red-set walk even cited
+`lesson.spec.ts:395-397` as a ring read of "style, width and offset only" without seeing it goes through `ringOf`.
+Rule: Before a design changes a helper's signature or return shape, `git grep` the helper's name and list every
+call site with the edit each one needs; a cited assertion is traced back to the reader it uses.
+
 ### 2026-12-01: A design with new e2e and e2e mutants named no tester run procedure (#259, judge_design round 1, operations)
 Revision 2 of the #259 design adds E7-E10 to the course stage and says "Mutants are run by the coder and the tester",
 with e2e red sets for M1, M2, M3, M5 and M17, but names no isolated recipe, no t31/t32 choice, no scratch-clone rule
