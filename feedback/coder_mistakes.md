@@ -402,3 +402,13 @@ round-1 F2. The wording came from design 7 (plans/251-design.md:241-242); the sw
 have caught it.
 Rule: A sweep backs every "every"/"only" claim against today's code and against each sibling issue that changes the
 code the claim names; a claim about another file's behaviour is stated so it survives that issue, or not stated.
+
+### 2026-12-01: New log builders printed our error fields directly, and the log-fields index was not updated (#196, judge_code round 1, architecture)
+`services/workspace/src/log-fields.ts:4-6` lists every place where our own error classes' fields are printed
+directly into a log line (http/errors.ts, reconcile.ts, main.ts), and that list was complete on main. The new
+`src/checks/lines.ts` prints `CheckNotStartedError.stage`/`.reason` and `ChecksRefusedError.reason` directly
+(`lines.ts:118-121`, `:134`) and was not added. So the audit index for ADR-0010 item 6 now misses the one place next
+to a class whose `path` is grader data. The #121 round failed the same header.
+Rule: When new code prints a field of one of our error classes (or a thrown value) into a log line, grep for the
+comment that indexes such prints (`log-fields.ts` header) and add the new file in the same commit, even if the
+design's "comments touched" list does not name it.

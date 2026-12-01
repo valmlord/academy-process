@@ -1208,3 +1208,15 @@ Rule: before the first judge_design of any change to a build input, the architec
 base as `origin/main` after `git fetch`, (b) every grep or pattern check run on origin/main with its real output and
 a statement that it passes on a correct implementation, (c) each cost (forward and rollback) stated once and pointed
 to. A check that goes red on a correct change is replaced by a check of the property, never tuned.
+
+### 2026-12-01: The size estimate missed by 60 percent, and three judge votes were not recorded (#196)
+Research put the whole of #196 at 2900-3700 lines, so it was split into #196, #272 and #273, and the design estimated
+part 1 at 1470 lines. The code came to 2341 (production 845 against 575, tests 1496 against 897; runner.test.ts 948
+against 500), because Biome's 100-column width spreads `it.each` rows and call objects over many lines. The orchestrator
+accepted one PR. Separately, the round-1 architecture and operations design judges and the round-2 operations judge
+ended their reports with text after the verdict, so the hook recorded no vote and `judge_design` would not advance until
+the judge restated it. judge_design took two rounds (r1: slot exclusivity untested, slot-trust triggers incomplete, end
+log levels), judge_code two rounds (r1: a file header listing direct error prints went stale).
+Rule: when a design estimates tests, scale its test line count by 1.7 for this repo's table-driven unit tests before
+comparing with the PR bound. Every judge brief says that the verdict is the last line, alone; when a judge's hand-back
+does not end with it, ask that judge to restate before reading the next report.
