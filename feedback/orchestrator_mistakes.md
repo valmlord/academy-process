@@ -1208,3 +1208,14 @@ Rule: before the first judge_design of any change to a build input, the architec
 base as `origin/main` after `git fetch`, (b) every grep or pattern check run on origin/main with its real output and
 a statement that it passes on a correct implementation, (c) each cost (forward and rollback) stated once and pointed
 to. A check that goes red on a correct change is replaced by a check of the property, never tuned.
+
+### 2026-12-01: The architect's test plan reached judge_design unrun because the role has no shell (#144)
+The architect wrote every 6.3 command "to be rehearsed by the tester": the architect role has Read, Write, Glob and
+Grep only, so the architect_mistakes rule "run every test-plan command before writing it" cannot be followed by that
+role. I ran the gates and the mutation mechanics (perl literal replace of each anchor, vitest JSON reporter shape) on
+the pre-change tree myself and passed the log to the judges; judge_design then passed 3/3 in round 1. Separately,
+judge_code round 1 failed 0/3 on one doc comment the design had not dictated; round 2 passed after the fix deleted the
+false clause and the sweep deleted two more comments with a loose reason instead of rewording them.
+Rule: when a design's test plan names commands, rehearse them (gates and any mutation mechanics) on the current tree
+before judge_design and pass the log as an upstream input. A rework brief for a false comment asks for deletion of the
+disputed words and a sweep of every comment the task added, with any loose one deleted, not reworded.

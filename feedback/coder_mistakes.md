@@ -402,3 +402,20 @@ round-1 F2. The wording came from design 7 (plans/251-design.md:241-242); the sw
 have caught it.
 Rule: A sweep backs every "every"/"only" claim against today's code and against each sibling issue that changes the
 code the claim names; a claim about another file's behaviour is stated so it survives that issue, or not stated.
+
+### 2026-12-01: A field doc comment described one throw site's value as the field's meaning (#144, judge_code round 1, security)
+services/workspace/test/integration/docker-cli.ts:27 adds `/** The CLI's stderr as printed, untrimmed: readers match
+substrings of it. */` on `DockerCliError.stderr`. That holds only for the integer-exit path of `docker()`. The same
+field holds `String(error)` (Node's whole error text) from `docker()`'s fallback (:60) and from `dockerResult()` (:81),
+and harness text from `stopOwnContainer()` (:134, "not a container of instance ...") and `inspectObject()` (:215,
+"inspect printed nothing"). The design did not dictate this comment (K3 only says the field stays untrimmed). The
+neighbouring `exitCode` comment on the same class lists its null cases correctly, so the class was walked for one
+field and not the other.
+Rule: A doc comment on a field is checked against every constructor call that sets it (grep `new <Class>(`), not only
+the path the task changed; if the field's content differs by site, the comment names the cases or says less.
+
+### 2026-12-01: Same `DockerCliError.stderr` doc comment, found independently by operations (#144, judge_code round 1, operations)
+Operations reached the finding above on its own: the comment at docker-cli.ts:27 says "The CLI's stderr as printed",
+while :60 and :81 can store `String(error)` and :132-136 and :215 store the harness's own text. For an incident reader
+that matters: a message from `dockerResult()` or the fallback looks like CLI output but is Node's error text.
+Rule: Before writing what a field "is", grep every `new <Class>(` and read the argument each site passes for it.
