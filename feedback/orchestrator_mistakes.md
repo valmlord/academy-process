@@ -1198,6 +1198,27 @@ Rule: a rework brief for a pointer finding asks for the two-way check over every
 `design/flows/`, `ia.md` included, from the first rework on; the sweep's file list is all flow files, never the research
 file's list.
 
+### 2026-12-01: My rework brief dictated a CI comment that misstated the step's if (#255, judge_design round 3)
+Operations' round-1 note L2 came from a run where the spec step was skipped by an earlier failure. I turned it into
+a brief line saying GitHub skips the restore "on a failed spec step"; the architect copied it into item 12, and two
+judges failed round 3 on it: the restore has `if: always() && steps.course_unreadable.outcome != 'skipped'`, so it runs
+after a failed spec, and only service-down (default if) is skipped. The same round also failed on the FU14 sentence,
+where the sweep I asked for checked the parenthesis but not the "every retry built on the button" in front of it.
+Rule: a brief line that states tool or CI behaviour is checked against the code it describes (here the step's `if:`)
+before it is sent, or the brief asks the architect to derive it. A sweep brief names the claim to test (which retries
+a sentence covers), not the words to look for.
+
+### 2026-12-01: Design rounds on prose, not on mechanism (#255)
+judge_design took four rounds and judge_code two; every failure after round 1 was a sentence, not a mechanism: a FU14
+quantifier ("every retry built on the button") that still covered the dashboard, a dictated CI comment, comments with
+absolutes the code broke. What worked: measuring the architect's sketch with the researcher before the first judge
+round (the architect had no shell), which turned every observable and red set into a measured value and left only
+prose to fix; and asking each rework for a sweep of the class (quantifiers, coverage lists) with its output sent to the
+judges.
+Rule: when the architect has no shell, have the researcher measure the sketch before judge_design. Before round 1 of
+any judge phase, ask the author for a sweep of every absolute ("every", "only", "never", "all") and every coverage
+list in prose or comments against the code or spec it describes, and send the sweep with the diff.
+
 ### 2026-12-01: judge_design needed three rounds for a 3-file timeout change (#258)
 Round 1 failed (operations) because the design called the local cost of a comment edit in apt-download.sh "the
 snapshot fetch once" and "optional", while the file is bind-mounted into two RUNs and changes the

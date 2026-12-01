@@ -3657,6 +3657,75 @@ Rule: When deleting a function, grep every function it calls and delete or justi
 when a test selector counts elements by tag or role, list every element of that tag the page renders, not only the
 new ones.
 
+### 2026-12-01: D2 proof staged the root through a failing test whose afterEach still undoes it (#255, judge_design round 1, operations)
+Design 5.5 told the tester to prove the stage-level restore "once on the real stack" with a deliberately failing E4.
+Playwright runs `afterEach` after a failed test, so `stage.undo()` puts the root back before course-restore runs; the
+restore then diffs a clean root and proves nothing about a leftover. The instruction also did not say that
+isolated-stack.sh runs the specs of its own git toplevel (isolated-stack.sh:53-54), so a "scratch copy of the spec"
+needs a scratch clone the script runs from.
+Rule: A proof of a recovery path states how the state survives every earlier cleanup (hooks, traps, finally blocks)
+and where the modified code runs from, then names the negative control that shows the check can fail.
+
+### 2026-12-01: Replaced one FU14 clause and left the next sentence pointing at it; rev-2 additions not marked unverified (#255, judge_design round 1, architecture)
+Design item 7 replaced the ia.md:1089-1091 clause on the dead `isPageHeading={false}` h2 and said "the rest of FU14
+stays". The e2e sentence at ia.md:1098-1099 ("on the dashboard course error ... leaves focus on that h2") refers back to
+the replaced clause; after the edit the dashboard block error title is ES1's h3, so the doc still describes the dead
+composition the issue asked to remove. Separately, the Verification status lists the sketch's measurements as covering
+the design, while the revision-2 additions (item 9 error-text rule, item 13 record gating) were never in the sketch,
+and section 9 cites `bash -n` from measure 3 for an isolated-stack.sh that did not have them.
+Rule: When a design edits one sentence of a doc, read every sentence of the same item for back-references to it and
+settle each; when a revision adds behaviour after the measurement, list each addition as unverified by name.
+
+### 2026-12-01: FU14 settled sentence by sentence, but RG1 applied to one dashboard clause and not to the guard sentence (#255, judge_design round 2, architecture)
+Revision 3 item 7 stated the rule "a dashboard clause is deleted when a from-#220 id now states the dashboard's
+behaviour" and deleted ia.md:1104-1105 (Shift+Tab to the top bar) because RG1 states it. It kept ia.md:1093-1098 ("only
+when focus is then on the button, on `body` (where it falls when the success view removed the block it was in) ...;
+otherwise neither moves focus. This applies to every retry built on the button (dashboard and ...)"), reasoning only
+from RG2. RG1 (ia.md:842) states the dashboard's guard timing ("never as `body`") and its Why says FU14's after-mount
+check holds "on every page but the dashboard"; FB1-FB7 replace "neither moves focus" there. The kept sentence
+contradicts RG1 in the same file, and once #259 lands it is false of the code, with no hand-over to #259.
+Rule: When a design applies a deletion rule across an item, run every id that triggered a deletion against every
+kept sentence too, and cite in each "unchanged" reason every id that speaks about the same subject.
+
+### 2026-12-01: Scratch-clone proof named the script to run but not what the clone needs on disk (#255, judge_design round 2, operations)
+Revision 3 moved every changed-code proof into "the clone's isolated-stack.sh" without saying how the clone gets its
+dependencies. A fresh `git clone` has no node_modules, and the sketch clone of measure 1-6 symlinks only four of them
+(root, apps/web, packages/lesson-schema, packages/db), not services/workspace. The script's guard runs
+`node -e 'import { z } from "zod"'` from services/workspace (isolated-stack.sh:194), so either clone stops at
+`FAIL guard base` before any stage, and the expected lines never appear. `pnpm install --frozen-lockfile --offline`
+in a fresh clone took 3 s and made the import resolve.
+Rule: A procedure that runs a script from a new checkout lists the preparation of that checkout (install, builds)
+and was started at least up to its first stage, or says it was not.
+
+### 2026-12-01: Dictated CI comment misstates the step's own `if:`, and a quantifier left covering the dashboard (#255, judge_design round 3, architecture)
+Revision 4 item 12 (plans/255-design.md:230-232) dictates the comment above the restore step: "when the spec step
+fails GitHub skips the restore and service-down, and the restore's value there is its `diff`". The restore keeps
+`if: always() && steps.course_unreadable.outcome != 'skipped'` (ci.yml:243, and the design's own :228), so on a failed
+spec step it runs; only service-down (ci.yml:252, default `if:`) is skipped. The sentence also contradicts itself (a
+skipped step has no `diff`), and a coder copying it commits a comment that lies about CI. Separately, item 7 removed
+"dashboard" from the parenthesis of ia.md:1097-1098 but kept "This applies to every retry built on the button": the
+dashboard's block, root and progress retries are still built on `RetryButton` (components/dashboard/load-error.tsx:3,40),
+so the universal still claims FU14's after-mount `body` guard for them, against RG1 (ia.md:842). The sweep row checked
+only the parenthesis.
+Rule: A dictated comment about step conditions is checked against each step's `if:` in the file; when a design narrows a
+list governed by "every"/"all", it narrows the quantifier too, not only the list.
+
+### 2026-12-01: The CI restore comment fix said the opposite of the restore's `if:`, and the proof's expected lines were out of order (#255, judge_design round 3, operations)
+Same item 12 sentence as the architecture entry above, found on its own: the restore runs after a failed spec step
+(ci.yml:243 `always()`, outcome `failure` is not `skipped`), and only service-down (ci.yml:253, no `if:`) is skipped. In
+5.5 the expected lines read "then `FAIL course-unreadable`, `OK course-record`", but item 13 prints `OK course-record`
+before the stage it gates, so a tester matching the order sees a mismatch.
+Rule: Expected output in a tester procedure follows the script's print order, and a dictated comment about a step is
+checked against that step's `if:` and the `if:` of every step it names.
+
+### 2026-12-01: Dictated header listed what the specs do in the container without the undo's `rm -rf` (#255, judge_code round 1, architecture)
+Design item 8 dictated that the stack-web-container.ts header say the specs change the container with "chmod, mkdir and
+file writes". Item 9 of the same design has `undo()` remove every created directory, and course-stage.ts:113 runs
+`docker exec -u 0 <id> rm -rf <dir>`. The coder copied the list, so the header that inventories a destructive helper's
+effects leaves out its most destructive command.
+Rule: A dictated comment that lists the operations a module performs is built from every docker/shell call the
+design's own items prescribe (undo and cleanup included), counted, not from the staging verbs alone.
+
 ### 2026-12-01: Local side effect of editing a build input described from one RUN and without the README check (#258, judge_design round 1, operations)
 The #258 design says editing images/workspace/apt-download.sh makes a learner's next local rebuild "re-run the
 snapshot fetch once" and that "rebuilding is optional". The file is bind-mounted into two RUNs (Dockerfile:43 in the
