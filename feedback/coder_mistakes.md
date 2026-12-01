@@ -411,3 +411,40 @@ terminal-page.ts:7-8 instead of checking it against the rule. The `withAgentKeyN
 "Connecting and running carry the flag" while the function returns them unchanged when `isAgentKeyMissing` is false.
 Rule: Every added comment states only what its own file makes true, with the condition the code checks; a pattern
 copied from a neighbour file is re-checked, not inherited.
+
+### 2026-12-01: A field doc comment described one throw site's value as the field's meaning (#144, judge_code round 1, security)
+services/workspace/test/integration/docker-cli.ts:27 adds `/** The CLI's stderr as printed, untrimmed: readers match
+substrings of it. */` on `DockerCliError.stderr`. That holds only for the integer-exit path of `docker()`. The same
+field holds `String(error)` (Node's whole error text) from `docker()`'s fallback (:60) and from `dockerResult()` (:81),
+and harness text from `stopOwnContainer()` (:134, "not a container of instance ...") and `inspectObject()` (:215,
+"inspect printed nothing"). The design did not dictate this comment (K3 only says the field stays untrimmed). The
+neighbouring `exitCode` comment on the same class lists its null cases correctly, so the class was walked for one
+field and not the other.
+Rule: A doc comment on a field is checked against every constructor call that sets it (grep `new <Class>(`), not only
+the path the task changed; if the field's content differs by site, the comment names the cases or says less.
+
+### 2026-12-01: Same `DockerCliError.stderr` doc comment, found independently by operations (#144, judge_code round 1, operations)
+Operations reached the finding above on its own: the comment at docker-cli.ts:27 says "The CLI's stderr as printed",
+while :60 and :81 can store `String(error)` and :132-136 and :215 store the harness's own text. For an incident reader
+that matters: a message from `dockerResult()` or the fallback looks like CLI output but is Node's error text.
+Rule: Before writing what a field "is", grep every `new <Class>(` and read the argument each site passes for it.
+
+### 2026-12-01: Commit bodies the coder extended state an "always" and a "them" the tests and code contradict (#259, judge_code round 1, architecture)
+Commit 2 (da66e17) body: "a property test checks that the result is always a shown id". P1 asserts a shown id only
+`if (result !== null)`, and null is a correct result (rule 3; V6, V16, V17), as design 6.1 says ("the result is `null`
+or a shown id"). Commit 1 (b907013) inserted "the retry flag now carries errorTargetId, takePendingRetry() hands over
+... and isFocusLeftToRetry is exported" before the design's "takeRetryFocus and takeAnyRetryFocus do not read them",
+so "them" now covers isFocusLeftToRetry, which takeRetryFocus calls (retry-button.tsx:81). Commit bodies are the
+history; once merged they cannot be fixed.
+Rule: A sentence the coder adds to a commit body is checked like a comment: every "always"/"every" against the test's
+own assertion, and every pronoun of a dictated sentence re-read against what the insertion made its nearest antecedent.
+
+### 2026-12-01: A "never quote" comment dropped the design's own exception, and a test header claimed an untested case (#255, judge_code round 1, architecture)
+apps/web/lib/course-stage.ts:18-21 says the three errors "never quote ... the docker command or its output". The
+restore mismatch at :109 quotes `stat`'s output twice (`recorded ${mode}, found ${shown}`); design item 9 (A1) allows
+exactly that, "the found one only when it passed the octal check", and the comment left the exception out. Separately,
+app/(app)/dashboard-retry-focus.test.tsx:25-26 says the file shows where focus lands "when a block or the root error
+loads or fails again"; no test in it presses the root retry with an answer that fails again (RO5 stays in
+dashboard-page.test.tsx).
+Rule: When a comment paraphrases a design rule as "never X", copy the rule's exceptions too and grep the code for each
+X it names; a test file's header lists only the cases its own tests run.

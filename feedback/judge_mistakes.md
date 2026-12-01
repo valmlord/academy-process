@@ -799,3 +799,30 @@ My round-1 note said "pnpm install first" for the tester procedure. I did not ch
 its `dist/`, absent in a fresh worktree. Revision 2 took the note as written and round 2 had to raise the build.
 Rule: Before a judge's note fixes a run order, check what each command needs on disk (workspace `dist/`, generated
 files) in a fresh worktree, not only what it needs installed.
+
+### 2026-12-01: Round 1 flagged "with no note" but not "Silent on purpose" beside it, nor R4's `hidden` pane (#108, judge_design round 2, consistency)
+In round 1 I reviewed the F9 platform-restart bullet and the R3 one-pane edit, but my finding quoted only "with no
+note"; "Silent on purpose" two lines below and `ia.md:482` ("Урок" is `hidden`, contradicting the edited R3 bullet)
+were already in the round-1 diff and had to be raised in round 2.
+Rule: For a finding about a sentence, read the whole bullet and grep the finding's key term across `design/flows/`;
+name every conflicting statement in the same round.
+
+### 2026-12-01: Round-1 procedure defects left as notes under a PASS (#195, judge_design round 2, operations)
+In round 1 I passed the #195 design with notes on the committed-vs-uncommitted file count and backups outside the
+clone. Both describe a step that stops the tester; as notes they were not carried into the rework, and round 2 had to
+FAIL them together with the untracked-file `git diff --stat` check I had not run.
+Rule: A judge note that describes a procedure step which cannot succeed as written is a FAIL item, not a note.
+
+### 2026-12-01: Round 3 did not run the timeout-fallback trigger (#195, judge_design round 4, operations)
+The round-3 text already said a fired timeout shows as "no line printed". I flagged the missing write step for the
+120_000 fallback but did not check its trigger; round 4 ran a hook past its timeout and the line was printed.
+Rule: When a judge finding concerns a fallback path, run the condition that triggers it once, not only the step it
+leads to.
+
+### 2026-12-01: Round 4 stated "a timed-out hook still prints its line" from one run (#195, judge_design round 5, operations)
+Round 4 observed a timed-out `beforeAll` printing its line and reported it as the general behaviour. In round 5 a
+file-only scratch run with nothing after the hook ended the worker before the hook body resumed, and the line was not
+printed; in a turbo run with a slower test after it, the line was printed under that other test's `stdout` header.
+The design copied the general claim into 13 (d).
+Rule: Before a judge finding states how a tool behaves, run the case at least in the two run modes the procedure uses
+and say "may" when they differ.

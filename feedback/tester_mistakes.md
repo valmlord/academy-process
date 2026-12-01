@@ -38,3 +38,13 @@ full-suite and paired runs stopped on timeouts that hit unchanged files too.
 Rule: At most 4 load generators per run, each started under `trap ... EXIT INT TERM` that kills them, every run
 with its own timeout, and `pgrep -x yes` checked and reported empty after each run. Prefer evidence that needs no
 synthetic load: a deterministic slow-down (fake timers, a mocked clock, an injected per-call delay) as the control.
+
+### 2026-12-01: "Design conformance" ruled n/a because no design/pages file changed, while the diff changes the dashboard page (#259, judge_code round 1, architecture)
+The #259 report says "design: n/a (no design/pages file in the diff)". ADR-0006 item 5 and tester.md step 7 trigger on a
+diff that touches an app page which HAS `design/pages/<slug>/`, not on a diff of the design files. #259 changes
+`apps/web/app/(app)/page.tsx` and three dashboard components and implements dashboard AC81, AC91, AC92, AC95-AC97, yet
+no AC was marked pass or fail with evidence. #255's report made the same reading and was not caught. The 2026-11-11
+entry above says "touches design/pages/lesson", which reads as the design file; the trigger is the page.
+Rule: Any change under `apps/web/app/**/page.tsx` of a route with `design/pages/<slug>/`, or a component it renders,
+gets the Design conformance section; at minimum each AC the issue implements is marked pass or fail with its test name,
+and every other item is answered with its evidence or with the reason it cannot differ.
