@@ -892,3 +892,52 @@ Rule: When a revision adds an "X passes" or "X is refused" sentence about a stag
 implements the rule and list every token kind it is applied to. Then walk the sentence's example against each kind,
 including a string that begins with the word and a segment after each separator. Make the rule line and the
 learner-facing sentence name the same token set.
+
+### 2026-12-01: One fix line for every refused link, though some refused paths must not exist at all (#276, judge_design round 1, pedagogy)
+
+The #276 design gave the link refusal one fix for every path: "положите на это место сам файл или каталог". In 01/02
+several refused paths must be absent or are not needed: `scripts/release.py` (item 5), `.claude/commands/{verify,release}.md`
+(item 8), and `AGENTS.md -> CLAUDE.md`. Today that last link passes, because `memory_set` dedups by `resolve()`.
+A learner who follows the message and copies CLAUDE.md into AGENTS.md doubles the memory count against the 20-line
+limit, and gets a counted failure that the fix itself caused. The design also left 01/03 and 01/04 task.md silent. That
+goes against "task.md lists every constraint its checks enforce", and the messages' "(правило курса)" then points to a
+rule that neither task.md states.
+Rule: For a refusal message that suggests a fix, walk every path the refusal covers against the lesson's "Готово,
+когда" items. If one item requires the path to be absent, or the old behaviour passed it, the fix must cover that path
+(for example "удалите её"). Each lesson whose grader gains a refusal gets its task.md line, and the line is not traded
+for an "honest flow never hits it" argument.
+
+### 2026-12-01: Mapped ELOOP to "link" for directory opens that return ENOTDIR on a link (#276, judge_design round 1, accuracy)
+
+The #276 design opened every directory component with `O_RDONLY | O_DIRECTORY | O_NOFOLLOW` and mapped `ELOOP` to the
+link refusal and `ENOTDIR` to "missing", citing only open(2)'s ELOOP line. Linux `do_open` (fs/namei.c) returns
+`-ENOTDIR` for `LOOKUP_DIRECTORY` on a non-directory before `may_open` can return `-ELOOP`, so a linked directory reads as
+"missing": controls S2, G2, D2, D3 and the task.md sentence were wrong. The same design laid links with `ln -s` over
+paths the base already holds (EEXIST for files; for `.claude/skills` it creates a link inside the directory).
+Rule: When a design maps errno values to outcomes, read the kernel path for each flag combination it uses (not one man
+page line per errno), and for every control that replaces a path, write the `rm` before the `ln -s`/`mkfifo`.
+
+### 2026-12-01: A "missing" outcome where today's check fails was not walked as a pass, and presence lost the file type (#276, judge_design round 1, assessment)
+
+The #276 design turned a linked directory into "missing" (the ENOTDIR entry above) without asking where missing is the
+passing answer. In verify_skills it is for `@` import targets: `CLAUDE.md` importing `@notes/proc.md` with
+`notes -> docs/hidden` is counted on HEAD (837 words, measured) and would be silently dropped after, so a procedure
+loaded every session passes the memory budget. The same design mapped `is_file`, `exists` and `is_dir` all to one
+`lstat` "presence test", so a directory named `scripts/release.py` inside the skill satisfies check (379), and an
+`@dir` token joins the memory set. Its static acceptance grep matched three unchanged checks-data reads
+(`verify_glossary.py:35`, `verify_skills.py:401`, `:551`), and no honest control exercised imports, rules, references
+or the copy-scan message that the lexical rewrite changes.
+Rule: For every outcome a new reader can return, list the call sites where that outcome means "pass" and walk a cheat
+through each. Keep today's type test per site (is_file = regular, is_dir = directory, exists = any). Run every
+static acceptance grep on HEAD before writing it, and give each rewritten message site an honest control.
+
+### 2026-12-01: One fix sentence joined two refusals, so it offered the wrong fix for one of them (#276, judge_design round 2, pedagogy)
+
+Round 2's 01/02 "Правило курса" text says "Замените такую ссылку или файл обычным файлом или каталогом или удалите, если
+он не нужен". The sentence covers both the link refusal and the not-regular `SKILL.md` refusal. For `SKILL.md` it offers
+"каталогом" and "удалите", and neither fixes it: the task needs a regular file there. "он" also does not agree with
+"ссылку". The first sentence was still one clause chain joined by a semicolon, with three "или", while the 01/03 and
+01/04 texts were split after "ссылкам.".
+Rule: When one learner-facing fix sentence covers two refusals, walk each refusal's paths through every option the
+sentence offers. If an option is wrong for one of them, give each refusal its own fix. Write the texts of sibling
+lessons in the same shape.

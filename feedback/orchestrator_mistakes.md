@@ -1310,3 +1310,16 @@ Rule: before every architect rework, copy the design to `plans/<n>-design.r<k>.m
 brief the architect to replace it with a stop reported with the log, and to state each stop rule once. Ask the
 judges to name a measured fact for every "derived" claim about tool output (reporters, timeouts, git status) in the
 first round, not after a FAIL.
+
+### 2026-12-02: judge_design took three rounds on an errno table nobody had measured (#276)
+The #276 design (module 01 graders refuse learner links) mapped ELOOP to "link" for every O_NOFOLLOW open, but
+directory components were opened with O_DIRECTORY, which returns ENOTDIR on a link (fs/namei.c do_open). Round 1
+failed 0/3 on that and on controls that laid links over existing paths. Round 2 failed on controls named as guards
+for behaviour their stdout never shows (H9s, H5s-H8s, the CRLF rows); the assessment judge measured them in a
+throwaway container and gave exact outputs. Round 3 passed 3/3 after deletions plus the measured rows; judge_content
+then passed 3/3 in round 1, and all 30 controls matched in the student run. Applying architect edit lists with a
+script (unique-match check per pair, line ranges for big blocks) kept every round's diff exactly what was dictated.
+Rule: for any design that maps syscall outcomes, brief the architect from round 1 to cite the kernel path for each
+flag combination it uses (not only the man page line), and to say for every control what its stdout shows on HEAD;
+a control whose HEAD output cannot show the behaviour is not a guard. Apply edit lists by script with a count==1
+check per pair.

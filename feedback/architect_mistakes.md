@@ -3925,3 +3925,12 @@ timed-out `beforeAll` exits 1 with 1 failed / 2 skipped, so a file-only fire fai
 file-only scratch run the worker ended first and the line was not printed.
 Rule: A route added to one run mode of a step is added to every run mode the step lists, and the sweep names each
 sentence it changed, not the step number.
+
+### 2026-12-01: Controls named as guards for behaviour their stdout never shows (#276, judge_design round 2, assessment)
+The r2 design says H9s checks W order, `.claude/rules` and inside imports, H5s-H8s guard "copy-scan and memory
+messages", and H4s/H4g/H4d guard L2's newline step. On HEAD in the image H9s prints only the reference-chain line and
+two outside-import lines (no memory file name appears), H5s-H8s print only the pass line, and all three CRLF trees
+(and the starters, and the rubric-demo sets) give identical output with the newline step removed. No control has a
+kept copy that HEAD flags, so the rewritten copy scan is unguarded.
+Rule: Before naming a control as the guard of a behaviour, run it on HEAD and point at the stdout line that would
+change if the behaviour broke; if no line would, change the input until one does.
