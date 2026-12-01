@@ -1208,3 +1208,13 @@ Rule: before the first judge_design of any change to a build input, the architec
 base as `origin/main` after `git fetch`, (b) every grep or pattern check run on origin/main with its real output and
 a statement that it passes on a correct implementation, (c) each cost (forward and rollback) stated once and pointed
 to. A check that goes red on a correct change is replaced by a check of the property, never tuned.
+
+### 2026-12-01: Shell-less judges could not read the issue, and a comment fix made CI cold again (#271)
+In judge_design round 1 two of three judges had no shell and could not run `gh issue view 271` or `gh pr view 260`,
+so the design's answer to PR #260's cost list went unchecked until I saved both texts to plans/. Separately, the
+cache key hashes scripts/build-workspace-image.sh, so the judge_code round 1 fix (comments only) produced a new key:
+the next e2e run was cold, hit an archive.ubuntu.com outage in the fetch stage, and the PR waited on the mirror again
+although the executable lines were byte-identical to the run that was already green warm.
+Rule: before spawning judges, save every gh text they need (issue body, referenced PR bodies, CI log excerpts) to
+plans/ and name the files in the brief. When a CI key or label hashes a file, a rework of that file's comments
+restarts the cold path: say so in the rework brief and plan the CI rerun for it.
