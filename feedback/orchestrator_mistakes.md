@@ -1375,6 +1375,16 @@ brief the architect to replace it with a stop reported with the log, and to stat
 judges to name a measured fact for every "derived" claim about tool output (reporters, timeouts, git status) in the
 first round, not after a FAIL.
 
+### 2026-12-01: A dev follow-up chosen from the research cost a design round (#286)
+The ux-researcher recommended accepting the key note wrap (A) plus a delayed first resize (F), and I briefed both into
+the design. judge_design round 1 failed 3/3, mostly on A286-2: the 2 s bound came from a server-side timeout the
+client never sees (server actions queue), and the delay opened a window where the shell size differed from the grid
+the learner types into. Dropping A286-2 closed those findings; rounds 2 and 3 were wording (a box named wrong, heading
+and pointer forms). judge_ux round 1 then failed on an AC that dropped the flow's "when that height changes" condition.
+Rule: before briefing a dev follow-up a research report recommends, check it against what the shipped app already
+does and what new window or timer it adds; if the shipped behaviour is acceptable, state it as expected instead. A page
+AC restating a flow rule keeps the flow's condition word for word.
+
 ### 2026-12-01: Two design rounds on a startup hook nobody tested and a copied wait whose exits nobody listed (#125)
 judge_design passed 3/3 in round 3, judge_code 3/3 in round 1. Round 1 failed on, among others, the missing test
 through the real entry point (every test called the sweep function directly, so deleting the main.ts call stayed
