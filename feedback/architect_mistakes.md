@@ -3925,3 +3925,40 @@ timed-out `beforeAll` exits 1 with 1 failed / 2 skipped, so a file-only fire fai
 file-only scratch run the worker ended first and the line was not printed.
 Rule: A route added to one run mode of a step is added to every run mode the step lists, and the sweep names each
 sentence it changed, not the step number.
+
+### 2026-12-01: Dictated comment C3 names `spec_flags`, which U-smoke-flags counts (#169, judge_design round 1, architecture)
+The #169 design moves the `id` run line so U-smoke-flags stays green, then dictates comment C3 above it ending "the
+only two that use spec_flags". U-smoke-flags (smoke-flags.test.ts:253) collects every trimmed line of smoke.sh that
+`includes("spec_flags")`, comments too, and requires exactly `spec_flags=(` plus the two run lines; the comment line
+is a fourth entry and turns it red. The design's own tester step 1 (`grep -n 'spec_flags'` -> 3 lines) would stop on it.
+Rule: Before dictating a comment into a file a test greps, run the test's filter over the dictated text, not only over
+the code lines it was built around.
+
+### 2026-12-01: Tester procedure commands not run, and the parallel-session case not walked (#169, judge_design round 1, operations)
+Step 4 lists two image references in one `docker image ls`; Docker 29.9.2 refuses it ("'docker image ls' requires at
+most 1 argument", rc 1), so the tester stops at preflight. Step 6 wants the OK line as the line before `build-rc=`,
+but when the `academy-workspace:t33-169` tag that step 4 explicitly allows exists with another Id, the build script
+prints a second line after OK (build-workspace-image.sh:188-190) and leaves the old image untagged with no cleanup
+step. Step 9 wants an empty diff of the `academy.workspace.test-run` listings, which a parallel session's smoke run
+starting or finishing in between breaks, with no retry allowed.
+Rule: Run every listing command of a tester procedure once before dictating it, follow every allowed precondition to
+the script line it changes, and state for each before/after diff which lines another session can add or remove.
+
+### 2026-12-01: Round-2 sweep fixed the test-run diff but not the owner snapshot diff of the same step (#169, judge_design round 2, operations)
+Round 1 failed step 9's test-run diff because another session's run can change it. The rework made that diff
+report-only but left `diff snap-before snap-after` "prints nothing", while snap.sh's image line
+`^(academy-web|academy-workspace-service):` matches every tag, including `:t31`/`:t32`, which
+`services/workspace/test/manual/isolated-stack.sh` (TAG=$run) creates and removes in other sessions. During the
+round-2 review `academy-web:t32` and `academy-workspace-service:t32` were listed and gone a minute later. Step 4 also
+lets the tester remove a pre-existing `academy-workspace:t33-169` on a name match, which tester.md step 4 forbids
+("a name or label match alone never makes an object this run's own").
+Rule: When a finding is about one before/after diff, apply it to every diff and snapshot line of the procedure, and
+check each removal against tester.md's own-object rule before dictating it.
+
+### 2026-12-01: Dictated stub docstring claimed a rule the stub applies only to content-length bodies (#169, judge_code round 1, architecture)
+Design 4 C7 dictated "A request that offers the Bash tool ... gets one Bash tool call" while 1.2 has the stub read
+only `content-length` bytes. A POST sent with `Transfer-Encoding: chunked` and no length offers Bash but is read as
+an empty body and answered "stub done" (measured with http.client against the stub's Handler). The coder narrowed the
+sentence to POST for the non-POST case, and the chunked case stayed false.
+Rule: A dictated comment that states a decision rule over input names the input form the code actually parses
+(here: the body read by content-length), and is checked against every transport form, not only the request method.
