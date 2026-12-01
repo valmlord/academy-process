@@ -1566,3 +1566,24 @@ page, but nothing for the dashboard's root error, which is "Rules (#218)" row "r
 blocks; title ES2). `dashboard.md:54` points to exactly that row for the same state.
 Rule: When a pointer covers a sentence that names several pages, build a page x state grid (each page, each from-#220 state
 that replaces the sentence's state: one course, the root) and tick one target per cell before writing the pointer.
+
+### 2026-12-01: #211 change list wrote the color-scheme rule into three README bullets (#211, judge_design round 1, consistency)
+`plans/211-color-scheme-design.md` D2 asked for a new "Dark-mode rules" bullet (root `light`, `.dark` `dark`, terminal
+frame `dark`, why not `light dark`, no meta, JS off), an amended `README.md:170` bullet (terminal scrollbar, `color-scheme:
+dark` on the frame, xterm's own scrollbar) and an "App" bullet carrying all of D4 (root/`.dark`, no meta, terminal frame,
+xterm). The terminal frame rule would then stand three times, the xterm fact, "no meta" and the "root `light`, not `light
+dark`" reason twice each. The D5 rule "no styled scrollbar" went only into the ScrollArea inventory row ("never styled"),
+scoped to one component, while it binds every scroller in the prototype and in the app.
+Rule: Before a change list adds README text, write a fact x place table: each rule or fact gets exactly one owning bullet,
+every other line that mentions it is a pointer; an app bullet carries only what is app-only, and a system-wide rule never
+lives only in one inventory row.
+
+### 2026-12-01: #211 round 2 owner bullets: "the bullet above it" after a six-bullet run, and a prototype reason the design itself denies (#211, judge_design round 2, consistency)
+D2.1 inserts B1-B6 as one run after `README.md:170` in that order, yet B4 ("Terminal frame") points to its reason as
+"the bullet above it (`:170`)" and D2.2 says "B4 sits directly under it"; in README the bullet above B4 is B3 ("No
+meta"). B3, the only owner of the no-meta reason, says "the class is set before the first styled paint (prototype:
+render-blocking local stylesheets ...)", while proto.js loads at the end of `body` (research §2, `sign-in/prototype.html:90`)
+and D1.6/D1.7 of the same design say the class comes after CSS and the light-before-script flash is pre-existing.
+Rule: A positional pointer ("above", "below") is checked against the final order of the inserted run, or replaced by the
+lead words; an owner bullet worded "for the prototype and the app alike" is checked against each side's own decision
+row before it is written, and states each side's reason separately when they differ.
