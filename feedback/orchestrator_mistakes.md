@@ -1310,3 +1310,33 @@ Rule: before every architect rework, copy the design to `plans/<n>-design.r<k>.m
 brief the architect to replace it with a stop reported with the log, and to state each stop rule once. Ask the
 judges to name a measured fact for every "derived" claim about tool output (reporters, timeouts, git status) in the
 first round, not after a FAIL.
+
+### 2026-12-01: Rehearsed the snapshot commands through `head -3` (#92)
+RH6 asked whether the three 13.1 commands "print in the stated formats"; the rehearsal piped the container and image
+listings through `| sort | head -3`, so any fourth line was cut off. Minutes later the judge's full listing printed a
+fourth image, `academy-workspace:t33-291` (another session's tag, gone again by 23:17), so the rehearsal could not
+reveal that the filter matches foreign objects.
+Rule: Rehearse a listing command exactly as the procedure runs it and keep its whole output in the log.
+
+### 2026-12-01: Design round 2 briefed on a main that had moved (#92)
+The round 2 brief said "#230 is open PR #295". PR #295 merged at 23:27 (+05) and PR #282 (#196, check runner code in
+`services/workspace`) at 23:36, both before the judges started. The design (written 23:33) still says "#230 (open PR
+#295)" and "#196 (unmerged)", and the branch sits on `37fc200`, so the coder and tester would work on a base that is
+not what the PR merges into, and K8/section 18 describe conflicts that are already certain as possible.
+Rule: Before spawning each judge round, `git fetch origin main` and list the PRs merged since the design's base; if any
+touch the design's files or its named neighbours, rebase and update the design's merge-state facts first.
+
+### 2026-12-02: A judge PASS went unrecorded because the hand-back did not end with the verdict line (#92)
+In judge_design rounds 2 and 3 the briefs asked judges to end their report file with PASS or FAIL but said nothing
+about the hand-back message. Two round-2 judges and the round-3 security judge handed back a message that started
+with "PASS." and ended with prose, so the hook recorded no vote and `planner` was refused with FAIL:security from
+round 1. The same judge, asked to restate only its verdict, ended with the exact line and the vote was recorded.
+Rule: every judge brief says "end your final message with exactly one line: PASS or FAIL", not only the report file.
+Before advancing, read `pipeline-advance.sh status` judge_votes for the round's three agent ids.
+
+### 2026-12-02: A mutant that removes the volume leaked an unlabelled one the harness cannot see (#92)
+M9 inserts a removeVolume before the re-create's create; Docker then made a plain volume at create, which carries no
+run label, so neither the harness sweep nor its teardown removed it, and the tester stopped as section 13 requires.
+I inspected it (labels null, created at the M9 run's time, no container) and removed it by exact name, and ruled the
+M9 row valid as run. Rule: when a design's mutation table deletes or bypasses an ensure of a labelled object, brief
+the architect to name the object the mutant leaves outside the harness labels and its removal by exact name.
