@@ -1208,3 +1208,18 @@ Rule: before the first judge_design of any change to a build input, the architec
 base as `origin/main` after `git fetch`, (b) every grep or pattern check run on origin/main with its real output and
 a statement that it passes on a correct implementation, (c) each cost (forward and rollback) stated once and pointed
 to. A check that goes red on a correct change is replaced by a check of the property, never tuned.
+
+### 2026-12-01: Dictated comments that restated focus targets cost judge_design four rounds again (#259)
+The #259 design (one dashboard coordinator for RG1 and FB) passed security in every round, but architecture failed
+rounds 1-3 on sentences in dictated comment headers and K/D rows that restated which target a retry gets (FB for
+"any" removed element in main, a root retry with no Card "falls to FB", "the error target when it still fails"
+without "and that target is shown"), and operations failed rounds 1-3 on the tester procedure (missing, then a
+listing without --format, then a no-RESULT stop rule that contradicted the adopted 255-design 5.5 t32 fallback).
+Round 4 passed after the orchestrator rule: dictated comments name the behaviour owner or point to rule ids, and only
+the design's rule section and test rows define targets; 6.6 points to 5.5 instead of restating it. The size bound
+also needed a second split after research (AC68 out after a spike, ES6/AN1 to #263). judge_code failed round 1 on
+commit bodies the coder extended past the design's text and on a missing ADR-0006 Design conformance section.
+Rule: brief the architect from round 1 that dictated comments and headers do not restate focus targets (owner or
+rule id only), and that a tester procedure adopting an earlier design's section points to it rather than restating
+it. Brief the coder that commit bodies beyond the dictated text are checked sentence by sentence like comments. Brief
+the tester that a diff touching an app page with design/pages/<slug>/ needs the Design conformance section.

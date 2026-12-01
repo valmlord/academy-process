@@ -3677,3 +3677,70 @@ confirm lines 20-22 "name no number of minutes in any form", which that evidence
 implementation keeping the evidence would go red, or the coder would delete it to satisfy the check.
 Rule: Run every test-plan command, including its negative control, against the current tree before writing the
 expected output into the design, and diff against a freshly fetched `origin/main`, never a local `main`.
+
+### 2026-12-01: A design with new e2e and e2e mutants named no tester run procedure (#259, judge_design round 1, operations)
+Revision 2 of the #259 design adds E7-E10 to the course stage and says "Mutants are run by the coder and the tester",
+with e2e red sets for M1, M2, M3, M5 and M17, but names no isolated recipe, no t31/t32 choice, no scratch-clone rule
+for a mutated image, no owner snapshot command and no Docker budget. tester.md step 4 makes the tester stop BLOCKED
+when the design names no recipe. Part A had all of this in 255-design 5.5, and the researcher followed it for #259
+(measure "Docker hygiene"), so it was known and left out of the design.
+Rule: Every design whose tests touch a stack carries its own tester procedure section (recipe, run slot and fallback,
+where mutated code runs from, owner snapshot command with ids and lifetimes, before/after diff, cleanup check), or
+cites the earlier section by number and says it applies unchanged.
+
+### 2026-12-01: Dictated comments state FB for every removal and "every taker mounts" next to a rule-1 coordinator (#259, judge_design round 1, architecture)
+The #259 design's dictated retry-focus.tsx header says "when that result removes a focused element in main, FB1, FB2
+and FB5-FB7 place focus", and K5 says the coordinator "places focus by FB whether or not a retry flag was pending".
+Rule 1 of the same design runs first: in RO3 the pressed root "Повторить" is focused, in `main`, and removed, and
+focus goes to the Card heading, not to FB6's first block h2; M15 (rule 2 before rule 1) is exactly what the comment
+describes, and T5 goes red under it. RG1 scopes FB to a removed element outside the retry's block. The same header
+says cDU's order is why the component takes the flag first, while K3 and the sketch take it in gSBU. And the
+retry-button.tsx header edit adds the coordinator as the dashboard's taker but keeps "whatever mounts in the commit
+that ends the refresh decides" and "Every taker must therefore mount in the refresh's own commit", which is false
+for a taker that must be updated and loses its move on a remount (K1, F6, M7).
+Rule: For every dictated comment, run each sentence against every rule row of the design's own resolver and every
+mutant that implements the sentence literally; when a design adds a new actor to a shared protocol, reread every
+"every"/"whatever" sentence of that protocol's header with the new actor in it.
+
+### 2026-12-01: The revision-3 sweep kept K6 and D3 as "checked", and both quantify over cases they do not hold for (#259, judge_design round 2, architecture)
+The revision-3 sweep fixed the round-1 sentences but logged K6 as "checked and kept". K6 says "A root retry whose Card
+heading is not rendered falls to FB from where its "Повторить" was". That is false for RO5: a root retry that fails
+again renders no Card heading, and rule 1a sends focus to the root error title. It is also false for a root retry whose
+guard failed, for example with focus on `main`, where rule 3 makes no move. D3's reason says "the Card's one focusable
+element is its link". The Card h2 has `tabIndex={-1}` (next-lesson-card.tsx:31). It is RO3's target, and a click
+focuses it. The conclusion still holds, because React keeps the whole Card section across Card courses, but the
+stated reason is false. The sweep ran its case list against the sentences it changed, not against the rows it kept.
+Rule: In a class sweep, give every kept K/D/F row the same case-by-case run as a changed one: RO1-RO5, guard passed
+and failed, no flag. A row titled after one case (here RO4) must name that case's conditions in its subject.
+
+### 2026-12-01: The 6.6 tester procedure was not run against tester.md's read rule or the Bash tool's timeout (#259, judge_design round 2, operations)
+Revision 3's owner snapshot reads the owner set with `docker ps -aq`, `docker volume ls -q` and `docker network ls -q`.
+tester.md step 4 allows reads of the protected set only "each with an explicit `--format`" from its allowlist, so a
+tester who follows the letter has to stop at the design's own snapshot. `--format '{{.ID}}'` / `'{{.Name}}'` prints the
+same file (judge-verified, identical diff). The run command in step 3 is a plain `bash ... > log 2>&1` with no launch
+mode, while one `isolated-stack.sh t31 --e2e` run takes far longer than the 120 s default Bash timeout (the full e2e
+stage alone is 1.4 min, plus two image builds and five more stages). A killed run skips its EXIT-trap teardown on
+SIGKILL (bash 3.2: trap runs on TERM, rc 143, not on KILL, rc 137), leaves academy-t31 objects, and the next preflight
+stops with no removal rule for them.
+Rule: Before handing the tester a command, check each read of the protected set against tester.md's format allowlist
+word by word, and give every command that runs longer than 120 s its launch mode (`run_in_background`, wait for the
+notification, never kill it) and what to do when it ends without its result line.
+
+### 2026-12-01: The new no-result stop rule swallowed the t32 switch it sits next to (#259, judge_design round 3, operations)
+Revision 4 of plans/259-design.md 6.6 step 3 says a log that does not end with `T31 RESULT` means STATUS: BLOCKED and
+"start no further run". isolated-stack.sh's preflight refusal (`T31 STOP leftovers of academy-t31 exist`, :87, :92)
+exits before `trap teardown EXIT` (:447), so its log never has a RESULT line; the same section adopts 255-design 5.5,
+which tells the tester to switch to t32 on exactly that line. One log, two contradicting actions, and the stricter one
+removes the fallback 5.5 grants.
+Rule: When adding a stop rule keyed on a script's output, list every exit path of the script (before and after its
+trap) and state for each which rule applies, so the new rule does not override an existing one for the same output.
+
+### 2026-12-01: The dictated R2 sentence got "and that target is shown" on its success clause only (#259, judge_design round 3, architecture)
+Revision 4 rewrote the dictated retry-button.tsx header to "focus goes to the success target when the data now loads
+and that target is shown, and to the error target when it still fails". The sweep (item 6) ran FB2/FB7 against the
+success clause only. A block retry whose guard passed and whose re-read finds the root error still fails (the course
+cannot be read), but its error target, the block's h3, is gone with the block, and rule 1c sends focus to
+`#root-error-title` (FB7). That is the design's own V10, G5 and E10, so the header contradicts three of its tests. ia.md
+:863-865 names exactly this case: the RO row's target "is not rendered".
+Rule: When one clause of a two-branch sentence gets a condition ("and that target is shown"), run every case of the
+sweep against the other branch too and give it the same condition when one case makes it false.

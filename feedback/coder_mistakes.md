@@ -402,3 +402,13 @@ round-1 F2. The wording came from design 7 (plans/251-design.md:241-242); the sw
 have caught it.
 Rule: A sweep backs every "every"/"only" claim against today's code and against each sibling issue that changes the
 code the claim names; a claim about another file's behaviour is stated so it survives that issue, or not stated.
+
+### 2026-12-01: Commit bodies the coder extended state an "always" and a "them" the tests and code contradict (#259, judge_code round 1, architecture)
+Commit 2 (da66e17) body: "a property test checks that the result is always a shown id". P1 asserts a shown id only
+`if (result !== null)`, and null is a correct result (rule 3; V6, V16, V17), as design 6.1 says ("the result is `null`
+or a shown id"). Commit 1 (b907013) inserted "the retry flag now carries errorTargetId, takePendingRetry() hands over
+... and isFocusLeftToRetry is exported" before the design's "takeRetryFocus and takeAnyRetryFocus do not read them",
+so "them" now covers isFocusLeftToRetry, which takeRetryFocus calls (retry-button.tsx:81). Commit bodies are the
+history; once merged they cannot be fixed.
+Rule: A sentence the coder adds to a commit body is checked like a comment: every "always"/"every" against the test's
+own assertion, and every pronoun of a dictated sentence re-read against what the insertion made its nearest antecedent.
