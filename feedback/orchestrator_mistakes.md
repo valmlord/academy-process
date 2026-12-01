@@ -1198,6 +1198,27 @@ Rule: a rework brief for a pointer finding asks for the two-way check over every
 `design/flows/`, `ia.md` included, from the first rework on; the sweep's file list is all flow files, never the research
 file's list.
 
+### 2026-12-01: My rework brief dictated a CI comment that misstated the step's if (#255, judge_design round 3)
+Operations' round-1 note L2 came from a run where the spec step was skipped by an earlier failure. I turned it into
+a brief line saying GitHub skips the restore "on a failed spec step"; the architect copied it into item 12, and two
+judges failed round 3 on it: the restore has `if: always() && steps.course_unreadable.outcome != 'skipped'`, so it runs
+after a failed spec, and only service-down (default if) is skipped. The same round also failed on the FU14 sentence,
+where the sweep I asked for checked the parenthesis but not the "every retry built on the button" in front of it.
+Rule: a brief line that states tool or CI behaviour is checked against the code it describes (here the step's `if:`)
+before it is sent, or the brief asks the architect to derive it. A sweep brief names the claim to test (which retries
+a sentence covers), not the words to look for.
+
+### 2026-12-01: Design rounds on prose, not on mechanism (#255)
+judge_design took four rounds and judge_code two; every failure after round 1 was a sentence, not a mechanism: a FU14
+quantifier ("every retry built on the button") that still covered the dashboard, a dictated CI comment, comments with
+absolutes the code broke. What worked: measuring the architect's sketch with the researcher before the first judge
+round (the architect had no shell), which turned every observable and red set into a measured value and left only
+prose to fix; and asking each rework for a sweep of the class (quantifiers, coverage lists) with its output sent to the
+judges.
+Rule: when the architect has no shell, have the researcher measure the sketch before judge_design. Before round 1 of
+any judge phase, ask the author for a sweep of every absolute ("every", "only", "never", "all") and every coverage
+list in prose or comments against the code or spec it describes, and send the sweep with the diff.
+
 ### 2026-12-01: judge_design needed three rounds for a 3-file timeout change (#258)
 Round 1 failed (operations) because the design called the local cost of a comment edit in apt-download.sh "the
 snapshot fetch once" and "optional", while the file is bind-mounted into two RUNs and changes the
@@ -1224,3 +1245,19 @@ upstream; if anything is unmerged, stop and ask. When a design moves facts into 
 to, brief the architect to check every owner sentence for position words and for truth on both the prototype and the
 app before the next judge round. When the architect reports leftovers it found in its own sweep, close them before
 spawning the judges.
+
+### 2026-12-01: Six design rounds, most of them on the tester procedure the design dictated (#195)
+judge_design took six rounds (rounds 4-6 approved by the main orchestrator); judge_code then passed 3/3 in round 1
+and every one of 23 mutants matched its predicted red set. Only round 1 was about the product model (composed learner
+strings). Rounds 2-6 failed on the design's own tester procedure: git checks that missed untracked or committed
+files, timeouts derived from part of a hook, a reporter mode that prints nothing, and a 120_000 retry loop whose
+trigger ("its line is not printed") was wrong and then applied to one run mode only. The architect role has no Edit
+tool, so each rework rewrote the whole 700-line file; in round 3 a rewrite from memory garbled a fact. From round 4 I
+snapshotted the design before each rework and sent the judges the byte diff, which caught nothing unintended and let
+rounds 5-6 be judged in minutes. What converged was deleting: round 6 removed the retry loop instead of patching it.
+The size also came out at about 773 lines in 7 files against a 315-400 estimate (formatting and fixture rows).
+Rule: before every architect rework, copy the design to `plans/<n>-design.r<k>.md` and pass the judges the
+`diff -u`; reject any hunk the brief did not ask for. When a design's procedure grows a retry or fallback branch,
+brief the architect to replace it with a stop reported with the log, and to state each stop rule once. Ask the
+judges to name a measured fact for every "derived" claim about tool output (reporters, timeouts, git status) in the
+first round, not after a FAIL.

@@ -402,3 +402,13 @@ round-1 F2. The wording came from design 7 (plans/251-design.md:241-242); the sw
 have caught it.
 Rule: A sweep backs every "every"/"only" claim against today's code and against each sibling issue that changes the
 code the claim names; a claim about another file's behaviour is stated so it survives that issue, or not stated.
+
+### 2026-12-01: A "never quote" comment dropped the design's own exception, and a test header claimed an untested case (#255, judge_code round 1, architecture)
+apps/web/lib/course-stage.ts:18-21 says the three errors "never quote ... the docker command or its output". The
+restore mismatch at :109 quotes `stat`'s output twice (`recorded ${mode}, found ${shown}`); design item 9 (A1) allows
+exactly that, "the found one only when it passed the octal check", and the comment left the exception out. Separately,
+app/(app)/dashboard-retry-focus.test.tsx:25-26 says the file shows where focus lands "when a block or the root error
+loads or fails again"; no test in it presses the root retry with an answer that fails again (RO5 stays in
+dashboard-page.test.tsx).
+Rule: When a comment paraphrases a design rule as "never X", copy the rule's exceptions too and grep the code for each
+X it names; a test file's header lists only the cases its own tests run.
