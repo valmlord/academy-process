@@ -1310,3 +1310,16 @@ Rule: before every architect rework, copy the design to `plans/<n>-design.r<k>.m
 brief the architect to replace it with a stop reported with the log, and to state each stop rule once. Ask the
 judges to name a measured fact for every "derived" claim about tool output (reporters, timeouts, git status) in the
 first round, not after a FAIL.
+
+### 2026-12-02: A socket lifecycle design took seven judge_design rounds, two of them for a regression of the slot rule (#88)
+The #88 part A design (allowlisting CONNECT proxy) passed judge_design 3/3 only in round 7. Round 1 lacked a close
+contract; round 3 found that a clean upstream close dropped queued bytes; round 4 found that the destroySoon fix left
+a draining socket unbounded and outside the slots; round 5 found that the revision 5 slot rule freed a slot while its
+lookup was still pending, a regression of a path revision 4 had right; round 6 failed only because F1 did not say
+what that hold means to an operator. Every finding after round 2 was found by a judge running a small Node sketch of
+the stated contract, never by reading. Judge_code then passed 3/3 in round 1.
+Rule: when a design owns socket or slot lifecycles, brief the architect from the first round to state one release
+rule in one place (when a slot is held and freed, how each socket ends) and to attach a sweep table of every path
+(reset, FIN, timeout, error, refusal) at every stage against that rule, plus a runnable sketch of the contract that
+the orchestrator reruns before each judge round. Every rework that touches the rule reruns the previous rounds'
+judge sketches against the new sketch before the judges see it.

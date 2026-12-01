@@ -3925,3 +3925,120 @@ timed-out `beforeAll` exits 1 with 1 failed / 2 skipped, so a file-only fire fai
 file-only scratch run the worker ended first and the line was not printed.
 Rule: A route added to one run mode of a step is added to every run mode the step lists, and the sweep names each
 sentence it changed, not the step number.
+
+### 2026-12-01: Egress allowlist called "limits destinations" while two names sit on shared CDN edges (#88, judge_design round 1, security)
+Design 3.2 says a client that sends another SNI inside the tunnel "reaches only the checked address of an allowed
+name" (carried from research R-4(a), "[inferred]"), and the ADR-0002 amendment residual (1) says "the allowlist limits
+destinations, not data". `registry.npmjs.org` resolves to Cloudflare 104.16.x (research R-4(b)) and section 2 itself
+calls all three names "CDN-fronted": a shared edge address serves other sites by SNI and Host, so the checked
+address is not one destination. The same address rule also leaves an empty lookup answer undefined: "refused when any
+address is not public" is vacuously false for `[]`, and step 4 then has no address to connect to.
+Rule: An egress allowlist by name is described by what its checked addresses serve, not by the names: a shared CDN
+edge is recorded as a residual (or measured), and every "refuse when any X" rule states its empty case as a refusal.
+
+### 2026-12-01: Egress tunnel lifecycle left to "piped with backpressure"; teardown catch placed after down (#88, judge_design round 1, architecture)
+Design 3.2/3.5 say the sockets are "piped" and a slot is freed "when the tunnel ends", without defining the end. With
+`client.pipe(up); up.pipe(client)` a client reset leaves the upstream socket open (checked on Node 22.23.1: the echo
+side never saw a close), so the slot is held until the 15 min idle timer; a lookup or connect that settles after the
+client left or after the 504 deadline opens an upstream nobody reads. I-egress case 11 only asks for a 200 on the next
+CONNECT, which passes with the leak. Separately, 7.4 puts the rebind-proxy leftover catch "like the probe helper
+(:263-265)", which runs after `compose down` and the image removal; rebind proxies run the T31 image on
+`<project>_egress`, so in exactly the case the catch exists for, `down` (network in use) and `image rm` (image in use)
+fail first. And U-egress-imports allows only `node:*` and `../log-fields.js`, which forbids the sibling imports
+server.ts needs and does not follow log-fields.ts.
+Rule: A design with two sockets per unit states the close contract (either side closing or erroring destroys the other,
+the slot is freed exactly once, late setup results are discarded) and a test that fails when the other side stays
+open; a teardown catch for objects on a stack network or image runs before `down` and image removal.
+
+### 2026-12-01: New CI step added without its share of the job's time budget; unit mutants left as prose (#88, judge_design round 1, operations)
+Design 7.4 adds the `egress proxy` step to the e2e job with no `timeout-minutes` and no word on the job budget. ci.yml
+keeps a written invariant next to the image build step ("... in all. So this step times out before the job": 42.75 of 45
+at the design's base, 49.75 of 52 on current main). The probe's own bounds (15 s per client, one 5 s retry on X1/X2, two
+clients per rebind row) allow about 5 min, which breaks that comment on the worst path. Separately, 7.3 step 5 gives
+M-rebind and M-log as prose ("the coder names the line"), and its second clone has no path, no existence guard and no
+cleanup, against the 2026-11-16 rule that every mutation is an exact command and every clone has a scripted cleanup.
+Rule: A design that adds a CI step states its worst-case duration, gives it a `timeout-minutes`, and updates every
+budget comment of that job; every mutant in a tester procedure is a literal edit on a line the design dictates.
+
+### 2026-12-01: ADR amendment kept "until #88 ships" end conditions while #88 no longer routes workspaces (#88, judge_design round 2, security)
+Part A of #88 ships the egress proxy but routes no workspace through it (that is #293). The section 8 amendment says
+the Decision bullet and every residual of item 6 "stand unchanged", but those texts end the residuals on "#88":
+ADR-0002 `:21` ("until the workspace egress filter ships (#88) ... unless #88 re-creates"), `:75`, `:151-153`, `:183`,
+`:314`, and outside the ADR `README.md:67` (the db-port superuser warning, "until the workspace egress filter ships"),
+`docs/architecture.md:38` and the comments at `probe-isolation.sh:238,252`. Once the A PR merges and closes #88, these
+read as "the residuals are over" while every workspace still has unrestricted egress, and the README is where the owner
+decides whether to keep workspaces running with `compose.db-port.yaml`. Same class as round 1's S1 (overstating what
+the proxy limits), which the round-2 sweep did not extend to the existing texts.
+Rule: When an issue is split, grep the repository for the issue number and every "until #N" / "after #N" condition,
+and retarget each one in the same PR to the part that actually ends it.
+
+### 2026-12-01: Round-2 procedure fixes applied to the named step only; budget sum not added up (#88, judge_design round 2, operations)
+Round 1 asked for a clone guard in 7.3 step 5. Revision 2 gave step 5 `|| exit 1` but left step 4's clone line
+without it, so a failed clone (plausible on a tight disk) makes `cd "$C"` fail and the two perl mutants edit the
+tester's cwd, the coder's worktree. The step 3 fallback "a clone of origin/main, same clone recipe as step 4" cannot
+run as written: that recipe's HEAD guard rejects main, and a clone of the worktree sees the local `main` as
+`origin/main` (c1dc240, 39 commits behind 37fc200). The 7.4 probe bound claims "about 1 minute to spare" while its own
+numbers give 280 s + 140 s = 420 s, exactly the 7-minute step timeout.
+Rule: When a finding fixes one procedure literal, apply it to every literal of the same shape in the procedure, give
+every fallback branch its own literal with cleanup, and add up every budget sum before writing its margin.
+
+### 2026-12-01: Close contract placed the client error listener "before any write" and tested setup close with a FIN (#88, judge_design round 2, architecture)
+3.5 says every socket gets an `error` listener "before any write". On a CONNECT socket Node removes its own error
+listener, and the socket keeps reading during the lookup, so a client RST while the lookup is pending emits
+`ECONNRESET` with no listener and ends the proxy (judge ran it on Node 22.23.1: `Unhandled 'error' event`, rc 1).
+Case 14 has the client "close" its socket during the held lookup and expects no upstream connect, but the contract
+checks `client.destroyed`: `http.Server` sockets are `allowHalfOpen`, so a FIN leaves the server socket `end`ed and
+not destroyed (judge run: `destroyed=false readableEnded=true`), and a correct implementation of the contract fails
+the case. Only an RST gives `destroyed=true`.
+Rule: For every socket state a contract tests on (`destroyed`, ended, errored), run the peer action the test uses
+once on the target Node version, and attach error listeners synchronously where the socket is first handed over,
+not before the first write.
+
+### 2026-12-01: Import-boundary mutant exercised only the secondary branch of the guard (#88, judge_design round 2, architecture)
+M-imports adds an import to `log-fields.ts`, which proves the "log-fields has no specifier" assertion goes red. No
+mutant adds a forbidden import to a file in `src/egress/`, the rule the test exists for, so that branch is a guard
+nobody has watched go red.
+Rule: When a test has several assertions that each guard a separate rule, give each rule its own mutant.
+
+### 2026-12-01: Close contract destroys the peer on a clean close and drops the tunnel tail (#88, judge_design round 3, architecture)
+Design 3.2 dictates `upstream.on("close", () => client.destroy())` for every close, clean or not. When the upstream
+sends its last bytes and a FIN, `pipe` writes the tail into the client socket, upstream autoDestroys and emits
+`close`, and `client.destroy()` discards whatever the client socket still holds in its write queue. Judge run on
+Node 22.23.1 (4 MiB body, upstream FIN, client reading slowly): 3 of 30 transfers lost bytes (102 980 in all) and
+the client saw a clean EOF, not an error; with destroy only on an errored close and `destroySoon()` on a clean one,
+0 of 30 lost bytes. No I-egress case transfers a body larger than the kernel buffer to a slow reader, so no test
+could see it. Rounds 1 and 2 of judge_design missed it too.
+Rule: In a relay, propagate `destroy` only for an errored or aborted side; a clean end goes through `end()`/
+`destroySoon()` so queued bytes flush, and a test moves a body bigger than the socket buffers to a slow reader and
+compares byte counts.
+
+### 2026-12-01: destroySoon on a clean close left the draining socket with no bound of its own (#88, judge_design round 4, security)
+Revision 4 replaced `client.destroy()` on a clean upstream close with `client.destroySoon()` and kept `finish` (slot
+freed, `egress-closed` written) on the first close. The client socket then lives until its queue flushes, and a
+client that never reads but sends a few bytes per idle period keeps restarting its own idle timer (reads restart it,
+3.5) until its readable buffer reaches the high-water mark: at one byte per 899 s that is years. Judge run on Node
+22.23.1 (sketch of the revision 4 lines, idle 1 s, client paused and sending 100 bytes every 100 ms): the client
+socket stayed open 8 s after the upstream close with the slot already free. In revision 3 the same hold needed the
+allowlisted server to keep its side open; in revision 4 it needs only one clean server close. Such sockets count
+only under `maxConnections` (192), where Node drops new connections without a log line.
+Rule: When a close path is changed from destroy to a graceful end, give the graceful phase its own deadline and keep
+it inside the resource accounting (slot or counter), and test a peer that never reads while it keeps sending.
+
+### 2026-12-02: Slot rule frees the slot while the lookup is still pending (#88, judge_design round 5, security)
+Revision 5 made `finish` run when the client socket (and an upstream socket "if connectUpstream returned one") is
+destroyed, with the client `close` listener attached when the slot is taken. A client that resets during the lookup
+therefore frees its slot while `dns.promises.lookup` is still pending, so 3.5's "a slot is taken when a CONNECT passes
+3.3 (so lookups are bounded too)" became false: against the round-5 sketch `proxy5.mjs`, capacity 2 and a 3 s lookup,
+200 CONNECT-then-RST clients left 200 lookups pending with 0 slots used. Revision 4 called `finish` from the setup
+path after the await, so it held the slot; the rewrite of when `finish` runs dropped a bound nobody re-checked.
+Rule: When a rewrite changes when a resource is released, list every bound the old release point gave (here: pending
+lookups and connects) and state in the new rule which condition still holds each one, with a case that pins it.
+
+### 2026-12-02: Revision 6 moved when a slot frees but left F1 and the 3.5 setup-deadline row describing the old effect (#88, judge_design round 6, operations)
+Revision 6 holds a slot until the lookup returns, past the 504 of the setup deadline. F1 ("DNS down or slow") still
+says the effect is `502`/`504` per request with the setup deadline as mitigation, and the 3.5 setup-deadline row only
+points to the slot rule. Under sustained DNS slowness pending lookups (queued behind libuv's 4 threads) keep their
+slots after their 504s, the slots fill, and every new CONNECT gets `503` logged `reason: "capacity"`, which sends an
+operator to F4 (flood) instead of the resolver. What bounds a lookup's duration is not stated either.
+Rule: When a change moves a release point, re-read every failure-mode row and bound row whose effect or mitigation
+depended on the old one, and state the new observable effect (status and log reason) there, not only in the rule.
