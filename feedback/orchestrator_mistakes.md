@@ -1230,6 +1230,22 @@ base as `origin/main` after `git fetch`, (b) every grep or pattern check run on 
 a statement that it passes on a correct implementation, (c) each cost (forward and rollback) stated once and pointed
 to. A check that goes red on a correct change is replaced by a check of the property, never tuned.
 
+### 2026-12-01: The worktree's process worktree was still on a merged task branch, and judge_design took three rounds (#211)
+`init DESIGN 211` refused: this Desktop worktree had run #228 before, so its `.claude/` was still on
+`docs/228-design-items`, clean and with its one commit squash-merged as academy-process PR 66. I checked that the
+commit's changes were all in `origin/main`, then cut the new process branch with the allowed
+`git -C .claude switch -c docs/211-color-scheme origin/main` and unset its upstream; `init` then passed. On the design
+side, consistency failed round 1 on one fact stated in several README places, and round 2 on two owner bullets that the
+round 1 rework wrote: one pointed "above" at a bullet the planned order did not put there, one gave a reason that was
+false for the prototype. Before round 3 the architect itself flagged two more clauses of the same kind, and closing them
+before re-judging made round 3 pass 3/3.
+Rule: when `init` refuses because the worktree's process worktree is on an earlier task's branch, check that branch's
+process PR is merged and its commits are in `origin/main`, then `switch -c <new branch> origin/main` and unset the
+upstream; if anything is unmerged, stop and ask. When a design moves facts into owner bullets that other places point
+to, brief the architect to check every owner sentence for position words and for truth on both the prototype and the
+app before the next judge round. When the architect reports leftovers it found in its own sweep, close them before
+spawning the judges.
+
 ### 2026-12-01: Six design rounds, most of them on the tester procedure the design dictated (#195)
 judge_design took six rounds (rounds 4-6 approved by the main orchestrator); judge_code then passed 3/3 in round 1
 and every one of 23 mutants matched its predicted red set. Only round 1 was about the product model (composed learner
