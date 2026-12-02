@@ -930,3 +930,11 @@ My round-1 finding said step 9's test-run diff breaks when another session runs.
 snapshot diff two bullets below, whose image line matches the `:t31`/`:t32` tags isolated-stack.sh creates in other
 sessions; round 2 had to raise it.
 Rule: A parallel-session finding is checked against every before/after comparison of the procedure in the same round.
+
+### 2026-12-02: Round 1 did not map the dictated comment changes to commits, one day after recording that rule (#272, judge_design round 2, operations)
+The round-1 design already said the `StopHooks` docs are "rewritten for two listeners" and put "`StopHooks` docs" in
+commit 2, where the runner is not yet a listener (commit 4), and gave `main.ts:16-19`, `:84`, `test/support/http.ts:71`
+no commit at all. My round-1 operations review checked anchors and that each commit builds and tests, not each
+commit's comment lines, although the #192 entry above (2026-12-01) states exactly that rule; round 2 had to raise it.
+Rule: Every operations review of a commit plan walks the design's "comments that must change" list against section
+"Commit sequence" line by line in round 1, and names the commit for each, before the verdict.
