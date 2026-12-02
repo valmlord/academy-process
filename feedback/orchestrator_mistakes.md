@@ -1475,6 +1475,18 @@ covers only objects of the owner's compose project or of this run, that a name m
 and that a dictated comment must not contain a token a guard test greps for. For a test stub, brief the coder that
 its docstring names what it is, not a rule over every request.
 
+### 2026-12-02: A browser mechanism in a Proposed ADR check was disproved only in the author phase (#73)
+judge_design passed 3/3 in round 2, judge_ux 3/3 in round 1. ADR-0012 check 6 said the editor frame's focus ring
+comes from `:focus-within` on its wrapper, with the fallback "the page sets the ring from the frame's focus and
+blur". Both were written from reading. The ui-designer measured them in Chromium and WebKit: with focus inside an
+iframe the wrapper matches neither `:focus` nor `:focus-within`, and the iframe element gets no focus or blur
+events; only the parent window's blur (activeElement the iframe) and focus work. The design judges passed the check
+because nothing in their inputs could show it false.
+Rule: when a design states how a browser reports focus, events or layout across an iframe (or any boundary the
+prototype has not drawn yet), the architect brief asks for each such mechanism and its fallback to be marked
+"measured (engines)" or "not measured", and the planner sends the unmeasured ones to the ui-designer or
+product-designer to measure before judge_ux, so a disproved fallback is replaced, not shipped.
+
 ### 2026-12-02: A plan split left a comment that was true only after the next commit (#111)
 The #111 plan put the design's new chain comment ("isolated-stack.sh --e2e sets both") into commit 1 and the
 script line that makes it true into commit 2. The coder flagged it; moving the hunk would have left the old
