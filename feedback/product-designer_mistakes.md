@@ -255,3 +255,21 @@ progress, except" claims they match.
 Rule: When a new state id matches a glob or list the note already uses, grep every use of that glob and
 either exclude the new state by name or confirm the claim holds for it; and check each L-rule enumeration
 against the design table row by row, every state and every link kind.
+
+### 2026-12-01: AC88 dropped the flow's "when that height changes" condition (#286, judge_ux round 1, usability)
+The added AC88 case says the terminal reflows and sends its size again whenever the key note appears or goes while
+attached. The flow (F8 error states intro) conditions it on the frame's height changing, and A286-1 itself says the
+frame stays at its `12rem` floor at 375x667 and 320x568, where `environment-panel.tsx` (`min-h-48` frame,
+ResizeObserver -> `fitChanged`) sees no change and sends no resize. A tester at those viewports would mark a true
+app as failing.
+Rule: When an acceptance case restates a flow sentence, keep every condition of that sentence ("when X changes",
+"at width Y"); a dropped condition turns a true check into a false one.
+
+### 2026-12-01: Tagged a Layout bullet "(from #286)" though #286 is a design issue (#286, judge_ux round 1, consistency)
+The new Layout and breakpoints bullet "Status notes and the terminal frame (from #286)" uses the release tag with a
+design issue. In every acceptance file each "from #n" names the dev issue that ships the behaviour (#30, #35-#37,
+#39, #68, #170, #220); the #71 and #108 design changes tagged their rows with the dev release ("from #37", "from
+#170"). The wrapping and the resize shipped with #170 (PR #280), and the Status section says #170 is the only new dev
+work, so "(from #286)" reads as a pending release that does not exist.
+Rule: "from #n" in acceptance notes names the dev issue that ships the behaviour, never the design issue that
+records it; cite the design decision by its id (A286-1) instead.
