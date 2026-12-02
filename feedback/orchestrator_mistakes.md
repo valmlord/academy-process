@@ -1387,6 +1387,17 @@ brief the architect to replace it with a stop reported with the log, and to stat
 judges to name a measured fact for every "derived" claim about tool output (reporters, timeouts, git status) in the
 first round, not after a FAIL.
 
+### 2026-12-02: The tester's "others" snapshot stopped twice on other sessions' Docker objects (#270)
+The design's step 3 stopped on any difference in the snapshot of Docker objects the run did not create. On a daemon
+shared with a dozen worktree sessions it fired after both stack runs: #276 and #277 dry runs, a t32 stack and judge
+containers came and went. I ruled twice mid-run (D-t33, then D-shared by owner-naming labels). The security judge
+noted the ownership rule alone is weak evidence; what proves the run touched nothing else is that every remover it
+starts is scoped to its own slot (isolated-stack.sh label filter and project down). I also briefed a fix round with a
+wrong figure (14/120 "natural") that the tester caught.
+Rule: a tester procedure on the shared daemon judges the others diff by the run's own removal scope (cite the
+scoped remover lines) plus an empty owner diff, never by "no difference at all"; brief it that way at design time.
+Figures in a fix brief are copied from the measurement file with their condition, never paraphrased.
+
 ### 2026-12-02: A brief that told a role to route plants around the shell guard, and docstring case lists that cost two content rounds (#277)
 #277 (rule L, modules 02 and 03) passed judge_design in round 3 and judge_content in round 3. My first practice-designer brief told it to build the plants that name the settings folder "with paths computed, not literal in the shell command" so the bash guard would not see them; the spawn was refused as undermining oversight. The re-brief left those rows to the student's container run, which covered them. An assessment judge still built such plants in scratch script files on its own; nothing outside scratch was touched, but it is the same workaround. In judge_content, accuracy failed rounds 1 and 2 on docstrings that listed the cases of a branch and missed one; each fix completed the list and missed the next case. Round 3 passed after the brief said to delete the case lists and point to the owning error type or helper. Also: the text guard scans every file named in the same shell command as a commit, so course files that name the tool the lessons teach block a combined add-and-commit command; the message itself was clean.
 Rule: never brief a role, or accept a role's plan, to get around a hook, even in scratch; rows a hook blocks on the host go to the container run, and a judge brief says so. Brief the practice-designer from round 1 that docstrings state what a function guarantees and point to the code that decides the cases, never a list of cases. Stage course files in a command of their own and keep the message in a file the guard reads.
