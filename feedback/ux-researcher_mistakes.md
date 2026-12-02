@@ -1696,3 +1696,36 @@ write "F8 error states, intro," while the record and #106 row 8 write "F8 error 
 Rule: When adding a section, grep the file for every pointer to its neighbours ("at the end", "below", section
 names) and update them; new headings and pointers copy the exact form already used in `design/flows/`; a verb for an
 existing mechanism is grepped and reused, not reworded.
+
+### 2026-12-01: The editor load rule re-fires in the "does not respond" state it should hold (#73, judge_design round 1, usability)
+F12 "States of the Редактор panel" (`lesson-environment.md:547-551`) starts a load "whenever the Редактор panel is
+shown, the environment runs and no editor is loaded on this page". The error state (`:570-577`) removes the frame,
+so no editor is loaded: with the panel shown the rule starts a new load at once, and with it hidden it starts one at
+the next showing, while `:575-576` says the learner then sees "Редактор не отвечает". As written the error state and
+its way out "Перезагрузить редактор" are never shown, and the page retries forever. The same state has no stated exit
+for its status container when the environment stops or the session expires (`ia.md:267` points to F12 error states,
+which empty it only on "Перезагрузить редактор", `:579`).
+Rule: For every automatic trigger in a state table, walk each error state through it ("is the trigger's condition
+true here?") and name what resets the trigger; every live container's text has an emptying rule for every way out of
+the state that wrote it.
+
+### 2026-12-01: The editor status container is written inside a panel that stays `aria-busy` (#73, judge_design round 1, accessibility)
+F12.2 (`lesson-environment.md:527-529`, table row `:557`) keeps the Редактор panel `aria-busy` "until the editor
+reports itself ready". In the "does not respond" state (`:570-577`) the ready signal never comes, and no line removes
+`aria-busy` before "Редактор не отвечает" is written into the editor status container inside that panel (`ia.md:264-267`),
+so a screen reader may hold the one announced editor state back (WCAG 4.1.3). The quiz load status container solved the
+same case in writing (`quiz.md:308-320`: after `aria-busy` is removed plus one frame, the text gap after the check bar
+status line, a minimum age after the container re-enters the accessibility tree); the editor container, which leaves
+and re-enters the tree at every Терминал / Редактор switch (F12.1), copied none of the three.
+Rule: A new live container inside a tab panel states its write order against the panel's `aria-busy`, the text gap to
+the other polite containers and the minimum age after re-entering the tree, by reusing the existing container's rule
+by name, not by pointing to "error states".
+
+### 2026-12-01: "Stated only there" index wrong for A73-5 and A73-1 (#73, judge_design round 1, consistency)
+The "Decisions (#73)" preamble promises that each decision says where its behaviour is stated and that it is stated
+only there. The editor activity cadence ("at most once per 30 s per page", input not connection) is stated in F12 time
+limits (`lesson-environment.md:631`), in ADR-0012 item 7 (`:82`) and in its ADR-0010 item 9 amendment (`:95`), while
+A73-5's "Stated in" names neither ADR line; A73-1's "Stated in" omits ADR-0012 item 2 (a), which states the four keys
+consumed before code-server. ADR-0012 item 1 says F12 behaviour is not restated there, yet item 7 restates it.
+Rule: After writing a "Stated in" list, grep each decision's key term (the number, the key names) across the flows and
+the ADR; either every hit is in the list or the extra hit is replaced by a pointer.

@@ -475,3 +475,15 @@ loads or fails again"; no test in it presses the root retry with an answer that 
 dashboard-page.test.tsx).
 Rule: When a comment paraphrases a design rule as "never X", copy the rule's exceptions too and grep the code for each
 X it names; a test file's header lists only the cases its own tests run.
+
+### 2026-12-02: An error class's why-comment generalised the design's `undefined` reason to every refused kind (#92, judge_code round 1, architecture)
+`services/workspace/src/docker/spec-digest.ts:6` documents `SpecDigestValueError` as "hashing it anyway would make a
+covered field invisible to the digest". Design K2 gives that reason for a serialiser that skips `undefined` only. The
+class also refuses a `Date` (D7), whose JSON form (an ISO string) changes when the date changes, so the field stays
+visible, and a bigint, which `JSON.stringify` refuses, so it cannot be "hashed anyway" at all. Separately,
+`test/integration/recreate.int.test.ts:39-41` says an ensure "leaves it as it is otherwise" for a container that does
+not differ; the ensure starts it (ADR-0002 item 5 as amended by #92: "starts it as it is otherwise"; I-reuse asserts
+`started`).
+Rule: A why-comment on a class or a function that handles several kinds states a reason that holds for every kind it
+handles; check each one (here each D7 case and the kinds `kindOf` names) against the claim before committing. A
+header that paraphrases an ADR rule keeps the ADR's verb.
