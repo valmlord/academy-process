@@ -4336,6 +4336,44 @@ sentence to POST for the non-POST case, and the chunked case stayed false.
 Rule: A dictated comment that states a decision rule over input names the input form the code actually parses
 (here: the body read by content-length), and is checked against every transport form, not only the request method.
 
+### 2026-12-01: New destructive path relied on label checks no test can turn red (#92, judge_design round 1, security)
+The #92 design lets `ensure` remove a stopped container before re-creating it, protected by the identity guard at
+`runtime.ts:137-139` and the label re-check in `#removeChecked`. Neither had a test or mutation row: the runtime
+integration tests have no ensure-on-foreign-container case and `I-mismatch` covers only stop and remove. A foreign
+stopped container has no spec label, so the new compare calls it "differs" and only those two checks stand between
+it and a remove.
+Rule: Every guard in front of a new destructive call gets a test that starts from the object it must refuse and a
+mutation row that deletes that guard and sees the test go red.
+
+### 2026-12-01: Docker behaviours the security argument needs were cited, not rehearsed (#92, judge_design round 1, security)
+The #92 ADR text says the create body's label wins over the image's, and RC3/section 6 rely on a 409 for a remove
+without force of a running container and on `State.Running` being true while paused. Section 14 rehearsed the image Id
+and commit premises but none of these three; research measured the merge only with no key set on both sides.
+Rule: Each Docker behaviour a safety claim or ADR residual rests on gets its own rehearsal command in section 14 with
+the expected output, run on the collision or edge case, not the common case.
+
+### 2026-12-01: Dictated comments and ADR text said "any value" for a digest that leaves out two keys (#92, judge_design round 1, architecture)
+The #92 design hashes the create body without `Labels` and `Image`, yet the dictated `spec.ts` header ("A change of any
+value reaches existing workspaces through the spec label"), the pin comment ("Changes with any create body change") and
+RC7 / ADR-0002 item 5 ("a change ... that the create body does not carry ... bumps `SPEC_REVISION`") all speak of the
+whole body, so a label change reaches no existing workspace and no rule says to bump. The same design wrote the
+`created` definition for "a container re-created on a volume without the marker" although the start-404 re-create of
+the same file reports `started` there, and reused #181's word "re-create" (the adopt loop's create retry) in the same
+ADR item for a different act.
+Rule: Every dictated sentence about what a digest, filter or term covers names its exclusions, and every new use of a
+word an ADR item already uses is checked against that item's existing meaning before it is written.
+
+### 2026-12-01: Owner snapshot matched other sessions' images and left out the learner volumes (#92)
+Design 13.1 snapshots images by `reference=academy-*`, which also lists other sessions' agent tags
+(`academy-workspace:t33-291` was present during the review), so a tag another session adds or removes during the
+run makes the 13.5 diff STOP the tester for nothing #92 did. The same snapshot left out the owner's
+`wks-local-*-files` volumes and `wks-local-net`, the objects a re-create or the M9 `removeVolume` mutation would hit.
+Design 18 also named #88 as the network follower after #88 was split (part B is #293), and anchored the ADR-0010
+entry "after the #125 entry" while #230 appends there too.
+Rule: An owner snapshot lists the owner's objects by exact name or exact owner label, never by a prefix other runs
+share, and includes every object the change under test could damage; before naming a sibling issue in a merge plan,
+read its current design file.
+
 ### 2026-12-01: Mutant without a placement claimed "only it" red, and a config-imported module missed the erasable-syntax rule (#111, judge_design round 1, architecture)
 Design 5.1 says M2 "remove and recreate an existing folder" turns T2 red "and only it", and 6.2 makes the tester
 expect exactly that row red. The contract (lstat, mkdir if absent, refuse symlink / non-directory / foreign uid)
