@@ -893,6 +893,62 @@ implements the rule and list every token kind it is applied to. Then walk the se
 including a string that begins with the word and a segment after each separator. Make the rule line and the
 learner-facing sentence name the same token set.
 
+### 2026-12-01: A generic refusal reason told the learner to make a file the same item forbids (#277, judge_design round 1, pedagogy)
+
+The #277 design reused the course-wide LINK reason ("нужен обычный файл или папка, а не ссылка") for every 02/01 memory
+path. For `AGENTS.md`, `CLAUDE.local.md`, a nested `CLAUDE.md` or anything in `.claude/rules/`, item 2 forbids the file
+outright, so a learner who follows the message and replaces the link with a regular file fails item 2 again. The same
+design kept the stop note "сначала файлы настроек должны разбираться" for a 02/04 settings file that parses but is a
+link, wrote "проверка не проходит" (reads as "the check fails") in the sentence meant to reassure venv users, and
+promised a path-naming line for folders holding a non-folder, which RD-2 reports as missing.
+Rule: For every refusal or note line a design adds, write out the exact line the learner sees at each call site, do
+what it says, and rerun the item in your head: if the result still fails the same item, or the line names a cause that
+is not the one found, change the line. Read each new task.md sentence once as a beginner who takes every verb literally.
+
+### 2026-12-01: "As today" rows and control expectations not run against today's code and stdlib (#277, judge_design round 1, accuracy)
+
+The #277 design made `.claude` and `.claude/rules` memory paths and said "a non-link entry is listed as found, as
+today". Today's walk (`verify_placement.py:116-120`) never lists those two directories, and the 02/01 starter ships a
+real `.claude/`, so a literal build fails A0. Race rows R1/R2 planted relative links (`../../vendor_x`). copytree's
+`ignore_dangling_symlinks=True` tests `os.path.exists(os.readlink(...))` against the process cwd, so the copy drops
+them and the After column (exit 1) cannot happen. Research section 7 had already noted this. C2 and D1.3 said a
+refused `launcher.env` fails N3 "(and G4, G5)". The reference sets five variables only there, so G1, G3 and N1 fail too.
+RD-4's `open(fd, "rb")` closes the descriptor that RD-1 closes again in `finally`, which raises EBADF. D2 moved the copy
+first, but D3 left 03/02 and 03/04 task.md saying the schemas are read before the copy.
+Rule: For every "as today" clause, read the current function and list what it actually returns for each new input
+class. For every control row, step through the plant with the real stdlib path (copytree's raw `readlink` test, the
+starter's files) and the reference data, and write every line the After side prints. When a change reorders grader
+steps, grep task.md for sentences describing that order.
+
+### 2026-12-01: Control plants written as prose, not commands, and After cells that list a subset (#277, judge_design round 1, assessment)
+
+The #277 D5 table described its plants in words. For D4, "hooks moved to `../h` and linked back", typed the same way
+as D1 (`ln -s ../h` inside `.claude`), gives a link that resolves from `.claude/` and so points nowhere. The Before
+side then fails N2 as "missing" instead of exiting 0, and the stop rule fires on a correct build. The relative R1/R2
+links are dropped by copytree, as the accuracy entry above says (measured: the copy holds only `vendor_x/m.py`). The
+After cells for C2 and D1 named one line each. Measured at 37fc200, a missing `launcher.env` prints G1, G3, G4, G5,
+N1 and N3, and a refused `.claude` also prints N1, N2 and two notes. With "any mismatch stops", the tester cannot
+tell whether the extra lines count as a mismatch.
+Rule: Write every control plant as exact shell lines run from the work root. Pick link targets that resolve both from
+the link's own directory and from the grader's cwd. Run each Before side on scratch copies before saving the table.
+For each After cell, either write every line it prints or say once that cells list the required lines and other
+lines are allowed.
+
+### 2026-12-01: A "same as today, one difference" sentence contradicted by the design's own control row (#277, judge_design round 2, accuracy)
+
+Revision 2 rewrote the 02/01 walk rule and said "Listed as found is exactly today's set ... The one difference from
+today: a linked folder below `.claude/rules/` is listed but not entered." Today's `walk_following_links` follows every
+directory link, so a memory-named file behind any non-memory link is listed today and not after. The design's own row
+A4 (`docs -> $D`, before 3 with `docs/reference/CLAUDE.md` listed, after 0) and D7-1 show exactly that. The dictated
+walk comment and the D4 L02-1 verdict said "links other than `.claude`, `.claude/rules` (and memory-named entries) are
+not followed", which reads as if those links are followed, while none is. D1.0's "a memory-named entry gets neither
+reason" dropped the root `CLAUDE.md` exception that A1's After cell relies on. D7-8 named two graders that copy again
+after the probe and left out verify_workspace, which copies in suite_problems and make_problems.
+Rule: Before writing "exactly as today", "the one difference" or "other than X", diff the old and new behaviour over
+every input class the design's own control table plants, and name every difference or none. An exception list in a
+comment or inventory row must not imply behaviour the listed items do not have. A residual that names graders lists
+every grader the grep finds.
+
 ### 2026-12-01: An added exception to "no `seed N` line" left the lesson's "always `seed N`" standing (#274, judge_design round 1, pedagogy)
 
 Design section 5 told the lesson-author to add at 08 `task.md:399-400` that after a port message (as after "ошибка
