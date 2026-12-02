@@ -1435,3 +1435,15 @@ Rule: in the first architect brief for a task whose tester touches Docker, say t
 covers only objects of the owner's compose project or of this run, that a name match never makes an object ours,
 and that a dictated comment must not contain a token a guard test greps for. For a test stub, brief the coder that
 its docstring names what it is, not a rule over every request.
+
+### 2026-12-02: Researcher spawned before the researcher phase, and design rounds spent on dictated comment text (#272)
+I spawned the researcher right after `init` and advanced init -> researcher -> architect only once it had reported, so
+the state shows both phases starting a second apart. judge_design then took five rounds (the fifth with the main
+orchestrator's word): rounds 1-2 found real test defects (a matrix cell the lock order makes reachable, oracles that
+could not fail, wait sums above test timeouts), but rounds 3-5 failed only on comment text the design dictated per
+commit, each round finding a comment false at its commit or quantified over runs that an already-ended run
+contradicts. judge_code passed 3/3 in round 1.
+Rule: advance to a phase before spawning its role. When a design dictates comment wording, brief the architect from
+round 1 that a dictated comment says only why (behaviour the code or a test shows is not restated), that every
+quantifier over runs is checked against the matrix rows where a run already ended, and that each comment is true at
+the commit that adds it.
