@@ -4373,3 +4373,27 @@ entry "after the #125 entry" while #230 appends there too.
 Rule: An owner snapshot lists the owner's objects by exact name or exact owner label, never by a prefix other runs
 share, and includes every object the change under test could damage; before naming a sibling issue in a merge plan,
 read its current design file.
+
+### 2026-12-01: Mutant without a placement claimed "only it" red, and a config-imported module missed the erasable-syntax rule (#111, judge_design round 1, architecture)
+Design 5.1 says M2 "remove and recreate an existing folder" turns T2 red "and only it", and 6.2 makes the tester
+expect exactly that row red. The contract (lstat, mkdir if absent, refuse symlink / non-directory / foreign uid)
+has no removal step, so M2's place is the tester's guess: inserted where lstat finds the path, it also turns T3
+(the symlink becomes a fresh folder) and T5 (the file becomes a folder) red, and the run comes back NOT AS EXPECTED.
+The same design dictates the header of `apps/web/lib/firefox-home.ts`, a module `playwright.config.ts` imports,
+without the convention both siblings carry (`disposable-stack.ts:4-5`, `stack-web-container.ts:11-12`: erasable
+syntax only, imported by its `.ts` path), while it asks for a new error class the coder may write with a parameter
+property.
+Rule: Each mutant names the exact line it changes, and its expected red set is derived from every test whose input
+reaches that line; a new module imported by the Playwright config inherits the config-import conventions in the
+design text.
+
+### 2026-12-01: Tester block under set -e with a grep -c that must print 0, no mkdir of S, and a guard that accepts staged files (#111, judge_design round 1, operations)
+Design 6.1 runs under `set -euo pipefail`, but step 6 expects `grep -c CFFIXED_USER_HOME` to print 0 on red: grep
+exits 1 on no match, so the block dies there without a line (rerun by the judge: rc 1). Step 2 writes into `$S`,
+which no step creates (rc 1, "No such file or directory"). Step 3 passes on an empty untracked list; if the coder has
+staged or committed the two new files, step 5's `git apply` (no `--index`) leaves them untracked in green, so the
+mutant step's `git diff --stat` is empty and `git checkout --` fails with "pathspec did not match" (simulated in a
+scratch clone).
+Rule: Run every tester block once under its own shell options before handing it over; a count that may be 0 is
+captured with `|| true`, every output directory is created by the block, and a copy of the task into a clone works
+whether the new files are untracked, staged or committed.
