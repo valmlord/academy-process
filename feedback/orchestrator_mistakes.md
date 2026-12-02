@@ -1470,3 +1470,15 @@ Rule: in the first architect brief for a task whose tester touches Docker, say t
 covers only objects of the owner's compose project or of this run, that a name match never makes an object ours,
 and that a dictated comment must not contain a token a guard test greps for. For a test stub, brief the coder that
 its docstring names what it is, not a rule over every request.
+
+### 2026-12-02: A plan split left a comment that was true only after the next commit (#111)
+The #111 plan put the design's new chain comment ("isolated-stack.sh --e2e sets both") into commit 1 and the
+script line that makes it true into commit 2. The coder flagged it; moving the hunk would have left the old
+"does not launch on macOS 27" comment false in commit 1 instead, so the two commits were squashed into one.
+Separately, the first stack run failed on an unrelated chromium test (dashboard AC5) while another session ran
+its own stack in parallel; the terminal chain depends on chromium, so the Firefox evidence was missing until a
+second run (filed as #300).
+Rule: when splitting a plan into commits, check every dictated comment and doc sentence against the code of
+its own commit, not the final tree; a fix and the switch that turns it on go in one commit when their comments
+describe each other. Before a tester stack run, check `pgrep -fl isolated-stack.sh` for a parallel run and wait
+it out when one is running.
