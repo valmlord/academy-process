@@ -303,3 +303,22 @@ in one round.
 Rule: when a check must tell honest work from a cheat, first look for a construction that makes the cheat impossible
 (separate process, balanced twins, values drawn per run) and attack it with a corpus of neighbours before the student
 does; list-based rules are the fallback, not the design.
+
+### 2026-12-02: Reader docstrings claimed parity with Path.is_file() for the cases the design lists as changed (#275, judge_content round 1, accuracy)
+verify_routing.py:53, verify_estimate.py:99 and verify_plan.py:139 say "A link or a non-regular file is refused; any
+other OS error propagates, as Path.is_file() raised it." Design D1 lists the cases where that is not so: a socket opens
+with ENXIO (open(2): "The file is a UNIX domain socket") and a FIFO or directory uid 2000 may not read opens with
+EACCES. `is_file()` only stat'ed those and reported "не найден" (exit 3 in 00/01 and 00/03); the new reader neither
+refuses them nor matches is_file(), it ends in a traceback, exit 1. The comment tells the next reader nothing changed.
+Rule: A comment that says "as before" or "as X did" is checked against every case the design lists as changed; name
+the exceptions or drop the comparison.
+
+### 2026-12-02: verify_memory took the root CLAUDE-type files from the fwalk snapshot only, so a search-only `.claude` hides a broken hookup (#275, judge_content round 1, assessment)
+Today's `check_hookup` found `.claude/CLAUDE.md` with `is_file()`, which needs only search permission on `.claude`.
+The new code takes `present` from `workspace.discovered` (verify_memory.py:390), filled by `os.fwalk` (:177), which
+opens `.claude` with O_RDONLY and silently skips a directory uid 2000 cannot list. Plant as uid 1000: no root
+`CLAUDE.md`, `.claude/CLAUDE.md` = "hello", `chmod 711 .claude`. Before: exit 1 with the hookup message. After: exit 0.
+The import walk got O_PATH for this reason (D12); the by-name reads the snapshot replaced did not. The design text
+asked for it ("ROOT_CLAUDE_FILES come from the snapshot"), so the design rounds share the miss.
+Rule: For every path the old grader read by name rather than by listing, plant a search-only (0711) parent and run it
+on before and after; a listing walk replaces a by-name read only where the old code also listed.

@@ -892,3 +892,65 @@ Rule: When a revision adds an "X passes" or "X is refused" sentence about a stag
 implements the rule and list every token kind it is applied to. Then walk the sentence's example against each kind,
 including a string that begins with the word and a segment after each separator. Make the rule line and the
 learner-facing sentence name the same token set.
+
+### 2026-12-01: Refusal text without a next step; task lines placed by line number, not read against their neighbours (#275, judge_design round 1, pedagogy)
+
+The rule-L `LINK` message said what the grader does ("ссылки не открывает") but not what the learner should do.
+The 00/01 line was to go into the `:47` format-error parenthesis, whose sentence ends "с карточкой и полем", false for
+a link refusal; 00/03 `:59` has no list to add to. The 00/04-06 sentence was given without a place, and in 00/06 it
+hides that any link anywhere in the folder fails `changed_scripts`, a rule that belongs next to "Менять можно только".
+Rule: Every refusal message ends with what to put there instead. Before dictating a task.md addition, read the whole
+target sentence and its section, say where the line goes, and state the refusal's real scope (which paths, which
+check) in the place the learner reads the rule for those files.
+
+### 2026-12-01: An errno table that a flag combination contradicts; an API called with the wrong positional; a control reading a file that does not exist (#275, judge_design round 1, accuracy)
+
+The rule-L reader opened directories with `O_DIRECTORY|O_NOFOLLOW` and mapped `ELOOP` to "link" and `ENOTDIR` to
+"missing". On Linux a symlink opened with `O_DIRECTORY|O_NOFOLLOW` gives `ENOTDIR`: `do_open` checks
+`LOOKUP_DIRECTORY` before `may_open` reaches its `S_IFLNK -> -ELOOP` case (fs/namei.c). So a `.claude` link would be
+"missing" (".claude/settings.json не найден" under "Ошибка формата"), not the `LINK` refusal E3 expected, and a link
+directory in an `@` import path would be skipped silently. D2b wrote `os.fwalk(dir_fd, follow_symlinks=False)`;
+fwalk's first positional is `top`, and an int raises TypeError (`dir_fd=` is keyword-only). Control R1a libc-read
+`$D/data/legacy/shipping/pricing.py`, which 05/03's checks do not contain.
+Rule: For every errno a design maps to an outcome, name the flag combination and confirm the errno for that exact
+combination in the kernel source or a run, not for the flag alone. Write every stdlib call with its real signature.
+Every file a control reads is listed in the checks tree before the control is written.
+
+### 2026-12-01: A term removed from the refusal message came back as an example in the task text (#275, judge_design round 2, pedagogy)
+
+Round 1 dropped "(каталог, именованный канал или устройство)" from the `NOT_REGULAR` message because module 00 never
+teaches those file types and the learner profile has little Linux experience. The r2 task lines for 00/04 and 00/05
+added "(например, именованный канал)": the same untaught term, now in the text the learner reads first. 00/01, 00/03
+and 00/06 say "не обычный файл" with no example, so the five lessons also no longer agree.
+Rule: When a judge removes a term from one learner-facing text, grep every new learner-facing line of the same
+design for that term before handing back. An example in task text must be something the module has taught, or it is
+deleted.
+
+### 2026-12-01: An unmeasured "today skips" claim left EACCES undefined in the import walk (#275, judge_design round 4, assessment)
+The r4 sweep left an EACCES inside `<root>` undefined, on the grounds that "today's is_file() is false there too and
+skips". Measured in academy-workspace:dev as uid 2000: with `notes` at mode 600, 700 or 644 and `@notes/old.md`,
+today's `Path.is_file()` raises PermissionError (pathlib ignores only ENOENT, ENOTDIR, EBADF, ELOOP), so the grader
+exits 1 with a traceback. Under O_PATH that EACCES now comes from the file open, and an implementer free to read
+"undefined" as "missing" turns that exit 1 into a pass while Claude Code (uid 1000, the owner) still imports the old
+text.
+Rule: A "left alone because today does the same" note must cite a run of today's grader on that exact plant. Every
+errno the new walk can raise gets a stated result, and an unlisted one keeps today's behaviour (propagates).
+
+### 2026-12-01: The sweep said today's stat "fails and skips" outside the root too; "O_PATH exists only on Linux" (#275, judge_design round 4, accuracy)
+The r4 sweep's `:77` line justified "cannot be opened ... skipped" outside `<root>` with "today's kernel stat also fails
+and skips". In Python 3.12 `Path.is_file()` re-raises every OSError but ENOENT, ENOTDIR, EBADF and ELOOP
+(`pathlib._IGNORED_ERRNOS`), and `imports_of` calls it before `inside_workspace`, so a search-denied outside path
+(`@../stash/old.md` with `stash` at 700, or `@/root/x`) ends today's grader with a PermissionError traceback, exit 1. The
+design also said "`O_PATH` exists only on Linux"; FreeBSD has had it since 13.0. What matters here is that macOS has none.
+Rule: A "today does X" claim about a Python path call names the call and its error filter in the installed version
+(read `_ignore_error` for pathlib). A platform claim says "not on macOS" when that is the point, not "only on Linux".
+
+### 2026-12-02: Dictated task text promised "не обычный файл ... не считается" while D1 accepted exit 1 for some non-regular files (#275, judge_content round 1, accuracy)
+D1 Results says a non-regular last component uid 2000 cannot open (a socket, or a FIFO or directory it may not read)
+now ends 00-a and 00-b with exit 1, not 3. The D1 task text for 00/01 and 00/03 says a run that fails "(в том числе
+файл-ссылка или не обычный файл)" is not counted. A socket opens with ENXIO (open(2)), which the reader does not catch,
+so that run is a traceback, exit 1, counted. D3 has the same split for verify_agent_gate: "a non-regular file found by
+that read gives MSG_NO_GATE" next to "any other open error propagates". The two sentences of one design disagree, and
+the author copied both.
+Rule: Before dictating a learner-facing promise about a class ("не обычный файл"), walk each member of the class through
+the reader's errno table (open errno first, then fstat), and either refuse every member or narrow the promise.
