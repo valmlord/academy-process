@@ -313,3 +313,11 @@ must belong to the learner server", but the code checks only that row's uid (des
 The design had "each of these four was measured"; the comment turned that into "every".
 Rule: A code comment quotes the strength of its source. "Measured N cases" stays "these N, measured", never "every".
 A docstring names exactly what the code compares (uid, inode, session) for each row it reads, and claims nothing more.
+
+### 2026-12-01: A new comment described how three shared files relate without reading their imports (#187, judge_content round 1, accuracy)
+The module 01 `shared_files.py` comment above `SEAM_FILES` says "sdd_accept.py drives the server and proxy fixtures
+through sdd_seam.py and sdd_static.py". `sdd_accept.py` imports only `oracle_answers` and two names from `sdd_seam`, never
+`sdd_static`, and drives no fixture; `sdd_seam.py` copies and starts the four `fixtures/seam_*.py`; `sdd_static.py` is
+the stage 0 rule module that the `verify_*` graders import. The comment was not dictated by the design.
+Rule: Before a comment states which file uses or drives which, grep each named file's import lines and the call that
+does the driving, and name only the relations that grep shows.

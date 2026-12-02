@@ -1640,3 +1640,59 @@ and D1.6/D1.7 of the same design say the class comes after CSS and the light-bef
 Rule: A positional pointer ("above", "below") is checked against the final order of the inserted run, or replaced by the
 lead words; an owner bullet worded "for the prototype and the app alike" is checked against each side's own decision
 row before it is written, and states each side's reason separately when they differ.
+
+### 2026-12-01: #286 decision records placed in the #108 list and carrying behaviour the flow does not state (#286, judge_design round 1, consistency)
+A286-1 and A286-2 were inserted between A108-4 and A108-5 under "Decisions after #32 and #106 (#108)", whose intro
+says its records are #108 decisions and that each behaviour "is stated only there" (in the flow body). A286-2 then
+held the behaviour itself (what waits, the 2 s bound, failed reads, later attaches) while F8 got one sentence, the
+general wrap rule for every appended note lived only in A286-1, a "Stated in:" line after a nested list rendered
+inside its last sub-bullet, and the record cited "the debounced resize of F9" and "renewal", which the flow never
+names. A286-1's "234 to 578 px of room" / "no supported width" ignored the split limits stated in F9 of the same file.
+Rule: A new issue's decisions go under their own heading; behaviour goes in the flow body with the record holding
+only the reason and "Stated in"; every term and cross-reference in a record is grepped in the flow first; a claim
+over "every supported width" is checked against the split and width limits the same file states.
+
+### 2026-12-01: A286-1 overstated the one-pane floor and A286-2 misstated the size during the wait (#286, judge_design round 1, accessibility)
+A286-1 said "At 375 and 320 px (one pane) the frame is already at its 12rem floor, so its rows stay", but the
+research's own section 3 measured 375x812 off the floor (339 -> 239 px, 21 -> 13 rows); only 375x667 and 320x568 were
+at it. A286-2 said the shell "keeps the service's start size, 80x24" until the delayed first resize, but START_SIZE
+is used only when the screen is created (`registry.ts:139`), so a resumed shell keeps the size its last page sent; and
+the record did not say that xterm fits its local grid at once (`environment-panel.tsx:200-204`) while input is
+accepted from `attached` (A108-7), so for up to 2 s the learner types into a grid whose size the shell does not have.
+Rule: A width or height claim in a decision names the exact measured viewports, never a bare width; a decision that
+delays a frame states what the screen, the shell and the input do during the delay, for a new and a resumed shell.
+
+### 2026-12-01: A286-2 took SETTINGS_TIMEOUT_MS as a 2 s bound from the read's issue, and its observable cannot be produced (#286, judge_design round 1, usability)
+A286-2 said the wait lasts "at most until 2 s after that read was issued, the read's own limit
+(`SETTINGS_TIMEOUT_MS`)" and that "the read's own bound keeps the worst case at 2 s". `readAgentKeyStatus` is a Next.js
+server action, Next dispatches server actions one at a time per client, and the machine issues the read right after
+`openTerminal` or `startEnvironment` (`machine.ts:486-503`); `SETTINGS_TIMEOUT_MS` (`client.ts:92`) bounds only the
+server's `GET /v1/settings`, after the queue and the session read. So the 2 s cap is a new client timer, not a
+property of the read. The observable "delayed past 2 s ... a second one follows when the note shows" cannot be
+produced by delaying the service's answer: past 2 s the read fails, the value is unknown and the note stays hidden.
+The research's "peek -> start and the read in parallel" has the same root. The record also used "frame" for both the
+terminal frame and the `resize` frame ("the rows of the frame that holds the note").
+Rule: Before stating a timing bound or an order of calls, read how each call is transported (server action queue,
+fetch, socket) and say which clock a bound runs on; an observable names where the tester injects the delay and is
+traced through the code path it triggers; one word per concept, also for protocol messages.
+
+### 2026-12-01: "Wraps at the width of the status bar" for a note that wraps in the status block (#286, judge_design round 2)
+The F8 error states intro says every appended note "wraps at the width of the status bar". In the app
+(`status-bar.tsx`) and the prototype (`.env-status`), the notes sit in the status text column of a block with
+`flex: 1 1 16rem` that shares the row with the actions group whenever both fit; the research's own table gives
+480 px of status block at 1280x720 two-pane, narrower than the bar. Only at 375 and 320 px, where the actions drop
+to their own row, does the block take the bar's inner width. A tester measuring against the sentence would call
+the shipped layout wrong.
+Rule: When a flow states a layout measure (width, height, which box wraps), name the box the code actually lays it
+out in, checked against the component's classes, not the outer container's name.
+
+### 2026-12-01: #286 rework moved the record to a new section but left the file's pointer to "the end" stale and broke the heading and vocabulary conventions (#286, judge_design round 2, consistency)
+The round-2 rework added `## Decisions for #286` after the #106 deviations table. The Sources paragraph
+(`lesson-environment.md:12-13`) still says the #108 section is "at the end" and names no #286 section, so the
+pointer became false. The heading breaks the trailing "(#n)" form every other issue heading in `design/flows/` uses
+("Decisions after #32 and #106 (#108)", "Decisions (#72)", "Several courses (#218)"). The new F8 intro says the
+terminal "refits" while the file calls the same xterm fit "reflows" (lines 29, 292), and the F10 and F11.4 pointers
+write "F8 error states, intro," while the record and #106 row 8 write "F8 error states (intro)".
+Rule: When adding a section, grep the file for every pointer to its neighbours ("at the end", "below", section
+names) and update them; new headings and pointers copy the exact form already used in `design/flows/`; a verb for an
+existing mechanism is grepped and reused, not reworded.
