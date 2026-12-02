@@ -48,3 +48,12 @@ entry above says "touches design/pages/lesson", which reads as the design file; 
 Rule: Any change under `apps/web/app/**/page.tsx` of a route with `design/pages/<slug>/`, or a component it renders,
 gets the Design conformance section; at minimum each AC the issue implements is marked pass or fail with its test name,
 and every other item is answered with its evidence or with the reason it cannot differ.
+
+### 2026-12-02: AC68 marked "pass" with a measured client-navigation gap left out of the verdict and the residual (#270, judge_code round 1, architecture)
+Run 1's own diagnosis (270-test-report-run1.md:173-190) showed the product drawing the banner over an empty page, no
+Skeleton, when the click's request started before the loading-boundary prefetch of `/` ended; measure "S1 race" and
+sweep-r6 confirm it is product behaviour, not only S1's. Run 2's Design conformance marks AC68 ("while the dashboard
+loads, Skeletons stand for ...") pass with no qualification, and the Residual section lists X1-X4, U6 and U7 but not
+this case.
+Rule: An AC verdict names every measured case in which the product does not meet the AC, from the design, its sweeps
+and the earlier runs' diagnoses, and each one goes into the Residual section as an open deviation for the PR body.
