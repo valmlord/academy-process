@@ -304,6 +304,16 @@ Rule: when a check must tell honest work from a cheat, first look for a construc
 (separate process, balanced twins, values drawn per run) and attack it with a corpus of neighbours before the student
 does; list-based rules are the fallback, not the design.
 
+### 2026-12-02: Port-check comments claimed more than the measurement and the code (#274, judge_content round 1, accuracy)
+`final_runtime.py` (master 01, all 8 copies) says `_COVERING` is "Every local address that takes a connection to
+127.0.0.1:P ... (measured, research #274 section 3)". Research section 3 measured four addresses and no others. Linux
+also lets an IPv6 socket bind `::ffff:0.0.0.0` (mapped INADDR_ANY, kernel commit 0f8d3c7ac369), and that socket takes
+IPv4 connections, so the set is not complete. The `check_port_owner` docstring says "this connection's accepted row
+must belong to the learner server", but the code checks only that row's uid (design residual R-b), not the session.
+The design had "each of these four was measured"; the comment turned that into "every".
+Rule: A code comment quotes the strength of its source. "Measured N cases" stays "these N, measured", never "every".
+A docstring names exactly what the code compares (uid, inode, session) for each row it reads, and claims nothing more.
+
 ### 2026-12-01: A new comment described how three shared files relate without reading their imports (#187, judge_content round 1, accuracy)
 The module 01 `shared_files.py` comment above `SEAM_FILES` says "sdd_accept.py drives the server and proxy fixtures
 through sdd_seam.py and sdd_static.py". `sdd_accept.py` imports only `oracle_answers` and two names from `sdd_seam`, never
