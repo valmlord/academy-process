@@ -893,6 +893,124 @@ implements the rule and list every token kind it is applied to. Then walk the se
 including a string that begins with the word and a segment after each separator. Make the rule line and the
 learner-facing sentence name the same token set.
 
+### 2026-12-01: A generic refusal reason told the learner to make a file the same item forbids (#277, judge_design round 1, pedagogy)
+
+The #277 design reused the course-wide LINK reason ("нужен обычный файл или папка, а не ссылка") for every 02/01 memory
+path. For `AGENTS.md`, `CLAUDE.local.md`, a nested `CLAUDE.md` or anything in `.claude/rules/`, item 2 forbids the file
+outright, so a learner who follows the message and replaces the link with a regular file fails item 2 again. The same
+design kept the stop note "сначала файлы настроек должны разбираться" for a 02/04 settings file that parses but is a
+link, wrote "проверка не проходит" (reads as "the check fails") in the sentence meant to reassure venv users, and
+promised a path-naming line for folders holding a non-folder, which RD-2 reports as missing.
+Rule: For every refusal or note line a design adds, write out the exact line the learner sees at each call site, do
+what it says, and rerun the item in your head: if the result still fails the same item, or the line names a cause that
+is not the one found, change the line. Read each new task.md sentence once as a beginner who takes every verb literally.
+
+### 2026-12-01: "As today" rows and control expectations not run against today's code and stdlib (#277, judge_design round 1, accuracy)
+
+The #277 design made `.claude` and `.claude/rules` memory paths and said "a non-link entry is listed as found, as
+today". Today's walk (`verify_placement.py:116-120`) never lists those two directories, and the 02/01 starter ships a
+real `.claude/`, so a literal build fails A0. Race rows R1/R2 planted relative links (`../../vendor_x`). copytree's
+`ignore_dangling_symlinks=True` tests `os.path.exists(os.readlink(...))` against the process cwd, so the copy drops
+them and the After column (exit 1) cannot happen. Research section 7 had already noted this. C2 and D1.3 said a
+refused `launcher.env` fails N3 "(and G4, G5)". The reference sets five variables only there, so G1, G3 and N1 fail too.
+RD-4's `open(fd, "rb")` closes the descriptor that RD-1 closes again in `finally`, which raises EBADF. D2 moved the copy
+first, but D3 left 03/02 and 03/04 task.md saying the schemas are read before the copy.
+Rule: For every "as today" clause, read the current function and list what it actually returns for each new input
+class. For every control row, step through the plant with the real stdlib path (copytree's raw `readlink` test, the
+starter's files) and the reference data, and write every line the After side prints. When a change reorders grader
+steps, grep task.md for sentences describing that order.
+
+### 2026-12-01: Control plants written as prose, not commands, and After cells that list a subset (#277, judge_design round 1, assessment)
+
+The #277 D5 table described its plants in words. For D4, "hooks moved to `../h` and linked back", typed the same way
+as D1 (`ln -s ../h` inside `.claude`), gives a link that resolves from `.claude/` and so points nowhere. The Before
+side then fails N2 as "missing" instead of exiting 0, and the stop rule fires on a correct build. The relative R1/R2
+links are dropped by copytree, as the accuracy entry above says (measured: the copy holds only `vendor_x/m.py`). The
+After cells for C2 and D1 named one line each. Measured at 37fc200, a missing `launcher.env` prints G1, G3, G4, G5,
+N1 and N3, and a refused `.claude` also prints N1, N2 and two notes. With "any mismatch stops", the tester cannot
+tell whether the extra lines count as a mismatch.
+Rule: Write every control plant as exact shell lines run from the work root. Pick link targets that resolve both from
+the link's own directory and from the grader's cwd. Run each Before side on scratch copies before saving the table.
+For each After cell, either write every line it prints or say once that cells list the required lines and other
+lines are allowed.
+
+### 2026-12-01: A "same as today, one difference" sentence contradicted by the design's own control row (#277, judge_design round 2, accuracy)
+
+Revision 2 rewrote the 02/01 walk rule and said "Listed as found is exactly today's set ... The one difference from
+today: a linked folder below `.claude/rules/` is listed but not entered." Today's `walk_following_links` follows every
+directory link, so a memory-named file behind any non-memory link is listed today and not after. The design's own row
+A4 (`docs -> $D`, before 3 with `docs/reference/CLAUDE.md` listed, after 0) and D7-1 show exactly that. The dictated
+walk comment and the D4 L02-1 verdict said "links other than `.claude`, `.claude/rules` (and memory-named entries) are
+not followed", which reads as if those links are followed, while none is. D1.0's "a memory-named entry gets neither
+reason" dropped the root `CLAUDE.md` exception that A1's After cell relies on. D7-8 named two graders that copy again
+after the probe and left out verify_workspace, which copies in suite_problems and make_problems.
+Rule: Before writing "exactly as today", "the one difference" or "other than X", diff the old and new behaviour over
+every input class the design's own control table plants, and name every difference or none. An exception list in a
+comment or inventory row must not imply behaviour the listed items do not have. A residual that names graders lists
+every grader the grep finds.
+
+### 2026-12-01: An added exception to "no `seed N` line" left the lesson's "always `seed N`" standing (#274, judge_design round 1, pedagogy)
+
+Design section 5 told the lesson-author to add at 08 `task.md:399-400` that after a port message (as after "ошибка
+проверки, не ваша") there is no `seed N` line. The same lesson defines the seed line at `:251` as "Последняя строка
+вывода всегда `seed N`", and `verify_hidden.py:376-381` already prints no seed on GraderError and InterferenceError. The
+plan would have put two contradicting statements of one fact into the lesson. The same plan appended the port messages
+to bullets that open with "строки начинаются с ..." (08 `:389`) and "запуск:" (04 `:181`), although the per-connection
+check can stop the run mid-plan with a line that has no part or probe prefix.
+Rule: When a lesson-text plan adds an exception or a new line to a fact, grep the lesson for every other sentence that
+states that fact ("всегда", "каждая строка", "строки начинаются с", the bullet's own heading) and say in the plan how each
+is amended, so the fact is defined once and every statement of it still holds.
+
+### 2026-12-01: A dictated learner message named "двойной fork" as a way to detach, while the rule is the session (#274, judge_design round 1, accuracy)
+
+Design 3.1 fixed `PORT_HELD_BY_OTHER_MESSAGE` and lesson sentence 5 (ii) with "процессы, ... которые не отделились от
+него (setsid, двойной fork, демон)". The rule in section 1 is session membership, and fork never changes the session
+(only setsid(2) does). A double fork without setsid keeps the grandchild in the session, so it passes, or ends as the
+existing "завершился до начала проверки" when the parent exits. The derived case table had no double-fork-without-setsid
+row, so the message was never walked against that neighbour, and the self-review "every message is walked against the
+case that produces it" missed it.
+Rule: For every example in a dictated learner message ("for example X, Y, Z"), add the example to the derived case
+table and run it through the rule as written. An example that the rule does not fail comes out of the message.
+
+### 2026-12-01: Control procedure pointed at a driver and run records that do not hold the runs it named (#274, judge_design round 1, assessment)
+Design section 6 said to run every control "using the #187 driver" with "honest reference solutions (P20-P26 of
+187-runs.md)". The driver hard-codes one uid-1000 helper (`/tmp/audit/audit-poll.py`, its "audit-poll: ready" line,
+`/tmp/audit/stop`) and removes the workspace right after the check. Its `batch.sh` stops on any run id starting with
+"P" whose exit is not 0, but P1-P3 are expected to exit 1. P20-P26 holds no verify_page run: #187 ran the honest
+verify_page as F3/F4, and only after the learner's `npm ci`, without which it stopped. C4's four helpers were never
+written, because #187 left controls 4 and 5 to #274. The new handover helper binds the port while the server's accepted
+connection still holds 127.0.0.1:P, and that bind needs SO_REUSEADDR on both sides, which no one measured. The stop rules
+covered only "H fails, requests>0, H3 slow". So a red-at-HEAD run that did not fire, or a P run that passed, came with no
+instruction.
+Rule: Before a design reuses an earlier task's driver or run records, open them and check each named run id and helper
+against what they actually hold and do. Write down every change the driver needs. Add one stop rule: any run whose
+result differs from its Expected column, red-at-HEAD included.
+
+### 2026-12-01: Revision 2 dropped a measured case from the derived table, and specified a helper call that raises (#274, judge_design round 2, accuracy)
+
+Revision 2 deleted the `bin/server` execute-only (0111) row from section 1. No finding asked for that, and no residual
+replaced it. R §3 measured that such a binary runs non-dumpable, and `learner_executable` (`final_runtime.py:703-713`)
+only asks for `os.access(X_OK)`, so the rule still produces OWNER_UNREADABLE for it. The new message tells the learner to
+remove a prctl call they never made, and the lesson's "(ii) ... nothing else" list leaves the case out. In the same
+revision, 6.3 specified the `::` helper as `socket.create_server` with `dualstack_ipv6=True` and gave no family.
+CPython raises `ValueError("dualstack_ipv6 requires AF_INET6 family")` for that call. It is not an `OSError`, so the
+helper crashes without its `bind-error` line and C5d-2 stops the batch.
+Rule: When a revision narrows a learner message, keep every case the rule produces in the derived table, and give each
+row the message it really gets or a residual. Before dictating a library call in a helper spec, read the call's
+documented preconditions (required arguments, exceptions) and write every argument it needs.
+
+### 2026-12-01: Driver changes fixed the helper runs but not the runs without a helper, and `expect` could not hold every Expected cell (#274, judge_design round 2, assessment)
+Design 6.2 made the uid-1000 helper optional ("runs with no helper skip steps 4-7 and 10-11") but left `run_valid`
+to step 10 (`run.mts:307`) and replaced only `batch.sh:14`. `batch.sh:13` (`if not r.get("run_valid")`) stays, so
+H1, the first run without a helper, stops the batch as invalid, and so would H2-H5, P1 and P3. The new
+`expect: {exit, firstLine, helperLines}` cannot express H3 `check_seconds <= 150`, P3's `slot_pids_*` or the step-11
+"pgrep prints nothing", so the prose "one stop rule" is not what the driver checks, and "H3 slow", a stop in round 1,
+stopped being one. The copied driver also imports `../repo` (`run.mts:8-12`, `batch.sh:5`), which 6.2 never names,
+and the `bind-none` Makefile's "serve-web (execs it)" can read as `bin/server`, which verify_page never builds.
+Rule: After changing a driver, walk every run of the table through the changed driver and the unchanged lines of
+the batch loop, one run per kind (with helper, without helper, special fields), and check that each Expected cell is
+a field the stop check compares; a cell the check cannot compare is either added to `expect` or removed.
+
 ### 2026-12-01: The pass-run set named library copies as lesson 04/08's checks; no graded 04/08 check was run (#187, judge_design round 1, pedagogy)
 
 Design 7.3 P12-P13 ran "04/08 `verify_contract`" and "04/08 `verify_client_sync`" as the honest-solution runs of lesson

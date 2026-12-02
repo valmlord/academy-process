@@ -403,6 +403,16 @@ have caught it.
 Rule: A sweep backs every "every"/"only" claim against today's code and against each sibling issue that changes the
 code the claim names; a claim about another file's behaviour is stated so it survives that issue, or not stated.
 
+### 2026-12-01: New log builders printed our error fields directly, and the log-fields index was not updated (#196, judge_code round 1, architecture)
+`services/workspace/src/log-fields.ts:4-6` lists every place where our own error classes' fields are printed
+directly into a log line (http/errors.ts, reconcile.ts, main.ts), and that list was complete on main. The new
+`src/checks/lines.ts` prints `CheckNotStartedError.stage`/`.reason` and `ChecksRefusedError.reason` directly
+(`lines.ts:118-121`, `:134`) and was not added. So the audit index for ADR-0010 item 6 now misses the one place next
+to a class whose `path` is grader data. The #121 round failed the same header.
+Rule: When new code prints a field of one of our error classes (or a thrown value) into a log line, grep for the
+comment that indexes such prints (`log-fields.ts` header) and add the new file in the same commit, even if the
+design's "comments touched" list does not name it.
+
 ### 2026-12-01: A gate run of Playwright hit the owner's web port (#192, orchestrator, from the security judge's note)
 To check that the new spec skips without its switch, the coder ran Playwright without `--no-deps` and without
 `E2E_BASE_URL`. The `setup` dependency project signed in against the default base URL 127.0.0.1:3080, the owner's
@@ -465,3 +475,15 @@ loads or fails again"; no test in it presses the root retry with an answer that 
 dashboard-page.test.tsx).
 Rule: When a comment paraphrases a design rule as "never X", copy the rule's exceptions too and grep the code for each
 X it names; a test file's header lists only the cases its own tests run.
+
+### 2026-12-02: An error class's why-comment generalised the design's `undefined` reason to every refused kind (#92, judge_code round 1, architecture)
+`services/workspace/src/docker/spec-digest.ts:6` documents `SpecDigestValueError` as "hashing it anyway would make a
+covered field invisible to the digest". Design K2 gives that reason for a serialiser that skips `undefined` only. The
+class also refuses a `Date` (D7), whose JSON form (an ISO string) changes when the date changes, so the field stays
+visible, and a bigint, which `JSON.stringify` refuses, so it cannot be "hashed anyway" at all. Separately,
+`test/integration/recreate.int.test.ts:39-41` says an ensure "leaves it as it is otherwise" for a container that does
+not differ; the ensure starts it (ADR-0002 item 5 as amended by #92: "starts it as it is otherwise"; I-reuse asserts
+`started`).
+Rule: A why-comment on a class or a function that handles several kinds states a reason that holds for every kind it
+handles; check each one (here each D7 case and the kinds `kindOf` names) against the claim before committing. A
+header that paraphrases an ADR rule keeps the ADR's verb.
