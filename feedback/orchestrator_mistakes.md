@@ -1654,6 +1654,19 @@ Rule: the first architect brief asks for tests to be cited by title or symbol, n
 remaining file:line to be printed at the base in a check table. A design that renumbers its own steps re-reads every
 pointer to them in the same round.
 
+### 2026-12-04: Seven judge_design rounds for a design that specified runtime behaviour of Next internals (#302)
+#302 asked whether AC68 covers an early client navigation. The answer (yes) was settled in round 1; the next six
+rounds failed on how the rule pinned observable behaviour frame by frame: the start and end of a navigation per input
+kind (document load, Back, modified clicks, a click before hydration, skip and fragment links, a same-URL press), focus
+after learner moves, and the Next route announcer's state. Each rework closed the named findings and its own new
+wording opened the next one (r5 added a focus clause without the body fallback, r6 added an end clause without the
+"left to the browser" qualifier). Rounds 5-7 needed Stepan's approval.
+Rule: when a DESIGN rule describes runtime behaviour that nobody has measured (router timing, focus, announcements),
+the architect brief asks first for the smallest observable requirement and leaves per-frame procedure to the dev
+spike issue. Before a rework goes to the judges, every new or changed clause is walked against every input variant
+and every definition it uses in the same section (the orchestrator lists the variants in the brief), and an edit
+that adds an alternative to a list reuses the qualifiers of its siblings.
+
 ### 2026-12-04: Running every gate before judge_design round 2 changed a version decision (#322)
 judge_design round 1 failed 0/3, all on the test plan: two judges found the same T7 gate that could never fire
 (`{{.Labels}}` read with an anchored grep), two found the same broken command (`require.resolve` of a non-exported

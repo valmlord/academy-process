@@ -979,6 +979,58 @@ commit's comment lines, although the #192 entry above (2026-12-01) states exactl
 Rule: Every operations review of a commit plan walks the design's "comments that must change" list against section
 "Commit sequence" line by line in round 1, and names the commit for each, before the verdict.
 
+### 2026-12-04: Round 1 diffed the stop lists and arrivals but not the e2e wait across AC68, FU30 and the issue draft (#302, judge_design round 2, consistency)
+The round-1 FU30 entry already let the e2e wait "by role, or no Skeleton left", while the AC text waited by role.
+Round 1 diffed the stop lists, arrival lists and titles item by item, but not the wait, which is one fact in the
+same three copies; round 2 had to raise it.
+Rule: When a round diffs copies of one list across AC, FU entry and issue draft, it diffs every shared clause of
+those copies (waits, engines, run counts), not only the lists the previous finding named.
+
+### 2026-12-04: Round 2 walked the handover's end against frame kinds, not its start against kinds of click (#302, judge_design round 3, usability)
+The round-2 text already defined the activation as "a click on, or Enter from" the two links, timed by `click`.
+My round-2 finding walked the end conditions against the kept previous page, but not the start against
+Cmd/Ctrl/Shift+click, which fire `click` and which Next's `link.js` `isModifiedEvent` leaves to the browser (new tab
+or window). Such a handover never ends and LD1/LD3 fail on correct behaviour. Round 3 had to raise it.
+Rule: For an interval a rule starts on a DOM event, read the handler that consumes that event in round 1 and walk
+every event variant it ignores (modifier keys, buttons, `target`, `defaultPrevented`) against the interval's end.
+
+### 2026-12-04: Round-2 LD4 finding implied the document load's h1 and status container were unbound (#302, judge_design round 3, consistency)
+My round-2 finding said LD4, unscoped, "reads as binding the document load (h1, `<title>`, the same Skeletons), which
+AC68's document-load check does not test". I did not read ES6 ("every state": h1 "Главная", the container), AC73
+(empty on a fresh load) or AC66 (`main` itself in `loading`), which already bind the document load. Revision 3 then
+sent h1, empty container and nothing focusable to FU31 as "measured by nobody yet" and wrote "today only #270 E1 binds
+it". Round 2 also did not compare W1 against the AC68 text it replaces, whose "from #35 ... `attempts-loading`"
+clause W1 has most likely lacked since round 1.
+Rule: Before a finding says a rule leaves a state unchecked, grep every rule and AC id that already binds that state
+(ES*, R*, AC*) and name them in the finding; when a work item replaces an AC, diff it clause by clause against the
+old text in round 1.
+
+### 2026-12-04: Round 3 listed the handler's early returns but not the press that reaches no handler (#302, judge_design round 4, usability)
+My round-3 finding named `isModifiedEvent` and `download` from `linkClicked` and my rule listed "modifier keys,
+buttons, `target`, `defaultPrevented`". I did not walk a click before the link hydrates, when `next/link`'s `onClick`
+never runs and the anchor loads `/` as a new document. The architect defined "left to the browser" by exactly the
+early returns I named, so the pre-hydration click stayed an activation and round 4 had to raise it.
+Rule: When a finding is about which events a handler consumes, also walk the events that reach no handler (before
+hydration, handler not mounted) and the presses that navigate nowhere, and describe the fix by the effect committed,
+not by the handler's code paths.
+
+### 2026-12-04: Rounds 1-3 read the announcer's "last title it saw" but did not ask how that title was set (#302, judge_design round 4, accessibility)
+My round-1 finding quoted `app-router-announcer.js` ("speaks `document.title` only when it differs from the last one it
+saw, read on a router `tree` change"). From round 2 LD5's reason equated "the last one it saw" with the previous
+page's title, and W1's matrix fixed the previous page but not how it was reached. Rounds 2 and 3 did not check that
+premise against Next's streamed metadata (title applied after the tree commit), which can leave the announcer's
+memory at "Главная" on the path dashboard, lesson, "Главная". Round 4 had to raise it.
+Rule: When a rule relies on a component's remembered state, the round that first cites it lists every way that
+state is set (document load, client navigation, streamed update) and checks the AC's cases cover each.
+
+### 2026-12-04: Rounds 1-3 consistency did not walk learner input inside a handover against LD4, LD5 and the #309 e2e (#302, judge_design round 4, consistency)
+LD5's "focus stays the element the activation left it on" stood from round 1, LD4's "the skip link and `F6` to `main`
+land on `main` itself" from round 3 and the end "a second press of any link" from round 2, and main already had the
+#309 e2e that presses `F6` during a held navigation to `/`. I diffed copies and scopes but never put a learner key
+press inside a handover, so the contradiction and the skip link ending a handover surfaced only in round 4.
+Rule: For a rule bounded by an interval, the first round places each learner input (Tab, F6, skip link, fragment
+link, plain anchor) inside the interval and greps the e2e on main that act there, before the verdict.
+
 ### 2026-12-04: Round 1 asked for T7's preflight, cleanup and final listing but not T8's (#293, judge_design round 2, operations)
 T8 ("the architect's M3 setup", cleanup by label only, container `r293-wsimg`) was already in revision 1. My round-1
 findings 2(f) and 3 named T7's cleanup and the prefix rule but did not walk T8, although the 2026-12-01 rule above
