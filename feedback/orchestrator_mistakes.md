@@ -1577,3 +1577,14 @@ Rule: when splitting a plan into commits, check every dictated comment and doc s
 its own commit, not the final tree; a fix and the switch that turns it on go in one commit when their comments
 describe each other. Before a tester stack run, check `pgrep -fl isolated-stack.sh` for a parallel run and wait
 it out when one is running.
+
+### 2026-12-04: Size estimate in a different unit than the bound, and dictated commit subjects over 72 chars (#273)
+judge_design passed 3/3 in round 4, judge_code 3/3 in round 1. The design estimated about 1485 lines, counting
+added lines only, while its own size fallback counted insertions plus deletions; the real count was 1583, the
+fallback fired, and after the cut the branch still had 1531 (1469 insertions). The design also dictated two commit
+subjects of 76 and 74 characters, over the 72 limit, which only the tester noticed. The architecture code judge had
+no shell, so it could not run `git show` and left "comments true at their commit" uncertified.
+Rule: brief the architect to estimate size in the same unit the bound and the fallback use (insertions plus
+deletions) and to keep a margin of at least 10 percent; check every dictated commit subject for 72 characters
+before judge_design. For a judge without a shell, save the per-commit files it must check (`git show
+<sha>:<path>`) under plans/ and pass them in the brief.
