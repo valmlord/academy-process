@@ -1704,3 +1704,18 @@ Rule: the first architect brief for any task whose tester runs vitest asks for e
 plus `--reporter=json` read by a small script (never by grepping human output), for expected counts from a measured
 run, for every pass rule to be tried once on real output of the exact command, and for a mutant revert that runs as
 the next call on every outcome.
+
+### 2026-12-04: A startup order the design read from the code was false in the image, and dictated comments cost two design rounds (#331)
+#331 consolidated a design already judged for #313. judge_design took four rounds: round 1 failed on commit 6 comments
+citing the ADR text of commit 7 and on an S9 log loop that read only stdout; rounds 2 and 3 each failed on one
+dictated comment sentence (a doc comment the change made false, then a sentence false for the seed and test callers
+of the same function). Round 4 passed after the main orchestrator asked to dictate only comments whose why is not
+in the code. The tester then hit the design's own S9 stop rule: in the built image `createRelay` threw before the
+instrumentation hook, so web printed `InvalidPublicOriginError: unexpected` with no rule; the design had read that
+order from the code. A small addendum (main.ts prints the fixed message) passed the re-test and judge_code 3/3 in
+round 1. My own rehearsal before round 1 also caught that `gh run view --log` prints escapes as literal `^[[`
+text and that the `db` job runs three packages, so a summed count was not web's base.
+Rule: when a design relies on the order of two startup paths in the built image, the T-stack step that proves it runs
+before judge_design (or the design must not depend on the order). Brief the architect from round 1 to dictate only
+comments whose why is not visible in the code and to check each sentence against every caller (production, seed,
+tests) at its commit. A base count read from a CI log is taken per package from the raw text, not by an ESC regex.
