@@ -1602,6 +1602,30 @@ its own commit, not the final tree; a fix and the switch that turns it on go in 
 describe each other. Before a tester stack run, check `pgrep -fl isolated-stack.sh` for a parallel run and wait
 it out when one is running.
 
+### 2026-12-04: Gaps the design missed surfaced in the coder and tester phases, not in judge_design (#293)
+judge_design passed 3/3 in round 3, yet the coder stopped on two existing tests the design never listed
+(smoke-flags Env mapping, spec-digest leaf count), and the tester stopped on a comment with apostrophes inside a
+single-quoted JS string in a shell script (`bash -n` accepts it, the script dies at once). judge_code round 1 then
+failed on text the design had dictated for the ADR: the Linux contract a parallel deploy session (#313) would read
+lacked preconditions that lived only in the git-ignored plan, and a fixed host port let a parallel probe pass
+vacuously. Two CI image builds also timed out on a snapshot.ubuntu.com 503, which is infrastructure.
+Rule: before judge_design, brief the architect to grep every test that pins the changed object (create body, Env,
+leaf counts, flag mappings) and list each, not only the ones the change obviously touches. For any shell script
+that embeds another language in a single-quoted string, the coder runs the assignment, not only `bash -n`. When an
+ADR is the contract another session builds on, the judges check that every precondition the plan states reaches the
+ADR text, since plans/ never ships. A mirror 503 in CI is rerun once by the orchestrator and named in the report.
+
+### 2026-12-04: Size estimate in a different unit than the bound, and dictated commit subjects over 72 chars (#273)
+judge_design passed 3/3 in round 4, judge_code 3/3 in round 1. The design estimated about 1485 lines, counting
+added lines only, while its own size fallback counted insertions plus deletions; the real count was 1583, the
+fallback fired, and after the cut the branch still had 1531 (1469 insertions). The design also dictated two commit
+subjects of 76 and 74 characters, over the 72 limit, which only the tester noticed. The architecture code judge had
+no shell, so it could not run `git show` and left "comments true at their commit" uncertified.
+Rule: brief the architect to estimate size in the same unit the bound and the fallback use (insertions plus
+deletions) and to keep a margin of at least 10 percent; check every dictated commit subject for 72 characters
+before judge_design. For a judge without a shell, save the per-commit files it must check (`git show
+<sha>:<path>`) under plans/ and pass them in the brief.
+
 ### 2026-12-04: Two #278 commit bodies stated facts the diff contradicts (#278, judge_content round 1, accuracy)
 8a7c4e0 says rows L04-1 to L04-10 cover "the residual reads before learner code runs"; L04-8 and L04-9 are reads
 after the learner's `make -s build`, and L04-7 to L04-10 are R1 rows of checks that run learner code. d2a5e17 says
@@ -1642,3 +1666,16 @@ positive in a `find node_modules/.pnpm` removal check: an incrementally installe
 Rule: a dependency bump design runs the full CI gate (frozen install, lint, typecheck, test, build) on the measured
 lockfile of each step before judge_design, not only `pnpm audit`. Checks that look into node_modules for a removed
 package run on a fresh install.
+
+### 2026-12-04: A test-only port took three design rounds, all on the tester plan (#318)
+The test itself (a port of a pre-cut one, +53/-3 in one file) passed security and architecture in round 1 and never
+changed. All four failures were in the tester plan: round 1 (ops) a full-suite step that needed a `dist/` no earlier
+step built, runs longer than the Bash tool's 120 s default, and a red check by grep that vitest's code frame could
+match on the wrong outcome; round 2 (all three) a mutant revert written only for the expected path, an expected count
+grepped from `it(` that missed an `it.each`, and summary greps that turbo's forced ANSI colour broke. Round 3 passed
+once every run was judged by exit code plus vitest's JSON report, counts came from a CI log, and the revert was the
+next call whatever happened. judge_code then passed 3/3 in round 1.
+Rule: the first architect brief for any task whose tester runs vitest asks for each run to be judged by its exit code
+plus `--reporter=json` read by a small script (never by grepping human output), for expected counts from a measured
+run, for every pass rule to be tried once on real output of the exact command, and for a mutant revert that runs as
+the next call on every outcome.

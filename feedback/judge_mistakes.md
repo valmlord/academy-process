@@ -978,3 +978,25 @@ no commit at all. My round-1 operations review checked anchors and that each com
 commit's comment lines, although the #192 entry above (2026-12-01) states exactly that rule; round 2 had to raise it.
 Rule: Every operations review of a commit plan walks the design's "comments that must change" list against section
 "Commit sequence" line by line in round 1, and names the commit for each, before the verdict.
+
+### 2026-12-04: Round 1 asked for T7's preflight, cleanup and final listing but not T8's (#293, judge_design round 2, operations)
+T8 ("the architect's M3 setup", cleanup by label only, container `r293-wsimg`) was already in revision 1. My round-1
+findings 2(f) and 3 named T7's cleanup and the prefix rule but did not walk T8, although the 2026-12-01 rule above
+says to list every literal of the same kind in the procedure; round 2 had to raise it.
+Rule: A finding on one step's Docker objects (names, preflight, cleanup, final listing) is checked against every step
+of the procedure that creates Docker objects, in the same round.
+
+### 2026-12-04: Round-1 fix target said "no end line" for a refused run that already ended (#273, judge_design round 2, architecture)
+My round-1 blocker 2 asked for a sweep row "refusal for a run that ended during the inspect: no end line". I had listed
+the start bound as an ender of waiting slot holders in the same finding, but did not apply it to the refusing run: a
+start bound that fires during the inspects writes `not-started exec-create` with an end line. Round 2 built the ADR
+gloss, P6c and U-rt9's name on my words and had to be failed for it.
+Rule: Before a fix target states what a class of runs shows, list every ender of a run (caller close, each timer,
+stopAll, stop hooks) at that phase and check the statement against each.
+
+### 2026-12-04: Round-1 always-go finding named R2 and R5 but not the R4 verdict or judgeStart's no-record branch (#273, judge_design round 2, security)
+Round 1 asked for always-go mutants of the admit mapping, the trust bit and R5 (b), and accepted RT-M7's red set
+"U-rt5 a, b marks" without checking that its construct marks more, not fewer. Once round 2 corrected RT-M7, nothing
+watched the verdict leave a P5 start unmarked, and `judgeStart` with no record (the restart case) never had a row.
+Rule: For an always-go finding, enumerate every decision of the rule (judge, verdict, stop) and every input of each,
+and check each listed red set against its construct's direction before accepting it.
