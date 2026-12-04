@@ -912,6 +912,18 @@ separate file. A red control's premise about what each target page does under th
 (or listed as unverified per site) before judge_design. When a judge names an example of "decided by reading", ask
 the architect to sweep every decision of that class, not only the examples.
 
+### 2026-12-02: Five judge_design rounds because each class sweep covered fewer places than the defect lived (#147)
+
+#147 (flows catch up with #101 D5/D6, states 1-5) needed five judge_design rounds; judge_ux then passed 3/3 in round 1.
+Rounds 1 and 2 patched findings one instance at a time. Round 3 swept each class, but only over the dashboard and
+catalog, and the same classes reappeared on the lesson page. After a merge of main (several courses), round 4 swept
+over design/flows only, and the same classes reappeared in the plan's page work items and page labels. Round 5
+swept flows, the plan's §5 and design/pages together and passed 3/3.
+Rule: from the first rework of a DESIGN task, the architect brief asks for every finding to be named as a class and
+searched over design/flows, design/pages (text, labels, state names, comments) and the plan's work items in one
+pass, with a table of search, scope and hits before and after passed to all three judges. A design plan that prints
+work items for the product-designer is in scope of every sweep.
+
 ### 2026-11-18: A failure row and its residual took two extra design rounds (#181)
 judge_design passed 3/3 in round 3. Round 1 failed on two gaps: the 20-run real-daemon control judged runs by the
 JSON report, which vitest writes before the global teardown, so a teardown failure or a timeout still read as a
@@ -1387,6 +1399,31 @@ brief the architect to replace it with a stop reported with the log, and to stat
 judges to name a measured fact for every "derived" claim about tool output (reporters, timeouts, git status) in the
 first round, not after a FAIL.
 
+### 2026-12-02: Five design rounds on reader error outcomes, and a stray __pycache__ broke validate (#275)
+judge_design needed five rounds (round 5 approved by the main orchestrator); every round after 1 was about one
+class: what each errno does on a learner read (ENOTDIR on an O_DIRECTORY|O_NOFOLLOW link, O_RDONLY needing read on
+search-only dirs, EACCES and ENXIO falling through to "missing"). The design defined two or three errno outcomes and
+left the rest implicit; each round found the next undefined one, and judge_content round 1 found a fourth (a socket
+promised as an uncounted format error). Separately, my own `python3 -m py_compile` check left __pycache__ dirs in the
+course tree, which the module 05 shared-file check refuses; validate failed until I removed them.
+Rule: when a design replaces a pathlib read with descriptor reads, brief the architect in round 1 to give the outcome
+of every errno class (link, missing, not-regular incl. sockets, permission, other) at every read site, measured
+against today's behaviour, and to state one default for the rest. Never byte-compile inside course/; compile in a
+copy, or delete the caches before validate.
+
+### 2026-12-02: judge_design took three rounds on an errno table nobody had measured (#276)
+The #276 design (module 01 graders refuse learner links) mapped ELOOP to "link" for every O_NOFOLLOW open, but
+directory components were opened with O_DIRECTORY, which returns ENOTDIR on a link (fs/namei.c do_open). Round 1
+failed 0/3 on that and on controls that laid links over existing paths. Round 2 failed on controls named as guards
+for behaviour their stdout never shows (H9s, H5s-H8s, the CRLF rows); the assessment judge measured them in a
+throwaway container and gave exact outputs. Round 3 passed 3/3 after deletions plus the measured rows; judge_content
+then passed 3/3 in round 1, and all 30 controls matched in the student run. Applying architect edit lists with a
+script (unique-match check per pair, line ranges for big blocks) kept every round's diff exactly what was dictated.
+Rule: for any design that maps syscall outcomes, brief the architect from round 1 to cite the kernel path for each
+flag combination it uses (not only the man page line), and to say for every control what its stdout shows on HEAD;
+a control whose HEAD output cannot show the behaviour is not a guard. Apply edit lists by script with a count==1
+check per pair.
+
 ### 2026-12-02: A socket lifecycle design took seven judge_design rounds, two of them for a regression of the slot rule (#88)
 The #88 part A design (allowlisting CONNECT proxy) passed judge_design 3/3 only in round 7. Round 1 lacked a close
 contract; round 3 found that a clean upstream close dropped queued bytes; round 4 found that the destroySoon fix left
@@ -1498,6 +1535,18 @@ Rule: in the first architect brief for a task whose tester touches Docker, say t
 covers only objects of the owner's compose project or of this run, that a name match never makes an object ours,
 and that a dictated comment must not contain a token a guard test greps for. For a test stub, brief the coder that
 its docstring names what it is, not a rule over every request.
+
+### 2026-12-02: Researcher spawned before the researcher phase, and design rounds spent on dictated comment text (#272)
+I spawned the researcher right after `init` and advanced init -> researcher -> architect only once it had reported, so
+the state shows both phases starting a second apart. judge_design then took five rounds (the fifth with the main
+orchestrator's word): rounds 1-2 found real test defects (a matrix cell the lock order makes reachable, oracles that
+could not fail, wait sums above test timeouts), but rounds 3-5 failed only on comment text the design dictated per
+commit, each round finding a comment false at its commit or quantified over runs that an already-ended run
+contradicts. judge_code passed 3/3 in round 1.
+Rule: advance to a phase before spawning its role. When a design dictates comment wording, brief the architect from
+round 1 that a dictated comment says only why (behaviour the code or a test shows is not restated), that every
+quantifier over runs is checked against the matrix rows where a run already ended, and that each comment is true at
+the commit that adds it.
 
 ### 2026-12-01: Rehearsed the snapshot commands through `head -3` (#92)
 RH6 asked whether the three 13.1 commands "print in the stated formats"; the rehearsal piped the container and image

@@ -4122,6 +4122,15 @@ file-only scratch run the worker ended first and the line was not printed.
 Rule: A route added to one run mode of a step is added to every run mode the step lists, and the sweep names each
 sentence it changed, not the step number.
 
+### 2026-12-01: Controls named as guards for behaviour their stdout never shows (#276, judge_design round 2, assessment)
+The r2 design says H9s checks W order, `.claude/rules` and inside imports, H5s-H8s guard "copy-scan and memory
+messages", and H4s/H4g/H4d guard L2's newline step. On HEAD in the image H9s prints only the reference-chain line and
+two outside-import lines (no memory file name appears), H5s-H8s print only the pass line, and all three CRLF trees
+(and the starters, and the rubric-demo sets) give identical output with the newline step removed. No control has a
+kept copy that HEAD flags, so the rewritten copy scan is unguarded.
+Rule: Before naming a control as the guard of a behaviour, run it on HEAD and point at the stdout line that would
+change if the behaviour broke; if no line would, change the input until one does.
+
 ### 2026-12-01: Egress allowlist called "limits destinations" while two names sit on shared CDN edges (#88, judge_design round 1, security)
 Design 3.2 says a client that sends another SNI inside the tunnel "reaches only the checked address of an allowed
 name" (carried from research R-4(a), "[inferred]"), and the ADR-0002 amendment residual (1) says "the allowlist limits
@@ -4514,6 +4523,91 @@ an empty body and answered "stub done" (measured with http.client against the st
 sentence to POST for the non-POST case, and the chunked case stayed false.
 Rule: A dictated comment that states a decision rule over input names the input form the code actually parses
 (here: the body read by content-length), and is checked against every transport form, not only the request method.
+
+### 2026-12-02: A "cannot meet" cell proved by a test whose assertion assumed a microtask order (#272, judge_design round 1, architecture)
+Design section 2 said `onStopping` cannot meet S3 in production because the stop's hook runs only after the start
+answered, "in S4 or later", and P1 asserted `phase=setup`. In `KeyedMutex.run` the `tail` reaction (`lock.ts:22`) is
+registered on `result` before the runner's `settle` (`runner.ts:290`), so when the start resolves the queued stop's
+task, and with it the hook, runs one job before the runner's `await` continuation reaches `#adoptProcess`: the run is
+still `phase=starting` with no process. P1 would be red on the correct code, and M15 (hook before the lock) gives the
+same phase, so P1 could not catch it. The researcher made the same claim and the design copied it.
+Rule: A cell that depends on which of two promise continuations runs first is decided by listing the reaction
+registration order in the code (who called `.then` on which promise, in what order), not by "after the start answered".
+
+### 2026-12-02: A unit test let the promise under test reject across a flush with no handler (#272, judge_design round 1, architecture)
+U7 rejects the fake terminate, flushes with `setImmediate`, and only then attaches `expect(done).rejects`. `done`
+rejects during the flush with no handler, so Node emits `unhandledRejection` and vitest fails the run on the correct
+code, and the design's "second signal" for M12 becomes the same report.
+Rule: A test that expects a promise to reject attaches its handler (or the `expect(...).rejects`) before the step that
+makes it reject, whenever a macrotask flush sits between them.
+
+### 2026-12-02: "No grader left" oracle fixed to uid 2000 in a test that runs two slots (#272, judge_design round 1, security)
+Design 6.1 defines the oracle as `uidProcesses(containerId, 2000)` and 6.2 applies it to I-r-pair, whose second run
+takes slot 1, uid 2001 (`identity.ts:79`, `CHECK_UID_BASE + slot`). A slot-1 grader left running cannot turn the test
+red, yet the table's "No grader left" column claims it for both runs.
+Rule: A per-slot oracle is parameterised by the slot each run took (read from its end log line) and run for every slot
+the test used; a column that claims "none left" names the uids it counts.
+
+### 2026-12-02: "No grader left" oracles that no step or mutation ever shows red (#272, judge_design round 1, operations)
+Design 6.1 polls `uidProcesses` until empty and asserts `[]`, but no test first shows the grader in the listing and no
+row of the mutation table names an oracle as its red assertion. A wrong uid, a container id that does not match, or a
+`started` before the `sleep` shows in `/proc` all leave the oracle green with nothing proved. `checks-exec.int.test.ts`
+already does it right: it asserts `before.some(... "sleep 300")` before the terminate (:317-319, :463).
+Rule: Every "none left" oracle has a positive control in the same test (the named process listed before the end), or
+a mutation row whose first red assertion is the oracle.
+
+### 2026-12-02: Child stdout asserted after `exit`, which can fire before the pipe is read (#272, judge_design round 1, operations)
+I-main-sigterm (4) asserts a `cleanup=cleanup-started` line in the spawned service's stdout "after the exit". That line
+is the last thing the process writes (pino's async sonic-boom, flushed at exit), and Node's `exit` event may fire while
+the child's stdio is still open, so the line can be missing on correct code. I-main-stop (3) reads stdout after an
+HTTP answer, a different channel with no ordering guarantee.
+Rule: Output of a spawned process is asserted after its `close` event, or polled with a stated cap, never right after
+`exit` or after an answer on another channel.
+
+### 2026-12-02: A per-test timeout whose derivation leaves out the caps the tests poll on (#272, judge_design round 1, operations)
+Design 6.1 sets 120 s per test from "startup 15 s, start bound 60 s, cleanup cap 30 s, plus the PUT". I-r-abort waits
+for `started` (60 s cap), polls the end line (60 s), `busySlots` (30 s) and the oracle (30 s): 180 s; I-main-sigterm
+adds the 10 s race and a 30 s oracle to the 15 s startup and 60 s start: 115 s plus an unbounded PUT. A red test then
+dies as "timed out" instead of at its named assertion.
+Rule: A test timeout is derived per test as the sum of every wait that test makes, each with its code anchor, and
+the table shows the sum; a cap that cannot fit is shortened or the timeout is raised.
+
+### 2026-12-02: Dictated comment changes listed per file, not per commit, so commit 2 documents commit 4 (#272, judge_design round 2, architecture)
+Design 1.1 says the `StopHooks` doc (`manager.ts:34-37`) and the `stopHooks` option doc (`:60`) are "rewritten for two
+listeners", and section 10 puts "`StopHooks` docs" in commit 2, where the fan-out carries the terminal registry only;
+the runner joins in commit 4. The other dictated comments (`main.ts:16-19`, `:84`, `test/support/http.ts:71`,
+`runner.ts:175-178`, the `#terminateOnce` doc) have no commit at all, though each depends on code from commit 2, 4 or 5.
+A faithful coder writes a doc in commit 2 that is false until commit 4.
+Rule: In a commit plan, assign every dictated comment change to the commit whose code makes it true, and give its
+wording at that commit when a later commit changes it again.
+
+### 2026-12-02: A per-test sum that counts one wait for a test that makes it once per run (#272, judge_design round 2, operations)
+Round 2 derived each per-test timeout from its waits, but I-r-pair's row ("started 20 + probe 5 + ends 20 + oracle 30")
+counts one `started` wait, one probe, one end and one oracle for a test with two runs, two probes (uids 2000 and 2001)
+and "oracle `[]` for each slot". Run one after another, as "waits run one after another" in 6.1 says, they sum to
+216 s plus margin against a 155 s timeout, and the second probe can start 5 s after `started`, so
+`GRADER_SEEN_CAP_MS`'s "half of `pair`'s 10 s sleep" no longer keeps the grader alive for the whole probe.
+Rule: A per-test sum counts each wait once per run, slot or uid the test makes it for, or the design states that those
+waits run concurrently and counts the group once.
+
+### 2026-12-02: Per-commit comment list delegated some docs to table text that names later commits (#272, judge_design round 3, architecture)
+Round 3 gave exact wording per commit for the named comments, but commit 3's `check-stream.ts` cap docs were "the
+Source column of the 6.1 table, as written there". That column says `END_CAP_MS` holds because "an abort, stop or
+`stopAll` ends the run synchronously", which is false until commits 4 and 5, and the helper docs were "its bullet,
+cut to the contract", not wording at all. Two dictated docs were also false at their commit: the `fanOutStopHooks`
+doc said a throwing getter is followed by "the next hook", while section 1 returns at once, and the commit 5
+`main.ts` header said "no open check response holds the close", which F11 and R2 of the same design contradict.
+Rule: Every comment a commit writes has its literal wording under that commit, never a pointer to design text, and
+each sentence is checked against that commit's code and against the design's own failure modes and residuals.
+
+### 2026-12-02: A rewording added a new "each test that uses these caps", and the S8 fix reached `stopAll` but not `onStopping` (#272, judge_design round 4, architecture)
+Round 4 rewrote the commit 3 `MARGIN_MS` doc as "Added once to the timeout of each test that uses these caps", while
+the same commit moves I-main-key and the exit-1 test onto `withCap(closed, CLOSE_CAP_MS)` and leaves both on vitest's
+default 60 s. The sweep also changed the `stopAll` doc to "ends every run not yet ended" because an S8 run is untouched
+by the end guard, and kept the `onStopping` doc's "Ends each of its runs `service-stop`", which the same S8 row
+falsifies.
+Rule: A rewording is a new claim: check every quantifier it adds against every user of the file at that commit, and
+when a sweep fixes a quantifier for one reason, grep that quantifier in every sibling comment and apply the reason there.
 
 ### 2026-12-01: New destructive path relied on label checks no test can turn red (#92, judge_design round 1, security)
 The #92 design lets `ensure` remove a stopped container before re-creating it, protected by the identity guard at

@@ -884,6 +884,38 @@ The design copied the general claim into 13 (d).
 Rule: Before a judge finding states how a tool behaves, run the case at least in the two run modes the procedure uses
 and say "may" when they differ.
 
+### 2026-12-01: Round 1 asked for lexical ".." above the root without testing a link outside the root (#275, judge_design round 2, assessment)
+My round-1 class 2 asked for `@../work/AGENTS.md` to keep passing by walking ".." lexically above the root. I did not
+plant a link outside the root: `/workspace/home/r275 -> work/notes` with `@/workspace/home/r275/old.md` is flagged
+today (resolve lands inside) and skipped by the lexical walk, so old text hides. The same round also left the
+last-component link rule of the import walk without a red row.
+Rule: When a judge fix changes how a path is resolved, plant a link on each segment the fix treats differently
+(inside, outside, last component) and run the plant on today's code before the fix goes into the design.
+
+### 2026-12-01: Rounds 1-2 tested only links on the descriptor walk, not directory permissions (#275, judge_design round 3, assessment)
+The 00-d import walk opens each directory with `O_RDONLY|O_DIRECTORY|O_NOFOLLOW`, which needs read permission on the
+directory; today's `is_file()` goes through the kernel path walk, which needs only search permission. I planted links
+on every segment but never a search-only directory. Round 3 measured it: as uid 1000, `chmod 711 notes` with
+`@notes/old.md`, or `chmod 711 /workspace/home` (uid 1000 owns it) with `@../work/notes/old.md`, is flagged today
+(exit 1, notes/old.md named) and the r3 text skips the import, so old text hides. `O_PATH` closes it.
+Rule: When a fix replaces a path-based call with descriptor opens, plant a search-only (0711) directory on each
+segment as well as a link, and run it on today's code.
+
+### 2026-12-02: Design rounds planted 0711 on the import walk only, not on the by-name root-file reads the snapshot replaced (#275, judge_content round 1, assessment)
+D1 moved `ROOT_CLAUDE_FILES` (read by name with `is_file()` at 0d74237 `verify_memory.py:179`) onto the fwalk
+snapshot, which skips a `.claude` uid 2000 cannot list. In the design rounds I planted 0711 only on import-walk
+segments. judge_content measured it: no root `CLAUDE.md`, `.claude/CLAUDE.md` without the import, `chmod 711 .claude`:
+before exit 1 (hookup message), after exit 0.
+Rule: When a design replaces by-name reads with a listing walk, plant a search-only parent for every name the old code
+read directly, in the design round, and run it on before and after.
+
+### 2026-12-01: Round-1 B5 dictated control inputs without running them on HEAD (#276, judge_design round 2, assessment)
+My round-1 B5 asked for the rubric-demo rows and the crafted @import/rules/W-order tree as "identical" controls. I did
+not run them: on HEAD the rubric-demo sets print only the pass line and the crafted tree prints no memory file name,
+so neither can fail on the behaviour B5 named. The architect took the inputs as dictated and round 2 had to raise it.
+Rule: A judge fix that adds a control names the stdout line on HEAD that the behaviour produces, measured, not the
+input alone.
+
 ### 2026-12-01: Round 1 S1 named the proxy's own claims but not the "until #88" end conditions already in the repo (#88, judge_design round 2, security)
 In round 1 I failed the design's overstated "limits destinations" wording but did not grep the repository for #88.
 ADR-0002 `:21,75,151-153,183,314`, `README.md:67`, `docs/architecture.md:38` and `probe-isolation.sh:238,252` end the
@@ -938,3 +970,11 @@ likely stood in revision 2 too; `dashboard.spec.ts:109`, `:204` and `:133` were 
 research onward. Round 3 had to raise them.
 Rule: When a round fails a cross-reference, the same round opens the target of every pointer in the document
 (section, step, file:line) and lists in the report which kinds it checked.
+
+### 2026-12-02: Round 1 did not map the dictated comment changes to commits, one day after recording that rule (#272, judge_design round 2, operations)
+The round-1 design already said the `StopHooks` docs are "rewritten for two listeners" and put "`StopHooks` docs" in
+commit 2, where the runner is not yet a listener (commit 4), and gave `main.ts:16-19`, `:84`, `test/support/http.ts:71`
+no commit at all. My round-1 operations review checked anchors and that each commit builds and tests, not each
+commit's comment lines, although the #192 entry above (2026-12-01) states exactly that rule; round 2 had to raise it.
+Rule: Every operations review of a commit plan walks the design's "comments that must change" list against section
+"Commit sequence" line by line in round 1, and names the commit for each, before the verdict.
