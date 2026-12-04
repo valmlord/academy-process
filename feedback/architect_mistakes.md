@@ -4671,6 +4671,158 @@ Rule: Run every tester block once under its own shell options before handing it 
 captured with `|| true`, every output directory is created by the block, and a copy of the task into a clone works
 whether the new files are untracked, staged or committed.
 
+### 2026-12-04: "No host address on the bridge" and "resolves only the names on that network" claimed without a row that can see either (#293, judge_design round 1, security)
+The #293 design writes into ADR-0002 that with `gateway_mode_ipv4=isolated` "the bridge has no address on the Docker
+host" and that a workspace "resolves only the names on that network". Measured by the judge on Desktop 29.9.2: once a
+member joins, the isolated bridge gets an IPv6 link-local address on the host (`inet6 fe80::.../64 scope link`,
+`disable_ipv6` 0 on every `br-*`); the only thing keeping a workspace off it is Docker setting `disable_ipv6=1` on the
+container's `eth0`, which no row, test or mutant checks (N1 reads the network property, G1/G2 are IPv4 only). For DNS,
+E3 and D1 accept `UNREACHABLE (TIMEOUT)` for a name, and the 3 s TCP timer fires before the 5 s `EAI_AGAIN` (M2), so
+no row could tell a resolving name from a refused one on CI's Linux engine. G1's "no bridge address" is read from IPAM
+metadata, not from a connection.
+Rule: For every "no path" claim of a network design, name the row that opens a socket (or reads the container's own
+interface table) on that path for each address family and for DNS, on every platform it is claimed for, and the red
+run that turns it red; a property read from inspect metadata is not that row.
+
+### 2026-12-04: Existing tests and ADR sentences that the network change turns false were left out of the plan (#293, judge_design round 1, architecture)
+The #293 design lists the tests it changes and calls commit 2 green, but two existing integration tests go red under
+it and are not mentioned: I-network (`runtime-stop.int.test.ts:464`) expects `timeout connect` to a helper on another
+network, and from an isolated internal network that connect answers `ENETUNREACH` at once (measured by the judge on
+Desktop 29.9.2); I-objects-network case 2 (`objects.int.test.ts:63-74`) adopts a plain `docker network create` of our
+name, which is exactly the fixture the new I-network-refused expects to be refused, and the CLI helper
+(`docker-cli.ts:261`) cannot make an isolated network. `identity.test.ts:63` and the exact egress object in
+`compose.test.ts:162-190` (with its describe comment) also change unmentioned. In the ADR text, item 3 still names
+`wks-<instance>-net`, the residual box keeps "Workspace containers have unrestricted outbound network", and the item 14
+anchor occurs three times (original at :257 and both sides of the #199 amendment at :472-474).
+Rule: Before declaring a commit green, grep every test and ADR line that names the changed object (network name,
+`Env`, compose block) or asserts on the path the change cuts (timeouts, reachability), list each with its new
+expectation and commit, and check each text anchor occurs exactly once.
+
+### 2026-12-04: Tester procedure not isolated from the owner's stack and not runnable as written (#293, judge_design round 1, operations)
+The #293 tester procedure snapshots the owner's compose containers with `{{.Status}}` at T0 and demands an empty diff
+at T10, but `Status` is uptime text ("Up 4 days (healthy)" on the owner's running stack), so S2 fires with nothing
+touched. T7 runs a second compose stack with no literal for the project directory (main's compose file run from the
+branch root builds the branch code), no `WEB_PORT` (the default 3080 is held by the owner's running `academy-web-1`),
+no check that the project override beat the file's `name: academy`, two alternative stop methods, a "work file" no
+step writes, and no leftover check; its `r293m` and T8's `r293a` names break the procedure's own `r293-*` rule. The
+28.0.4 facts the PR hinges on (isolated accepted, no IPAM gateway, the C3 host listener reachable on the runner) are
+left to T9 after the implementation, with a decision path only for "refuses isolated".
+Rule: Every compose call of a tester step names its project, project directory, env file and host ports literally,
+every before/after snapshot uses fields that do not change with time, and every engine-version assumption the PR
+depends on is measured before coding or given its own stop rule and decision.
+
+### 2026-12-04: T8 kept "the architect's M3 setup" by reference after the Docker rule was narrowed to `r293a` (#293, judge_design round 2, operations)
+Round 2 rewrote the Docker rule to "names starting `r293a` ... nothing else is created or removed by hand" and gave
+T7 literals, a preflight and a final listing. T8 still says "the architect's M3 setup (section 14)", whose workspace
+container is `r293-wsimg` (outside the rule) and whose proxy bind-mounts the researcher's scratchpad build; T8 has no
+container name, no preflight and no final listing, only "cleanup by label `r293=1`".
+Rule: When a procedure's naming or cleanup rule changes, re-check every step against it, and give each step that
+creates Docker objects its own literal names, preflight, cleanup and final listing instead of pointing at a
+measurement script.
+
+### 2026-12-04: Round 2 added tests and probe-row changes without re-deriving the mutant table and the new ADR note (#293, judge_design round 2, architecture)
+Round 2 added U-identity (`identity.test.ts:63` now expects `wks-local-internal`) but left M7 (`identity.ts`
+`-internal` -> `-net`) with the red set "U-spec NetworkMode, U-compose-net 1, I-migrate": U-identity goes red under
+M7 too. The same round removed probe rows D3, S2 and W2c and then wrote the new ADR-0012 note "the decision and probe
+rows S1-S4 are unchanged", which is false for S2. The I-network rewrite changed the expectation from a timeout to
+ENETUNREACH but not the comment at `runtime-stop.int.test.ts:445-446` ("so a timeout from the learner means
+isolation"), which then lies.
+Rule: After adding or changing any test, walk every mutant row against it; after removing or renaming a probe row,
+grep every new text of the design (ADR notes included) for that row id; when an expectation changes, list the
+comments beside it that state the old one.
+
+### 2026-12-04: The ADR's Linux text dropped the probe preconditions that design section 5 stated (#293, judge_code round 1, operations)
+Design 5 item 7 said project `academy` needs `CI=true`, row C3 binds `0.0.0.0:39128` on the host, and the red
+direction (no `isolated` on a Linux bridge) is not proven by CI. The ADR-0002 Linux text dictated in 10.1 kept only
+"the probes run unchanged on any host with the stack up and are the acceptance test of a deploy". `plans/` is local
+and git-ignored, so #313 reads only the ADR, where a deploy of the default project `academy` is refused and an
+internet-facing host opens 39128 unannounced.
+Rule: Every fact a later task "can rely on" goes into the committed text it will read; diff the design's contract
+section against the dictated ADR text line by line before handing it on.
+
+### 2026-12-04: Row C3 proved a host listener but not that it was the probe's own (#293, judge_code round 1, operations)
+C3 uses a fixed host port (39128) while the recipe supports parallel runs (`t31`, `t32`). A second listener on the
+port exits with EADDRINUSE (measured: rc 1, `docker run -d` still succeeds), C3 is then answered by the other run's
+listener, and once that run removes it, this run's G1/G2 answer exactly what they answer on an isolated bridge
+(ECONNREFUSED from the proxy at the first host address, ENETUNREACH): a vacuous pass nobody can see.
+Rule: A positive control on a shared resource (host port, name) checks that the control is its own and still alive
+when the rows that depend on it finish.
+
+### 2026-12-04: A deadlock mutant's integration red named at a later assertion than the one the hang breaks (#273, judge_design round 1, operations)
+The MG-M6 row (in-hold stop through `this.stop`) names I-trust-restart (2), a poll for the stop line. Under the
+mutant the refused run's lock task waits on a `mutex.run` queued behind itself and behind the second run's task, so
+no stop hook ever fires and the second run ends only at the 60 s start bound as `not-started exec-create`: assertion
+(1) "both end lines arrive" fails first, and tester step 6 ("red at the named assertion") fails on a correct build.
+Rule: For a mutant that hangs a lock, walk every actor queued on that key in FIFO order and name the first assertion
+that observes any of them, not the one about the mutated call.
+
+### 2026-12-04: ADR absolute "no stop after shutdown" while the design's own failure table lets a queued stop run (#273, judge_design round 1, operations)
+R6 and the dictated ADR-0010 text ("(d) Once a shutdown has begun, neither stop runs", item 14, Consequences) and the
+ADR-0002 amendment say no stop runs after shutdown, but the runner reads `#closed` only before calling `stopIfStill`,
+which then waits on the lock and stops after `stopAll` if it was queued; the design's failure row says exactly that.
+An operator who sees a stop line after SIGTERM is told by the ADR it cannot happen.
+Rule: Before dictating an absolute into an ADR, check it against every row of the design's own failure table and
+every await between the guard and the effect; qualify the text or move the guard after the last wait.
+
+### 2026-12-04: Mutation table left out the guards the security property rests on (#273, judge_design round 1, security)
+Design 6.3 has 33 mutant rows, but none for the runner's `admit` mapping of `judgeStart` (admitting `unrecorded` or
+`untrusted`) and none for R5 (b), the fresh inspect's Id and StartedAt compare in `stopIfStill`, which is ADR obligation
+(ii) itself. Tests that should catch both exist (U-rt6, T3, U-mgr-still row 3), but no step watches them go red, so a
+vacuous test there would ship unnoticed.
+Rule: In a security design, list the decisions that grant access or allow a destructive act first, and give each one an
+"always says go" mutant with a walked red set before adding mutants for logging, ordering or counts.
+
+### 2026-12-04: Mutant red sets walked only through the rows written for the construct (#273, judge_design round 1, architecture)
+Design 6.3 demands exact red sets, but DR-M6 missed R1/R3 (their new `start` equality uses `FIXTURE_TIME` without a
+fraction, which `toISOString` turns into `.000Z`), MG-M1 missed U-mgr-still rows 2-6 (the only way a manager test gets
+a record is `ensure`), RT-M9 missed T2 (1) and U-trust-external (1) (the real manager's hooks end the open refusing run
+`service-stop`), and RT-M7's "drop `isExecStartSent`" marks more, so its listed red set stays green. The same design
+also wrote "the others end `service-stop`" over slot holders that may already have ended `aborted`.
+Rule: For each mutant, walk every test that reaches the construct through a shared path (the only writer, real hooks,
+a fixture value), not only the rows written for it; for every sentence over "the runs" or "the others", walk a run
+that already ended.
+
+### 2026-12-04: Fixed a mutant's direction and dropped the only watcher of the opposite one (#273, judge_design round 2, security)
+Round 2 turned RT-M7 into "verdict drops `isExecStartSent`" (marks more), which is right for that construct, but the
+round-1 row was the only one whose red set named U-rt5 a, b marks. No row now has the verdict leave a P5 start (exec
+start sent, no cleanup) unmarked, which is the case where a stray exec may read the next check's `checks/`. The
+round-1 fix also added only the constructs the security finding listed: `judgeStart` reading a workspace with no record
+as trusted (the P9 restart case) and the in-hold stop removed still have no row.
+Rule: When a mutant row is corrected, keep a row for each direction of the decision (more and fewer marks, admit and
+refuse); and apply an always-go finding to every input of every decision in the rule, not only to the constructs the
+finding named.
+
+### 2026-12-04: Applied two round-1 notes with wrong facts: the "only" list and the tester timeout (#273, judge_design round 2, operations)
+Round 2 extended Lock protocol (c)'s "each holder waits only for" list with "the checks tar of a check start", but the
+checks tar is read before the lock task (runner.ts:311) and only written with a synchronous `socket.end`
+(check-process.ts:197); what a check start awaits in the hold is `buildScratchTar` (docker/runtime.ts:364), which the
+architecture note named. Tester step 3 offered "a 10-minute tool timeout" next to a CI-time line in the same design
+that says both new tests at their timeouts add 310 s: 367 + 310 = 677 s, so the foreground option kills vitest before
+its teardown exactly when a new test hangs.
+Rule: A text taken from a judge note is checked against the code line the note cites; a timeout given to the tester
+is the base duration plus every new test's full timeout, not the happy-path estimate.
+
+### 2026-12-04: An unmeasured microtask order stated as "green", and a fallback the tester procedure ignores (#273, judge_design round 2, architecture)
+The RT-M10 row says that with the stop chained onto the `mutex.run` promise "both are green", but only T3 was measured
+(NM8). Walked with the `KeyedMutex` chain, FakeRuntime's synchronous method bodies and a `stopUntrustedInHold` through
+`#stopping` (`return await stopCall()`), A's `stopIfStill` logs `skipped` one job before B's `stopped`, so T2 (3) is
+red, outside the accepted set; with an inline `runtime.stop` it is green. The same round also gave "already ended" the
+gloss "(its caller closed ...: no end line)", which omits the start bound that ends a run during the inspects with an
+end line, and stated a size fallback (drop I-trust-cleanup) whose trigger counts nothing measurable while tester steps 3
+and 6 and the RT-M15 row still expect that test.
+Rule: A mutant outcome that depends on await depth is measured or every possible outcome is accepted; every parenthesis
+that glosses a condition lists all its causes; a fallback names its count command and every procedure line it changes.
+
+### 2026-12-04: Size fallback amends away a written test and points the follow-up issue at an ignored file (#273, judge_design round 3, operations)
+Design 10.1 has the coder delete I-trust-cleanup, a test already written and green under C4, and `git commit --amend`
+C4 on a branch with no upstream, so the only copy of the test is the local reflog of a worktree. The follow-up issue
+that blocks #165 says the test is "I-trust-cleanup of the #273 design (section 6.2)", but `/plans/` is git-ignored
+(.gitignore:5) and the worktree goes when the session is archived. The issue keeps two of the four assertions and none
+of the relabel wrapper, its reason (no measured way to make a real cleanup non-clean) or the 170 s timeout derivation,
+so whoever picks up the blocker of #165 has to redo the design and the test.
+Rule: Work a fallback cuts from a PR is moved, not dropped: the follow-up issue carries the spec it needs in its own
+body (or the removed code is pushed to a named branch first), and never cites a file under `plans/`.
+
 ### 2026-12-04: Tester wait step named a tool the tester does not have, and a gate read a number measured later (#309, judge_design round 1, operations)
 Design 6 step 2 waits out another session's isolated-stack run "with a Monitor until-loop". The tester role has
 Read, Write, Edit, Glob, Grep and Bash only, and the Bash tool blocks a foreground `sleep`, so the in-flight branch
@@ -4694,6 +4846,165 @@ research were not re-read either: `dashboard.spec.ts:109` (the quoted comment is
 `:133` F6 (the tests start at :205 and :134); the file is unchanged since 7288ed4, so this is no base drift.
 Rule: A cross-reference sweep opens the target of every pointer (section, step, and file:line) and confirms the cited
 thing is there; a sweep note lists only what was actually opened.
+
+### 2026-12-04: A refusal that now stays open outlives the setup deadline timer, which re-enters `refuse()` (#320, judge_design round 1, security)
+Design D2 says re-entry into `refuse()` "cannot happen: after the setup deadline's 504 every later path returns through
+`isAbandoned()`". That covers only the order deadline-then-refusal. The 502 lookup, 403 address and 502 connect paths
+(server.ts:209, :217, :238) do not clear `setupDeadlineTimer`; today `flushOrCut` closes the client within milliseconds,
+so `finish()` (server.ts:161) clears it. With the half-close, a client that does not FIN within `setupDeadlineMs` of
+its CONNECT keeps the socket open past the timer, which then logs a second `deny` line (`reason: "deadline"`) for a
+connection already denied and calls `refuse(504)` and the helper again. That breaks ADR-0002 item 15's "one log line per
+decision", and no planned case can see it (none refuses with a short `setupDeadlineMs` and a paused client).
+Rule: When a change makes a socket live longer, list every timer and listener armed on that connection that used to
+be cleared by its prompt close, and walk each one firing during the new window.
+
+### 2026-12-04: Lifecycle table walked the half-close against the client's events, not the handler's own timers (#320, judge_design round 1, architecture)
+The architecture judge found the same `setupDeadlineTimer` re-entry independently. The design's failure-mode table
+(F1-F9) and D2 walk every event the client socket can raise during the new half-close window (FIN, reset, no FIN, idle,
+drain deadline), but not the timers `handleConnect` itself armed before the refusal; the one that only `finish()` cleared
+(server.ts:161, reached once the client closed) now outlives the refusal by up to `drainDeadlineMs`. The fix needs one
+`clearTimeout(setupDeadlineTimer)` where setup returns (its `finally`), a case that refuses with a short
+`setupDeadlineMs` to a paused client that does not FIN and asserts exactly one `egress` line, and a mutant that removes
+the clear.
+Rule: A failure-mode table for a longer-lived socket has one row per timer and listener the handler armed (grep
+`setTimeout`/`.on(`/`.once(` in the handler), each walked firing inside the new window.
+
+### 2026-12-04: D4 promised the ADR would state the log semantics, and the dictated ADR text left out the lossy cases (#320, judge_design round 1, operations)
+D4 lists what the egress-closed line means after the half-close (a drain-deadline cut and a client reset during the
+half-close also log `"end":"upstream"`; `bytesDown` is what the proxy read from the server) and says "the ADR entry
+states them". The dictated ADR sentence in section 8 says only "`end` `upstream`, a duration that includes the wait for
+the client's FIN, and byte counts that leave out what the proxy dropped", so an operator reading the ADR takes a full
+`bytesDown` with `end: upstream` as a delivered tail, which is exactly the case the line cannot show. The same design
+left the follow-up `#<n>` placeholder with no filing order and no check that it was replaced, and named "CI's unit job"
+where the workflow has job `checks`.
+Rule: When a decision says "the ADR states X", diff the dictated ADR text against X clause by clause, and give every
+placeholder in dictated text an owner, a phase and a grep that fails while it is still there.
+
+### 2026-12-04: Dictated "the cut there is still a reset" while the design's own S5 says a drained destroy is a FIN (#320, judge_design round 2, architecture)
+The helper comment in section 7 says "The drain deadline bounds the wait; the cut there is still a reset", and the ADR
+bound says whatever the client had "not yet read ... is lost". Both came from research line 139 ("A deadline cut is still
+an RST"), which nobody ran. `destroy()` closes the fd without SO_LINGER, so with an empty receive queue the close is
+ordinary: a quiet client (F3) or a paused client that sends nothing gets the queued bytes and a FIN, and loses nothing.
+Only a client that still sends, or sends later, gets the reset. Round 2's own sweep row S5 says this: a drained socket
+"closes with a FIN, not a reset". The design contradicts itself, and the false comment would ship.
+Rule: Before dictating a comment or ADR clause about what a cut does on the wire, walk it through every client state in
+the failure-mode table (sending, quiet, paused). Condition the clause on the state it holds for, and check it against the
+design's own sweep rows.
+
+### 2026-12-04: Tester step 6 polled for a zero connection count before the proxy had counted the connection, and its compile command exits 2 in a fresh worktree (#320, judge_design round 3, operations)
+Step 6 measures "the ms from the CONNECT write until `proxy.getConnections` reports 0 (polled every 20 ms)". Written
+literally, the first poll runs before the server has accepted the socket and reads 0: run against the round 2 fix, all
+three clients reported 0 ms and client c wrote into a live half-close and saw no error, so the step returns NOT AS
+EXPECTED for a correct fix and sends the design back for nothing. Waiting until the count is at least 1 first gave
+a, b clean EOF at 1011-1014 ms and c EPIPE at 1008-1010 ms, as expected. Separately, `tsc -p tsconfig.build.json
+--outDir "$S/dist"` exits 2 in a worktree where `packages/lesson-schema/dist` is not built (TS2307 on
+`@academy/lesson-schema/*`), which the step does not predict; step 4's `pnpm --filter @academy/workspace typecheck`
+fails the same way, because `pnpm --filter` does not run turbo's `^build`.
+Rule: A measured interval in a procedure names both of its edges as observable events (start after the count is
+non-zero, not after the write), and every command in a procedure states its expected exit code and any build it
+depends on, checked in a fresh worktree.
+
+### 2026-12-04: Step 1's red-run base resolves through the stale local `main` (#320, judge_design round 4, operations)
+Section 6 step 1 and step 4's language grep take `git merge-base main HEAD`. In the worktree, the local `main` is the
+main checkout's branch at c1dc240, behind origin/main, so the merge base is c1dc240, where
+`services/workspace/src/egress/server.ts` does not exist: `git show` exits 128 after the shell's `>` has already
+truncated server.ts to 0 bytes, and the red run then fails for a reason the step does not predict. The C1-C17 sweep
+stated exit codes for these commands without resolving the ref once. The language grep exits 1 only by luck: its diff
+covers 1331 lines of #306, #310 and #316. Also, the "wrong build" hint (a or b near 21 ms) is not what the round 4
+script gives on the pre-#320 code: 4 of 8 a/b lines there read `counted=false zeroMs=null`, which the step routes to
+the architect instead of "rebuild".
+Rule: A procedure names its base as a ref the procedure itself refreshes (`git fetch origin main`, then
+`origin/main`) or as a literal sha, resolves it once before giving an exit code, and never redirects a command that
+can fail into a tracked file.
+
+### 2026-12-04: `"$B:services/..."` is a zsh `:s` modifier, P4 and step 1 exit 128 (#320, judge_design round 5, operations)
+Round 5 put the base in a variable and wrote `git cat-file -e "$B:services/workspace/src/egress/server.ts"` and
+`git show "$B:services/..." > "$S/server.base.ts"`. The tool shell here is zsh 5.9, where `$B:s/ervices/workspace/`
+inside double quotes is the history substitution modifier: the argument becomes `<sha>/src/egress/server.ts` and both
+commands exit 128 (measured; bash gives 0). P4 then stops on a correct branch and step 1 cannot run. The temp file did
+its job (server.ts stayed intact), but the procedure as written cannot pass. Round 4's `"$(...)":path` had no such
+problem because the colon followed `)"`.
+Rule: A shell variable directly followed by `:` is written `${VAR}:`, and every procedure literal is run once in the
+shell the tester uses (zsh here), not only reasoned about as POSIX sh.
+
+### 2026-12-04: The T7 sweep gate read volume and network labels with `{{.Labels}}`, a check that cannot fail (#322, judge_design round 1, security)
+plans/322-design.md section 7 T7 gates the services/workspace integration suite (its globalSetup sweeps other,
+dead runs' objects, harness.ts `sweepLeftovers`, including volumes and networks labelled only
+`academy.workspace.managed=true` plus a `t<8 hex>-<letter>` instance). For containers it reads
+`{{.Label "academy.workspace.instance"}}`, but for volumes and networks it says `{{.Labels}}` "read by the same
+pattern". `{{.Labels}}` prints the whole comma-joined set (measured: `academy.workspace.course=...,academy.workspace.id=...`),
+so `grep -E '^t[0-9a-f]{8}-[a-z]$'` never matches and the gate passes while another session's sweepable volumes or
+networks exist. `docker volume ls` and `docker network ls` both accept `{{.Label "academy.workspace.instance"}}`
+(measured).
+Rule: A Docker preflight that guards another session's objects uses the same per-label template for every object
+kind, and names the line it prints for a planted object, so the gate is shown able to fail.
+
+### 2026-12-04: T6 static grep resolved drizzle-kit through a subpath its exports map refuses (#322, judge_design round 1, architecture)
+plans/322-design.md T6.2 sets `D=$(cd packages/db && node -p "require('path').dirname(require.resolve('drizzle-kit/package.json'))")`.
+drizzle-kit 0.31.11's `exports` defines only `.` and `./api`, so node throws ERR_PACKAGE_PATH_NOT_EXPORTED
+(measured in the main checkout), `D` is empty and the grep that is supposed to prove "no file but package.json
+names @esbuild-kit" never looks at the package.
+Rule: A path-producing command in a test plan is run once by the architect before it goes into the plan; for a
+package directory use `realpath <importer>/node_modules/<pkg>`, never `require.resolve('<pkg>/package.json')`.
+
+### 2026-12-04: "Each commit builds and tests alone" claimed but the per-commit steps do not run build, lint or test (#322, judge_design round 1, architecture)
+plans/322-design.md section 5 says every commit passes frozen install, lint, typecheck, test and build, but 3.1 runs
+only web typecheck+test (no build of the next bump itself), 3.3 no build, 3.4 neither typecheck nor test. The
+claim is unverified exactly where the risk is (commit 1 changes next).
+Rule: A per-commit guarantee is backed by one identical gate run before every commit
+(`pnpm lint && pnpm exec turbo run typecheck test build`), or the claim is narrowed to what the steps verify.
+
+### 2026-12-04: T8 called the t322 stack "unique to this run" but the probe's port 39128 is shared by every run (#322, judge_design round 1, operations)
+plans/322-design.md T8 step 3 checks only 53322 and 55322 with macOS `lsof`. probe-isolation.sh:47 binds port 39128
+with `--network host` helpers (C3 listener) and isolated-stack.sh:578 starts a `0.0.0.0:39128` listener for the
+listener-taken red run; that port lives in the Docker VM, invisible to `lsof`, and is the same for t31, t32 and t322.
+A concurrent stack of another session makes our C3/G1 rows fail, or our foreign listener answers its C3 row.
+Rule: A "unique to this run" claim is checked against every fixed port and name the script and its callees use, and
+the preflight names a gate for each shared one (here: no other live `academy-t*` compose project).
+
+### 2026-12-04: T7 allowed pulls omitted the image the workspace integration suite pulls (#322, judge_design round 1, operations)
+T7 allows only `postgres:17.6-alpine` and `testcontainers/ryuk:0.14.0`, but services/workspace's globalSetup
+(global-setup.ts `ensureTestImage`, docker-cli.ts:16) pulls `node:22.23.4-alpine` when absent, and T7 runs before T8,
+whose rule is the one that allows it.
+Rule: An allowed-pull list is built from every `pull` in the code each step runs, not from the step's own commands.
+
+### 2026-12-04: Tester plan ran the whole workspace suite after building only its dependencies (#318, judge_design round 1, operations)
+Design 6 step 1 builds `turbo run build --filter=@academy/workspace^...` (dry run: only `@academy/lesson-schema#build`),
+and step 6 then runs the full `@academy/workspace test:integration`, whose `main.int.test.ts:37` and
+`shell-sweep.int.test.ts:48` spawn `services/workspace/dist/main.js`. The worktree has no `dist/`, so step 6 cannot
+reach rc 0. turbo.json gives `@academy/workspace#test:integration` `dependsOn: ["^build", "build"]`, which the
+research quoted. The same plan also sends suite runs of 100-280 s (CI timings) through the Bash tool's 120 s default
+timeout, and its mutant check greps strings that vitest's code frame (2 lines of context) prints anyway.
+Rule: For every test command in a tester plan, list what it loads from disk (built entry points, `dist/`) and dry-run
+the build step to show it produces them; give each long run an explicit timeout or background mode from its measured
+duration; check a red's location by file:line, not by greps of words the code frame also shows.
+
+### 2026-12-04: Mutant revert written only for the expected path (#318, judge_design round 2, security)
+Revision 2 section 6 step 5 deletes `stopIfStill` (the slot-trust stop) from src/checks/runner.ts, runs the test, and
+only then lists the revert as the next bullet. The rerun rule says a second kill is "reported as an environment block",
+and nothing says the revert runs when the mutant run is killed, stays green or fails another check, so the tester can
+stop with a security control deleted in the tree, and step 6 would build `dist/` from it.
+Rule: A procedure that mutates product source states that the revert and its clean-tree check run right after the
+last mutant run whatever its outcome (rc, kill, unexpected green), before any stop or report.
+
+### 2026-12-04: Expected test count taken from a grep of `it(` that misses `it.each` (#318, judge_design round 2, architecture)
+Revision 2 section 6 step 4 says the checks-route file is green when vitest's `Tests  N passed (N)` equals
+`grep -cE '^\s*it\('` on the file, "8 at 505f6e6, so 9". The file also has `it.each([...])` at :456 with two cases,
+which vitest runs as two tests and the grep does not count: main CI at 505f6e6 (run 47344411442) prints
+`checks-route.int.test.ts (10 tests)`, so the correct green run prints `Tests  11 passed (11)` and fails the rule.
+Rule: An expected test count in a tester plan comes from vitest itself (CI's per-file `(N tests)` line or a baseline
+run at the base commit plus the tests added), never from grepping `it(`, which misses `it.each`, `test(` and
+`describe.each` expansions.
+
+### 2026-12-04: Revision 2 pass rules were written for output the commands do not produce (#318, judge_design round 2, operations)
+Step 6 now runs the suite through `turbo run test:integration`, but its green rule greps plain `Test Files  N passed (N)`.
+turbo forces colour into the task's output even when redirected to a file (measured: `turbo run test
+--filter=@academy/workspace > file` has 130 ANSI sequences, the same grep exits 1 on a green run, `--no-color` does not
+change it; the direct `pnpm --filter exec vitest` runs of steps 3-5 have none). Step 4 equates vitest's test count with
+`grep -c '^\s*it\('` (8, so 9), but the file has an `it.each` with two cases at :456: CI run 47344411442 reports
+"checks-route.int.test.ts (10 tests)", so a green step 4 shows 11 and fails its own rule.
+Rule: Every pass rule in a tester plan is run once against real output of the exact command it judges (same wrapper,
+same redirection), and every expected count comes from a measured run, not from a grep of the source.
 
 ### 2026-12-04: Dictated a discriminated-union type and a test helper that do not compile together (#284, judge_design round 1, architecture)
 The #284 design makes `CleanupResult` a union whose `cleanup` arm excludes `clean` and dictates the test helper
