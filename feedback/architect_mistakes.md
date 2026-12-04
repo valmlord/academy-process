@@ -4694,3 +4694,41 @@ research were not re-read either: `dashboard.spec.ts:109` (the quoted comment is
 `:133` F6 (the tests start at :205 and :134); the file is unchanged since 7288ed4, so this is no base drift.
 Rule: A cross-reference sweep opens the target of every pointer (section, step, and file:line) and confirms the cited
 thing is there; a sweep note lists only what was actually opened.
+
+### 2026-12-04: Tester plan ran the whole workspace suite after building only its dependencies (#318, judge_design round 1, operations)
+Design 6 step 1 builds `turbo run build --filter=@academy/workspace^...` (dry run: only `@academy/lesson-schema#build`),
+and step 6 then runs the full `@academy/workspace test:integration`, whose `main.int.test.ts:37` and
+`shell-sweep.int.test.ts:48` spawn `services/workspace/dist/main.js`. The worktree has no `dist/`, so step 6 cannot
+reach rc 0. turbo.json gives `@academy/workspace#test:integration` `dependsOn: ["^build", "build"]`, which the
+research quoted. The same plan also sends suite runs of 100-280 s (CI timings) through the Bash tool's 120 s default
+timeout, and its mutant check greps strings that vitest's code frame (2 lines of context) prints anyway.
+Rule: For every test command in a tester plan, list what it loads from disk (built entry points, `dist/`) and dry-run
+the build step to show it produces them; give each long run an explicit timeout or background mode from its measured
+duration; check a red's location by file:line, not by greps of words the code frame also shows.
+
+### 2026-12-04: Mutant revert written only for the expected path (#318, judge_design round 2, security)
+Revision 2 section 6 step 5 deletes `stopIfStill` (the slot-trust stop) from src/checks/runner.ts, runs the test, and
+only then lists the revert as the next bullet. The rerun rule says a second kill is "reported as an environment block",
+and nothing says the revert runs when the mutant run is killed, stays green or fails another check, so the tester can
+stop with a security control deleted in the tree, and step 6 would build `dist/` from it.
+Rule: A procedure that mutates product source states that the revert and its clean-tree check run right after the
+last mutant run whatever its outcome (rc, kill, unexpected green), before any stop or report.
+
+### 2026-12-04: Expected test count taken from a grep of `it(` that misses `it.each` (#318, judge_design round 2, architecture)
+Revision 2 section 6 step 4 says the checks-route file is green when vitest's `Tests  N passed (N)` equals
+`grep -cE '^\s*it\('` on the file, "8 at 505f6e6, so 9". The file also has `it.each([...])` at :456 with two cases,
+which vitest runs as two tests and the grep does not count: main CI at 505f6e6 (run 47344411442) prints
+`checks-route.int.test.ts (10 tests)`, so the correct green run prints `Tests  11 passed (11)` and fails the rule.
+Rule: An expected test count in a tester plan comes from vitest itself (CI's per-file `(N tests)` line or a baseline
+run at the base commit plus the tests added), never from grepping `it(`, which misses `it.each`, `test(` and
+`describe.each` expansions.
+
+### 2026-12-04: Revision 2 pass rules were written for output the commands do not produce (#318, judge_design round 2, operations)
+Step 6 now runs the suite through `turbo run test:integration`, but its green rule greps plain `Test Files  N passed (N)`.
+turbo forces colour into the task's output even when redirected to a file (measured: `turbo run test
+--filter=@academy/workspace > file` has 130 ANSI sequences, the same grep exits 1 on a green run, `--no-color` does not
+change it; the direct `pnpm --filter exec vitest` runs of steps 3-5 have none). Step 4 equates vitest's test count with
+`grep -c '^\s*it\('` (8, so 9), but the file has an `it.each` with two cases at :456: CI run 47344411442 reports
+"checks-route.int.test.ts (10 tests)", so a green step 4 shows 11 and fails its own rule.
+Rule: Every pass rule in a tester plan is run once against real output of the exact command it judges (same wrapper,
+same redirection), and every expected count comes from a measured run, not from a grep of the source.

@@ -1629,3 +1629,16 @@ printed at the base and tabled. judge_code then passed 3/3 in round 1.
 Rule: the first architect brief asks for tests to be cited by title or symbol, never by line number, and for every
 remaining file:line to be printed at the base in a check table. A design that renumbers its own steps re-reads every
 pointer to them in the same round.
+
+### 2026-12-04: A test-only port took three design rounds, all on the tester plan (#318)
+The test itself (a port of a pre-cut one, +53/-3 in one file) passed security and architecture in round 1 and never
+changed. All four failures were in the tester plan: round 1 (ops) a full-suite step that needed a `dist/` no earlier
+step built, runs longer than the Bash tool's 120 s default, and a red check by grep that vitest's code frame could
+match on the wrong outcome; round 2 (all three) a mutant revert written only for the expected path, an expected count
+grepped from `it(` that missed an `it.each`, and summary greps that turbo's forced ANSI colour broke. Round 3 passed
+once every run was judged by exit code plus vitest's JSON report, counts came from a CI log, and the revert was the
+next call whatever happened. judge_code then passed 3/3 in round 1.
+Rule: the first architect brief for any task whose tester runs vitest asks for each run to be judged by its exit code
+plus `--reporter=json` read by a small script (never by grepping human output), for expected counts from a measured
+run, for every pass rule to be tried once on real output of the exact command, and for a mutant revert that runs as
+the next call on every outcome.
