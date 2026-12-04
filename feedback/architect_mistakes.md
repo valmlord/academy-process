@@ -4671,6 +4671,83 @@ Rule: Run every tester block once under its own shell options before handing it 
 captured with `|| true`, every output directory is created by the block, and a copy of the task into a clone works
 whether the new files are untracked, staged or committed.
 
+### 2026-12-04: "No host address on the bridge" and "resolves only the names on that network" claimed without a row that can see either (#293, judge_design round 1, security)
+The #293 design writes into ADR-0002 that with `gateway_mode_ipv4=isolated` "the bridge has no address on the Docker
+host" and that a workspace "resolves only the names on that network". Measured by the judge on Desktop 29.9.2: once a
+member joins, the isolated bridge gets an IPv6 link-local address on the host (`inet6 fe80::.../64 scope link`,
+`disable_ipv6` 0 on every `br-*`); the only thing keeping a workspace off it is Docker setting `disable_ipv6=1` on the
+container's `eth0`, which no row, test or mutant checks (N1 reads the network property, G1/G2 are IPv4 only). For DNS,
+E3 and D1 accept `UNREACHABLE (TIMEOUT)` for a name, and the 3 s TCP timer fires before the 5 s `EAI_AGAIN` (M2), so
+no row could tell a resolving name from a refused one on CI's Linux engine. G1's "no bridge address" is read from IPAM
+metadata, not from a connection.
+Rule: For every "no path" claim of a network design, name the row that opens a socket (or reads the container's own
+interface table) on that path for each address family and for DNS, on every platform it is claimed for, and the red
+run that turns it red; a property read from inspect metadata is not that row.
+
+### 2026-12-04: Existing tests and ADR sentences that the network change turns false were left out of the plan (#293, judge_design round 1, architecture)
+The #293 design lists the tests it changes and calls commit 2 green, but two existing integration tests go red under
+it and are not mentioned: I-network (`runtime-stop.int.test.ts:464`) expects `timeout connect` to a helper on another
+network, and from an isolated internal network that connect answers `ENETUNREACH` at once (measured by the judge on
+Desktop 29.9.2); I-objects-network case 2 (`objects.int.test.ts:63-74`) adopts a plain `docker network create` of our
+name, which is exactly the fixture the new I-network-refused expects to be refused, and the CLI helper
+(`docker-cli.ts:261`) cannot make an isolated network. `identity.test.ts:63` and the exact egress object in
+`compose.test.ts:162-190` (with its describe comment) also change unmentioned. In the ADR text, item 3 still names
+`wks-<instance>-net`, the residual box keeps "Workspace containers have unrestricted outbound network", and the item 14
+anchor occurs three times (original at :257 and both sides of the #199 amendment at :472-474).
+Rule: Before declaring a commit green, grep every test and ADR line that names the changed object (network name,
+`Env`, compose block) or asserts on the path the change cuts (timeouts, reachability), list each with its new
+expectation and commit, and check each text anchor occurs exactly once.
+
+### 2026-12-04: Tester procedure not isolated from the owner's stack and not runnable as written (#293, judge_design round 1, operations)
+The #293 tester procedure snapshots the owner's compose containers with `{{.Status}}` at T0 and demands an empty diff
+at T10, but `Status` is uptime text ("Up 4 days (healthy)" on the owner's running stack), so S2 fires with nothing
+touched. T7 runs a second compose stack with no literal for the project directory (main's compose file run from the
+branch root builds the branch code), no `WEB_PORT` (the default 3080 is held by the owner's running `academy-web-1`),
+no check that the project override beat the file's `name: academy`, two alternative stop methods, a "work file" no
+step writes, and no leftover check; its `r293m` and T8's `r293a` names break the procedure's own `r293-*` rule. The
+28.0.4 facts the PR hinges on (isolated accepted, no IPAM gateway, the C3 host listener reachable on the runner) are
+left to T9 after the implementation, with a decision path only for "refuses isolated".
+Rule: Every compose call of a tester step names its project, project directory, env file and host ports literally,
+every before/after snapshot uses fields that do not change with time, and every engine-version assumption the PR
+depends on is measured before coding or given its own stop rule and decision.
+
+### 2026-12-04: T8 kept "the architect's M3 setup" by reference after the Docker rule was narrowed to `r293a` (#293, judge_design round 2, operations)
+Round 2 rewrote the Docker rule to "names starting `r293a` ... nothing else is created or removed by hand" and gave
+T7 literals, a preflight and a final listing. T8 still says "the architect's M3 setup (section 14)", whose workspace
+container is `r293-wsimg` (outside the rule) and whose proxy bind-mounts the researcher's scratchpad build; T8 has no
+container name, no preflight and no final listing, only "cleanup by label `r293=1`".
+Rule: When a procedure's naming or cleanup rule changes, re-check every step against it, and give each step that
+creates Docker objects its own literal names, preflight, cleanup and final listing instead of pointing at a
+measurement script.
+
+### 2026-12-04: Round 2 added tests and probe-row changes without re-deriving the mutant table and the new ADR note (#293, judge_design round 2, architecture)
+Round 2 added U-identity (`identity.test.ts:63` now expects `wks-local-internal`) but left M7 (`identity.ts`
+`-internal` -> `-net`) with the red set "U-spec NetworkMode, U-compose-net 1, I-migrate": U-identity goes red under
+M7 too. The same round removed probe rows D3, S2 and W2c and then wrote the new ADR-0012 note "the decision and probe
+rows S1-S4 are unchanged", which is false for S2. The I-network rewrite changed the expectation from a timeout to
+ENETUNREACH but not the comment at `runtime-stop.int.test.ts:445-446` ("so a timeout from the learner means
+isolation"), which then lies.
+Rule: After adding or changing any test, walk every mutant row against it; after removing or renaming a probe row,
+grep every new text of the design (ADR notes included) for that row id; when an expectation changes, list the
+comments beside it that state the old one.
+
+### 2026-12-04: The ADR's Linux text dropped the probe preconditions that design section 5 stated (#293, judge_code round 1, operations)
+Design 5 item 7 said project `academy` needs `CI=true`, row C3 binds `0.0.0.0:39128` on the host, and the red
+direction (no `isolated` on a Linux bridge) is not proven by CI. The ADR-0002 Linux text dictated in 10.1 kept only
+"the probes run unchanged on any host with the stack up and are the acceptance test of a deploy". `plans/` is local
+and git-ignored, so #313 reads only the ADR, where a deploy of the default project `academy` is refused and an
+internet-facing host opens 39128 unannounced.
+Rule: Every fact a later task "can rely on" goes into the committed text it will read; diff the design's contract
+section against the dictated ADR text line by line before handing it on.
+
+### 2026-12-04: Row C3 proved a host listener but not that it was the probe's own (#293, judge_code round 1, operations)
+C3 uses a fixed host port (39128) while the recipe supports parallel runs (`t31`, `t32`). A second listener on the
+port exits with EADDRINUSE (measured: rc 1, `docker run -d` still succeeds), C3 is then answered by the other run's
+listener, and once that run removes it, this run's G1/G2 answer exactly what they answer on an isolated bridge
+(ECONNREFUSED from the proxy at the first host address, ENETUNREACH): a vacuous pass nobody can see.
+Rule: A positive control on a shared resource (host port, name) checks that the control is its own and still alive
+when the rows that depend on it finish.
+
 ### 2026-12-04: A deadlock mutant's integration red named at a later assertion than the one the hang breaks (#273, judge_design round 1, operations)
 The MG-M6 row (in-hold stop through `this.stop`) names I-trust-restart (2), a poll for the stop line. Under the
 mutant the refused run's lock task waits on a `mutex.run` queued behind itself and behind the second run's task, so
