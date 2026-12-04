@@ -912,6 +912,18 @@ separate file. A red control's premise about what each target page does under th
 (or listed as unverified per site) before judge_design. When a judge names an example of "decided by reading", ask
 the architect to sweep every decision of that class, not only the examples.
 
+### 2026-12-02: Five judge_design rounds because each class sweep covered fewer places than the defect lived (#147)
+
+#147 (flows catch up with #101 D5/D6, states 1-5) needed five judge_design rounds; judge_ux then passed 3/3 in round 1.
+Rounds 1 and 2 patched findings one instance at a time. Round 3 swept each class, but only over the dashboard and
+catalog, and the same classes reappeared on the lesson page. After a merge of main (several courses), round 4 swept
+over design/flows only, and the same classes reappeared in the plan's page work items and page labels. Round 5
+swept flows, the plan's §5 and design/pages together and passed 3/3.
+Rule: from the first rework of a DESIGN task, the architect brief asks for every finding to be named as a class and
+searched over design/flows, design/pages (text, labels, state names, comments) and the plan's work items in one
+pass, with a table of search, scope and hits before and after passed to all three judges. A design plan that prints
+work items for the product-designer is in scope of every sweep.
+
 ### 2026-11-18: A failure row and its residual took two extra design rounds (#181)
 judge_design passed 3/3 in round 3. Round 1 failed on two gaps: the 20-run real-daemon control judged runs by the
 JSON report, which vitest writes before the global teardown, so a teardown failure or a timeout still read as a
@@ -1387,6 +1399,18 @@ brief the architect to replace it with a stop reported with the log, and to stat
 judges to name a measured fact for every "derived" claim about tool output (reporters, timeouts, git status) in the
 first round, not after a FAIL.
 
+### 2026-12-02: Five design rounds on reader error outcomes, and a stray __pycache__ broke validate (#275)
+judge_design needed five rounds (round 5 approved by the main orchestrator); every round after 1 was about one
+class: what each errno does on a learner read (ENOTDIR on an O_DIRECTORY|O_NOFOLLOW link, O_RDONLY needing read on
+search-only dirs, EACCES and ENXIO falling through to "missing"). The design defined two or three errno outcomes and
+left the rest implicit; each round found the next undefined one, and judge_content round 1 found a fourth (a socket
+promised as an uncounted format error). Separately, my own `python3 -m py_compile` check left __pycache__ dirs in the
+course tree, which the module 05 shared-file check refuses; validate failed until I removed them.
+Rule: when a design replaces a pathlib read with descriptor reads, brief the architect in round 1 to give the outcome
+of every errno class (link, missing, not-regular incl. sockets, permission, other) at every read site, measured
+against today's behaviour, and to state one default for the rest. Never byte-compile inside course/; compile in a
+copy, or delete the caches before validate.
+
 ### 2026-12-02: judge_design took three rounds on an errno table nobody had measured (#276)
 The #276 design (module 01 graders refuse learner links) mapped ELOOP to "link" for every O_NOFOLLOW open, but
 directory components were opened with O_DIRECTORY, which returns ENOTDIR on a link (fs/namei.c do_open). Round 1
@@ -1594,3 +1618,14 @@ the code and measured 97. Only a measured sketch in r3 gave the real total (1690
 then needed the orchestrator's word. The final diff was 1867 lines.
 Rule: when a fix lands in a file synced into N copies, ask the architect in round 1 for a measured sketch of that
 file's change (diff against base), not an estimate, and settle the PR-size question before judge_design, not after.
+
+### 2026-12-04: Three design rounds spent on stale pointers copied from research (#309)
+judge_design passed 3/3 only in round 4. Round 1 failed on a tester step the role cannot run (a Monitor wait) and a
+gate that compared against a number measured later. Rounds 2 and 3 failed on pointers only: a renumbered step that
+another section still cited, then a "wrapper of section 3" that lived in 2.2 and dashboard.spec line numbers copied
+from the research that were off by one to three. Each fix brief named the instances, so the next round found more of
+the same kind. Round 4 removed the class: tests named by title instead of line number, every remaining line ref
+printed at the base and tabled. judge_code then passed 3/3 in round 1.
+Rule: the first architect brief asks for tests to be cited by title or symbol, never by line number, and for every
+remaining file:line to be printed at the base in a check table. A design that renumbers its own steps re-reads every
+pointer to them in the same round.
