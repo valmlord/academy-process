@@ -1861,3 +1861,208 @@ A73-5's "Stated in" names neither ADR line; A73-1's "Stated in" omits ADR-0012 i
 consumed before code-server. ADR-0012 item 1 says F12 behaviour is not restated there, yet item 7 restates it.
 Rule: After writing a "Stated in" list, grep each decision's key term (the number, the key names) across the flows and
 the ADR; either every hit is in the list or the extra hit is replaced by a pointer.
+
+### 2026-12-04: LD2 contradicts itself, "activation" used outside its definition, three versions of FU30's stop list (#302, judge_design round 1, consistency)
+LD2 opens "every rendered frame has exactly one `main`" and its next sentence allows frames with no `main` up to
+100 ms; the FU30 issue draft copies both halves, and R4 points to LD2 as the exception to the very sentence LD2
+repeats. "Activation" is defined as a top-bar press or Back / Forward, yet LD1 makes LD2-LD4 ("from the
+activation") hold for a document load, and W1 AC68 starts its sampler "in the activation's event handler" on the
+document load; R4's pointer condition "the activation of a link to `/`" is narrower than the term LD2 uses (no Back
+/ Forward). LD1 lists Forward and "Академия" on `/`, W1 claims "every arrival of LD1" but measures neither, and the
+issue draft drops Forward. FU30's back-to-design list omits FB1-FB7 and the LD5 focus condition that D5 and the
+issue draft carry, and its title differs from the issue's. The dashboard.md pointer glosses LD1 ("on every
+arrival"), and the section's "named by" list omits the "Rules (#218)" row it repoints.
+Rule: After writing an "every"/"exactly" rule, read the next sentence against it; use a defined term only inside
+its definition (or widen the definition); and when one list (arrivals, stop conditions) appears in the rule, the AC,
+the FU entry and the issue draft, diff the copies item by item before handing them on.
+
+### 2026-12-04: LD5 "focus stays on the activated link" for a pointer press, an undefined same-URL run, and an AC68 check that cannot see LD4's "second set" (#302, judge_design round 1, usability)
+LD5 says focus stays on the activated link through the loading state and the content, and FU30 goes back to design if
+focus "falls to `body`". `ia.md` R2's retry text already records that a pointer press may not focus the control
+(Safari, MDN "Clicking and focus"), so after a mouse click in Safari focus is on `body` from the start: the rule is
+false there and the stop condition fires on correct behaviour, while W1's Chromium run cannot see it. LD3's same-URL
+sentence ("the dashboard shown is the previous page") plus LD1's "unless the content renders first" leaves "Главная" on
+`/` undefined: with the read held 3 s LD3 demands Skeletons over the learner's own dashboard within 1 s, and if the
+router sends nothing (S8, unmeasured) W1's sampler has no end and LD3 fails on a no-op. W1 measures the Skeletons'
+"number and boxes" while LD4 forbids "a second set"; candidate B, tried first, can remount an identical set (route
+fallback, then in-page fallback), which restarts the pulse and passes AC68. W1's sampler "started in the activation's
+event handler" cannot run across a document load, which is a new document.
+Rule: A focus rule states focus relative to where the activation left it, walked for keyboard, Chromium click and
+Safari/Firefox click; every arrival a rule lists, the same-URL one included, gets an explicit outcome and a sampler
+start that exists for it; an AC for a "no second X" rule records element identity, not only count and box.
+
+### 2026-12-04: LD5 relied on the router's announcement without stating or checking it, and LD4/AC68 left the title and the h1 unchecked (#302, judge_design round 1, accessibility)
+LD5 keeps focus on the activated top bar link and adds no announcement, so for a screen reader the only sign that
+"Главная" worked is Next's route announcer. That announcer (`app-router-announcer.js`) speaks `document.title` only
+when it differs from the last one it saw, read on a router `tree` change. The dashboard's `<title>` "Главная" comes
+from `page.tsx` metadata and `loading.tsx` has none, so in the loading state the title may still be the previous
+page's, the tree change may pass with no title change, and the learner may hear nothing. LD5 only says the
+announcement "is not changed", LD4 names no `<title>`, and W1's sampler records neither the title, the announcer
+text, the h1 nor focusables in `main`, so FU30's mechanism (which changes exactly when the tree commits) can lose the
+announcement, the title (WCAG 2.4.2) or LD4's h1 and "nothing focusable" and still pass AC68.
+Rule: When a rule keeps focus in place and adds no announcement, name the announcement that remains (text, once,
+when) as part of the rule, state the page `<title>` for every state the rule draws, and make the AC sample each
+element the rule lists, not only the ones that are easy to count.
+
+### 2026-12-04: AC68's LD3 check weaker than LD3, the document load half in and half out of LD4, two waits for one test (#302, judge_design round 2, consistency)
+W1 checks LD3 as "the first frame whose `main` is not the previous page's", which a frame with no `main` satisfies,
+while LD3 bounds "the first frame of the loading state or the content": a run with the previous page to 950 ms, no
+`main` to 1040 ms (90 ms, inside LD2) and the loading state at 1040 ms passes AC68 and breaks LD3. "Loading on
+arrival (#302)" puts the document load "outside the rules" but gives a reason only for LD2, LD3 and LD5; LD4 is
+worded for "the loading state" with no run scope, so it reads as binding the document load (h1, `<title>`, the same
+Skeletons), which AC68's document-load check does not test and FU30 (B's double swap, the first-load reveal hold)
+must know. The FU30 entry and the issue draft let the e2e wait "by role, or no Skeleton left" / "for zero
+Skeletons", W1 says "by role" only; zero Skeletons also holds on the frame-only page #302 is about. The r2 sweep
+called the copies agreed.
+Rule: An AC check for a timed rule tests the rule's own predicate (the state named), not its complement; a scope
+exclusion names every rule id it removes and each rule is worded to match; one test wait has one wording in the AC,
+the FU entry and the issue draft.
+
+### 2026-12-04: The run's end is met by the previous page, and "run" reused for a second concept in ia.md (#302, judge_design round 2, usability)
+"Loading on arrival (#302)" ends a run at "the first frame that shows one of: the content; a page at a URL other than
+`/` ...; a page the dashboard did not render". The previous page, which LD3 lets stay up to 1 s, is a page the
+dashboard did not render and sits at a URL other than `/` (at least until the router changes the URL), so read as
+written every run ends at its first frame and LD2-LD5 bound nothing; only W1's "until the content" keeps the test
+meaningful. The section also defines "run" as a top bar navigation, while the ia.md Vocabulary row "run" is one press
+of "Проверить" and the row "attempt record" lists every other sense of "run" in `design/flows/` as not that concept;
+the new sense is not listed, and W1 uses "run" for both the navigation and the e2e repetition ("10 runs per case"),
+in the acceptance file where "run" already means a check run ("№8's run").
+Rule: Walk every end or exit condition of a newly defined interval against the states the same rules allow inside it
+(the kept previous page here), and grep a new defined term in the Vocabulary table before using it; a word that
+already names a concept gets a different term or a listed exception.
+
+### 2026-12-04: The activation is any `click` on the link, including the modified clicks Next leaves to the browser (#302, judge_design round 3, usability)
+"Loading on arrival (#302)" defines the activation as "a click on, or Enter from" "Академия" or "Главная", timed by
+the link's `click` event. Cmd/Ctrl+click and Shift+click (and Shift/Ctrl+Enter) also dispatch `click`, but Next
+16.4.3 `client/app-dir/link.js` `linkClicked` returns early on `isModifiedEvent` (meta, ctrl, shift, alt, middle
+button, `target` other than `_self`), so the tab stays on the previous page and `/` opens in another tab or window.
+Such a handover reaches none of its four ends, and LD1 and LD3 (loading state or content within 1 s) fail on correct
+behaviour. The fourth end, "a second press of any link", has the same gap. The r3 sweep A walked the frame kinds
+of a handover but not the kinds of `click` that start one.
+Rule: When a rule's start is a DOM event, read the handler that consumes it and list the events it ignores. An
+interval starts only on an event that commits the behaviour the rule bounds, and the same filter applies to every
+end condition that names a press.
+
+### 2026-12-04: Scoping LD4 off the document load reopened rules already in force there (#302, judge_design round 3, accessibility)
+Round 3 scoped LD1-LD5 to handovers and wrote, in "Loading on arrival (#302)", that whether the document load's
+loading state "must also hold LD4's h1, empty status container, nothing focusable and one set of Skeletons is
+measured by nobody yet and is FU31's question"; FU31 adds "(today only #270 E1 binds it)" and the FU30 issue draft
+lists the same as out of scope. Before #302 three of those four already bound the document load: ES6 puts the
+status container right after the h1 "Главная" in "every state", AC73 requires it empty on a fresh load of every
+from-#220 state, AC66 requires `F6` and the first Tab after the skip link to land on `main` itself in `loading`
+(R3: nothing focusable), and `dashboard-loading.test.tsx` already checks h1, empty container and no Tab stop. So the
+text turns in-force accessibility rules (WCAG 4.1.3 via AN1's pre-existing container, R3/R4 landings) into an open
+question, and FU30 could change the document load (B's double swap) with AC66 not even in its stop list.
+Rule: Before moving a rule clause out of a scope, grep the rules and AC ids that already bind that scope (ES*, AC*,
+R*) and keep them named as binding; only the genuinely new part (here "one set of Skeletons") goes to a follow-up.
+
+### 2026-12-04: A fixed "seven Skeletons" against the from-#35 loading row, W1 dropping AC68's #35 clause, and Vocabulary glosses of two defined terms (#302, judge_design round 3, consistency)
+Round 3 wrote the document-load check as "#270 E1: seven Skeletons, each under `aria-hidden`, until the content" in
+the `ia.md` section "Loading on arrival (#302)", FU30 stop 3, W1, D4/D5 and the issue draft, with no time scope,
+while "Rules (#218)" row "loading" and the dashboard States row `attempts-loading` extend the loading state's
+Skeletons over F18.3-F18.5 from #35. W1 replaces AC68 and drops its "from #35 also for F18.3-F18.5 (`loading`,
+`attempts-loading`)" with no reason given (W2 and D8 say nothing about it). The new Vocabulary row "handover (#302)"
+also restates two definitions in its own words: the activation as "a press of" the links (the section defines it
+as "a click on, or Enter from"), and "run" as "one press of "Проверить"", narrower than row "run" (which also counts
+"Запустить" in the budget confirmation).
+Rule: When a check copies a count from one build, scope it in time against every "from #N" clause of the rule it
+checks; when an AC is replaced, list every clause and state name of the old text and keep or drop each with a
+reason; a Vocabulary row names other defined terms by pointer only, never by a paraphrase of their definition.
+
+### 2026-12-04: A click before the top bar link hydrates is an "activation" by the r4 wording, and LD5 cannot hold for it (#302, judge_design round 4, usability)
+Round 4 excluded the presses for which `linkClicked` returns early, but defined "left to the browser" only by that
+early return. Before the link hydrates, `next/link`'s `onClick` does not run at all, so `linkClicked` never runs, and
+the anchor's default action loads `/` as a new document in this tab. By the `ia.md` section "Loading on arrival
+(#302)", D4 and the issue draft that press is "not left to the browser" and "the link itself navigates this tab", so it
+is an activation, while the same section's document-load bullet says a document load has "no previous page and no
+activation". LD5's "the route announcer says "Главная" once" then fails on correct behaviour: `app-router-announcer.js`
+only records the title on its first effect (`previousTitle.current === undefined`), which is the section's own "never on
+a document load". This is the click right after a page loads, next to the very early case #302 is about (the prefetch
+starts only after hydration). The same "any link that is not left to the browser" also makes the skip link
+(`href="#main"`) or any in-page hash link an end, though it navigates nowhere.
+Rule: Define an interval's start and end by what the press commits (here: the router's client navigation of this tab
+vs a new document vs no navigation), not by a list of the handler's early returns; walk the case where the handler is
+not attached yet (before hydration) and presses that navigate nowhere.
+
+### 2026-12-04: LD5's one announcement rests on the previous page's title, not on what the announcer last saw, and W1 never varies how the previous page was reached (#302, judge_design round 4, accessibility)
+LD5's reason says "every handover starts on another page, whose title is not "Главная", so LD4's title gives exactly
+one announcement". Next 16.4.3 `app-router-announcer.js` compares `document.title` with `previousTitle`, which it
+updates only in its `[tree]` effect, and it renders a new text only when the string differs from its current
+`routeAnnouncement`. Next 16.4.3 streams metadata for non-bot user agents on navigations too (`base-server.js`
+`shouldServeStreamingMetadata`, `generateDynamicRSCPayload` passes `serveStreamingMetadata`), and the catalog and
+lesson titles come from async `generateMetadata`, so a title may land after the tree commit with no tree change.
+Then, on the usual path (dashboard, Card, lesson, "Главная"), the announcer may still hold "Главная" as its last
+seen title or text, and the handover announces nothing. W1's case matrix names the previous page but not how it
+was reached, so a test that opens it by `page.goto` never meets that state, and FU30 can pass AC68 while the only
+non-visual sign of LD5 (WCAG 4.1.3, D3) is silent on the common path.
+Rule: When a rule depends on a library component's remembered state (last title, last text), state the premise in
+terms of that state, and make the AC vary every way the remembered state is set (here: previous page reached by a
+document load and by a client navigation from `/`).
+
+### 2026-12-04: LD5 forbids the learner's own focus moves that LD4 and the #309 e2e rely on; the second-press end counts presses that never leave the page (#302, judge_design round 4, consistency)
+LD5 says "`document.activeElement` stays the element the activation left it on", with no exception for the learner's
+own Tab, `F6` or skip link, while LD4 in the same table says the skip link and `F6` to `main` land on `main` itself in a
+handover's loading state, and main's e2e "main keeps focus when the dashboard replaces the loading fallback of a held
+navigation to / (#309)" presses `F6` to `main` mid-handover and expects `main` to keep focus across the swap. Stop
+item 4 (D5, FU30, issue draft) then fires on a mechanism that passes that test. The end "a second press ... of any link
+that is not left to the browser" also counts the skip link (`<a href="#main">` in `app/layout.tsx`), fragment links
+(catalog module links, lesson toc) and modified clicks on plain anchors (lesson sources), which Next's `linkClicked`
+never sees, so they are "not left to the browser" by the definition, though this tab does not navigate; such a
+press ends the handover while the dashboard still loads, and LD4's skip-link landing falls outside every handover.
+The r4 sweeps (table A "AC66 landings", table B "second press, plain, of any link") walked link kinds of the two top
+bar links only and did not grep the tests on main that act during a held navigation.
+Rule: A rule that fixes focus or ends an interval on input is walked against every input the learner may give
+inside the interval (Tab, F6, skip link, fragment links, plain anchors) and against every e2e on main that acts
+during the interval, and an invariant on focus binds only the moves the page makes.
+
+### 2026-12-04: LD5's "focus stays where the learner put it" cannot hold when the learner put it in the previous page (#302, judge_design round 5, usability)
+Round 5 added to LD5 "After a learner's move (Tab, `F6`, the skip link) focus stays where the learner put it", and
+gave the `body` fallback only to the branch "until the learner moves focus". LD3 lets the previous page stay up to 1 s,
+and inside that window `F6` to `main`, the skip link `#main` or Tab past the top bar land on the previous page's `main`
+(`<main id="main">` in the catalog, lesson and not-found pages, a different element from the dashboard's in
+`components/dashboard/frame.tsx`). When the dashboard replaces it, that element leaves the document, so focus falls to
+`body`; keeping it "where the learner put it" is impossible, and moving it anywhere breaks "nothing on the page moves
+focus". FU30 stop item 4 (ia.md, D5, issue draft) then fires on every mechanism LD3 allows. r5 also turned a press of
+"Академия" or "Главная" while the URL is already `/` inside a handover from an end into a non-end ("another URL"),
+not in the change list, and its "Checked" item 3 says the dropped presses "navigate nowhere", while Next 16.4.3
+(`app-router-state.js` `isSamePageNavigation`, `render-tree.js`) refetches the page segment on such a press.
+Rule: When a focus rule gets a new branch, walk that branch against every state the interval allows, the previous page
+included, and give it the same fallback as its sibling when the element can leave the document; when an end condition
+is reworded, list every press whose classification changes, checked against the router source, not only the intended ones.
+
+### 2026-12-04: LD5's new "focus stays where the learner put it" cannot hold when the learner put it in the previous page, which LD3 removes (#302, judge_design round 5, accessibility)
+r5 split LD5 into "until the learner moves focus" (activation's element, or `body` once it leaves with the previous
+page's `main`) and "after a learner's move (Tab, `F6`, the skip link) focus stays where the learner put it". The
+second clause has no `body` exception. During the up-to-1 s previous-page phase LD3 allows, `F6` from the banner
+(`region-cycle.tsx` cycles `[data-region]`, and the catalog's `main#main` carries `data-region`), the skip link
+`#main`, or Tab past the user menu put focus in the previous page's `main`; LD3 then requires that `main` to leave,
+so focus falls to `body` under every mechanism. LD5 and stop item 4 (D5, FU30, issue draft, "away from where the
+learner put it") then fail on correct behaviour, and AC68 never sees it (its repetitions make no move), while the
+#309 e2e covers only `F6` after the Skeletons show. The r5 walk placed the learner's moves in the loading phase only.
+Rule: When a focus rule gets a clause per phase of an interval, place each learner move in every phase (previous
+page, frame with no `main`, loading state) and give every clause the same "element left the document" exception
+the page cannot avoid.
+
+### 2026-12-04: The "another URL" end keeps a same-URL press inside the handover that the section sends to FU31 (#302, judge_design round 5, consistency)
+Also found independently this round: the LD5 learner-move clause without the `body` exit (entries above, usability
+and accessibility).
+r5 narrowed the fourth end to "a navigation of this tab to another URL, not to a fragment of the
+current page". Next 16.4.3's `HistoryUpdater` pushes `/` when the router commits the loading state, so a press of
+"Академия" or "Главная" in the loading state is a navigation to the same URL: no end, no activation, and the handover
+goes on with LD4 ("the same elements ... no other state between") binding frames after it, while the same section
+lists "pressed while on `/`" outside LD1-LD5 as FU31's unmeasured question (S8).
+Rule: When an end condition is narrowed to drop one kind of press, walk every press the old wording ended (a
+same-URL press included) against the section's own out-of-scope list, and against when the router changes the URL.
+
+### 2026-12-04: The new same-URL end also ends the handover on a Cmd+click that the section says never ends it (#302, judge_design round 6, consistency)
+r6 added to the fourth end "or a press of "Академия" or "Главная" while the tab's URL is `/` (the FU31 case)" with
+no qualifier. The r5 wording excluded presses left to the browser through "a navigation of this tab"; the new
+alternative does not. So a Cmd/Ctrl+click, middle click or Shift+Enter on "Главная" in the loading state (URL already
+`/`, Next's `HistoryUpdater`) is an end by the fourth end, while the "left to the browser" definition says "Such a
+press is neither an activation nor an end: a handover under way goes on" and the sentence after the end list says a
+press left to the browser "never end[s] it". The same text is in all 3 copies (section end list, D4 "Because", issue
+draft), so the copies agree with each other and contradict the definition beside them. FU31's case is the press the
+router handles (S8, "what Next does for a same-URL press"), not one the browser opens elsewhere.
+Rule: When a new end or activation names presses of a link, restrict it by the same terms the section already
+defines (not left to the browser, handled by the router) and walk every press of that link through the definitions
+beside it before the change list calls the edit done.
