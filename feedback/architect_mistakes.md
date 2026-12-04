@@ -4671,6 +4671,81 @@ Rule: Run every tester block once under its own shell options before handing it 
 captured with `|| true`, every output directory is created by the block, and a copy of the task into a clone works
 whether the new files are untracked, staged or committed.
 
+### 2026-12-04: A deadlock mutant's integration red named at a later assertion than the one the hang breaks (#273, judge_design round 1, operations)
+The MG-M6 row (in-hold stop through `this.stop`) names I-trust-restart (2), a poll for the stop line. Under the
+mutant the refused run's lock task waits on a `mutex.run` queued behind itself and behind the second run's task, so
+no stop hook ever fires and the second run ends only at the 60 s start bound as `not-started exec-create`: assertion
+(1) "both end lines arrive" fails first, and tester step 6 ("red at the named assertion") fails on a correct build.
+Rule: For a mutant that hangs a lock, walk every actor queued on that key in FIFO order and name the first assertion
+that observes any of them, not the one about the mutated call.
+
+### 2026-12-04: ADR absolute "no stop after shutdown" while the design's own failure table lets a queued stop run (#273, judge_design round 1, operations)
+R6 and the dictated ADR-0010 text ("(d) Once a shutdown has begun, neither stop runs", item 14, Consequences) and the
+ADR-0002 amendment say no stop runs after shutdown, but the runner reads `#closed` only before calling `stopIfStill`,
+which then waits on the lock and stops after `stopAll` if it was queued; the design's failure row says exactly that.
+An operator who sees a stop line after SIGTERM is told by the ADR it cannot happen.
+Rule: Before dictating an absolute into an ADR, check it against every row of the design's own failure table and
+every await between the guard and the effect; qualify the text or move the guard after the last wait.
+
+### 2026-12-04: Mutation table left out the guards the security property rests on (#273, judge_design round 1, security)
+Design 6.3 has 33 mutant rows, but none for the runner's `admit` mapping of `judgeStart` (admitting `unrecorded` or
+`untrusted`) and none for R5 (b), the fresh inspect's Id and StartedAt compare in `stopIfStill`, which is ADR obligation
+(ii) itself. Tests that should catch both exist (U-rt6, T3, U-mgr-still row 3), but no step watches them go red, so a
+vacuous test there would ship unnoticed.
+Rule: In a security design, list the decisions that grant access or allow a destructive act first, and give each one an
+"always says go" mutant with a walked red set before adding mutants for logging, ordering or counts.
+
+### 2026-12-04: Mutant red sets walked only through the rows written for the construct (#273, judge_design round 1, architecture)
+Design 6.3 demands exact red sets, but DR-M6 missed R1/R3 (their new `start` equality uses `FIXTURE_TIME` without a
+fraction, which `toISOString` turns into `.000Z`), MG-M1 missed U-mgr-still rows 2-6 (the only way a manager test gets
+a record is `ensure`), RT-M9 missed T2 (1) and U-trust-external (1) (the real manager's hooks end the open refusing run
+`service-stop`), and RT-M7's "drop `isExecStartSent`" marks more, so its listed red set stays green. The same design
+also wrote "the others end `service-stop`" over slot holders that may already have ended `aborted`.
+Rule: For each mutant, walk every test that reaches the construct through a shared path (the only writer, real hooks,
+a fixture value), not only the rows written for it; for every sentence over "the runs" or "the others", walk a run
+that already ended.
+
+### 2026-12-04: Fixed a mutant's direction and dropped the only watcher of the opposite one (#273, judge_design round 2, security)
+Round 2 turned RT-M7 into "verdict drops `isExecStartSent`" (marks more), which is right for that construct, but the
+round-1 row was the only one whose red set named U-rt5 a, b marks. No row now has the verdict leave a P5 start (exec
+start sent, no cleanup) unmarked, which is the case where a stray exec may read the next check's `checks/`. The
+round-1 fix also added only the constructs the security finding listed: `judgeStart` reading a workspace with no record
+as trusted (the P9 restart case) and the in-hold stop removed still have no row.
+Rule: When a mutant row is corrected, keep a row for each direction of the decision (more and fewer marks, admit and
+refuse); and apply an always-go finding to every input of every decision in the rule, not only to the constructs the
+finding named.
+
+### 2026-12-04: Applied two round-1 notes with wrong facts: the "only" list and the tester timeout (#273, judge_design round 2, operations)
+Round 2 extended Lock protocol (c)'s "each holder waits only for" list with "the checks tar of a check start", but the
+checks tar is read before the lock task (runner.ts:311) and only written with a synchronous `socket.end`
+(check-process.ts:197); what a check start awaits in the hold is `buildScratchTar` (docker/runtime.ts:364), which the
+architecture note named. Tester step 3 offered "a 10-minute tool timeout" next to a CI-time line in the same design
+that says both new tests at their timeouts add 310 s: 367 + 310 = 677 s, so the foreground option kills vitest before
+its teardown exactly when a new test hangs.
+Rule: A text taken from a judge note is checked against the code line the note cites; a timeout given to the tester
+is the base duration plus every new test's full timeout, not the happy-path estimate.
+
+### 2026-12-04: An unmeasured microtask order stated as "green", and a fallback the tester procedure ignores (#273, judge_design round 2, architecture)
+The RT-M10 row says that with the stop chained onto the `mutex.run` promise "both are green", but only T3 was measured
+(NM8). Walked with the `KeyedMutex` chain, FakeRuntime's synchronous method bodies and a `stopUntrustedInHold` through
+`#stopping` (`return await stopCall()`), A's `stopIfStill` logs `skipped` one job before B's `stopped`, so T2 (3) is
+red, outside the accepted set; with an inline `runtime.stop` it is green. The same round also gave "already ended" the
+gloss "(its caller closed ...: no end line)", which omits the start bound that ends a run during the inspects with an
+end line, and stated a size fallback (drop I-trust-cleanup) whose trigger counts nothing measurable while tester steps 3
+and 6 and the RT-M15 row still expect that test.
+Rule: A mutant outcome that depends on await depth is measured or every possible outcome is accepted; every parenthesis
+that glosses a condition lists all its causes; a fallback names its count command and every procedure line it changes.
+
+### 2026-12-04: Size fallback amends away a written test and points the follow-up issue at an ignored file (#273, judge_design round 3, operations)
+Design 10.1 has the coder delete I-trust-cleanup, a test already written and green under C4, and `git commit --amend`
+C4 on a branch with no upstream, so the only copy of the test is the local reflog of a worktree. The follow-up issue
+that blocks #165 says the test is "I-trust-cleanup of the #273 design (section 6.2)", but `/plans/` is git-ignored
+(.gitignore:5) and the worktree goes when the session is archived. The issue keeps two of the four assertions and none
+of the relabel wrapper, its reason (no measured way to make a real cleanup non-clean) or the 170 s timeout derivation,
+so whoever picks up the blocker of #165 has to redo the design and the test.
+Rule: Work a fallback cuts from a PR is moved, not dropped: the follow-up issue carries the spec it needs in its own
+body (or the removed code is pushed to a named branch first), and never cites a file under `plans/`.
+
 ### 2026-12-04: Tester wait step named a tool the tester does not have, and a gate read a number measured later (#309, judge_design round 1, operations)
 Design 6 step 2 waits out another session's isolated-stack run "with a Monitor until-loop". The tester role has
 Read, Write, Edit, Glob, Grep and Bash only, and the Bash tool blocks a foreground `sleep`, so the in-flight branch
