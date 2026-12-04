@@ -1042,3 +1042,14 @@ rule broken by its own diff) again, after the rule was re-registered. The §5 wo
 ids into pages whose bare Dn are #50's (usability entry above).
 Rule: After writing or changing a vocabulary row, grep each of its banned examples verbatim (`rg -n 'none counted|N
 counted|M counted'`) across design/flows and the plan's §5 text, and word one state the same way in every new sentence.
+
+### 2026-12-04: The merge pass re-checked ia.md's text but not the line citations main's ia.md edits moved (#147, judge_design merge pass after #299, consistency)
+Main's #299 added 16 lines to `ia.md` above #147's citation targets. The R2 focus rule moved from `ia.md:330` to
+`:338`, the retry focus guard from `:369` to `:379`, FU14 from `:1115` to `:1131`. #147's own citations were written
+against the pre-merge file: `ia.md:330-387` (11 places), `ia.md:369-387` (12) and `ia.md:1115-1134` (1) in
+`design/pages/{dashboard,catalog,lesson}/acceptance.md`, and the same ranges in the plan's §5.1-§5.3 (`:196-198`,
+`:241`, `:289-292`). They now land on F2.1 alert text and on Q-item notes. §9 resolved the ia.md hunk, renumbered the
+AC ids and re-read main's new text, but scheduled no re-pointing, and §5 still says every range was opened after the
+merge. The first merge pass of the same task did re-point main's stale citations, so the class was known.
+Rule: After any merge that changes a flow file, rerun `rg -n '(ia|quiz|checks|lesson-environment)\.md:[0-9]+' design plans/<issue>-*.md`
+and open each hit in the merged file; re-point every one whose text moved, or list it as a work item in the merge section.
