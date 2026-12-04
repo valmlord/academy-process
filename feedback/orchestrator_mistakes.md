@@ -1629,3 +1629,15 @@ printed at the base and tabled. judge_code then passed 3/3 in round 1.
 Rule: the first architect brief asks for tests to be cited by title or symbol, never by line number, and for every
 remaining file:line to be printed at the base in a check table. A design that renumbers its own steps re-reads every
 pointer to them in the same round.
+
+### 2026-12-04: Four of six judge_design rounds went to the tester procedure, not the fix (#320)
+The fix (a half-close helper, one timer clear, three cases) was settled by round 2; security and architecture
+passed it from then on. Rounds 3 to 6 each failed on one procedure defect that nobody had run before the judges:
+a poll that started before the socket was accepted, a missing lesson-schema build before tsc, `merge-base main`
+against a stale local main, and zsh reading `"$B:services/..."` as its `:s` modifier. Each was found only when the
+operations judge ran the literal commands in the worktree. The architect has no shell, so every command in its
+procedure was derived. judge_code then passed 3/3 in round 1.
+Rule: when the architect has no shell, before judge_design round 1 a tester or researcher runs every command of
+the tester procedure literally, in the session's shell (zsh) and in the worktree, against the base, and records
+each exit code; the design cites that run. Refs come from `origin/` after a fetch, never a local branch, and
+variables before a colon are braced.

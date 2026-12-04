@@ -4694,3 +4694,83 @@ research were not re-read either: `dashboard.spec.ts:109` (the quoted comment is
 `:133` F6 (the tests start at :205 and :134); the file is unchanged since 7288ed4, so this is no base drift.
 Rule: A cross-reference sweep opens the target of every pointer (section, step, and file:line) and confirms the cited
 thing is there; a sweep note lists only what was actually opened.
+
+### 2026-12-04: A refusal that now stays open outlives the setup deadline timer, which re-enters `refuse()` (#320, judge_design round 1, security)
+Design D2 says re-entry into `refuse()` "cannot happen: after the setup deadline's 504 every later path returns through
+`isAbandoned()`". That covers only the order deadline-then-refusal. The 502 lookup, 403 address and 502 connect paths
+(server.ts:209, :217, :238) do not clear `setupDeadlineTimer`; today `flushOrCut` closes the client within milliseconds,
+so `finish()` (server.ts:161) clears it. With the half-close, a client that does not FIN within `setupDeadlineMs` of
+its CONNECT keeps the socket open past the timer, which then logs a second `deny` line (`reason: "deadline"`) for a
+connection already denied and calls `refuse(504)` and the helper again. That breaks ADR-0002 item 15's "one log line per
+decision", and no planned case can see it (none refuses with a short `setupDeadlineMs` and a paused client).
+Rule: When a change makes a socket live longer, list every timer and listener armed on that connection that used to
+be cleared by its prompt close, and walk each one firing during the new window.
+
+### 2026-12-04: Lifecycle table walked the half-close against the client's events, not the handler's own timers (#320, judge_design round 1, architecture)
+The architecture judge found the same `setupDeadlineTimer` re-entry independently. The design's failure-mode table
+(F1-F9) and D2 walk every event the client socket can raise during the new half-close window (FIN, reset, no FIN, idle,
+drain deadline), but not the timers `handleConnect` itself armed before the refusal; the one that only `finish()` cleared
+(server.ts:161, reached once the client closed) now outlives the refusal by up to `drainDeadlineMs`. The fix needs one
+`clearTimeout(setupDeadlineTimer)` where setup returns (its `finally`), a case that refuses with a short
+`setupDeadlineMs` to a paused client that does not FIN and asserts exactly one `egress` line, and a mutant that removes
+the clear.
+Rule: A failure-mode table for a longer-lived socket has one row per timer and listener the handler armed (grep
+`setTimeout`/`.on(`/`.once(` in the handler), each walked firing inside the new window.
+
+### 2026-12-04: D4 promised the ADR would state the log semantics, and the dictated ADR text left out the lossy cases (#320, judge_design round 1, operations)
+D4 lists what the egress-closed line means after the half-close (a drain-deadline cut and a client reset during the
+half-close also log `"end":"upstream"`; `bytesDown` is what the proxy read from the server) and says "the ADR entry
+states them". The dictated ADR sentence in section 8 says only "`end` `upstream`, a duration that includes the wait for
+the client's FIN, and byte counts that leave out what the proxy dropped", so an operator reading the ADR takes a full
+`bytesDown` with `end: upstream` as a delivered tail, which is exactly the case the line cannot show. The same design
+left the follow-up `#<n>` placeholder with no filing order and no check that it was replaced, and named "CI's unit job"
+where the workflow has job `checks`.
+Rule: When a decision says "the ADR states X", diff the dictated ADR text against X clause by clause, and give every
+placeholder in dictated text an owner, a phase and a grep that fails while it is still there.
+
+### 2026-12-04: Dictated "the cut there is still a reset" while the design's own S5 says a drained destroy is a FIN (#320, judge_design round 2, architecture)
+The helper comment in section 7 says "The drain deadline bounds the wait; the cut there is still a reset", and the ADR
+bound says whatever the client had "not yet read ... is lost". Both came from research line 139 ("A deadline cut is still
+an RST"), which nobody ran. `destroy()` closes the fd without SO_LINGER, so with an empty receive queue the close is
+ordinary: a quiet client (F3) or a paused client that sends nothing gets the queued bytes and a FIN, and loses nothing.
+Only a client that still sends, or sends later, gets the reset. Round 2's own sweep row S5 says this: a drained socket
+"closes with a FIN, not a reset". The design contradicts itself, and the false comment would ship.
+Rule: Before dictating a comment or ADR clause about what a cut does on the wire, walk it through every client state in
+the failure-mode table (sending, quiet, paused). Condition the clause on the state it holds for, and check it against the
+design's own sweep rows.
+
+### 2026-12-04: Tester step 6 polled for a zero connection count before the proxy had counted the connection, and its compile command exits 2 in a fresh worktree (#320, judge_design round 3, operations)
+Step 6 measures "the ms from the CONNECT write until `proxy.getConnections` reports 0 (polled every 20 ms)". Written
+literally, the first poll runs before the server has accepted the socket and reads 0: run against the round 2 fix, all
+three clients reported 0 ms and client c wrote into a live half-close and saw no error, so the step returns NOT AS
+EXPECTED for a correct fix and sends the design back for nothing. Waiting until the count is at least 1 first gave
+a, b clean EOF at 1011-1014 ms and c EPIPE at 1008-1010 ms, as expected. Separately, `tsc -p tsconfig.build.json
+--outDir "$S/dist"` exits 2 in a worktree where `packages/lesson-schema/dist` is not built (TS2307 on
+`@academy/lesson-schema/*`), which the step does not predict; step 4's `pnpm --filter @academy/workspace typecheck`
+fails the same way, because `pnpm --filter` does not run turbo's `^build`.
+Rule: A measured interval in a procedure names both of its edges as observable events (start after the count is
+non-zero, not after the write), and every command in a procedure states its expected exit code and any build it
+depends on, checked in a fresh worktree.
+
+### 2026-12-04: Step 1's red-run base resolves through the stale local `main` (#320, judge_design round 4, operations)
+Section 6 step 1 and step 4's language grep take `git merge-base main HEAD`. In the worktree, the local `main` is the
+main checkout's branch at c1dc240, behind origin/main, so the merge base is c1dc240, where
+`services/workspace/src/egress/server.ts` does not exist: `git show` exits 128 after the shell's `>` has already
+truncated server.ts to 0 bytes, and the red run then fails for a reason the step does not predict. The C1-C17 sweep
+stated exit codes for these commands without resolving the ref once. The language grep exits 1 only by luck: its diff
+covers 1331 lines of #306, #310 and #316. Also, the "wrong build" hint (a or b near 21 ms) is not what the round 4
+script gives on the pre-#320 code: 4 of 8 a/b lines there read `counted=false zeroMs=null`, which the step routes to
+the architect instead of "rebuild".
+Rule: A procedure names its base as a ref the procedure itself refreshes (`git fetch origin main`, then
+`origin/main`) or as a literal sha, resolves it once before giving an exit code, and never redirects a command that
+can fail into a tracked file.
+
+### 2026-12-04: `"$B:services/..."` is a zsh `:s` modifier, P4 and step 1 exit 128 (#320, judge_design round 5, operations)
+Round 5 put the base in a variable and wrote `git cat-file -e "$B:services/workspace/src/egress/server.ts"` and
+`git show "$B:services/..." > "$S/server.base.ts"`. The tool shell here is zsh 5.9, where `$B:s/ervices/workspace/`
+inside double quotes is the history substitution modifier: the argument becomes `<sha>/src/egress/server.ts` and both
+commands exit 128 (measured; bash gives 0). P4 then stops on a correct branch and step 1 cannot run. The temp file did
+its job (server.ts stayed intact), but the procedure as written cannot pass. Round 4's `"$(...)":path` had no such
+problem because the colon followed `)"`.
+Rule: A shell variable directly followed by `:` is written `${VAR}:`, and every procedure literal is run once in the
+shell the tester uses (zsh here), not only reasoned about as POSIX sh.

@@ -978,3 +978,18 @@ no commit at all. My round-1 operations review checked anchors and that each com
 commit's comment lines, although the #192 entry above (2026-12-01) states exactly that rule; round 2 had to raise it.
 Rule: Every operations review of a commit plan walks the design's "comments that must change" list against section
 "Commit sequence" line by line in round 1, and names the commit for each, before the verdict.
+
+### 2026-12-04: Rounds 1 and 2 passed step 4's typecheck without running it in the worktree (#320, judge_design round 3, operations)
+I ran the tester steps in a scratch copy with its own node_modules, never `pnpm --filter @academy/workspace typecheck`
+in the worktree itself, where it exits 1 because `packages/lesson-schema/dist` is not built and `pnpm --filter` does not
+run turbo's `^build`. Round 3 found it only through step 6's compile command, which hits the same precondition.
+Rule: Run every procedure literal at least once in the worktree it names (writes redirected to the scratchpad), not
+only in a scratch copy whose environment differs.
+
+### 2026-12-04: Rounds 1 to 3 passed step 1's `merge-base main HEAD` without resolving it (#320, judge_design round 4, operations)
+Step 1's `git show "$(git merge-base main HEAD)":...server.ts > server.ts` stood unchanged since round 1. The local
+`main` in the worktree is the main checkout's stale branch (c1dc240), the file does not exist there, `git show` exits
+128 and the redirect truncates server.ts. The 2026-12-01 entry above already says a worktree maps its local `main`;
+I did not run the ref resolution until round 4.
+Rule: In round 1, resolve every ref in a procedure (`main`, `origin/main`, merge bases) in the worktree it names and
+print the sha before judging the command.
