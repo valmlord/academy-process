@@ -4847,6 +4847,47 @@ research were not re-read either: `dashboard.spec.ts:109` (the quoted comment is
 Rule: A cross-reference sweep opens the target of every pointer (section, step, and file:line) and confirms the cited
 thing is there; a sweep note lists only what was actually opened.
 
+### 2026-12-04: The T7 sweep gate read volume and network labels with `{{.Labels}}`, a check that cannot fail (#322, judge_design round 1, security)
+plans/322-design.md section 7 T7 gates the services/workspace integration suite (its globalSetup sweeps other,
+dead runs' objects, harness.ts `sweepLeftovers`, including volumes and networks labelled only
+`academy.workspace.managed=true` plus a `t<8 hex>-<letter>` instance). For containers it reads
+`{{.Label "academy.workspace.instance"}}`, but for volumes and networks it says `{{.Labels}}` "read by the same
+pattern". `{{.Labels}}` prints the whole comma-joined set (measured: `academy.workspace.course=...,academy.workspace.id=...`),
+so `grep -E '^t[0-9a-f]{8}-[a-z]$'` never matches and the gate passes while another session's sweepable volumes or
+networks exist. `docker volume ls` and `docker network ls` both accept `{{.Label "academy.workspace.instance"}}`
+(measured).
+Rule: A Docker preflight that guards another session's objects uses the same per-label template for every object
+kind, and names the line it prints for a planted object, so the gate is shown able to fail.
+
+### 2026-12-04: T6 static grep resolved drizzle-kit through a subpath its exports map refuses (#322, judge_design round 1, architecture)
+plans/322-design.md T6.2 sets `D=$(cd packages/db && node -p "require('path').dirname(require.resolve('drizzle-kit/package.json'))")`.
+drizzle-kit 0.31.11's `exports` defines only `.` and `./api`, so node throws ERR_PACKAGE_PATH_NOT_EXPORTED
+(measured in the main checkout), `D` is empty and the grep that is supposed to prove "no file but package.json
+names @esbuild-kit" never looks at the package.
+Rule: A path-producing command in a test plan is run once by the architect before it goes into the plan; for a
+package directory use `realpath <importer>/node_modules/<pkg>`, never `require.resolve('<pkg>/package.json')`.
+
+### 2026-12-04: "Each commit builds and tests alone" claimed but the per-commit steps do not run build, lint or test (#322, judge_design round 1, architecture)
+plans/322-design.md section 5 says every commit passes frozen install, lint, typecheck, test and build, but 3.1 runs
+only web typecheck+test (no build of the next bump itself), 3.3 no build, 3.4 neither typecheck nor test. The
+claim is unverified exactly where the risk is (commit 1 changes next).
+Rule: A per-commit guarantee is backed by one identical gate run before every commit
+(`pnpm lint && pnpm exec turbo run typecheck test build`), or the claim is narrowed to what the steps verify.
+
+### 2026-12-04: T8 called the t322 stack "unique to this run" but the probe's port 39128 is shared by every run (#322, judge_design round 1, operations)
+plans/322-design.md T8 step 3 checks only 53322 and 55322 with macOS `lsof`. probe-isolation.sh:47 binds port 39128
+with `--network host` helpers (C3 listener) and isolated-stack.sh:578 starts a `0.0.0.0:39128` listener for the
+listener-taken red run; that port lives in the Docker VM, invisible to `lsof`, and is the same for t31, t32 and t322.
+A concurrent stack of another session makes our C3/G1 rows fail, or our foreign listener answers its C3 row.
+Rule: A "unique to this run" claim is checked against every fixed port and name the script and its callees use, and
+the preflight names a gate for each shared one (here: no other live `academy-t*` compose project).
+
+### 2026-12-04: T7 allowed pulls omitted the image the workspace integration suite pulls (#322, judge_design round 1, operations)
+T7 allows only `postgres:17.6-alpine` and `testcontainers/ryuk:0.14.0`, but services/workspace's globalSetup
+(global-setup.ts `ensureTestImage`, docker-cli.ts:16) pulls `node:22.23.4-alpine` when absent, and T7 runs before T8,
+whose rule is the one that allows it.
+Rule: An allowed-pull list is built from every `pull` in the code each step runs, not from the step's own commands.
+
 ### 2026-12-04: Tester plan ran the whole workspace suite after building only its dependencies (#318, judge_design round 1, operations)
 Design 6 step 1 builds `turbo run build --filter=@academy/workspace^...` (dry run: only `@academy/lesson-schema#build`),
 and step 6 then runs the full `@academy/workspace test:integration`, whose `main.int.test.ts:37` and
