@@ -1387,6 +1387,18 @@ brief the architect to replace it with a stop reported with the log, and to stat
 judges to name a measured fact for every "derived" claim about tool output (reporters, timeouts, git status) in the
 first round, not after a FAIL.
 
+### 2026-12-02: Five design rounds on reader error outcomes, and a stray __pycache__ broke validate (#275)
+judge_design needed five rounds (round 5 approved by the main orchestrator); every round after 1 was about one
+class: what each errno does on a learner read (ENOTDIR on an O_DIRECTORY|O_NOFOLLOW link, O_RDONLY needing read on
+search-only dirs, EACCES and ENXIO falling through to "missing"). The design defined two or three errno outcomes and
+left the rest implicit; each round found the next undefined one, and judge_content round 1 found a fourth (a socket
+promised as an uncounted format error). Separately, my own `python3 -m py_compile` check left __pycache__ dirs in the
+course tree, which the module 05 shared-file check refuses; validate failed until I removed them.
+Rule: when a design replaces a pathlib read with descriptor reads, brief the architect in round 1 to give the outcome
+of every errno class (link, missing, not-regular incl. sockets, permission, other) at every read site, measured
+against today's behaviour, and to state one default for the rest. Never byte-compile inside course/; compile in a
+copy, or delete the caches before validate.
+
 ### 2026-12-02: judge_design took three rounds on an errno table nobody had measured (#276)
 The #276 design (module 01 graders refuse learner links) mapped ELOOP to "link" for every O_NOFOLLOW open, but
 directory components were opened with O_DIRECTORY, which returns ENOTDIR on a link (fs/namei.c do_open). Round 1

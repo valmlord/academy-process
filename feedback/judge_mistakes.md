@@ -884,6 +884,31 @@ The design copied the general claim into 13 (d).
 Rule: Before a judge finding states how a tool behaves, run the case at least in the two run modes the procedure uses
 and say "may" when they differ.
 
+### 2026-12-01: Round 1 asked for lexical ".." above the root without testing a link outside the root (#275, judge_design round 2, assessment)
+My round-1 class 2 asked for `@../work/AGENTS.md` to keep passing by walking ".." lexically above the root. I did not
+plant a link outside the root: `/workspace/home/r275 -> work/notes` with `@/workspace/home/r275/old.md` is flagged
+today (resolve lands inside) and skipped by the lexical walk, so old text hides. The same round also left the
+last-component link rule of the import walk without a red row.
+Rule: When a judge fix changes how a path is resolved, plant a link on each segment the fix treats differently
+(inside, outside, last component) and run the plant on today's code before the fix goes into the design.
+
+### 2026-12-01: Rounds 1-2 tested only links on the descriptor walk, not directory permissions (#275, judge_design round 3, assessment)
+The 00-d import walk opens each directory with `O_RDONLY|O_DIRECTORY|O_NOFOLLOW`, which needs read permission on the
+directory; today's `is_file()` goes through the kernel path walk, which needs only search permission. I planted links
+on every segment but never a search-only directory. Round 3 measured it: as uid 1000, `chmod 711 notes` with
+`@notes/old.md`, or `chmod 711 /workspace/home` (uid 1000 owns it) with `@../work/notes/old.md`, is flagged today
+(exit 1, notes/old.md named) and the r3 text skips the import, so old text hides. `O_PATH` closes it.
+Rule: When a fix replaces a path-based call with descriptor opens, plant a search-only (0711) directory on each
+segment as well as a link, and run it on today's code.
+
+### 2026-12-02: Design rounds planted 0711 on the import walk only, not on the by-name root-file reads the snapshot replaced (#275, judge_content round 1, assessment)
+D1 moved `ROOT_CLAUDE_FILES` (read by name with `is_file()` at 0d74237 `verify_memory.py:179`) onto the fwalk
+snapshot, which skips a `.claude` uid 2000 cannot list. In the design rounds I planted 0711 only on import-walk
+segments. judge_content measured it: no root `CLAUDE.md`, `.claude/CLAUDE.md` without the import, `chmod 711 .claude`:
+before exit 1 (hookup message), after exit 0.
+Rule: When a design replaces by-name reads with a listing walk, plant a search-only parent for every name the old code
+read directly, in the design round, and run it on before and after.
+
 ### 2026-12-01: Round-1 B5 dictated control inputs without running them on HEAD (#276, judge_design round 2, assessment)
 My round-1 B5 asked for the rubric-demo rows and the crafted @import/rules/W-order tree as "identical" controls. I did
 not run them: on HEAD the rubric-demo sets print only the pass line and the crafted tree prints no memory file name,
