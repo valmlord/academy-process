@@ -1157,3 +1157,57 @@ linters and gate of 02-8 to 02-10, the learner engine and servers of 04-15 to 04
 hook is listed and the 01-3 hook is not. The design's own reason for the file is that #100's reader needs one list.
 Rule: A section that says "the list of X" is checked row by row against the table it summarises: every row whose
 verdict or argv names learner code is in the list, or the heading states the narrower criterion it applies.
+
+### 2026-12-04: "No refused path must be absent" claimed while ADR-pattern names beyond the one are refused with "нужен обычный файл" (#278, judge_design round 1, pedagogy)
+The #278 design (D1, D3 self-check, D8) states that every path module 04 refuses is a required file or directory, so
+"нужен обычный файл/каталог" is always the right fix. 04/01 `read_adr_files` reads every `docs/adr` name matching
+`ADR_FILE` and refuses a link (FILE_LINK) or a directory (NOT_REGULAR, control S5) at any of them, before the count
+check. Item 8 requires exactly one such file, so a second ADR-pattern name must be absent: the learner who follows
+"нужен обычный файл" gets "файлов ADR 2 ... нужен ровно один" on the next attempt. Module 01 covered the same site with
+"или удалите"; module 04's kept wording has no such clause, and the 04/01 task.md sentence adds none. This is the
+#276 round 1 rule (walk every refused path against "Готово, когда") applied to a pattern-matched name, not a fixed one.
+Separately, the 04/01 :142 sentence "Файлы-ссылки (symlink), кроме `docs/spec.md`, пропускаются, в каталоги-ссылки
+проверка не заходит" names an exception without its outcome and leaves out `docs` itself, where "не заходит" reads as
+a silent skip although the check now refuses.
+Rule: A path matched by a pattern (ADR names, `*.json` entries) is walked with a count of 0, 1 and 2 against the
+items: if any extra match must be absent, the task.md text or the message gives the delete fix. A sentence that
+excepts a path from a skip rule says what happens to it, and names every excepted path, the top directory included.
+
+### 2026-12-04: Race and newline controls that cannot go red on HEAD were counted as coverage (#278, judge_design round 1, assessment)
+The #278 design D5 set R2 and R4 as directory-swap races at 1 ms per state with a missing state between the real
+directory and the link. On HEAD the red needs the swap inside the microseconds between `is_symlink()` and the
+`scandir`/`iterdir`, then every later read inside one link dwell (measured read span 0.8-1.1 ms): well under 1% per
+run, so "not reproduced" was the designed outcome and the after-side 0/40 could not tell fixed from unfixed. The
+coverage line also credited S7 and E6 with "newline translation", but every consumer (`parse_spec`, `parse_tasks`,
+the ADR dispatch, `section_bodies`, `fenced_blocks`) already normalises newlines, so a reader without RD-6 prints the
+same bytes.
+Rule: For every control row, name the HEAD mechanism that makes the before side differ and check it can happen:
+for a race, estimate the per-run red chance from measured spans and the toggle schedule and size N for at least 3
+expected reds; for a behaviour, find the consumer whose output changes without it. A row that cannot differ is
+marked regression-only and left out of the coverage line.
+
+### 2026-12-04: "As today" claims for the new readers were not checked against permissions, early returns or read caps (#278, judge_design round 1, accuracy)
+The #278 design opened every final entry with `O_RDONLY|O_NOFOLLOW|O_NONBLOCK` before classifying it and said
+non-regular entries are "skipped, as today's lstat filter skips it" and that other errors propagate "as today". In
+academy-workspace:dev (3.12.3) that open gives EACCES for a mode-000 directory or a mode-200 FIFO, where today's
+`lstat`/`is_file` classify without read permission: a skip or a message becomes a traceback. The same design told
+04/01 and 04/03 learners a linked `docs/spec.md` "печатает одну строку", but the spec read sits after the
+`MAX_EXAMPLES`/`MAX_CASES` early return, and it called the `verify_cases` reads "at most MAX_FILE_BYTES each"
+with an uncapped read loop. The `sdd_grammar.py:865-866` comment naming `verify_spec_form` as a direct `parse_adr`
+caller was not in the "comments made false" list.
+Rule: For each reader rule, write down the permission each syscall needs and compare it with the call it replaces;
+for each promise in task.md, trace every early return in the grader before the read that keeps it; for every size
+claim, point at the cap in the design; grep all copies of shared files for the function names the change stops
+calling.
+
+### 2026-12-04: Round 2 permission sweep left out "other may read, not search", and the copy_contract size was not sketched (#278, judge_design round 2, accuracy)
+The r2 D1.1 sweep used four kinds (unreadable file, dir 000, FIFO 200, socket) and then said "no cell turns a
+message or a skip into a traceback". A directory the grader may list but not search (other r without x, e.g. 0744)
+was only in D6 item 11, given as mode 0400, which denies "other" everything. Measured in academy-workspace:dev
+(3.12.3, grader uid 2000): an empty 0744 `docs/adr` gives today's count-0 line and a 0744 `testdata/slots` with no
+`*.json` name gives "нет ни одного файла случая", while the RD-4 listing open of "." needs x and propagates
+EACCES there, a traceback. The size table put FR `copy_contract` at 55-70 changed lines per copy; a minimal sketch
+of the design's own steps (parent open, classify, recursion, read loop with ELOOP/ENXIO) diffs at 97 per copy, x8.
+Rule: In a permission sweep, list the kinds by the grader's own permission bits (none, x only, r only, r and x) on
+every listed directory, with the empty and the no-matching-name case, and state modes as the grader ("other")
+sees them. For a size estimate of a function copied N times, write the function once and count the diff.

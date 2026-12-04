@@ -345,3 +345,15 @@ through sdd_seam.py and sdd_static.py". `sdd_accept.py` imports only `oracle_ans
 the stage 0 rule module that the `verify_*` graders import. The comment was not dictated by the design.
 Rule: Before a comment states which file uses or drives which, grep each named file's import lines and the call that
 does the driving, and name only the relations that grep shows.
+
+### 2026-12-04: Rule L rows copied from the design after the code split the functions they name (#278, judge_content round 1, accuracy)
+`grader-channels.md` L04-1 names `verify_spec_form.py :: read_learner_text, adr_names` and L04-4 names
+`verify_cases.py :: case_names, spec_requirement_ids`, verbatim from design D4. The code moved the `docs/adr` listing
+and the single ADR read into `read_single_adr` (`adr_names` only filters a listing it is given), and the
+`testdata`/`testdata/slots` refusal into `evaluate` (`open_listing`) and the case-file reads into `read_cases`, so the
+rows point at functions that neither refuse those links nor read those files. In the same change the
+`walk_build_path` docstring says its second value is "whether the walk reached its end", while a found link returns
+True without reaching it.
+Rule: After the code is written, grep every function a Rule L row names and confirm each refusal and read in the
+verdict happens in one of them; add any helper that does a learner read. A docstring that describes a returned flag
+states its value on every return path.

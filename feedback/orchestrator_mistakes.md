@@ -1577,3 +1577,20 @@ Rule: when splitting a plan into commits, check every dictated comment and doc s
 its own commit, not the final tree; a fix and the switch that turns it on go in one commit when their comments
 describe each other. Before a tester stack run, check `pgrep -fl isolated-stack.sh` for a parallel run and wait
 it out when one is running.
+
+### 2026-12-04: Two #278 commit bodies stated facts the diff contradicts (#278, judge_content round 1, accuracy)
+8a7c4e0 says rows L04-1 to L04-10 cover "the residual reads before learner code runs"; L04-8 and L04-9 are reads
+after the learner's `make -s build`, and L04-7 to L04-10 are R1 rows of checks that run learner code. d2a5e17 says
+"the two 08 callers change one line each"; `verify_visible_change.py` changes three lines (the `contract_problems`
+signature too) and `verify_hidden.py` two.
+Rule: Before committing, check every count and every "before/after X" in a commit body against `git show --stat`
+and the rows or lines it summarises.
+
+### 2026-12-04: Size estimates for a shared-file fix missed by a third until code was sketched (#278)
+judge_design took three rounds. r1 failed 0/3 on reader details (open before classify, uncapped reads, refusals behind
+count limits, ADR names that must be deleted, race rows that could not go red). r2 failed one judge on directories the
+grader can list but not enter, and on size: the design estimated copy_contract at 55-70 lines per copy, a judge wrote
+the code and measured 97. Only a measured sketch in r3 gave the real total (1690-1790 against a ~1500 bound), which
+then needed the orchestrator's word. The final diff was 1867 lines.
+Rule: when a fix lands in a file synced into N copies, ask the architect in round 1 for a measured sketch of that
+file's change (diff against base), not an estimate, and settle the PR-size question before judge_design, not after.
