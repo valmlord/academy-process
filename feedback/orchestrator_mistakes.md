@@ -1629,3 +1629,16 @@ printed at the base and tabled. judge_code then passed 3/3 in round 1.
 Rule: the first architect brief asks for tests to be cited by title or symbol, never by line number, and for every
 remaining file:line to be printed at the base in a check table. A design that renumbers its own steps re-reads every
 pointer to them in the same round.
+
+### 2026-12-04: Running every gate before judge_design round 2 changed a version decision (#322)
+judge_design round 1 failed 0/3, all on the test plan: two judges found the same T7 gate that could never fire
+(`{{.Labels}}` read with an anchored grep), two found the same broken command (`require.resolve` of a non-exported
+`drizzle-kit/package.json`), plus a shared probe port and a missing allowed pull. The rework brief asked the architect
+to run every gate and command once as written and to show for each gate the input that makes it fire. That sweep
+found what no judge had: ws 8.23.1, the patched version the round-1 design chose, turns 70 workspace unit tests red,
+because it compares Sec-WebSocket-Version as a string while @fastify/websocket 11.3.4 injectWS sends a number. The
+design moved to ws 8.23.0 (still outside the advisory) and round 2 passed 3/3. Separately, the coder hit a false
+positive in a `find node_modules/.pnpm` removal check: an incrementally installed tree keeps stale virtual-store dirs.
+Rule: a dependency bump design runs the full CI gate (frozen install, lint, typecheck, test, build) on the measured
+lockfile of each step before judge_design, not only `pnpm audit`. Checks that look into node_modules for a removed
+package run on a fresh install.
