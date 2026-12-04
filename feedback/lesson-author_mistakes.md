@@ -171,3 +171,13 @@ Rule: A direct quote and a source title are claims about the cited page: open th
 writing either; if the words come from a book nobody read, cite a page that has them or quote the page you cite. When
 condensing a doc fact, keep the condition the doc states it under ("for a plain-text prompt") and check it against the
 example the lesson places next to it.
+
+### 2026-12-02: Merge rewrite of a grader row shortened the walk's link rule past its code (#276, judge_content, accuracy)
+
+grader-channels.md:74 (L01-1) says "the tree walk skips links outside `.claude/rules` and the memory names". In
+`verify_skills.py`, `walk_refuses_link` also refuses a link at `.claude` (design 2.1 lists it separately), and
+`scan_directory` skips entries named `.git`, `__pycache__` or `node_modules` before its link test, so such a link even
+below `.claude/rules` is skipped. The row was newly written while resolving a merge conflict and was not read against
+the function it summarises.
+Rule: A table cell that summarises which cases a function refuses and which it skips is written from that function's
+code, every branch and every early `continue`, and read against the design's own list of cases, also during a merge.

@@ -617,3 +617,356 @@ trust. Its Tab target depends on Radix RovingFocusGroup state set in a `useEffec
 Run A pass 1 (`:223` red at `:232` on a lost chunk) pointed at it; it cost a round.
 Rule: In a class-closure review, walk each "safe, no change" row against the mechanism of its first input as
 carefully as the fix rows, and read any run log row that fails where the design calls it safe.
+
+### 2026-11-18: Round-1 "unscoped old sentence" finding named one place in progress.md, not the class (#218, judge_design round 2, consistency)
+Round 1 flagged `progress.md:94-99` (retry "unchanged") but not `progress.md:141-143`, which says F18.3-F18.5
+"change only through the progress section's "Повторить"" and points only to the until-#220 row, while A218-10 makes
+every dashboard retry re-read the whole page. The rework fixed the named place and round 2 found the neighbour.
+Rule: For an unscoped-sentence finding, grep every sentence that points to the until-#220 R2 rows ("dashboard
+progress section", "dashboard course error") and every "only" about how a dashboard part changes, and list them all.
+
+### 2026-11-20: Accessibility rounds 2-8 passed F22's "Урок" landing without the one-pane row (#218, judge_design round 9, accessibility)
+`courses.md:109` ("`F6` to "Урок" lands on the course crumb") stood from the first rounds; the accessibility judge checked
+the dashboard landings per release but never read the lesson landing against R3's one-pane row (`ia.md:417`, the switch
+tab), although the next sentence of the same paragraph is about 320 px. Found in round 9.
+Rule: For every `F6` landing a flow states, read every R3 row of that region (two panes, one pane, each course state)
+in the same round, not only the row the flow cites.
+
+### 2026-11-20: Consistency rounds up to 9 passed #218 restatements of R3/R4 landings inside ia.md (#218, judge_design round 10, consistency)
+`ia.md:600` (Course scope: "The `F6` landing on "Верхняя панель" stays "Академия"") and `ia.md:772` (Dashboard
+structure: "the skip link moves focus to `main` (R4)") were written by #218 before round 10 and restate R3 :410/:557
+and R4 :462-464. I checked "each #218 rule defined once" for the A218 decisions and named rules only, not for the R3/R4
+landings #218 sentences repeat, and passed round 9.
+Rule: In a "defined once" review, grep the landing verbs in every line the task added to `ia.md` too, and check each
+against the R3/R4 place that defines it, not only the task's own named rules.
+
+### 2026-11-20: Consistency rounds up to 10 passed a counted "three changes" summary in ia.md (#218, judge_design round 11, consistency)
+`ia.md:726-728` ("the #30 page with three changes") stood since the first rounds; I checked its items as pointers
+but never checked the count against the end-Card row (second heading from #220) and the same table's row 3 (no Card,
+empty-form block). Found in round 11.
+Rule: For every counted or "only" summary a task adds, enumerate the changes the named rules and the adjacent table
+make and compare the count, not only whether each item is a pointer.
+
+### 2026-11-20: Consistency rounds up to 11 passed R6 "Course scope" opening sentence that its own table contradicts (#218, judge_design round 12, consistency)
+`ia.md:585-586` ("Every course control is built from one course, the course in view") stood from the first rounds
+next to the row `ia.md:596` ("Другие курсы" links: "each other course of the root"); I checked the table's rows as
+pointers and never read the opening sentence against the table. Same class at `ia.md:908-912` (the one-course
+catalog ways leave out the end Card's "Открыть курс" that the two-course ways list).
+Rule: For every sentence that introduces a table or list with "every"/"each"/"the", check the sentence against each
+row, and compare per-count variants of the same list item by item.
+
+### 2026-11-21: Consistency rounds up to 12 passed a #218 restatement of a Course scope row in lesson-environment.md (#218, judge_design round 13, consistency)
+`lesson-environment.md:220-221` ("Открыть курс" (the catalog of the lesson's own course, the URL's)) is #218 text that
+restates the R6 "Course scope" lesson row. I checked "defined once" against ia.md and courses.md and the pointers of the
+other files, but never grepped the Course scope rows' control labels across the flow files.
+Rule: In a "defined once" review of a table-shaped rule, grep each row's control label in every changed flow file and
+read each hit for a restatement or for a list that omits the row.
+
+### 2026-11-21: Consistency rounds up to 13 passed a restatement of "Dashboard by course count" row 1 in dashboard.md (#218, judge_design round 14, consistency)
+`dashboard.md:43-44` quotes row 1's condition ("the course root that cannot be read, or holds no course") before pointing
+to the row; it stood before round 14 (`plans/r14/dashboard.diff:22`). I checked dashboard.md's #218 lines as pointers
+and did not compare the text before each pointer with the condition cell it points to.
+Rule: For every pointer to a table row, read the words before it against the row's condition cell; a quote of the cell
+is a restatement even when the pointer follows.
+
+### 2026-11-21: Consistency round 14 passed courses.md Q9's paraphrase of not-found way (3) (#218, judge_design round 15, consistency)
+`courses.md:162-163` ("a course id the root does not hold is not-found way (3)") stood in round 14, when I had just
+failed the same condition-then-pointer pattern in dashboard.md:43-44; I checked the not-found way pointers for the right
+number, not the words before them.
+Rule: When a round fails a pattern, grep that pattern's shape ("<condition> is/: <rule> row/way N") across every changed
+file in the same round, not only the wording of the hit found.
+
+### 2026-11-21: Consistency rounds up to 15 passed courses.md decision titles that differ from ia.md's (#218, judge_design round 16, consistency)
+Every bold decision title in `courses.md` "Decisions (#218)" (`:201-254`) differs from the `ia.md` title of the same id
+(`:658-700`), and A218-12, A218-13, A218-8 and A218-1 put the rule's condition in it. Rounds 12-15 accepted them as "the
+decision's own title" (`plans/218-r12-table.md`, `plans/218-r13-table.md`) without comparing them with ia.md's titles.
+Rule: For every id-titled entry that appears in two files, compare the title text side by side; two titles for one id
+is a finding, and a title is read for restated conditions like any other sentence.
+
+### 2026-11-21: Consistency round 16 failed one A218-14 restatement and passed the next sentence of the same item (#218, judge_design round 17, consistency)
+Round 16 failed the `courses.md` A218-14 reason for "never shown with one course" (ia.md:700) and passed the sentence after
+it, "It is a section of the catalog, not a course list page, so [A218-1] ... hold", which restates the vocabulary row
+"other-courses list" (`ia.md:37`) and A218-1's own pointer to it (`ia.md:660-661`). It is still there in round 17.
+Rule: When one sentence of an item is a restatement, read every other sentence of that item against every rule and
+vocabulary row it names, and list all hits in the same round.
+
+### 2026-11-21: Consistency rounds 14-17 passed a narrower gloss of "every row" in courses.md Requirements item 5 (#218, judge_design round 18, consistency)
+`courses.md:184-185` ("in every row (the dashboard rows: item 2; the lesson row ...; the catalog rows)") stood from round 14
+(`plans/r14/courses-table.md:83`); the R6 "Course scope (#218)" table also has the not-found and top-bar rows. I read
+item 5 as a pointer and did not enumerate the table against the parenthesis, though the round-12 rule asks exactly that.
+Rule: For every parenthesis that follows "every"/"each" and a table name, list the table's rows and tick each one off in
+the parenthesis; a missing row is a finding even when another item covers it.
+
+### 2026-11-21: Consistency rounds up to 20 passed the inventory note "the catalog links to every `ready` lesson" (#218, judge_design round 21, consistency)
+`ia.md:765` stood unchanged through every #218 round; from #220 one catalog links only to its course's lessons (plus the
+"Другие курсы" links). I read the page inventory rows for #218 additions and never the note under the table.
+Rule: In a "main sentences #218 makes false" review, read the prose right under every table #218 edits, not only the
+table's rows.
+
+### 2026-11-21: Usability round 1 walked A71-1 without the check that has no `mentorAfter` (#71, judge_design round 2, usability)
+A71-1's threshold on the optional `attempts.mentorAfter` was in the design from round 1. Round 1 walked the dead end on
+a closed check but never ran the entry condition over real `lesson.yaml` data, where most checks have no `mentorAfter`
+and module 04's have no limit either, so F16 has no entry there. Found in round 2.
+Rule: For every entry condition that reads a lesson field, grep the field's count across `course/**/lesson.yaml` in round
+1 and walk the absent-field case, not only the sample checks the design note names.
+
+### 2026-11-18: Round-1 finding sized the pre-existing volume window as "milliseconds" (#181, judge_design round 2, architecture)
+In round 1 I wrote that today's race lives "only in the milliseconds between `ensureVolume` and the first create". The
+volume can be removed until the daemon references it at `setHostConfig` (moby `daemon/create.go:203`), after
+`CreateLayer` (:189), so the window includes the slow part of the create under load. Rev 2 took my words into the ADR
+consequence, F8, K8 and Q4, and it cost a round.
+Rule: A judge finding that states a window or a bound is held to the same proof as the design: name the call where it
+ends in the code of the system that owns it.
+
+### 2026-11-21: Consistency round 1 did not read the vocabulary rows of the nouns in A71-2's cost sentence (#71, judge_design round 2, consistency)
+A71-2 adds hints to the total and says "the total's "разборы" then covers hints, accepted", yet round 1 did not compare
+that with the vocabulary rows "total cost" (`ia.md:64`, "checks and mentor reviews") and "mentor review" (`ia.md:52`,
+"разбор") or with `progress.md` A72-11 / A72-16, so the stale rows survived to round 2. Round 1 also did not read the
+neighbours of the R2 budget-dialog sentence it failed (`ia.md:297-298`, `:305`).
+Rule: For every "accepted" widening of a word in a new rule, read the vocabulary row of that word and every rule titled by
+it in round 1; for every sentence failed, read the sentences before and after it in the same round.
+
+### 2026-11-23: Consistency rounds 1-2 did not read the vocabulary row "run" when the review took over the run's dialog (#71, judge_design round 3, consistency)
+From round 1, A71-2 has "Разобрать с ментором" open the run's budget confirmation. The vocabulary row "run" (`ia.md:40`,
+"one press of "Проверить", or "Запустить" in the budget confirmation") and `checks.md:26` define a run by that dialog's
+button, so a review's "Запустить" reads as a run. Rounds 1 and 2 failed the review's dialog focus at `ia.md:305` but
+never read the vocabulary row that names the dialog, or the B23 and B24 rows.
+Rule: When a design reuses a component that a vocabulary row or a B-table row names, grep the component's name across
+the vocabulary and the transition tables in round 1, and check that each sentence still holds for both uses.
+
+### 2026-11-21: Round-3 fix proposal named one of two stoppers and asked for a lock hold without reading the lock (#199, judge_design round 4, operations)
+My round-3 B2 fix said "a run request reads the start record only after it has taken the workspace lock" and that the
+first request holds it through the stop and start. I did not read `lock.ts` (not reentrant) against item 8's "take it
+as `POST W/stop` does", and I did not list the stop after a result other than `clean`, which acts on the same record in
+the same paragraph. Revision 4 took my words and both gaps cost round 4.
+Rule: A judge's proposed fix for a race lists every actor on the shared state and is checked against the lock's code
+before it is written into a finding.
+
+### 2026-11-21: Round-4 fix wording "never take the lock again" named the call, not hold-and-wait (#199, judge_design round 5, operations)
+My round-4 B1 fix said the run request never takes the lock again. Revision 5 wrote it as "nothing calls `mutex.run` on
+a key it already holds"; a holder that awaits a stop another path queued on that key hangs the same way.
+Rule: A judge's fix for a deadlock states the wait condition (a holder waiting on work that needs the lock), checked
+against one design that avoids the named call.
+
+### 2026-11-21: Round-5 fix listed the lock's users without grepping `mutex.run` (#199, judge_design round 6, operations)
+My round-5 fix asked to add `DELETE W` and the idle sweep to the users of the workspace lock. I did not grep for
+`mutex.run`, so terminal attach (`terminal/registry.ts:95`) and reconcile's stop/remove (`reconcile.ts:132,137`) were
+left out. Revision 6 took the list as written. The constraints are universal, so it did not block, but it is the same
+miss as my round-4 entry.
+Rule: Before a finding names "the users" of a lock or shared state, grep every call site and list them all, or say
+"among them".
+
+### 2026-11-21: A read-only disk check pulled an image (#216, judge_design round 1, operations)
+To read the Docker VM's free space I ran `docker run --rm --entrypoint df node:22.23.4-alpine`. The image was absent,
+so `docker run` pulled it (235MB). The review was told to make no Docker writes beyond the run's own project; `docker
+system df` and `docker info` already answer the question without creating anything.
+Rule: A judge's Docker commands are listings only (`ls`, `ps`, `df`, `info`, `inspect`); never `run`, `pull`,
+`create` or `build`, not even with `--rm`.
+
+### 2026-11-21: Round-1 fix wording said a one-pane switch never changes the pre's box, from the tall-viewport rows only (#216, judge_design round 2, architecture)
+Round 1 FAILed the 1.1 observer comment and supplied the replacement "a one-pane switch ... changes neither the box nor
+the overflow", reasoning from `globals.css:370-388` alone. At viewport height <= 30rem the rows are `auto auto`
+(`globals.css:405-408`): the shown lesson pane grows to its content and the document scrolls, while the hidden pane is
+`inset:0` of `main` and its `ScrollArea` (`overflow-auto`) overflows vertically. With classic scrollbars (AC75 was
+measured with them; Windows and Linux default; the 1280x1024 at 400% reflow case) that scrollbar takes its width from
+the `pre`. The architect copied the wording and round 2 had to FAIL it.
+Rule: Before supplying a "changes neither X" wording for a layout, walk every media block that sizes the element
+(width and height queries) with classic and overlay scrollbars, not only the block the finding was about.
+
+### 2026-11-23: Round 1 checked course-2 module rows but not the shared top bar of the course-2 states (#233, judge_design round 2, usability)
+In round 1 I failed the course-2 module rows that opened course 1's catalog, but did not follow the top-bar links of
+the new two-course and course-2 catalog states. They open dashboard `first-run` (one course), which round 2 had to
+raise.
+Rule: When a finding is "a link opens the wrong course", follow every link of the same states, shared elements
+(top bar, crumb) included, before writing the round's verdict.
+
+### 2026-11-23: #233 round 2 judge-consistency did not apply its L1 finding to the lesson
+In round 2 I failed L1 for dashboard and catalog targets only. The same L1 sentence also sent kept-state lesson hrefs
+to the from-#220 lesson default while lesson `m0` (past, so "until #220" under LT) exists; round 3 had to raise it.
+Rule: When a finding is about a limit's scope, check every page and every member of the class the limit covers, past
+states included, before the verdict.
+
+### 2026-11-24: #233 round 3 judge-consistency named catalog "lesson rows" but not the prerequisite lesson links
+My round-3 finding listed the catalog lesson rows of `default-until-220` as kept-state lesson hrefs, but not the
+"Сначала пройдите" links the same drawing renders (`catalog/prototype.html:135` ff.), so the round-4 rework fixed the rows
+only and round 4 had to raise the links.
+Rule: When a finding names hrefs of a state, grep every href that state renders and name all of them, not the most
+visible element.
+
+### 2026-11-25: Round-1 note asked for `pnpm install` first but not for the workspace deps build (#132, judge_design round 2, operations)
+My round-1 note said "pnpm install first" for the tester procedure. I did not check that the filtered
+`pnpm --filter @academy/workspace` scripts skip turbo's `^build`, and `@academy/lesson-schema` resolves only from
+its `dist/`, absent in a fresh worktree. Revision 2 took the note as written and round 2 had to raise the build.
+Rule: Before a judge's note fixes a run order, check what each command needs on disk (workspace `dist/`, generated
+files) in a fresh worktree, not only what it needs installed.
+
+### 2026-12-01: Round-1 note added the decide cap to the check's run length (#196, judge_design round 2, operations)
+My round-1 N4 sized the interim shutdown cost as "up to `timeoutSec` 1800 s + 5 s". The design keeps the check timer
+armed through deciding (K6), so the cap can never extend a run past `started + timeoutSec`; the response bound is
+60 s + 1800 s, and the slot is held past it until `terminate` resolves. Revision 2 copied the "+5 s" into F8 and F10
+(as "1 865 s holding a slot").
+Rule: Before a judge's note states a duration bound, add up the timers from the design's own rule on which ones overlap
+and say whether the bound is for the response or for the slot.
+
+### 2026-12-01: Round 1 did not check the doc lines of each commit against what that commit wires (#192, judge_design round 2, architecture)
+Round-1 design already put the README after :166 and `.env.example` after :66 lines ("set only by CI and
+isolated-stack.sh --e2e") in commit 2, while the CI step that sets E2E_VOLUME_RECREATED lands in commit 3. I checked
+that each commit builds, not that each commit's docs are true at that commit, so round 2 had to raise it.
+Rule: For a commit plan, read every doc and comment line each commit adds and check it against the files of that
+commit and the ones before it, not against the final tree.
+
+### 2026-12-01: Round-2 PASS missed doc lines of commit 2 that describe commit 3's CI (#192, judge_design round 3, operations)
+My round-2 operations PASS checked that each commit builds and its tests pass, but not that the README after :166
+and `.env.example` after :66 lines in commit 2 ("set only by CI ...") were true at commit 2; CI sets the switch only in
+commit 3. Architecture raised it in round 2. "Docs land with the commit that makes them true" is an operations item too.
+Rule: For a commit plan, operations reads every README, .env.example and comment line per commit and checks it against
+that commit's tree, not the final one.
+
+### 2026-12-01: Round-1 accuracy finding stated CPython's gh-132124 budget from memory; the architect copied it "as cited in review" (#187, judge_design round 2, accuracy)
+Round 1 accuracy wrote that since gh-132124 "(3.14, backported to 3.13)" multiprocessing "reserves 32 bytes" and "takes
+92 as the limit on every non-Linux POSIX system". The source says otherwise: `_get_base_temp_dir` checks
+`len(gettempdir()) + 14 + 14` against `_SUN_PATH_MAX` (108 Linux, 104 FreeBSD/OpenBSD, 92 other non-Windows), with `<=`
+in v3.13.6 and v3.14.0 and `<` on the current branches (gh-140734). It is absent from v3.13.5 and earlier. The real
+socket name is `sock-<12 hex>`, so the bound file is 32 bytes past the pymp dir, but the check only reserves 28. Round-2
+design 2.2 and S0 took those words, so its "R at most 32 or 48" and its "3.13 and later" were wrong.
+Rule: A version or byte count in a judge finding is read from the tagged stdlib source (the first release that has it
+and the current branch) before it is written. Name the exact release range, not "backported to 3.x".
+
+### 2026-12-01: A branch-head socket name and comparison operator attributed to the first tagged release (#187, judge_design round 4, accuracy)
+Rounds 2-3 accuracy read `sock-{os.urandom(6).hex()}` and `len + 14 + 14 < 92` from the 3.13 branch head and attached
+them to "3.13.6". The tags say otherwise: v3.13.6 through at least v3.13.12 name the socket with
+`tempfile.mktemp(prefix='sock-')` (8 chars, 4 bytes shorter than `listener-XXXXXXXX`), and v3.13.6-v3.13.9 compare with
+`<=` (dir stays in `TMPDIR` up to R = 36), `<` only from v3.13.10 (R = 35). Round 4 design copied the note as "`sock-<12
+hex>` from 3.13.6, the same length" and its sweep wrote "up to R = 35" for all of 3.13.6+.
+Rule: Every behaviour attributed to a release is read at that release's tag, and at each later tag until it changes.
+The branch head shows only the latest form, never the first.
+
+### 2026-12-01: Rounds 2-4 accuracy read the 3.13 branch and v3.14.0 but not the newest 3.14 tag (#187, judge_design round 5, accuracy)
+Rounds 2-4 checked `_get_base_temp_dir` on 3.13 tags and v3.14.0 and called `len + 14 + 14 < 92` the current form. v3.14.10
+(2026-10-25, gh-149527) and main replaced `+ 14 + 14` with `_SUN_PATH_LEN_RESERVED` (32), so the design's "R + 56" was
+already false for the newest 3.14 release in round 4; it surfaced only once round 5 dropped the branch scope.
+Rule: For a stdlib behaviour, open the newest tag of every maintained branch and main (python.org/downloads lists the
+newest releases) in the first round, not only the tags where the feature first appeared.
+
+### 2026-12-01: S0 asks for a 31-byte budget T but does not record its length (#187, judge_design round 6, assessment; attributed to curriculum-architect)
+Round 6 made S0 empirical and required the budget `T` to have a realpath of exactly 31 bytes, because the round-3 record
+(26 bytes) "does not yet measure 31". The record list (path, `--version`, date, exit, stderr, `pymp-` listed) and the
+default-`T` realpath length do not include the budget `T`'s value, realpath or their byte counts, so a rerun at 26
+bytes passes S0 and nobody can tell from the record. Judge re-run 2026-12-01 at realpath 31: green on 3.9.6, 3.12.13,
+3.13.18; at realpath 40, 3.13.18 lists no `pymp-` dir, so the check can go red when the length is right.
+Rule: When a check's validity rests on an input property (a length, a mode, a version), that property is part of the
+recorded result, and the script asserts it before the run.
+
+### 2026-12-01: Round 1 flagged "with no note" but not "Silent on purpose" beside it, nor R4's `hidden` pane (#108, judge_design round 2, consistency)
+In round 1 I reviewed the F9 platform-restart bullet and the R3 one-pane edit, but my finding quoted only "with no
+note"; "Silent on purpose" two lines below and `ia.md:482` ("Урок" is `hidden`, contradicting the edited R3 bullet)
+were already in the round-1 diff and had to be raised in round 2.
+Rule: For a finding about a sentence, read the whole bullet and grep the finding's key term across `design/flows/`;
+name every conflicting statement in the same round.
+
+### 2026-12-01: Round-1 procedure defects left as notes under a PASS (#195, judge_design round 2, operations)
+In round 1 I passed the #195 design with notes on the committed-vs-uncommitted file count and backups outside the
+clone. Both describe a step that stops the tester; as notes they were not carried into the rework, and round 2 had to
+FAIL them together with the untracked-file `git diff --stat` check I had not run.
+Rule: A judge note that describes a procedure step which cannot succeed as written is a FAIL item, not a note.
+
+### 2026-12-01: Round 3 did not run the timeout-fallback trigger (#195, judge_design round 4, operations)
+The round-3 text already said a fired timeout shows as "no line printed". I flagged the missing write step for the
+120_000 fallback but did not check its trigger; round 4 ran a hook past its timeout and the line was printed.
+Rule: When a judge finding concerns a fallback path, run the condition that triggers it once, not only the step it
+leads to.
+
+### 2026-12-01: Round 4 stated "a timed-out hook still prints its line" from one run (#195, judge_design round 5, operations)
+Round 4 observed a timed-out `beforeAll` printing its line and reported it as the general behaviour. In round 5 a
+file-only scratch run with nothing after the hook ended the worker before the hook body resumed, and the line was not
+printed; in a turbo run with a slower test after it, the line was printed under that other test's `stdout` header.
+The design copied the general claim into 13 (d).
+Rule: Before a judge finding states how a tool behaves, run the case at least in the two run modes the procedure uses
+and say "may" when they differ.
+
+### 2026-12-01: Round 1 asked for lexical ".." above the root without testing a link outside the root (#275, judge_design round 2, assessment)
+My round-1 class 2 asked for `@../work/AGENTS.md` to keep passing by walking ".." lexically above the root. I did not
+plant a link outside the root: `/workspace/home/r275 -> work/notes` with `@/workspace/home/r275/old.md` is flagged
+today (resolve lands inside) and skipped by the lexical walk, so old text hides. The same round also left the
+last-component link rule of the import walk without a red row.
+Rule: When a judge fix changes how a path is resolved, plant a link on each segment the fix treats differently
+(inside, outside, last component) and run the plant on today's code before the fix goes into the design.
+
+### 2026-12-01: Rounds 1-2 tested only links on the descriptor walk, not directory permissions (#275, judge_design round 3, assessment)
+The 00-d import walk opens each directory with `O_RDONLY|O_DIRECTORY|O_NOFOLLOW`, which needs read permission on the
+directory; today's `is_file()` goes through the kernel path walk, which needs only search permission. I planted links
+on every segment but never a search-only directory. Round 3 measured it: as uid 1000, `chmod 711 notes` with
+`@notes/old.md`, or `chmod 711 /workspace/home` (uid 1000 owns it) with `@../work/notes/old.md`, is flagged today
+(exit 1, notes/old.md named) and the r3 text skips the import, so old text hides. `O_PATH` closes it.
+Rule: When a fix replaces a path-based call with descriptor opens, plant a search-only (0711) directory on each
+segment as well as a link, and run it on today's code.
+
+### 2026-12-02: Design rounds planted 0711 on the import walk only, not on the by-name root-file reads the snapshot replaced (#275, judge_content round 1, assessment)
+D1 moved `ROOT_CLAUDE_FILES` (read by name with `is_file()` at 0d74237 `verify_memory.py:179`) onto the fwalk
+snapshot, which skips a `.claude` uid 2000 cannot list. In the design rounds I planted 0711 only on import-walk
+segments. judge_content measured it: no root `CLAUDE.md`, `.claude/CLAUDE.md` without the import, `chmod 711 .claude`:
+before exit 1 (hookup message), after exit 0.
+Rule: When a design replaces by-name reads with a listing walk, plant a search-only parent for every name the old code
+read directly, in the design round, and run it on before and after.
+
+### 2026-12-01: Round-1 B5 dictated control inputs without running them on HEAD (#276, judge_design round 2, assessment)
+My round-1 B5 asked for the rubric-demo rows and the crafted @import/rules/W-order tree as "identical" controls. I did
+not run them: on HEAD the rubric-demo sets print only the pass line and the crafted tree prints no memory file name,
+so neither can fail on the behaviour B5 named. The architect took the inputs as dictated and round 2 had to raise it.
+Rule: A judge fix that adds a control names the stdout line on HEAD that the behaviour produces, measured, not the
+input alone.
+
+### 2026-12-01: Round 1 S1 named the proxy's own claims but not the "until #88" end conditions already in the repo (#88, judge_design round 2, security)
+In round 1 I failed the design's overstated "limits destinations" wording but did not grep the repository for #88.
+ADR-0002 `:21,75,151-153,183,314`, `README.md:67`, `docs/architecture.md:38` and `probe-isolation.sh:238,252` end the
+egress residuals when "#88" ships, and part A closes #88 without routing a workspace; round 2 had to raise it.
+Rule: For a finding about what a change limits, grep the repository for the issue number and every text that names it
+as an end condition, and list them in the same round.
+
+### 2026-12-01: Round 1 asked for step 5's clone guard but did not check step 4's or the step 3 fallback clone (#88, judge_design round 2, operations)
+Round 1's O3 named the clone guard for 7.3 step 5 only. Step 4's clone line had no `|| exit 1` and the step 3
+fallback ("a clone of origin/main, same recipe as step 4") had no literal at all; both were already in revision 1
+and had to be raised in round 2. A clone of a worktree also maps its local `main`, not the remote's, to `origin/main`.
+Rule: For a finding on a procedure literal, list every literal of the same kind in the procedure (every clone, every
+cleanup, every fallback) and run the fallback's ref resolution once before the verdict.
+
+### 2026-12-01: Round 1 reviewed the close contract but not the error-listener sentence beside it (#88, judge_design round 2, architecture)
+Round 1 raised the tunnel close contract (A1) but did not question 3.5's "error listener before any write", which was
+already in revision 1. On a CONNECT socket a client RST during the lookup emits `error` before any write and ends
+the proxy; round 2 had to raise it.
+Rule: When a finding concerns socket lifecycle, check every listener placement against each await in the handler,
+not only the close propagation lines.
+
+### 2026-12-01: Round 1 raised T3's unkilled half but not E2's `toBeDefined` (#270, judge_design round 2, architecture)
+Round 1's A3 found one assert half without a mutant (T3 "no Tab stop"). The sketch's protection.spec.ts already had
+`expect(location).toBeDefined()` in E2, an assert no mutant can turn red; round 2 had to raise it.
+Rule: For an "every assert has a mutant" finding, grep `expect(` over every new test file of the sketch and match
+each line to a mutant in the same round.
+
+### 2026-12-01: Round 1 passed residual (3) "killed (SIGKILL, out of memory)" and the Slot trust "it ran before the process started" gloss (#230, judge_design round 2, architecture)
+Both glosses were in revision 1. I failed B1 and B5 for closed lists that omitted a case, but did not run the same test
+on the residual glosses; revision 2 then built R2-9 on residual (3), and round 2 had to raise both.
+Rule: In a round that fails a closed list, run every parenthesis that glosses a condition (who, how, when) through the
+same "which case does this omit" check in the same round, residuals included.
+
+### 2026-12-01: Missed "wraps at the width of the status bar" in round 1 (#286, judge_design round 2, usability)
+The round-1 A286-1 text already said each note "wraps at the width of the status bar". I checked the line counts
+against the research table but not the sentence's box against `status-bar.tsx`, where the note wraps in the
+`flex-[1_1_16rem]` status block beside the actions. Round 2 moved the sentence to F8 error states unchanged and it
+was caught only then.
+Rule: For every layout statement in a flow, open the component and confirm the named box is the one whose width or
+height the code uses, in round 1, not only the numbers next to it.
+
+### 2026-12-01: Round 1 flagged the test-run diff but not the snapshot diff in the same step (#169, judge_design round 2, operations)
+My round-1 finding said step 9's test-run diff breaks when another session runs. I did not apply it to the owner
+snapshot diff two bullets below, whose image line matches the `:t31`/`:t32` tags isolated-stack.sh creates in other
+sessions; round 2 had to raise it.
+Rule: A parallel-session finding is checked against every before/after comparison of the procedure in the same round.
+
+### 2026-12-02: Round 1 did not map the dictated comment changes to commits, one day after recording that rule (#272, judge_design round 2, operations)
+The round-1 design already said the `StopHooks` docs are "rewritten for two listeners" and put "`StopHooks` docs" in
+commit 2, where the runner is not yet a listener (commit 4), and gave `main.ts:16-19`, `:84`, `test/support/http.ts:71`
+no commit at all. My round-1 operations review checked anchors and that each commit builds and tests, not each
+commit's comment lines, although the #192 entry above (2026-12-01) states exactly that rule; round 2 had to raise it.
+Rule: Every operations review of a commit plan walks the design's "comments that must change" list against section
+"Commit sequence" line by line in round 1, and names the commit for each, before the verdict.

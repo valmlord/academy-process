@@ -170,3 +170,106 @@ AC56 also names only limitation 1 as an exception, though limitations 2-3 are Ba
 Rule: For every element shared across quiz states, check its facts against each state's attempt number and quiz
 row, and do the same for every state a control leads to. Each quiz.md state is drawn or listed in "Prototype
 limitations", and every limitation the headless AC runs into is named as an exception in that AC.
+
+### 2026-11-24: New states joined a shared link but not the limit that names its states (#222, judge_ux round 1, usability)
+#222 added nine two-course states with a readable block 1 to the dashboard (`courses-one-broken`,
+`courses-block-error-fails-again`, `courses-broken-no-title`, the three `courses-progress-lost-*` retries,
+`courses-other-broke-at-retry`, `courses-block-renamed`, `courses-block-removed`). Their six block-1 module rows
+share the markup that links `../catalog/prototype.html#<moduleId>`, which opens catalog `default`: one course, no
+"Другие курсы". `dashboard/acceptance.md` says every link opens a state with the same courses "except" L1-L8, but
+L4 names "every two-course state" as four (`courses-two`, `courses-one-empty`, `courses-all-passed`,
+`attempts-two-courses`), and L5 covers only the block heading links of the #222 states. So the limit list
+claims an invariant the drawing breaks, and the A218-14 section is missing from the target with no word about it.
+Rule: When new states are added to an element's `data-state`, grep every limit and "every"/"each" list that names
+the states of that element, and add the new states to it (or write the list as a rule, "every two-course state
+with a readable block 1"), in the same change.
+
+### 2026-11-24: State renamed without its old pointers, and from-#220 sentences left unscoped (#222, judge_ux round 1, consistency)
+To reuse `course-error`, `course-error-fails-again` and `progress-unavailable` for the new #220 one-course error
+states, the dashboard's kept states were renamed `*-until-220`. Two pointers to the old ids were missed: dashboard
+AC31 (an until-#220 AC) still names `progress-unavailable`, now the #220 state, and `ia.md:562` (R6 "Course id
+unknown", the until-#220 "Курс" rule) still points to dashboard `#state-course-error`, which now draws the #220
+block error with no "Курс". The catalog kept `course-error` as its until-#220 state, so one id now means opposite
+releases on two pages. The sweep (`plans/222-author-sweep.md`) also marked catalog `:22-24` ("#220 states: ... the h1
+is the course name") and AC13 ("h1 and `<title>` are the URL's course name") as untouched, though
+`courses-course-error` and `root-error` are #220 states whose h1 is "Не удалось загрузить курс". AC77, the sample
+"course 2 broken" and the R2 press-focus bullet copy the trigger of ES4, ES1 and R2 into the note.
+Rule: Before renaming a state id, grep the old id in `design/` (flows included) and either keep it or update every
+hit; for each new state, re-read every "from #220" or "#220 states" sentence of the page notes against it; an AC
+points to a rule's trigger by id, never by quoting the trigger cell.
+
+### 2026-11-24: Scripted id swap rewrote a kept-state pointer inside an HTML comment (#222, judge_ux round 2, consistency)
+Restoring the #233 ids was a two-step scripted rename (`*-until-220` back to the kept ids, the old #220 ids to
+`one-course-*`). The comment above the until-#220 Alert in `dashboard/prototype.html:138` named the kept
+`#state-course-error-fails-again-until-220`; the swap turned it into `#state-one-course-error-fails-again`, the #220
+block-error state, which does not show that Alert (its `data-state` is `course-error course-error-fails-again`). The
+sweep repaired five kept-state lines of the notes by hand, but read only attributes in the prototypes, not comments.
+Rule: After a scripted rename, list every hit of the new and old ids in prototype comments and prose too, and read
+each against the element it describes; an id in a comment is a pointer like any href.
+
+### 2026-11-24: A from-#37 live container drawn in every state, the v1 ones included (#71, judge_ux round 1, usability)
+`lesson/prototype.html:3035` puts the mentor status container `#mentor-status` in "Проверка" with no `data-state`, so
+all 124 states drawn before #71 (v1, #35, #36) now hold a from-#37 element. A71-12 lists the container among the things
+not rendered before #37, AC86 says "before #37 no state shows ... mentor status container", and Status says what binds
+#34-#36 is unchanged; yet AC84 says the prototype draws it in "every state that draws "Проверка"". The quiz notice
+container (`:210`) and the history status container (inside the F19 section) were release-scoped by `data-state`; this
+one broke that precedent, and Prototype limitation 6 (e) does not record it.
+Rule: Every element a task adds is release-scoped like its siblings: give it the `data-state` list of the states of its
+release, or record it as a prototype limitation; then grep the new element's id and check it against every AC that
+names its release.
+
+### 2026-11-24: AC83 restates R2's focus targets in other words and gets them wrong (#71, judge_ux round 1, consistency)
+`lesson/acceptance.md:2066-2069` (AC83) says a focused control the refused press's re-read removes moves focus to "the
+row's disclosure button, or "Проверить"". R2 "Focus after a background change" (`ia.md:272`) and the page's own
+Interactions table (`acceptance.md:961`) give the closed quiz block's place 1 target, the quiz result block, and
+"Проверить" is never removed (R2 place 3), so it is no target of this rule. A tester following AC83 would accept the
+wrong landing for "Разобрать с ментором" in the closed quiz block.
+Rule: An AC that names the targets of a rule either points to the rule (or to the page's table) without a gloss, or
+lists every place of the rule that applies, checked line by line against the rule.
+
+### 2026-11-24: AC80 narrows A71-6's ladder placement (#71, judge_ux round 1, consistency)
+A71-6 (`ia.md:649-651`) puts the ladder "after the review block or its button, or after the counter when the panel
+has neither". AC80 (`lesson/acceptance.md:2038-2039`) drops the last case. A71-1 offers no review on a runner error,
+while A71-6 still draws the ladder there, so that row is exactly the case AC80 leaves without a placement.
+Rule: When an AC restates a placement or entry rule, copy every alternative of the rule, and walk each case the
+neighbouring rules exclude (here A71-1's runner error) against the AC text.
+
+### 2026-11-24: Acceptance says the review's retry looks "as every other Повторить" while its own Button row draws one default (#71, judge_ux round 2, consistency)
+`lesson/acceptance.md:357-358` ("a secondary sm Button, inside the destructive Alert's `.alert-actions`, as every other
+"Повторить"") contradicts the same file's Button row (`:303`, "status actions (default sm)") and Copy row (`:1158`,
+status actions "Повторить / ..."): the environment status bar's "Повторить" (`prototype.html:3082`) is default sm and in
+no Alert. The prototype comment at `prototype.html:3034` ("present and empty in every #37 state") also still reads wider
+than Prototype limitation 6 (e), which draws `#mentor-status` in the 20 `#state-mentor-*` states only.
+Rule: When a note justifies markup by "every other X", grep X in this page's Components, Copy and prototype and make the
+sentence true for each hit; re-read the HTML comment beside any element whose scope a round changed.
+
+### 2026-11-24: A state glob kept its old meaning after a new state joined it (#233, judge_ux round 1, consistency)
+Dashboard acceptance.md uses `attempts-*` for the one-course #35 states, and #233 added `attempts-two-courses`,
+which the glob now matches. AC61 (:620) says the `attempts-*` states show one block, AC67 (:651) says no row in
+the `attempts-*` states holds a course name, and L4 (:209) says the heading links of the `attempts-*` states
+open catalog `default`: all three are false for `attempts-two-courses` (two blocks, course names in every F18
+row, heading to `#state-courses-two`), and AC67 contradicts its own first sentence. The same L4 item also
+leaves out the six block-1 module rows of `courses-all-passed`, which open catalog `default` with other
+progress (design row: "block 1 rows: cat `#<moduleId>` L4"), so the opening "every link ... same sample
+progress, except" claims they match.
+Rule: When a new state id matches a glob or list the note already uses, grep every use of that glob and
+either exclude the new state by name or confirm the claim holds for it; and check each L-rule enumeration
+against the design table row by row, every state and every link kind.
+
+### 2026-12-01: AC88 dropped the flow's "when that height changes" condition (#286, judge_ux round 1, usability)
+The added AC88 case says the terminal reflows and sends its size again whenever the key note appears or goes while
+attached. The flow (F8 error states intro) conditions it on the frame's height changing, and A286-1 itself says the
+frame stays at its `12rem` floor at 375x667 and 320x568, where `environment-panel.tsx` (`min-h-48` frame,
+ResizeObserver -> `fitChanged`) sees no change and sends no resize. A tester at those viewports would mark a true
+app as failing.
+Rule: When an acceptance case restates a flow sentence, keep every condition of that sentence ("when X changes",
+"at width Y"); a dropped condition turns a true check into a false one.
+
+### 2026-12-01: Tagged a Layout bullet "(from #286)" though #286 is a design issue (#286, judge_ux round 1, consistency)
+The new Layout and breakpoints bullet "Status notes and the terminal frame (from #286)" uses the release tag with a
+design issue. In every acceptance file each "from #n" names the dev issue that ships the behaviour (#30, #35-#37,
+#39, #68, #170, #220); the #71 and #108 design changes tagged their rows with the dev release ("from #37", "from
+#170"). The wrapping and the resize shipped with #170 (PR #280), and the Status section says #170 is the only new dev
+work, so "(from #286)" reads as a pending release that does not exist.
+Rule: "from #n" in acceptance notes names the dev issue that ships the behaviour, never the design issue that
+records it; cite the design decision by its id (A286-1) instead.

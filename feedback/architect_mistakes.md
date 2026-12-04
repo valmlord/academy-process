@@ -2946,6 +2946,38 @@ the F6 listener the design does wait for. Run A pass 1 shows it: `:223` fails at
 Rule: For every "no change" row, name what decides where the input lands (DOM attribute from SSR, or state set by an
 effect) and check it in the installed library source; a keyboard Tab through a roving-focus widget is not native.
 
+### 2026-11-18: Stale-text grep predicted empty while its pattern hits a true line the design keeps (#188, judge_design round 1, architecture)
+Design 6 T7 says `rg -n 'rethrow|...' packages/lesson-schema/src ...` "prints nothing". The pattern `rethrow`
+also matches validate.ts:33, the readFailureReason doc "the caller rethrows it", which is true (readText:48 rethrows
+an error without an errno code) and which the design leaves unchanged (5.1 replaces only :53-61). So T7 is red on a
+correct diff: the tester reports a false failure, or the coder rewrites a true comment to quiet the grep.
+Rule: Before writing "prints nothing" for a grep gate, run the pattern on HEAD and account for every hit as either
+replaced by the design or excluded by the pattern.
+
+### 2026-11-17: M20's red test watches the fake daemon for a close that an upgraded HTTP socket never emits (#198, judge_design round 1, architecture)
+Design 7.2 and section 9 copy 4o's "a framing error closes the attach socket": the fake daemon sends the marker and a
+type-3 header, "its server socket sees the close within 1 s". The fake daemon is the `http.createServer` pattern of
+`exec.test.ts:104-166`; an http server is `allowHalfOpen: true`, and after the upgrade nothing closes its end. Measured
+in the probe clone with the probe `check-process.ts` and the real `DockerEngine`: with the correct handler the client
+socket is destroyed, yet the server socket shows only `end` (from the client's half-close after the checks tar, before
+the marker was even sent) and no `close` within 1 s, so the row is red on the correct code. The obvious repairs cannot
+fail: the server's `end` arrived before the framing error, so a test on `end` is green under M20. The design measured
+RC15 and RC16 against the probe but not this row's observable.
+Rule: For every "the peer sees X" assertion, run the correct form and the mutant against the fake peer the design
+names, and name the event that only the mutated line changes (here: the server writes after the barrier and sees
+`close`/EPIPE only when the client destroyed its socket).
+
+### 2026-11-18: Mutation clone procedure written without an install step, and two commands that skip ^build (#137, judge_design round 1, operations)
+Design section 6 tells the tester to `git clone --local` the worktree, apply the task diff, mutate and run vitest,
+but never says `pnpm install --frozen-lockfile` in that clone (only 7.3 mentions it for the second clone). Run as
+written, every row M1-M6 exits 254 with `Command "vitest" not found`: a non-zero exit that reads as "red" for all
+six mutations. Section 7 also offers `pnpm --filter @academy/web test` and `pnpm --filter @academy/web typecheck` as
+the whole-suite and typecheck commands; neither builds `packages/*/dist` (turbo `^build`), so in a fresh clone they
+fail with 12 unresolved-package files and TS2307 for `@academy/db`. They pass in the worktree only because an old
+dist happens to match. The M6 row's expected-red list also missed the idle-notifications test.
+Rule: Before handing a procedure to the tester, run it once from an empty clone exactly as written, and prefer the
+CI command forms (`pnpm test`, `pnpm typecheck`) to package filters that skip the dependency build.
+
 ### 2026-11-17: Red/green isolation proved by the branch diff, while PR CI runs on a merge with a moving main (#201, judge_design round 1, architecture)
 Design 4 claims "`git diff c4 c5 --stat` shows only ci.yml, so A is the only difference between red and green". CI runs
 only on `pull_request` (ci.yml:3-6), which checks out `refs/pull/<n>/merge`, recomputed against main's head at each
@@ -2998,3 +3030,1643 @@ inline scripts run) does not have this effect.
 Rule: Before choosing "JavaScript off" as a hydration control, list which targets live inside a streamed boundary
 (notFound(), Suspense, async pages) and either pick a control that keeps inline scripts (abort `/_next/static/chunks/**`)
 or name those sites as not driven red in the design.
+
+### 2026-11-18: Real-daemon control counted a run green from the JSON report, which vitest writes before the global teardown (#181, judge_design, operations)
+Design 7 step 3 judged the 20 I-conc-docker runs by `numPassedTests == 1 && numFailedTests == 0` in each JSON file and
+only echoed a non-zero exit code. vitest 5.0.5 runs `_teardownGlobalSetup` in `Vitest.close()` (cli-api chunk, line
+13232), after the reporter has written the file. So a run whose `teardownRun` (harness.ts:349-367) found the sentinel
+or an owner object missing, or a run cut by `timeout` before teardown, still reads as a pass, and no step checked the
+daemon for leftover run-labelled objects after the loop. The brief asked for checked teardown.
+Rule: When a control's evidence comes from a test runner's report, check when the runner writes it relative to the
+teardown, and make the pass criterion include the exit code and a post-run listing of the objects the run may leave.
+
+### 2026-11-18: A "no new test, same outcome as today" failure row was wrong about what the new re-create does (#181, judge_design, architecture)
+Design 4 row F8 said a re-create that succeeds after another process removed the container gives "the same outcome as
+the caller's retry of the ensure". It does not. The retry runs `ensureVolume` first. The re-create in the adopt loop
+does not, and the container body mounts the volume by name with no `VolumeOptions.Labels` (`spec.ts:104-110`). So if
+the other process's `DELETE` (`runtime.ts:165-172`, container then volume) removed the volume too, Docker creates an
+unlabelled volume during our create. Every later ensure of that key then fails `ensureVolume` with
+`WorkspaceIdentityMismatchError` until someone removes the volume by hand. Today the same race exists only in the
+milliseconds between `ensureVolume` and the first create, and the adopt path ends in `ContainerNameUnresolvedError`, a
+clean retry. The re-create keeps that window open for up to 5 s.
+Rule: When a design adds a retry of a write, list what the caller ran before the original write (ensures, checks) and
+say for each one whether the retry still holds it. A row that says "same as today" has to name the call path it is
+compared with.
+
+### 2026-11-18: The recorded residual window was sized as "a few milliseconds"; it lasts until the daemon mounts the volume (#181, judge_design round 2, architecture)
+Rev 2 records the remaining F8 race in the ADR-0010 consequence bullet as "the few milliseconds between the two
+calls" (ensureVolume, then the container create), and F8, K8 and Q4 say the same. A remove can delete the volume until
+the daemon takes its reference on it, and that happens inside our create at `setHostConfig` (moby v28.0.4
+`daemon/create.go:203` -> `registerMountPoints`, `daemon/volumes.go:213-221`, `WithCreateReference`), after
+`newContainer` (:166) and `CreateLayer` (:189). Before the reference, `VolumeStore.Remove` (`volume/service/store.go:809`
+`hasRef`) lets the remove through. `CreateLayer` is the slow part of a create under load, the very duration #181 measured
+beyond 375 ms. So the window is the create's pre-mount time, not milliseconds, and the ADR would record it too small.
+The design's own F8 cites `create.go:203` and the findings cite `:189` before it. (Round 1's architecture finding said
+"milliseconds" too; it was wrong in the same way.)
+Rule: When a design records a residual race window in an ADR, end it at the point the other side can no longer act
+(here: the daemon's volume reference), read the daemon code up to that point, and state its length in the terms of the
+slow steps on that path.
+
+### 2026-11-18: Test plan retagged a shared image name to fake a leftover the shim could fake (#176, judge_design round 1, security)
+Design 5 T2 ran `docker tag node:22.23.4-alpine academy-web:t31` and later `docker image rm academy-web:t31`, gated only
+by the T0.2 check run before pnpm install and T1. `docker tag` moves an existing tag without error, so a `:t31` image
+another session built in the meantime would lose its tag, and the step 4 "only Untagged" check cannot see that. The
+shim already refuses that `image rm`, so the real tag adds no coverage: the listing is the only thing it feeds.
+Rule: A test plan fakes a state in the shim it already has before it writes to Docker. A write that is still needed
+names an object the run created and checks right before the write that the name is free.
+
+### 2026-11-18: Test plan prescribed a counter reset the orchestrator's dry-run could not run (#176, judge_design round 1, operations)
+Design 5 T0.6 resets the shim counters with `rm -rf "$S/state" "$S/calls.log"; mkdir -p "$S/state"`. In the
+orchestrator's dry-run the Claude Code safety check refused that `rm -rf` on a variable path, and the run went on with
+per-run dirs plus `ln -sfn`, which the design does not describe. A tester who improvises the reset can leave a real
+`$S/state` directory, where `ln -sfn` puts the link inside it and old counters carry over, so T1a stops at
+`STOP preflight listing failed` before the trap and T2 loses its preflight bypass. Each run's `calls.log` is also
+overwritten by the next one, so the `image rm` count cannot be checked afterwards.
+Rule: Each step of a test plan is run once as written before the design goes out, and any state reset uses per-run
+directories (no `rm -rf` on a variable path) with a check that the reset worked before the run starts.
+
+### 2026-11-18: T3 recovery triggered by a later listing, not by the run's own evidence (#176, judge_design round 2, security)
+Revision 2 T3 step 5 runs `compose -p academy-t31 down --remove-orphans` and `image rm` of the `:t31` refs when "a
+`left behind` line, or the T0.2 listings print something". The second trigger fires on objects T3 never created: if
+another session (another worktree runs the same script with t31) starts between step 2 and T3's preflight, T3 prints
+`T31 STOP leftovers of academy-t31 exist`, creates nothing, and the recovery then tears down that session's stack and
+images. The same holds when such a session starts after T3's own `RESULT OK` and before the post-run listings. T3 also
+has no exit-point rule for the preflight STOP lines that T1/T2 have.
+Rule: A recovery step removes only what the run's own log proves the run created and left (here: teardown ran, no
+preflight STOP, a `left behind` line); objects a later listing shows without that evidence are reported, never removed.
+
+### 2026-11-18: Revision 2 named per-run dirs that already exist under the scratch root (#176, judge_design round 2, operations)
+Revision 2 T0.6 says each run gets "a name not used before (T1a, T1b, T1c, T1d, T2, T2b)", but `$S/T1b` and `$S/T1d`
+already exist with filled `state/` from the orchestrator's round-1 dry-run. At T1b the reset chain stops at `mkdir`,
+`$S/state` still points at T1a's counters, the emptiness check fails and the tester stops. Fail-closed, but the plan
+is not executable as written. The T3 recovery also re-checks only the four T0.2 listings, which omit the
+`academy.workspace.instance=t31` ps/volume/network listings the script's preflight (:64-73) checks, so a leftover probe
+workspace (`api ensure`, :373) survives `compose down` and the recovery reads clean while the next run STOPs.
+Rule: Before naming run directories, `ls` the scratch root and pick names that are absent; a recovery's closing check
+lists everything the script's own preflight lists.
+
+### 2026-11-21: Course id boundary rule scoped to "a URL's course id" while server actions take it as an argument (#219, judge_design round 1, security)
+The #219 ADR-0009 amendment (plans/219-design.md:184-186) checks the id form and looks the id up among listed names
+only for "a URL's course id", and says a lesson page's server actions read "the URL's course" (:182). The lesson
+actions take `courseId: unknown` from the browser (`apps/web/app/(app)/courses/[courseId]/lessons/[lessonId]/actions.ts:35-89`,
+`lib/workspace/environment.ts:98-108`), independent of the page URL, and the not-found page's course id comes from a
+mechanism #220 has not chosen yet. A faithful #220 could read the action argument into a per-course read with no form
+check, leaving only the fs layer's real-path check between browser input and a joined path.
+Rule: A rule about untrusted input names every way the value enters (route params, server action arguments, headers,
+API path params) and puts the check in the one function that turns the value into a read, so no caller can skip it.
+
+### 2026-11-21: ADR text justified a decision with a "required" CI job that GitHub does not enforce (#219, judge_design round 1, operations)
+The #219 amendment (plans/219-design.md:163-164, also alternative 1 at :35-36) keeps the export failing the image
+build on one broken course because "a failing course reaches main only past the required `content:validate` job".
+`gh api repos/valmlord/academy/branches/main/protection` answers 404 "Branch not protected" and `.../rulesets` is
+`[]`: no job is required, and the 2026-10-28 (#23) entry already recorded this. The real guards are the `content`
+job and the `e2e` job's `docker compose up -d --build` both going red, plus the process rule that a PR merges only
+on green CI. The same design accepted "a renamed course directory orphans progress, nothing checks this" although
+the startup recompute already reads every progress row and folds unknown-course rows into one generic `skipped`
+count, so one log line per unknown course id would tell the operator, and renaming back is a recovery the text
+never states.
+Rule: Every enforcement word in ADR text ("required", "blocked", "only past") is backed by a quoted API or file
+answer in the design; a silent data-orphaning residual names the log line that reveals it and the recovery step.
+
+### 2026-11-21: Amendment replaced a sentence by ordinal alone, with two counting conventions in one entry (#219, judge_design round 1, architecture)
+The #219 amendment (plans/219-design.md:165) says "Item 2's first sentence reads ..." without quoting the sentence it
+replaces, and section 6 does not list it among the byte-for-byte quote checks. The same entry calls item 1's "The web
+server reads ..." its "second sentence" (:157), counting the bold title "Runtime reads of an allowlisted copy." as
+sentence one, but calls item 7's "An unreadable or invalid ..." its "first sentence" (:146), not counting "Failures.".
+By the item 1 convention, item 2's first sentence is the title "The allowlist, by structure.", so the replacement
+target is ambiguous in an ADR whose original text stays and whose amendment "wins once accepted".
+Rule: An amendment that replaces text quotes every replaced sentence whole, never an ordinal alone, and the coder's
+quote check lists every replacement in the entry, counted against the entry's replacement bullets.
+
+### 2026-11-21: Class sweep named three operator signals, the test list covered only some of them (#219, judge_design round 2, operations)
+Revision 2 of the #219 design (plans/219-design.md:63-65) lists the signals for a failing course and a root failure:
+the web request log line (item 7, now naming the course id), the recompute line and the reconcile line, each also
+naming the root on a root failure. The #220 test list (:408-425) asserts the recompute line for failing course B,
+the unknown-course line and placeholder, and the reconcile line naming a failing course, but nothing for item 7's
+web line (`apps/web/lib/course/server.ts:18`, no test matches `course read failed` today) and nothing for any of the
+three root-failure lines, whose meaning #220 changes (a missing `course.yaml` is no longer a root failure). A signal
+with no test can lose its course id in #220 and every judge would still pass.
+Rule: When a design names log lines as the mitigation for an invisible state, the follow-up test list has one
+assertion per named line and per variant (course failure, root failure), counted against the sweep.
+
+### 2026-11-21: Guarded a dialog test on the owner's stack by one identifier, and closed a fetch list with no check (#206, judge_design round 1, security)
+Design D1 put a test that opens the reset dialog outside the DESTRUCTIVE_E2E gate, so it runs on Stepan's plain
+`pnpm test:e2e` against his real firstLesson workspace. The only "never press Сбросить" check was
+`rg resetConfirmLabel`, a form check: `dialog.getByRole("button").last().click()`, a `/Сбросить/` name regex or an
+Enter after a focus move all pass it and reset his folder. The same test plan said the builds "may fetch exactly"
+two images, "nothing else", but its read script keeps only turbo-prefixed lines, so no command ever looks at a build
+line, and section 4.2 claimed "nothing touches any object this run did not create" while both Dockerfiles write the
+shared `id=pnpm` BuildKit cache mount and `pnpm install` in W and C writes the host pnpm store.
+Rule: A safety property of a test that runs on the owner's stack is checked by its effect (list every interaction
+call in the test and its helpers, the set must equal the prescribed one), never by grepping one name; every closed
+"only X" list in a test plan has a command whose output decides it; an absolute "touches nothing it did not create"
+names each shared write (cache mounts, package stores) as an explicit exception or is not written.
+
+### 2026-11-21: Red-set prediction ignored Playwright project dependencies (#206, judge_design round 1, architecture)
+Design 4.4 predicted for R "skipped + did not run = B" and for N two failed tests (E-live-reset and E-reset-cancel), and
+D1 said a failure in lesson.spec "fails only this test". playwright.config.ts:107-112 makes `terminal` depend on
+`chromium`, and Playwright 1.64.1 runs a project only when every dependency project passed (runner/index.js:6757-6759,
+6773-6775). So one red chromium test turns the whole terminal and terminal-webkit projects into "did not run":
+E-reset-cancel never runs in N, and both R and N would read NOT AS EXPECTED and stop the tester on a correct product.
+Rule: Before predicting a red set, read the runner config's project graph (dependencies, serial mode, shards) and the
+runner's rule for dependents of a failed project; list every test that the failure stops from running.
+
+### 2026-11-21: Error-block anchor matched by the test's own title, and a wait with no command (#206, judge_design round 1, operations)
+Design 4.4 R checks that E-live-reset's error block has "a line containing `under the reset dialog` and not `notices
+shown`". The block starts with the failure header, and the test title "...stay announced under the reset dialog
+(AC51)" is in it, so the header alone meets the check when the second read fails (scratch spec, Playwright 1.64.1:
+header line plus `Error: under the reset dialog, notices shown`). The check cannot tell the first read from the second,
+and 4.6 claims it does. The same read filters the log down to turbo-prefixed lines before it extracts the `T32` lines,
+which carry no prefix, and the 60-minute hang limit gives no command that waits. The project-dependency part of the
+red sets is the architecture entry above, found in the same round.
+Rule: A log anchor that tells two failures apart matches the full message line (`^ *Error: <message>$`), is checked
+against the test title and header, and is run once on a scratch failure of each kind. A read names which stream each
+item comes from, and a time limit on a background run comes with the literal bounded wait command.
+
+### 2026-11-21: Self-test expectations named a subset of items, and one of them wrongly (#206, judge_design round 2, operations)
+Design r2 4.8 says K1 read in mode R gives "C6 OK and C7R OK (C1, C2, C3 BAD)". The read's C1 takes K1's own rc file,
+which holds `rc=1` (K1 fails on purpose), and mode R expects `rc=1`, so C1 is OK, not BAD; C4 (passed 0, not Pc-1, no
+`did not run` line) and C5 (setup+chromium line count) are BAD and not listed. X3, X5, X6 and X8 also turn further
+items BAD (X5 changes a ✓, so C4's passed-equals-✓ count breaks too) while 4.8 allows other BAD items only "where
+listed". 4.8 then says a self-test that comes out otherwise stops the tester before R, so a correct read stops the
+run. The same section asks for one Bash call per poll of up to 540 s without naming the call's timeout; the tool's
+default is 120 s.
+Rule: For each read self-test, write the full expected vector (every item OK or BAD) derived from the doctored input
+and the rc file actually passed, or state that only the named items are judged; a poll prescribed as one tool call
+names the call's timeout, above the loop's own bound.
+
+### 2026-11-21: One doctored self-test input with no before/after check, while the design claims all have one (#206, judge_design round 3, operations)
+Design r3 4.8 X7 builds `206-x7.log` by appending a line to G's log and states C2 OK because "the last T32 line is
+still `T32 RESULT OK`", but X7 has no precondition before or after the edit: nothing checks that G's log ends in a
+newline (otherwise the line joins `T32 RESULT OK`, C2 turns BAD and a correct read stops the run), that `alpine:3.20`
+is absent from G's log and present once in the copy, or that the `^T32 ` lines are the same in both. X5s, X10 and K4d
+each have both checks, and F16 says "preconditions on every doctored edit", so the claim is false for X7.
+Rule: Every doctored input, an append included, gets a command before the edit and one after it that prove exactly
+the change the expected vector assumes; list the doctored inputs and tick each one off before claiming "every".
+
+### 2026-11-21: Dropped the only self-test of a check moved into C5, while C5's clause is the sole guard (#206, judge_design round 3, architecture)
+Design r3 drops C6 and X6 and says a second failed test in R or N "is a second ✘ result line, which C5's exactly one ✘
+reads BAD". No kept self-test makes C5 BAD through that clause: X9 is BAD on "terminal lines, no ✘", K2-R and X10 on
+"count 1, no E-live line". A C5 without the "exactly one ✘" and "E-live ✓" clauses prints the same vectors, passes every
+self-test, and reads an R or N log with a red E-live, or any second red chromium test (F11), as AS EXPECTED; C1, C2,
+C7R and C8 are the same in that log. 4.8's own rule ("a self-test exists where a wrong read could report OK on a red
+result and no other kept check would catch it") keeps exactly this case, as it kept X5s for the skip.
+Rule: When a scope cut moves a guard from a dropped check into a clause of a kept one, find a kept self-test whose
+expected BAD comes only from that clause; if none, add one, and list which clause each kept self-test's BAD isolates.
+
+### 2026-11-21: Fetch list command omits the resolve and FROM line forms tester.md names (#206, judge_design round 4, operations)
+Design r4 4.2 says the image fetch list is closed per tester.md:60-70, but its grep keeps only `load metadata for`,
+`Pulling from`, `[auth]`, `naming to` and `unpacking to`. tester.md defines the closed build case by every resolve,
+metadata, fetch, auth/pull-token or `FROM` line. On two real isolated-stack logs (#216, 2026-11-21) the
+`docker/dockerfile:1` frontend shows up only as `resolve image config for docker-image://docker.io/docker/dockerfile:1`,
+which the command never prints, while the allowed `load metadata for docker.io/docker/dockerfile:1` never appears.
+So the one fetch the list allows for the frontend is never observed, and a different frontend or base would not be
+either.
+Rule: Before closing a fetch list with a grep, run that grep on a real build log from the same recipe and check that
+every line form the governing rule names (resolve, metadata, auth, FROM, naming, unpacking) is in the pattern and
+each allowed entry actually appears in the output.
+
+### 2026-11-21: Bounded leftover slot-uid processes by "the next start kills them", against a same-uid killer (#199, judge_design round 1, security)
+The #199 rebuild says the slot's next start is the backstop for a failed cleanup, that "two checks never share a uid",
+and in ADR-0002 item 12 "Cleanup" and S199-10 that leftovers live "until the slot's next start". The cleanup and the
+setup are themselves processes of the slot uid, and residual (1) puts learner code under that uid. A learner process
+that loops `kill -9 -1` kills the cleanup and every later setup before their own kill line (exit 137, uncounted
+not-started), so it runs until the container stops; `kill -STOP` turns the cleanup into `timed-out`. The 137 row named
+only the OOM killer and a container stop. The #163 round-2 entry had already made the prelude kill the guarantee
+against a leftover reaching the next check's `checks/`.
+Rule: For every guarantee that rests on one process of uid U killing all others of U, list the processes of U the
+adversary controls, ask what they do if they act first (kill, stop, ptrace), and state the bound that holds then.
+
+### 2026-11-21: Mutation rows whose named assertion cannot go red, and fake-clock rows shipped with no negative run (#199, judge_design round 1, architecture)
+The #199 rebuild maps every mutant to "the exact test and assertion that goes red" and procedure 21 rejects a red at
+any other assertion, yet two rows fail that on paper. RC9b's named "settle(250): 1" stays 1 under a 100 ms period,
+because the design's own settle model schedules the next poll only after the inspect crosses the socket in the real
+barrier; the difference appears one step later, at an assertion with no message (the round-13 RC9 class again).
+I-c13 asserts setup `not-started` before "exitStatus 123", so under M26 (plain `cd`) the setup starts and the
+unnamed first assertion fails before the named one runs. The design handed every RC negative run to the coder
+instead of running them, and stated "a container stop gives exit 137 `killed`" without a measurement, although Docker
+unregisters a container's execs when it exits, so the inspect answers 404.
+Rule: For each mutation row, walk the test's assertions in order under the mutant and confirm the first failing one
+is the named one; run every fake-clock row against its mutant before the design ships, not after.
+
+### 2026-11-21: Procedure 21 compared Docker objects of other sessions, and four mutation rows could not be decided as written (#199, judge_design round 1, operations)
+The #199 rebuild of procedure 21 lists every `academy.workspace.test-run` object and every managed container. It then
+requires "equals before" and "managed containers show only instance `local`". On the shared daemon the before-listing
+already held another session's `wks-t31-*` container, and that container vanished during the rehearsal with no action
+of the run. Step 8 was false before anything ran. The same design had more steps that do not hold:
+- M26's red test asserts setup `not-started` before the named "exitStatus 123", so the mutant goes red at the wrong
+  assertion.
+- Ten RC rows name no assertion message for the FAILLINE rule.
+- `-t '<name>'` breaks on I-c4's apostrophe.
+- Q5 needs `terminate` before the coder wrote it.
+Rule: A procedure's Docker checks compare only objects carrying the run's own id (the printed `run <id>`, instance
+`t<id>-*`). For every mutation row, walk the red test's assertions in order under the mutant and confirm that the first
+one to fail carries the row's message. Run every dictated command once with the real names in it.
+
+### 2026-11-21: Rev 2 Done gate fails on main, and the slot-trust cost omits the restart trigger (#199, judge_design round 2, operations)
+The #230 Done line runs `rg '\p{Cyrillic}'` over the five ADR files whole. On main before #230 changes anything, it
+prints 13 lines of quoted UI strings (ADR-0007, 0010, 0011), so the gate can pass only if accepted product text is
+deleted. The #230 issue body also kept an older Done line than the design's. Separately, the slot-trust "cost"
+paragraph names only results other than `clean` and calls them rare. By the same rule, every service restart makes
+the first check in each adopted workspace fail uncounted and stop the container, which ends the terminal. That
+trigger is routine (every deploy), and Stepan accepts the rule without it being stated.
+Rule: Run every dictated gate on today's main before sending it. A gate that is not red on main by design checks
+added lines only (`git diff -U0 main | rg '^\+'`). When a rule's cost is stated for Stepan, walk every trigger of the
+rule, including service restart and deploy, and name the most frequent one.
+
+### 2026-11-21: The #230 Done block renders as other commands, and option B leaves the trust read unlocked (#199, judge_design round 3, operations)
+The block the orchestrator pastes into #230 puts the gate commands on indented plain lines with no code fence. GitHub
+renders them as Markdown, so `\+`, `\(` and `\)` lose their backslashes and `<n>` is dropped. The rendered H4 regex
+`follow-up\s+issue)` is an rg parse error, `|| true` hides it, and H4 prints FOLLOWUP-OK with the placeholder still in
+the file. Separately, ADR-0010 item 14 does not say that a run request reads the start record under the workspace lock.
+Under option B, two checks of one attempt after a restart can each restart the container, and the second restart ends
+the first check with `service-stop`. 9.2.1 then states B's cost for a one-check attempt only.
+Rule: Text meant for an issue or PR body puts every command in a code fence and is checked with `gh api markdown`
+before it is pasted. A contract rule that decides on in-memory state says the state is read after the lock is taken,
+and its cost is walked with concurrent requests.
+
+### 2026-11-21: V2 locked the trust read of run requests only, and asked a non-reentrant lock to be taken twice (#199, judge_design round 4, architecture)
+Revision 4 made a run request read the start record after taking the workspace lock. The other stopper in the same
+ADR-0010 item 14 paragraph, the stop after a cleanup result other than `clean`, still queues on the FIFO lock and
+stops unconditionally. Behind a `PUT W` (the learner's restart from the menu) or, under option B, behind a run request
+that already stopped, started and recorded, it stops the fresh trusted container and ends that check `service-stop`.
+Separately, item 14 says the run request holds the lock through the stop and start, while item 8 and 9.2.1 say the
+stop and start take the lock "as `POST W/stop` and the start path do". `KeyedMutex` is not reentrant: a nested
+`mutex.run` on the same key waits for the task that awaits it, and the workspace hangs until restart.
+Rule: When a lock rule is added for one actor, list every actor that reads or acts on the same state and give each the
+read-after-lock rule; when a rule says "hold the lock across X", read the lock's code and say how X runs inside that
+hold (no second acquisition of a non-reentrant lock).
+
+### 2026-11-21: V2's lock hold, implemented through the manager, hangs the workspace and stops every idle stop (#199, judge_design round 4, operations)
+The same V2 text as the architecture entry above, seen for its blast radius. Following item 8 ("take it as `POST W/stop`
+and the start path do") and 9.2.1 ("the same path that starts a workspace today") inside the hold item 14 asks for
+means `manager.stop` or `manager.ensure` inside `mutex.run` on the same key. Measured with a copy of `KeyedMutex`: the
+nested task never settles. Every later request on that workspace then queues forever, and since `every` (main.ts)
+skips a tick while the previous sweep runs, no workspace is idle-stopped again until the service restarts.
+Rule: For a lock rule in a contract, name the call path that runs inside the hold and state its failure on the real
+lock implementation; say what is called directly so that nothing takes the lock twice.
+
+### 2026-11-21: The #196 lock obligation banned a call shape, not the hang, and kept an option-B clause for both options (#199, judge_design round 5, operations)
+Constraint (i) says nothing calls `mutex.run` on a key it already holds. A run request that holds the lock and awaits a
+stop the cleanup path queued on the same key meets that wording and still hangs (measured). The reach sentence named
+one workspace and left out the idle sweep, which stalls for every workspace. Test 2 of the same paragraph says "under
+option B", and the paragraph is kept whichever option lands, against 9.2's "drop the other option's sentences".
+Rule: A constraint written to prevent a failure states the failure's condition (hold and wait on the same lock) and its
+whole reach, not the one call that showed it; text kept for every option names no option.
+
+### 2026-11-21: Dictated a component comment that its own failure-mode table contradicts (#216, judge_design round 1, architecture)
+Design 1.1 dictates for `scrollable-code.tsx` "Pane split, one-pane switch, window width, zoom and text size all change
+the pre's box". The one-pane switch does not: below 64rem both panes share one grid area of `main.lesson-layout`
+(no padding), and the hidden pane is `position:absolute; inset:0` of the same box, so the `pre`'s width is the same
+shown and hidden; F6 of the same design says exactly that. Zoom also leaves the box in CSS px unchanged while the
+`.prose` 70ch cap holds. The coder would copy a false comment (the #121 and #156 lesson again).
+Rule: Before dictating a "these all do X" comment, check each listed case against the CSS that sizes the element and
+against the design's own failure-mode rows; state the cases where X does not happen and why the result is still right.
+
+### 2026-11-21: "Same width shown and hidden" stated from the tall-viewport grid only (#216, judge_design round 2, architecture)
+Round 2 put "the `pre`'s width is therefore the same shown and hidden" into "Verified" and F6, and took the judge's
+comment "a one-pane switch ... changes neither the box nor the overflow" into 1.1. At viewport height <= 30rem
+(`globals.css:405-408`, rows `auto auto`) the shown lesson pane grows to its content and the document scrolls, while
+the hidden pane is `inset:0` of `main` and its `ScrollArea` (`overflow-auto`, `page.tsx:150`) overflows vertically;
+with classic scrollbars, which AC75 itself was measured with, the scrollbar narrows the `pre`. The observer still
+catches it, so only the dictated text is false; the round-1 wording came from the judge, the "Verified" line and F6
+are the architect's.
+Rule: A "same box in both states" claim is checked against every media block of the layout (height queries too) and
+against classic scrollbars of every scroll container between the element and the grid, before it is written as
+verified.
+
+### 2026-11-21: "Their assertions do not change" for a fixture swap that leaks into a later loop iteration (#135, judge_design round 1, architecture)
+Design 8.3 replaces every `write(\`${L}/quiz.yaml\`, "q: 1\n")` with a helper that also writes task.md with the
+`` **`q`** (квиз): ... `` sentence, and says the assertions of the three affected tests stay. In
+`caps the limit of ready quiz and bug-hunt checks at 3` (validate.test.ts:309-326) the fixture is written once before
+a loop whose second iteration replaces the checks with a bug-hunt check only and expects `[]`; the task.md sentence
+then names "q", which is no quiz check of that lesson, so the new check reports T5 and the test goes red with the
+design followed exactly.
+Rule: When a fixture change adds a file that a new check reads, trace every test that writes it through each
+`withChecks`/loop iteration after the write, and run the old assertions against the new rules before saying they hold.
+
+### 2026-11-21: Merge-order rule without a fetch, ADR text narrower than the code, a miscounted restore criterion (#135, judge_design round 1, operations)
+Design section 6 makes `git merge-base --is-ancestor origin/main HEAD` the merge gate for content PRs with no
+`git fetch` before it, while main is unprotected (branch protection 404, `allow_update_branch` false), so the check
+can pass against a stale ref and nothing else enforces it; the design also does not say where the rule is written
+for whoever merges. Section 7's ADR paragraph lists the count markers as "N верных", "N из M" or a percentage and
+the restatement as "Квиз: не меньше K из Q", while 3.3 also triggers on "N правильн..." and accepts
+"не меньше K верных из Q"; T3 points authors to ADR-0001 item 8 although the form is defined in the amended item 6.
+14(d) decides the restore by "the three RESTORED lines" for four mutants (M1, M2, M2b, M3).
+Rule: A merge-order rule fetches the ref it compares and names the place it is recorded; ADR text that defines what
+a check matches is checked phrase by phrase against the regexes; every counted pass criterion is recounted against
+the list it counts.
+
+### 2026-11-21: Prototype run reinstalled the worktree's lesson-schema node_modules; ADR "one word" wider than the code (#135, judge_design round 2, operations)
+The r6 mutant run called `pnpm exec vitest` in the scratch prototype, a package outside the workspace whose
+node_modules is a symlink to the worktree's `packages/lesson-schema/node_modules`. pnpm's pre-run dependency check
+ran a fresh install without the lockfile (`r6/m-before.out`: "Packages are cloned...", `+ vitest 5.1.1`), which
+replaced the worktree's tree: `.bin/vitest` is now 5.1.1 while pnpm-lock.yaml pins 5.0.5 (vite 8.3.8 for 8.3.5).
+The design still says the prototype ran on 5.0.5, offers `git status` as the proof that nothing outside the
+scratchpad changed (git does not see node_modules), and the tester precondition only installs when
+`$W/node_modules` is missing, so the coder and tester would run a vitest that CI does not. Separately, amended
+item 6 defines a count as "N <one word> из M" while the code accepts only `[а-яё-]+`, so
+"Квиз: не меньше 5 tasks из 6." is skipped although the ADR says it is reported; the sweep row calls it "exact".
+Rule: A prototype never shares a node_modules with the worktree through a symlink and never runs `pnpm exec`/`pnpm
+run` outside the workspace; side effects are proven on node_modules too (`vitest --version` against the lockfile),
+not only by `git status`. An ADR phrase that names a character class says the class the regex uses.
+
+### 2026-11-21: ADR clause (e) keeps mid-paragraph terminators; PR comment addresses the author under his own name (#135, judge_design round 3, operations)
+Amended item 6 (e) says the paragraph "is split after every `.`, `!` or `?` that is followed by whitespace, and one
+`.`, `!` or `?` that ends the paragraph is dropped". Section 3.2 and the code also drop the inner terminator and the
+whitespace after it; the clause does not. Read literally with (i) and (j), "... нужно 4 верных." keeps its dot and
+" Квиз: не меньше 5 из 6" starts with a space, so neither grammar matches (measured, `jops3/adr-literal.mjs`): the
+own sentence of 17 of 18 quiz lessons and every mid-paragraph restatement would be "in neither form" and reported
+under (l), while the code reads them. The 7a row (e) is "exact" because its expectations came from the code's
+output, not from the clause. (i) "the id part of (g)" also leaves open whether ` (квиз):` belongs to it. Separately,
+the section 6 PR comment is posted through gh as valmlord, Stepan's own account, and says "Stepan, ... since you
+merge everything here": under the author's name it reads as the author writing to himself (human-text.md), and it
+repeats the PR body's "Merge order" section; "minus #135 itself" names the issue number, not the PR's.
+Rule: Measure each ADR clause by implementing the clause's literal reading, not by comparing fixture output with
+the code; text posted under the author's account is written in his voice and never addresses him.
+
+### 2026-11-21: ADR item 6 (d)/(e) leave out the trimming and the terminator drop the code does (#135, judge_design round 3, architecture)
+Read literally, amended item 6 trims only the lines that (d) joins to a paragraph, and (e) splits "after" a
+terminator without dropping it or the whitespace after it. The reader trims every line outside a fence (the
+first line of a paragraph and every block-start line too) and drops the inner terminator with the whitespace.
+So under the clauses, `- Квиз: не меньше 5 из 6   ` (trailing spaces, also a Markdown hard break "  " before
+a wrapped continuation), `Квиз пройден. Квиз: не меньше 5 из 6.` (fixture e2-dot) and the own sentence of 17
+of 18 quiz lessons are "in neither form" and reported under (l), while the code reads all of them
+(measured, `jarch3/bin/trail.ts`). Section 7a marks (d) and (e) "exact" because the expected column is the
+code's output, the same method revision 3 says it removed. Also (i) "the id part of (g)" does not say
+whether ` (квиз):` belongs to it.
+Rule: Each ADR clause that describes text processing names every transformation the code applies (trim,
+drop, normalise) at every place it applies, and is checked by an implementation of the clause's literal
+reading run over table C, not by the code's output.
+
+### 2026-11-21: Revision-4 ADR item 6 still calls 13 of 18 own sentences "not in the first form" (#135, judge_design round 4, operations)
+The amended paragraph (design section 7) gives the own-sentence form as `` `<id>` (квиз): Q вопросов, нужно K верных. `` and then says a sentence that begins with `` `<id>` (квиз): `` "but is not in the first form" is reported. 13 of the 18 course sentences are not in that form literally ("вопросов-сценариев", "нужно не меньше 5 верных", words before "нужно") and the code reads them with 0 issues (run on a prototype copy: `` `closed-environments-quiz` (квиз): 6 вопросов-сценариев, нужно не меньше 5 верных. `` and "... 6 вопросов про всё подряд, нужно 5 верных." give 0 issues). The next bullet, "Counts written another way are not recognised, and their sentences pass unchecked", is false for anchor-led sentences: "`closed-environments-quiz` (квиз): шесть вопросов, нужно пять верных." and "..., нужно 5/6." are reported (T4). Section 7a ran only examples that agree with each sentence, never the course's own variants A, C, D against the sentence that says what is reported.
+Rule: For every ADR sentence that says what is reported or what passes, run the course's own variants and the other bullets' examples against it, not only the sentence's own examples.
+
+### 2026-11-24: Issue text made the source of a file path with no form check (#221, judge_design round 1, security)
+plans/221-course-reference.md Q1 makes "the `<course-id>` of the "Module / lesson" path in its issue" the course
+of a task and builds `docs/courses/<course-id>/reference.md` from it. valmlord/academy is public and the
+module.yml form is open to any GitHub account, so that field is untrusted text, and it now reaches roles that have
+Bash (content-researcher, practice-designer, student). The design states no form for the value (one path segment,
+an existing directory directly under `course/`, ADR-0009 item 6), no "ask on mismatch", and no rule that the value
+is data and never pasted into a shell command. F3 even says the orchestrator's prompt carries the path, which
+contradicts Q1 naming the issue as the source.
+Rule: When a design turns issue or other untrusted text into a path or argument an agent uses, name one source,
+state the accepted form and the existence check, say what the role does on anything else (stop and ask), and
+forbid interpolating it into a shell command.
+
+### 2026-11-24: Tester grep could not see .claude/, and a count check could not fail (#221, judge_design round 1, operations)
+T1 of the #221 tester plan ran `grep -rn ... .` from the product worktree root and expected the one historical
+`./.claude/feedback/...` line. In an agent's Bash `grep` is a shell function that runs ugrep with `--ignore-files`,
+and the product `.gitignore` ignores `/.claude/`, so every process-repo hit (CLAUDE.md, the content briefs) is
+silently dropped: the check meant to catch stale pointers in the process repo saw none of it. T2 also expected
+"at least 1" `_contract.md` per brief, but each brief already names `_contract.md` once in its load list, so the
+check passed before any edit.
+Rule: A tester grep across both repos uses `command grep` (or `git grep` per repo), and every expected count is
+checked against the current tree first: if the unchanged tree already meets it, the check cannot fail.
+
+### 2026-11-24: #220 design obliges #241 to add the stub course #241 ruled out, and claims the proxy matcher covers every app path (#220, judge_design round 1, security)
+`plans/220-design.md:213` ("the content team adds the #217 stub only with #241") and `:319` ("the stub course added
+together with it") hand #241 a second course in `course/`, while #241's own text decides the two-course e2e runs
+against a fixture root "not a stub course in `course/`, so the learner never sees a test course". #220 is not the
+owner of that choice. `:139` says the matcher `proxy.ts:36` "already covers every app path"; the negative lookahead
+`(?!_next/static|_next/image|favicon.ico)` is unanchored, so `/favicon.ico/courses/...`, `/_next/staticX/...` and
+`/_next/imageX/...` reach the `[...missing]` catch-all with no proxy run, and a client-sent `x-academy-pathname`
+arrives at `not-found.tsx` untouched. The read function bounds the harm, but the boundary claim was wrong and no
+test pins the unproxied case.
+Rule: An obligation handed to another issue is checked against that issue's decided text before it is written; a
+claim that a guard covers "every" path is checked against the guard's actual pattern, with the paths it lets through
+named in the failure modes.
+
+### 2026-11-24: #220 seam drops a top-bar link the design says it keeps, and leaves a seam result undefined (#220, judge_design round 1, architecture)
+`plans/220-design.md:122` sets the layout's `courseId` to undefined for every failure, while today
+`layout.tsx:20` passes `error.courseId`, set once `course.yaml` parsed (`read.ts:111,116`): a course whose
+`module.yaml` or `lesson.yaml` fails loses its "Курс" link in #220, yet `:268` says "No page ... change beyond
+A218-12's action rule; `TopBar` keeps `courseId`". The change was forced by `CourseReadError.courseId` becoming the
+directory name (always known), which the design noticed for L1 (`:37`) but did not follow to the case it now
+changes. `firstReadableCourse` (`:100-102`) returns the first `course`, else "the first failure", but a root whose
+listed names are all non-slugs gives `courseById` only `not-found` (form check first), so there is no failure to
+return and the typed `CourseRead` result is undefined; T8 does not cover it, and `readEveryCourse` calls the same
+root a failing course. `:316-318` also tells #241 to cache `readEveryCourse` as one unit, which is a mechanism #241
+owns and reads against item 8's "cache() per course id".
+Rule: When a design changes what a field means, list every reader of the old meaning and say what each now shows;
+every branch of a seam's typed result is defined for every listing, non-slug names included; obligations for
+another issue state the rule with its ADR pointer, not the mechanism.
+
+### 2026-11-24: #220 rework restates an ADR rule for #241 wider than the ADR says it (#220, judge_design round 2, architecture)
+Fixing A3 (an obligation dictating #241's mechanism), `plans/220-design.md:327-329` now obliges #241's dashboard and
+"Другие курсы" to read "only through the one per-course read function (item 8; no second id path)". ADR-0009 item 8
+puts that rule on "every course id that arrives with a request"; the dashboard and "Другие курсы" take their ids from
+the root's listing, not a request. Item 8 also says "Другие курсы" reads only "the `course.yaml` of each other
+course", while the per-course read function (`readCourseById`, section 1) reads the whole tree, so the obligation
+cannot be met as written: #241 must either read other courses' modules (breaking item 8) or add a second function
+(breaking the obligation). The dashboard via `readEveryCourse` would also not be "the one per-course read function".
+Rule: When an obligation cites an ADR item, quote the item's own scope (whose ids, which files) and check every
+reader the obligation names can meet it; shortening a rule must not widen whom it binds.
+
+### 2026-11-25: #240 decision 1 reasoned for one of the two "invalid" branches only (#240, judge_design round 1, architecture)
+Decision 1 removes stopped containers with invalid labels "or labels naming another workspace than the container's
+name" (`reconcile.ts:42-45`) whenever the root reads. The ADR-0002 text (6.1, "because invalid labels name no course")
+and the dictated `classifyContainer` comment ("Labels that parse to no workspace name no course") give a reason that
+is true only for `parseWorkspaceLabels` returning `invalid`. A name-mismatch container has valid labels that do name a
+course; when that course fails, the ADR's own "keeps every stopped container of a failing course" reads as keep while
+the code removes. No test pins that case (C3, A2 use `invalidContainer` with no key labels), so option C, which the
+design rejects, passes every listed test.
+Rule: When a branch merges two conditions (`a || b`), state the decision's reason and pick its test for each
+condition separately; the case where a rejected option would differ needs its own test.
+
+### 2026-11-25: #240 design keeps the probe's "no lesson" message for a course root failure (#240, judge_design round 1, operations)
+Decision 6 (`plans/240-design.md:195-198`) changes `services/workspace/test/network/api.mjs` to `readEveryCourse`
+and, for a `root-failure` result, prints the existing `API FAIL no lesson with a workspace in the course` and exits 1.
+Today a root failure throws out of `readCourseLessons` and the CI step shows the `CourseReadError` with file and
+reason; after the change the CI e2e step `workspace service reaches Docker` (`ci.yml:174-175`) would tell the
+operator the content lacks a workspace lesson when the root could not be read, the one distinction #240 exists to
+give. The design mapped a new failure value onto an old message without asking whether the message still tells the
+truth.
+Rule: When a new result kind reaches an existing diagnostic, check the message still names the actual cause; a root
+failure prints the root error's message, never a content message.
+
+### 2026-11-25: Probe O1 fix covered the root failure but not a root whose every course fails (#240, judge_design round 2, operations)
+Round 1 failed the probe for printing "API FAIL no lesson with a workspace in the course" on a root failure. Decision 6
+of round 2 gives `root-failure` its own line, but a `courses` result whose entries are all `course-failure` still
+falls through to "no lesson with a workspace", and the course's read error is dropped. The live and CI root holds one
+course (`course/ai-for-developers`), so that course failing is the likelier way the probe meets a broken course, and
+its line names the wrong cause.
+Rule: When a finding is "this failure line names the wrong cause", give every failure the result type can carry its
+own line (root failure, every course failing), not only the case the finding named.
+
+### 2026-11-24: The sort prescribed for determinism was a no-op on the listed objects (#239)
+plans/239-design.md:110 sorts the `readdirSync(..., { withFileTypes: true })` entries "by name" and D10 (:87)
+prescribes "the default `Array.prototype.sort`". On `Dirent[]` the default sort compares `"[object Dirent]"` strings
+and keeps readdir order, and it typechecks. APFS already lists names in order (measured), so no test on the Mac can
+go red; on CI's ext4 the order is hash-based, so T5 and T6 (two issues each, `toEqual`) would be red or green by
+file system. The web sorts the names after `.map((entry) => entry.name)` (node-fs.ts:80-83).
+Rule: When a design prescribes an ordering for determinism, name the value being sorted (strings, not entries) and
+say on which file system the guarding test can actually go red.
+
+### 2026-11-25: Mutation rows whose input never reaches the mutated line, and a wrap check that cannot pass (#241, judge_design round 1, architecture)
+M2 (readOtherCourses calls readListedCourse) names U4 as red, but U4 runs on the default fixture, where
+`broken-course` claims `fixture-course`'s id and readListedCourse returns at the id check (courses.ts:103) before
+any module.yaml: the file calls are the same under the mutation, so U4 stays green. M3 ("keep the title when the id
+check fails") can only be made inside the shared readCourseFile, which also turns the existing failing-course page
+tests and U8 red, against the row's "every other test green". E6 asserted "more than one client rect" on the course
+crumb, whose `a` is a flex item of `BreadcrumbItem`'s `inline-flex` li (breadcrumb.tsx:29-36), so it is blockified
+and has one rect however many lines it wraps to. The AC map also claimed lesson AC76's one-pane clause from two
+tests that both run in two panes.
+Rule: For every mutation row, trace the named test's fixture to the mutated line and list the full red set; for a
+layout assertion, check the measured element's computed display in the real component before choosing the metric.
+
+### 2026-11-25: Test API outside the project's lib, a mutation row no test of its name catches, and a pointer to an issue body not read (#251, judge_design round 1, architecture)
+The element-id property test prescribes `fc.pre` on `isWellFormed()` (plans/251-design.md:189-190), but apps/web
+compiles with `"lib": [..., "ES2023"]` (tsconfig.json:4) and includes every `**/*.ts`; `isWellFormed` is ES2024, so
+TS 7.0.2 rejects it (TS2550) and commit 2 does not typecheck. M4 ("error block appended after the loop") names V2
+red, but V2 puts both failing courses after the only readable one, so the appended order equals the in-place order and
+V2, named "puts each failing course in its list place", cannot fail on it. The ES1/ES2/ES10 e2e is pointed at #255
+(:18, :333) while plans/255-issue.md, a binding input, names only the fixture-stage lever and the ES7/RG2 e2e, and
+Question 3 says that body was not read. R1's question also hides that the no-Card-before-and-after case regresses
+today's focus on `main` (page.tsx:33-36, :48).
+Rule: Check every prescribed API against the package's tsconfig `lib`; for each mutation, confirm the named test's
+arrangement orders or values differ under it; read the body of every issue a pointer names before writing the pointer.
+
+### 2026-11-25: "Neither lever can stage it" written from the glob, not from the container (#251, judge_design round 2, architecture)
+The A3 rework says ES2 and a failing course beside a readable one have no e2e "because neither lever can stage it
+(... the repo stack has one course, so the chmod lever fails every course or none)" (plans/251-design.md:341-343),
+and Question 3 builds on it (:427). The spec's lever is `docker exec -u 0` in a web container that is not read-only
+(docker-compose.yml:26-66; only workspace has `read_only`, :76), with the course root-owned and the server running as
+`node` (apps/web/Dockerfile:42, :50, :55). `chmod a-r /app/course` makes `readdir` fail with EACCES
+(node-fs.ts:77-79, :35), which `listRoot` returns as a root failure (courses.ts:85-86): ES2. `mkdir
+/app/course/<id-form name>` adds a listed course whose course.yaml is missing (node-fs.ts:32, :58-61; courses.ts:110-111):
+ES1 beside the readable course's Card. Both cost restore work (afterEach, ci.yml:242-246, isolated-stack.sh:364-365
+glob `/app/course/*/course.yaml`), which is exactly what the question should put to Stepan, but the premise is false.
+Rule: Before writing that a state cannot be staged, read what the lever's mechanism can change (container write access,
+user, ownership) and trace each candidate change through the read path; state the cheapest working option and its cost.
+
+### 2026-11-25: The e2e safety boundary named the owner's images by a tag they do not have (#248, judge_design round 1, operations)
+Design 3.4 told the tester never to touch the owner's "`:dev` images". The owner's images are `academy-web:local`
+and `academy-workspace-service:local` (docker-compose.yml:30,71 `${..._IMAGE_TAG:-local}`, isolated-stack.sh:71
+OWNER_IMAGE); `academy-web:dev` appears only as a retag example in tester.md:88. A boundary that names the wrong tag
+leaves the real protected images unnamed in the one sentence the tester reads for this run.
+Rule: Every protected object a design names (project, volume, image:tag) is copied from docker-compose.yml or
+isolated-stack.sh, with the file:line, never from memory or another role file's examples.
+
+### 2026-11-25: Mutant red sets left out tests the mutant reaches, and a Chromium "measurement" that cannot fail (#248, judge_design round 1, architecture)
+Design 3.3 gave M3 (press focus dropped) the red set P1, P2 and the changed pathname test, but every page test of 3.2
+has the arrange check "the press focused the button", so all eleven go red too. M5 (`body` branch dropped) left out
+the existing "focuses another element that takes the success target's place" (retry-button.test.tsx:77-97), whose
+button is removed so focus is on `body`. M10 (harness answers at the press) listed H1 only, but P1's "right after:
+button focused", G3 and E1 also go red once the answer commits at the press. The design's own rule ("a row whose red
+set differs stops the work") turns each of these into a stop for the coder. Section 2.1 and X2 also called e2e R1 the
+Chromium measurement of focus falling to `body` on removal, but the first repo lesson has a workspace, so the loaded
+page is `LessonLayout` and the stored block (the old `main`) is detached together with the button; a detached
+`main.contains(detachedButton)` is true, so R1 passes whatever Chromium reports.
+Rule: For every mutant, walk every test, arrange checks included, and list the full red set; before naming a test as
+the measurement of a platform fact, show an outcome of the fact under which that test goes red.
+
+### 2026-11-25: One citation of a re-checked range left stale (#248)
+Round 2 of the #248 design said every cited line of isolated-stack.sh was re-checked, and section 3.4 cites the
+course restore as :364-370, but the F8 row of section 5 still cites it as :363-367 (:363 is the `fi` of the spec
+stage). The same object carries two different ranges in one document, so a reader cannot tell which one is true.
+Rule: When a range is corrected, grep the whole design for the old range and for every other citation of the same object, and fix them all in one pass.
+
+### 2026-11-25: A wrong range deleted instead of corrected, leaving a false source (#248)
+Round 3 of the #248 design deleted `ia.md:362-363` next to the quote "the dashboard course error's Alert" in section
+2.1 and kept the label "(RG1 text)"; the change log calls it "the quoted RG1 text". RG1 is ia.md:842 and does not
+contain that phrase. The phrase is R2's block sentence at ia.md:365 ("[RG1](#RG1). The block: until #220 the dashboard
+course error's Alert ..."), which only follows a link to RG1. A reader who opens RG1 to check the default block does
+not find it, so the citation now misinforms with no line number to catch it.
+Rule: When a cited range is wrong, find the line that holds the quoted text and cite it (rule id and line); never fix a
+wrong range by deleting it while keeping the source label it was attached to.
+
+### 2026-11-25: Guard walker for "records only under Labels" skips JSON Schema keywords zod emits (#132, judge_design round 1, security)
+plans/132-design.md T3 walks `z.toJSONSchema(..., { io: "input" })` through `properties`, `items` and `anyOf` only.
+Probed with zod 4.6.7: `z.tuple` emits `prefixItems` and `z.discriminatedUnion` emits `oneOf`, so a record added
+inside either is never seen, and the "non-empty" assertion stays green because the five existing `Labels` records
+are found. The walker also does not descend into a found record's `additionalProperties`, so a record-of-records or
+an array under `Labels` (paths `Labels.<key>.<key2>`, `Labels.0.<key>`, which the helper's "previous segment is
+Labels" rule leaks) passes. The guard is the design's only mitigation for the convention, so a false green is a leak.
+Rule: A schema-walking guard is fail-closed: it descends every subschema keyword the generator can emit, throws on
+any keyword it does not know, and each blind spot it claims to close has its own mutation row.
+
+### 2026-11-25: toJSONSchema guard claimed to see "every record" without probing $ref or pipe (#132, judge_design round 1, architecture)
+plans/132-design.md says the T3 guard turns any new record red. Probed with zod 4.6.7 (`io: "input"`): a schema
+with `.meta({ id })` or a `z.json()` field is emitted as `$ref` into `$defs`, which a walker over `properties` /
+`items` / `anyOf` never follows; `z.unknown().pipe(z.record(...))` shows only the pipe's input side (`{}`), so the
+record is absent from the JSON at all, and `io: "output"` cannot replace it because the `Labels` and `Volumes`
+transforms then come out as `{}`. The design stated a completeness it had not checked against the generator.
+Rule: Before a design calls a generated-artifact guard complete, probe every construct that changes the generator's
+output shape (refs, pipes, unions, tuples) and either cover it or name it as residual in the failure-mode table.
+
+### 2026-11-25: Tester procedure ran filtered package scripts in a fresh worktree without building the workspace deps (#132, judge_design round 2, operations)
+plans/132-design.md section 5 has the tester run `pnpm install --frozen-lockfile`, then `pnpm --filter
+@academy/workspace typecheck` / `test` and `exec vitest run`. A filtered pnpm script does not go through turbo, so
+`^build` never runs. `services/workspace/src/errors.ts:1` imports `@academy/lesson-schema/schema`, whose package
+exports point only at `dist/` (`packages/lesson-schema/package.json:7-19`), and the worktree has no
+`packages/lesson-schema/dist` (gitignored, install builds nothing). typecheck fails TS2307 and every test that
+imports `errors.ts` (T4, T5, most of the suite) fails to resolve, for a reason unrelated to the change.
+`.claude/agents/dev/tester.md:36` already uses `pnpm turbo run typecheck --force` for this reason.
+Rule: A tester procedure that calls a package script directly first builds that package's workspace dependencies
+(`pnpm exec turbo run build --filter='<pkg>^...'`), or goes through turbo.
+
+### 2026-11-25: Accepted residuals named by keyword, narrower than the class they stand for (#132, judge_design round 2, security)
+plans/132-design.md section 3 and decision 5 bound the T3 blind spots as "a record behind a `pipe`" and "a
+`refine` / `superRefine` that builds an issue path", and the reviewer is told to check `pipe` and `refine` in
+`schemas.ts`. Probed with zod 4.6.7 (input-mode walker, scratchpad `judge-r2.mjs`): `z.codec(z.string(),
+z.record(...))` is green with labels=0 and parses to path `X.evil k`; `.transform((v, ctx) => ctx.addIssue({ path:
+[key] }))` gives `X.k` and `.check((ctx) => ctx.issues.push({ path: [key] }))` gives `X.kk`, both invisible to
+JSON Schema. `schemas.ts` already uses `.transform` twice, so a grep for `refine` / `pipe` would not flag the
+cases that look closest to today's code. Same class as round 1: a keyword list standing in for a structural rule.
+Rule: A residual is stated as the mechanism (any pipe-like stage whose output side is not in input-mode JSON Schema;
+any code that adds an issue with a path), with the full current list of zod APIs that reach it, and is
+mechanically pinned (a source check in the guard test) when that is a few lines.
+
+### 2026-11-25: Residual rules worded as "pipe" and "refine / superRefine" while the walker sizing used unformatted lines (#132, judge_design round 2, architecture)
+Independent of the security entry above, same root: plans/132-design.md decision 5 and section 3 tell the coder and
+the reviewer to check "any `pipe`" and "no `refine` / `superRefine`". Probed with zod 4.6.7 against the round-2
+walker (scratchpad `j2/extra.mjs`): `z.codec(z.unknown(), z.record(...))` walks green and parses to `Extra.evil k`;
+`z.unknown().transform((v, ctx) => ctx.addIssue({ path: Object.keys(v) }))` walks green and gives `Extra.evil k`.
+`schemas.ts` already has two `.transform` callbacks. Also, "walker about 20-25 lines" counts the dense scratchpad
+`.mjs`; the same walker typed and run through biome (lineWidth 100) is 43 lines, at the ~40 ceiling, not under it.
+Rule: An accepted residual is written as its mechanism with the full list of zod APIs that reach it, and a size claim
+is measured on the formatted, typed code the coder will commit.
+
+### 2026-11-25: Mutation restore runs even when the stale-backup guard stopped the call (#132, judge_design round 3, operations)
+plans/132-design.md section 5 step 4 runs `{ [[ ! -e $B ]] || cmp $F $B; } && cp $F $B && perl ... && vitest; cp $B $F && cmp $F $B`.
+The `;` makes `cp $B $F` unconditional, so when the guard finds a backup that differs from `F` (left by an earlier
+tester round, before the coder changed the file), the call prints "differ" and then copies the old backup over the
+pending code; the closing `cmp` is silent and the status is 0. Reproduced in zsh on scratch files: the newer file
+ended up holding the old text. Backups are never removed, so the next tester round after a coder fix hits it.
+Rule: A mutation step restores only from a backup it took in the same call, and removes that backup after a verified
+restore; a backup found at the start stops the run for a manual look.
+
+### 2026-11-25: Mutation step claimed "the others in the file green" without walking each mutation over every test (#132, judge_design round 4, operations)
+Revision 4 of the tester procedure says that under each mutation the named tests are red and the others in the file
+green. MT1 (`path.map(String).join(".")`) turns T2 red too (`Labels.Symbol(s)`), and MT2 (`path.join(".")`, the code
+on main) turns the four T1 label rows red as well as T2. A tester following the step literally reports a failed check.
+Rule: Before a procedure states which tests stay green under a mutation, evaluate the mutated code against every row
+of every test in the file it runs.
+
+### 2026-11-25: #247 design removed the one-course seam but kept its only dependency, and wrote test selectors that match the Card (#247, judge_design round 1, architecture)
+The design deletes `getFirstReadableCourse` and `firstReadableCourse` "because dead code is deleted", but
+`getCourseNames` (server.ts:29), `CourseReads.listNames` (reads.ts:19,42-46) and `listCourseNames` (courses.ts:141-146)
+had that seam as their only production caller and are left with tests only. Its test plan claims ADR-0009 item 8
+(one listing, one read per course) without a test, although `course-server-fake.ts` records every file call and the
+catalog tests pin them. P2, P8 and D1 count `main section` elements while `NextLessonCard` is itself a `section` in
+`main` (next-lesson-card.tsx:24), so those tests as written are red against a correct page. The fixture course's
+`course.yaml` description "с одним уроком" was left false while the module summary was fixed for the same reason.
+Rule: When deleting a function, grep every function it calls and delete or justify each one left without a caller;
+when a test selector counts elements by tag or role, list every element of that tag the page renders, not only the
+new ones.
+
+### 2026-12-01: D2 proof staged the root through a failing test whose afterEach still undoes it (#255, judge_design round 1, operations)
+Design 5.5 told the tester to prove the stage-level restore "once on the real stack" with a deliberately failing E4.
+Playwright runs `afterEach` after a failed test, so `stage.undo()` puts the root back before course-restore runs; the
+restore then diffs a clean root and proves nothing about a leftover. The instruction also did not say that
+isolated-stack.sh runs the specs of its own git toplevel (isolated-stack.sh:53-54), so a "scratch copy of the spec"
+needs a scratch clone the script runs from.
+Rule: A proof of a recovery path states how the state survives every earlier cleanup (hooks, traps, finally blocks)
+and where the modified code runs from, then names the negative control that shows the check can fail.
+
+### 2026-12-01: Replaced one FU14 clause and left the next sentence pointing at it; rev-2 additions not marked unverified (#255, judge_design round 1, architecture)
+Design item 7 replaced the ia.md:1089-1091 clause on the dead `isPageHeading={false}` h2 and said "the rest of FU14
+stays". The e2e sentence at ia.md:1098-1099 ("on the dashboard course error ... leaves focus on that h2") refers back to
+the replaced clause; after the edit the dashboard block error title is ES1's h3, so the doc still describes the dead
+composition the issue asked to remove. Separately, the Verification status lists the sketch's measurements as covering
+the design, while the revision-2 additions (item 9 error-text rule, item 13 record gating) were never in the sketch,
+and section 9 cites `bash -n` from measure 3 for an isolated-stack.sh that did not have them.
+Rule: When a design edits one sentence of a doc, read every sentence of the same item for back-references to it and
+settle each; when a revision adds behaviour after the measurement, list each addition as unverified by name.
+
+### 2026-12-01: FU14 settled sentence by sentence, but RG1 applied to one dashboard clause and not to the guard sentence (#255, judge_design round 2, architecture)
+Revision 3 item 7 stated the rule "a dashboard clause is deleted when a from-#220 id now states the dashboard's
+behaviour" and deleted ia.md:1104-1105 (Shift+Tab to the top bar) because RG1 states it. It kept ia.md:1093-1098 ("only
+when focus is then on the button, on `body` (where it falls when the success view removed the block it was in) ...;
+otherwise neither moves focus. This applies to every retry built on the button (dashboard and ...)"), reasoning only
+from RG2. RG1 (ia.md:842) states the dashboard's guard timing ("never as `body`") and its Why says FU14's after-mount
+check holds "on every page but the dashboard"; FB1-FB7 replace "neither moves focus" there. The kept sentence
+contradicts RG1 in the same file, and once #259 lands it is false of the code, with no hand-over to #259.
+Rule: When a design applies a deletion rule across an item, run every id that triggered a deletion against every
+kept sentence too, and cite in each "unchanged" reason every id that speaks about the same subject.
+
+### 2026-12-01: Scratch-clone proof named the script to run but not what the clone needs on disk (#255, judge_design round 2, operations)
+Revision 3 moved every changed-code proof into "the clone's isolated-stack.sh" without saying how the clone gets its
+dependencies. A fresh `git clone` has no node_modules, and the sketch clone of measure 1-6 symlinks only four of them
+(root, apps/web, packages/lesson-schema, packages/db), not services/workspace. The script's guard runs
+`node -e 'import { z } from "zod"'` from services/workspace (isolated-stack.sh:194), so either clone stops at
+`FAIL guard base` before any stage, and the expected lines never appear. `pnpm install --frozen-lockfile --offline`
+in a fresh clone took 3 s and made the import resolve.
+Rule: A procedure that runs a script from a new checkout lists the preparation of that checkout (install, builds)
+and was started at least up to its first stage, or says it was not.
+
+### 2026-12-01: Dictated CI comment misstates the step's own `if:`, and a quantifier left covering the dashboard (#255, judge_design round 3, architecture)
+Revision 4 item 12 (plans/255-design.md:230-232) dictates the comment above the restore step: "when the spec step
+fails GitHub skips the restore and service-down, and the restore's value there is its `diff`". The restore keeps
+`if: always() && steps.course_unreadable.outcome != 'skipped'` (ci.yml:243, and the design's own :228), so on a failed
+spec step it runs; only service-down (ci.yml:252, default `if:`) is skipped. The sentence also contradicts itself (a
+skipped step has no `diff`), and a coder copying it commits a comment that lies about CI. Separately, item 7 removed
+"dashboard" from the parenthesis of ia.md:1097-1098 but kept "This applies to every retry built on the button": the
+dashboard's block, root and progress retries are still built on `RetryButton` (components/dashboard/load-error.tsx:3,40),
+so the universal still claims FU14's after-mount `body` guard for them, against RG1 (ia.md:842). The sweep row checked
+only the parenthesis.
+Rule: A dictated comment about step conditions is checked against each step's `if:` in the file; when a design narrows a
+list governed by "every"/"all", it narrows the quantifier too, not only the list.
+
+### 2026-12-01: The CI restore comment fix said the opposite of the restore's `if:`, and the proof's expected lines were out of order (#255, judge_design round 3, operations)
+Same item 12 sentence as the architecture entry above, found on its own: the restore runs after a failed spec step
+(ci.yml:243 `always()`, outcome `failure` is not `skipped`), and only service-down (ci.yml:253, no `if:`) is skipped. In
+5.5 the expected lines read "then `FAIL course-unreadable`, `OK course-record`", but item 13 prints `OK course-record`
+before the stage it gates, so a tester matching the order sees a mismatch.
+Rule: Expected output in a tester procedure follows the script's print order, and a dictated comment about a step is
+checked against that step's `if:` and the `if:` of every step it names.
+
+### 2026-12-01: Dictated header listed what the specs do in the container without the undo's `rm -rf` (#255, judge_code round 1, architecture)
+Design item 8 dictated that the stack-web-container.ts header say the specs change the container with "chmod, mkdir and
+file writes". Item 9 of the same design has `undo()` remove every created directory, and course-stage.ts:113 runs
+`docker exec -u 0 <id> rm -rf <dir>`. The coder copied the list, so the header that inventories a destructive helper's
+effects leaves out its most destructive command.
+Rule: A dictated comment that lists the operations a module performs is built from every docker/shell call the
+design's own items prescribe (undo and cleanup included), counted, not from the staging verbs alone.
+
+### 2026-12-01: Local side effect of editing a build input described from one RUN and without the README check (#258, judge_design round 1, operations)
+The #258 design says editing images/workspace/apt-download.sh makes a learner's next local rebuild "re-run the
+snapshot fetch once" and that "rebuilding is optional". The file is bind-mounted into two RUNs (Dockerfile:43 in the
+fetch stage, Dockerfile:140 in the final stage), so the rebuild re-runs the whole fetch stage (live archive, Go,
+Node, npm, the agent CLI download) as well as the snapshot fetch, i.e. a full build from every download host. And
+the README "When to rebuild" check (README.md:277-284) compares the image's academy.image.context label with
+HEAD:images/workspace, so after the merge it prints `rebuild` for every learner: the project's own procedure tells
+them to rebuild. The row, the deploy-awareness line and the commit body all carried the understated version.
+Rule: Before describing what a change to a build input costs locally, grep every Dockerfile instruction that mounts
+or copies it and every documented freshness check keyed on that path, and state the cost and the signal learners see.
+
+### 2026-12-01: Test-plan greps that fail on a correct implementation (#258, judge_design round 2, operations)
+The #258 design's test plan diffs against `main...HEAD`, but the worktree's local `main` (c1dc240) is far behind
+origin/main (8b29e06), so step 1 lists 190 files instead of the three it expects. Step 3 checks
+`rg '[0-9]+-minute'` over apt-download.sh and claims main matches only line 21, but main matches line 20 too
+("1- to 2-minute outage windows", evidence that justifies the retry bound); the same step asks the tester to
+confirm lines 20-22 "name no number of minutes in any form", which that evidence violates. A correct
+implementation keeping the evidence would go red, or the coder would delete it to satisfy the check.
+Rule: Run every test-plan command, including its negative control, against the current tree before writing the
+expected output into the design, and diff against a freshly fetched `origin/main`, never a local `main`.
+
+### 2026-12-01: Isolation invariant of the slot table left untested; deferred security residual gated by a "should" (#196, judge_design round 1, security)
+The #196 design pinned rule T with tests and mutation rows but never stated or tested slot exclusivity: a refused
+no-free-slot run reaching the shared `finally` release, or an `await` between choosing and recording a slot, leaves
+every named test green while two checks share one slot uid (the second setup kills the first grader and each can read
+the other's `checks/` copy). It also recorded the deferred slot-trust residual (#273) for one trigger only (`exec-start`
+rejection), omitting every non-`clean` cleanup and a restart mid-check, and gated it as "#165 should be blocked by #273".
+Rule: For every isolation invariant a scope line names (exclusive slot, one owner), write the test and mutation row that
+break it the cheapest ways; and every security residual deferred to another issue lists all its triggers and is gated by
+a checkable precondition (a blocked-by link or Stepan's recorded acceptance), not a "should".
+
+### 2026-12-01: Check runner end lines logged a runner bug and a Docker outage at info (#196, judge_design round 1, operations)
+The #196 design set every end line to `info` except `scratch-not-empty` and an `exec-start` start failure, so
+`reason=internal` (a runner bug), a Docker-caused `not-started`, a hung inspect and the start bound all log at
+`info`, and it typed the run's logger as `ServiceLog`, which has no `error`. The route answers 200 before the runner
+starts, so the HTTP error handler (which logs the same Docker outage at `error` on `PUT W`) never sees these; the end
+line is the only trace, and an operator filtering at `warn` sees nothing.
+Rule: When a design moves failures behind a 200 (streams, background work), give each failure reason a log level
+that matches what the error handler would have used for it, and type the logger so that level exists.
+
+### 2026-12-01: Tester procedure checked the shared run name once and then hard-coded t31 for two real runs (#192, judge_design round 1, security)
+The #192 design 8.0.3 checks that t31's project and ports are free and says "If not, the same for t32 ... and use
+t32 below", but 8.2 and 8.3 dictate `isolated-stack.sh t31` and grep `T31 ...` lines literally, and 8.3 (a second
+real isolated-stack run, after 8.2's teardown) repeats no free check. The binding constraints require the check
+before every real run, because t31/t32 are shared with parallel sessions; between the two runs another session can
+take t31, and a tester who picked t32 in 8.0 is still handed t31 commands.
+Rule: In a tester procedure on shared run names, put the run name and its prefix in one variable chosen by the free
+check, use that variable in every command and grep, and repeat the free check immediately before each real run.
+
+### 2026-12-01: Tester procedure for two full isolated-stack runs stated time but no disk cost, and its blocks do not run as written (#192, judge_design round 1, operations)
+The #192 design 5.4 C2 costs the two `isolated-stack.sh --e2e` runs (8.2, 8.3) in time only. Each run builds
+`academy-web:<run>` and `academy-workspace-service:<run>` and adds build cache; on this host 13 GiB were free with 57 GB
+of build cache, and tester_mistakes 2026-11-04 (#32) sets a 5 GiB stop line, yet 8.0 has no free-disk check. 8.0 also
+says "each block is one Bash call (no state carried)" while every block uses `$W` and `$S` without setting them
+(`mkdir -p "$S/shots-192"` becomes `mkdir -p /shots-192`), 8.2's colour check points at 9.3's loop whose `$file` and
+`$r` are not set, and `failed-results.cjs` / `proto-shots.cjs` are "copied into $S" with no step that writes them.
+Rule: A tester procedure that runs a stack states the Docker and disk cost per run with a free-disk precondition
+before each run, and every block sets every variable and file it uses, so it runs pasted into a fresh shell.
+
+### 2026-12-01: CI timing comment lost its figure while a new step was added, with no budget re-derived (#192, judge_design round 1, operations)
+The #192 design adds a CI e2e step bounded only by `test.setTimeout(300_000)` plus the setup project, and deletes
+"(up to 5.5 min)" from ci.yml:162-163 while keeping "The job's 35 leaves room for the later steps". 25 (build cap) +
+5.5 (measured later steps) + up to about 5.5 (the new step) exceeds 35, and the design neither bounds the step with
+`timeout-minutes` nor shows the slack, so the kept sentence is an unverified claim.
+Rule: When a design adds a step to a job with a timeout budget, it gives the step its own `timeout-minutes`, adds it
+to the budget arithmetic in the comment, and raises the job timeout or shows the measured slack.
+
+### 2026-12-01: Dictated guard comment called the user id regex "the service's id pattern" for course and lesson (#192, judge_design round 1, architecture)
+Design 2.1 checks course and lesson against `^[A-Za-z0-9_-]{1,64}$` (identity.ts:21, USER_ID_PATTERN) and says every
+slug id "also satisfies" it; the dictated header says "the user, course and lesson match the service's id pattern".
+The service validates course and lesson with the lesson-schema slug (identity.ts:23, schema.ts:8), which has no
+length cap, so the claim is false for a 65+ character id and the comment names a pattern the service does not apply.
+The same design's V1 step 1 says "Refusals first, before any state change", while D1's project/instance refusals sit
+inside `removeLessonWorkspace` at step 5, after the spec typed into the terminal and started a workspace.
+Rule: For every "matches X's pattern" or "every Y satisfies" in a design, open the validator X really applies to each
+field and check the bound; for every "first/before" ordering sentence, list where each named check actually runs.
+
+### 2026-12-01: Moved one doc line to the CI commit for being true only there, left two others with the same claim (#192, judge_design round 2, architecture)
+Round 2 moved `.env.example:74` from commit 2 to commit 3 because "CI sets WORKSPACE_INSTANCE only from this commit".
+The same commit 2 still adds README after :166 ("`E2E_VOLUME_RECREATED=1` is set only by CI and `isolated-stack.sh
+--e2e`") and `.env.example` after :66 ("CI and isolated-stack.sh --e2e only ..."), while CI sets E2E_VOLUME_RECREATED,
+E2E_COMPOSE_PROJECT and E2E_WORKSPACE_INSTANCE only in commit 3's ci.yml step. At commit 2 both lines are false for
+CI. The rule was applied to the line a judge named, not to the class.
+Rule: When a commit-plan fix moves a line because its claim is true only from a later commit, grep every line of the
+earlier commits for the same claim (here: "CI") and move or reword each one.
+
+### 2026-12-01: Dictated an unmeasured format for computed colours; the green run returned lab() (#192, tester run 1, K1)
+Design 2.2 step 8 made V1 assert `toMatch(/^oklch\(/)` on the destructive button's `getComputedStyle` color and
+background-color, and the 8.2 colour block fed them straight to `design_tokens.py pair` (oklch or hex only). The
+format came from the #150 replica, not from the real app in Chromium. The design named this as risk K1 and left it to
+the green run. That run returned `lab(98.26 0 0)` / `lab(45.8117 62.8782 44.761)` (light) and `lab(2.75381 0 0)` /
+`lab(63.8029 57.8438 29.6123)` (dark), so V1 and the colour block failed, and a full isolated-stack run (about 5 min)
+went into finding it. The 9.3 dry run fed the block a hand-written oklch record, which checked the block and the
+validator but not the browser. The values were correct: converted, they match the globals.css tokens exactly.
+Rule: Before you dictate an assertion on the form of a browser-computed value, measure that value in the real app or
+in the engine the test uses (one Playwright evaluate against a page that uses the same CSS pipeline), and quote the
+output. A risk named in the design does not replace the measurement when one read would settle it. A dry run of a
+consumer does not test the format of its input if you wrote that input yourself.
+
+### 2026-12-01: A deletion turned an exact socket length into an upper bound that a red expectation needed (#187, judge_design round 5, assessment)
+Round 5 removed the unsourced bound name from 2.2 and wrote the multiprocessing bind as "at most R + 60, plus NUL".
+That still carries S0's green (R at most 31 gives at most 92 bytes), but S0's red with the default macOS `TMPDIR`
+needs a lower bound: with only "at most", the bind may be as short as R + 44, which fits 104 at R = 49. Round 4's sweep
+had kept the red because of the per-release limits (43 and 35); round 5 deleted those limits and its sweep did not
+re-check what they supported. "Compare ... with 92" also states no consequence, so the "dir elsewhere" branch of the
+red has no 2.2 text behind it either.
+Rule: Before deleting a number or a sentence, list every expectation, control and sweep "kept" item that cites it,
+and re-derive each from the remaining text. An "at most" carries a green; a red needs an "at least".
+
+### 2026-12-01: Latest-read rule hides a known value, and the answer's emit is unspecified and untested (#170, judge_design round 1, architecture)
+The #170 design applies a settings answer only when it belongs to the latest read issued. When read 1 answers
+`false` while read 2 (from a `resumed: false` attach) is still in flight, the answer is dropped and the note stays
+hidden, although AC88 hides it only while "no read has answered, or the latest read failed" and says a read in
+flight keeps the previous value. The design also never says that applying an answer calls `#emit()`; every machine
+test reads the `status` getter (test/terminal-machine.ts:201), so a machine that changes the value without emitting
+passes C5, C6 and X2 while the region keeps rendering the old status. Only the panel tests C9/C12 see the shown
+direction; nothing sees the note hide after it showed.
+Rule: For "the latest read" semantics, drop only answers older than the newest answer already applied, and test an
+older answer landing while a newer read is in flight; for any value that changes the rendered status outside a state
+change, state the emit and assert on what `onStatus` received, not only on the getter.
+
+### 2026-12-01: New server action designed without the sequential action queue, and the tester's e2e scope narrower than CI (#170, judge_design round 1, operations)
+The #170 design adds `readAgentKeyStatus` as a server action issued on mount and on every `resumed: false` attach,
+and its failure table says only that a slow read (GET timeout 10 s) keeps the previous value. Next 16.4.3 runs
+server actions one at a time (`next/dist/client/sequential-call-server.js` dispatches into the router action
+queue, `app-router-instance.js` `runRemainingActions`), so the mount read sits between the peek and the start on
+every page load, and with a hung service each read holds "Повторить", restart, reset, the ticket renewal and the
+idle reads for up to 10 s. The tester section also ran only the three terminal specs, while CI runs the whole
+suite on a keyless stack where every lesson page now shows the note (lesson.spec layout assertions), plus the
+service-down and several-courses stages where the read fails and logs. The e2e RegExp got no red/green either.
+Rule: For any new server action, state where it sits in the page's sequential action queue and what waits behind
+it at its timeout; scope the tester's e2e run to every CI stage the change reaches (isolated-stack.sh --e2e), and
+give each e2e helper that changes a red/green that runs without a stack.
+
+### 2026-12-01: Moving the page-load read into the peek's result handler dropped it for the failure rows (#170, judge_design round 2, architecture)
+Round 1's read was in `mount()`, so every page load read the key. Revision 2 moved it to "last in the peek's result
+handler, after that row's own start or ticket call", which names only the running, absent, stopped and limits rows.
+The peek's failure row (`default: #onStartFailure`, machine.ts:486-487) and its reject handler (:490) issue no call,
+and the design does not say they read. After a peek answers `failed` (or rejects), "Повторить" starts a container that
+is still running and attaches `resumed: true`, so no read ever runs on that page and the note never shows on a
+keyless platform, against AC88 "read on page load". C7 checks only the running and absent answers, so a read placed in
+those branches alone stays green.
+Rule: When a trigger moves from one call site to a handler with several branches, list every branch (reject handler
+included), state what each does, and give the test one row per branch.
+
+### 2026-12-01: The 2 s settings bound that fixes the action queue delay is pinned by no test and explained by no comment (#170, judge_design round 2, operations)
+Round 1 failed the page-load read for holding the sequential server-action queue up to `GET_TIMEOUT_MS` (10 s).
+Revision 2 answers with `SETTINGS_TIMEOUT_MS = 2_000`, but K1-K4 have no timeout case, no mutation covers the bound,
+and the prescribed constant comment ("Used by settings() alone; a timeout answers `failed` ...") does not say why the
+value is 2 s while its neighbours at client.ts:72-82 each state their reason. A `settings()` that passes
+`getTimeoutMs` (10 s), or a later edit that "harmonises" the constant with `GET_TIMEOUT_MS`, passes every test and
+grep in the design, and every queued action waits 10 s again. client.test.ts:157-166 already shows the pattern for
+PUT's bound. The design itself lists the gap as R5 instead of closing it.
+Rule: When a constant is the fix for an operational finding, give it a test that goes red when the old value comes
+back, a mutation row for that test, and a comment that says where the number comes from.
+
+### 2026-12-01: Design dictated two client.ts comments with clauses about other files (#170, judge_code round 1, architecture)
+Decision 11 gave the `SETTINGS_TIMEOUT_MS` comment verbatim as "in client.ts terms only", yet it ends "and the agent
+key note hides": the hiding is machine.ts (`failed` -> null) and status-view.ts, so a change there falsifies the
+comment without touching client.ts. Section 3 row 1 dictated the `settings()` doc "web reads `hasAgentApiKey` only",
+an "only" over all of web rather than over this method. The coder copied both (client.ts:75, :90-91).
+Rule: A comment a design dictates is checked clause by clause against the file it lands in; every consequence in
+another file and every "only"/"every" over other components is cut before the design is judged.
+
+### 2026-12-01: Tester procedure pointed at an unreachable document for the owner snapshot and misquoted the disk cost (#263, judge_design round 1, operations)
+Design section 6 step 4 says `<s>/snap.sh` is "the text of #259 design 6.6 step 1 verbatim", and step 6 asks for "the
+eight reads of #259 design 6.6 step 3". The #259 design is not in the repo or in plans/, and no path to it is given
+in the design or its inputs, so the tester cannot build the only check that detects a change to the owner's stack.
+K8 also cites "0.45 GiB of disk per run (259-report section 5)", but that section measured 18 to 13 GiB free over six
+runs (about 0.85 GiB per run); 0.45 was #259's prediction. With 12 GiB free today the third run sits at the 10 GiB floor.
+Rule: A tester procedure inlines every safety-critical command (owner snapshot, leftover reads) or gives its absolute
+path, and cites the measured figure of a report, checked against today's `df`, never the earlier prediction.
+
+### 2026-12-01: "None" guards and most e2e mutant cells never watched red (#263, judge_design round 1, architecture)
+Design 5.6 lists 16 mutants, but no mutant turns A3a, A3b, A3c, A3d, A3f, A3g, E8's new "announces nothing" assert or
+E12 red, and these carry AC83's "none after every other walk" and AC92's "no status text" (6.7). Under M1 alone and
+M2 alone A3b and A3d stay green, as the walk notes say themselves, and no row covers them. 5.6 also states e2e red
+cells for M6, M7, M11, M14 and M15 (F1, E4, E10, E13, E14), but section 6 runs only mA (M2, M5, M13) and mB (M8), and
+step 3 checks only the unit and app part. K8 says e2e mutants are combined where disjoint, yet M14 (F1, E4), M15 (E10)
+and M6 (E13) are disjoint from mB in code and red set and were left out instead of folded in. So the e2e helper
+`expectEmptyDashboardStatus` (`h1 + #dashboard-status`) is never seen to fail.
+Rule: Every new assert, a "none"/"empty" assert included, has a named mutant that turns it red, and every red cell of
+the mutant table is either run by the procedure or marked "predicted, not run" with its reason.
+
+### 2026-12-01: Timeout sum skipped a step, cleanup tied to the step that can die, test rows masked by another rule (#271, judge_design round 1, architecture)
+The #271 design set the e2e job timeout to 40 from "miss path A 1 + D 3 + E 3 + F 1 = 8", but step B (restore) runs on
+every run with a key, a miss included; its own F3 row says "A+B+D+E+F". The real worst case (restore times out, then
+D/E/F) is 25 + 11 + 5.5 + 1 = 42.5, over the 40 the design derived. The 1 GB tarball's removal was made conditional on
+the step that writes it succeeding (F: `outcome == 'success'`) and, for the load, put inside the load step itself, so a
+`docker save` that fails on a full disk or a load killed by its timeout leaves up to 1 GB in $RUNNER_TEMP for the e2e
+steps, and F10 called that "as today". In the local test plan all checks run with CLAUDECODE set, so rule 4 (t33 only)
+refuses five of the seven rule-1 values even with rule 1 deleted, and the expectation ("a line naming the variable and
+the rule") does not tell rule 4's line from rule 1's.
+Rule: Sum a timeout over every step whose condition can be true on that path (read each `if:` against the path), put
+cleanup of a large artefact in a step that runs whenever the producer ran, and for every refusal row name the mutation
+(rule n deleted) and an expected exact line that only rule n prints, checked against the other rules active in that run.
+
+### 2026-12-01: Disk and time bounds derived for the success paths only (#271, judge_design round 1, operations)
+Section 4 of the #271 design sized runner disk for "hit" and "miss" only and summed the job timeout from the same two
+paths. The failure paths it lists itself in 3.2 and F3/F10 (restore killed by its 3-min timeout, `docker load` killed
+by its timeout, `docker save` failing on a full disk) were not walked: each leaves its artefact (the action's
+downloaded archive or partial extraction, the 1.04 GB tar) in $RUNNER_TEMP for the rest of the e2e job, because the
+cleanup sits inside the step that died or is gated on the producer's `outcome == 'success'`, and the time sum misses
+B + D + E + F (42.5 min against a 40-min job).
+Rule: For every new step with continue-on-error, walk its timeout and failure exits as their own paths and give each
+one a time sum and a disk state; cleanup of a large artefact goes in a separate step whose condition holds whenever
+the producer started.
+
+### 2026-12-01: Dictated a "the one variable the script reads" comment; the script also reads CLAUDECODE (#271, judge_code round 1, security)
+Design 2.3 dictated, for the comment above the docker build call, "the one variable the script reads picks a local
+image whose inline cache metadata BuildKit may use". The coder wrote it as given (scripts/build-workspace-image.sh:191,
+"The one variable this script reads, ACADEMY_WORKSPACE_CACHE_IMAGE, ..."). The same script reads `${CLAUDECODE-}` at
+:43 and :76, so the exclusivity claim is false, and it sits in the comment whose job is to say which caller input
+reaches the build. A trust-boundary comment that under-counts the inputs is the kind a reviewer relies on.
+Rule: Before dictating "the one/only X" in a comment, grep the file for every counter-example (here `\$\{?[A-Z_]+-?\}`
+reads of the environment) and scope the claim to what is true ("the one variable that changes the build").
+
+### 2026-12-01: Run-name choice for isolated-stack.sh relied on the preflight alone (#98, judge_design round 1, security)
+The #98 design 5.2/5.3 told the tester to run `isolated-stack.sh t31` and switch to t32 only when the preflight prints
+`T31 STOP leftovers of academy-t31 exist`, while sibling sessions may run t31/t32 at the same time. The preflight
+(`isolated-stack.sh:75-92`) sees only objects that already exist. A sibling run that passed its own preflight but is
+still in the guards, the owner snapshot, the node pull or the image builds (minutes) has no labelled container,
+volume or network and no `academy-*:t31` tag yet, so a second run passes the preflight, rebuilds the same tags, `up`s
+into the same project, and whichever teardown runs first does `compose down` and `docker image rm` on the other
+session's objects: a write to objects this run did not create.
+Rule: Before naming a run of a shared-name harness (t31/t32), check for an in-flight run of the same name with a
+read-only process listing (`pgrep -fl 'isolated-stack\.sh'`), pick a name no running command carries, and stop and
+report when both are taken; never rely on an existence preflight alone to detect a concurrent run.
+
+### 2026-12-01: Changed the return shape of a shared e2e reader without listing its callers (#98, judge_design round 1, architecture)
+The #98 design 2.2 changed `ringOf` in `apps/web/e2e/lesson.spec.ts` from returning the ring fields to
+`{ ring, ringColor }` and added `outlineColor` to `ring`, naming only the E-ring test as its user. `ringOf` has a
+third caller, the AC75 test (`lesson.spec.ts:391`), which does `expect({ ...ring, borderRadius }).toEqual({...})`.
+Under the new shape that spread yields `{ ring, ringColor, borderRadius }` and the test goes red in both RED and
+GREEN runs; typecheck does not catch it (`toEqual` takes any value). The design's own red-set walk even cited
+`lesson.spec.ts:395-397` as a ring read of "style, width and offset only" without seeing it goes through `ringOf`.
+Rule: Before a design changes a helper's signature or return shape, `git grep` the helper's name and list every
+call site with the edit each one needs; a cited assertion is traced back to the reader it uses.
+
+### 2026-12-01: A design with new e2e and e2e mutants named no tester run procedure (#259, judge_design round 1, operations)
+Revision 2 of the #259 design adds E7-E10 to the course stage and says "Mutants are run by the coder and the tester",
+with e2e red sets for M1, M2, M3, M5 and M17, but names no isolated recipe, no t31/t32 choice, no scratch-clone rule
+for a mutated image, no owner snapshot command and no Docker budget. tester.md step 4 makes the tester stop BLOCKED
+when the design names no recipe. Part A had all of this in 255-design 5.5, and the researcher followed it for #259
+(measure "Docker hygiene"), so it was known and left out of the design.
+Rule: Every design whose tests touch a stack carries its own tester procedure section (recipe, run slot and fallback,
+where mutated code runs from, owner snapshot command with ids and lifetimes, before/after diff, cleanup check), or
+cites the earlier section by number and says it applies unchanged.
+
+### 2026-12-01: Dictated comments state FB for every removal and "every taker mounts" next to a rule-1 coordinator (#259, judge_design round 1, architecture)
+The #259 design's dictated retry-focus.tsx header says "when that result removes a focused element in main, FB1, FB2
+and FB5-FB7 place focus", and K5 says the coordinator "places focus by FB whether or not a retry flag was pending".
+Rule 1 of the same design runs first: in RO3 the pressed root "Повторить" is focused, in `main`, and removed, and
+focus goes to the Card heading, not to FB6's first block h2; M15 (rule 2 before rule 1) is exactly what the comment
+describes, and T5 goes red under it. RG1 scopes FB to a removed element outside the retry's block. The same header
+says cDU's order is why the component takes the flag first, while K3 and the sketch take it in gSBU. And the
+retry-button.tsx header edit adds the coordinator as the dashboard's taker but keeps "whatever mounts in the commit
+that ends the refresh decides" and "Every taker must therefore mount in the refresh's own commit", which is false
+for a taker that must be updated and loses its move on a remount (K1, F6, M7).
+Rule: For every dictated comment, run each sentence against every rule row of the design's own resolver and every
+mutant that implements the sentence literally; when a design adds a new actor to a shared protocol, reread every
+"every"/"whatever" sentence of that protocol's header with the new actor in it.
+
+### 2026-12-01: The revision-3 sweep kept K6 and D3 as "checked", and both quantify over cases they do not hold for (#259, judge_design round 2, architecture)
+The revision-3 sweep fixed the round-1 sentences but logged K6 as "checked and kept". K6 says "A root retry whose Card
+heading is not rendered falls to FB from where its "Повторить" was". That is false for RO5: a root retry that fails
+again renders no Card heading, and rule 1a sends focus to the root error title. It is also false for a root retry whose
+guard failed, for example with focus on `main`, where rule 3 makes no move. D3's reason says "the Card's one focusable
+element is its link". The Card h2 has `tabIndex={-1}` (next-lesson-card.tsx:31). It is RO3's target, and a click
+focuses it. The conclusion still holds, because React keeps the whole Card section across Card courses, but the
+stated reason is false. The sweep ran its case list against the sentences it changed, not against the rows it kept.
+Rule: In a class sweep, give every kept K/D/F row the same case-by-case run as a changed one: RO1-RO5, guard passed
+and failed, no flag. A row titled after one case (here RO4) must name that case's conditions in its subject.
+
+### 2026-12-01: The 6.6 tester procedure was not run against tester.md's read rule or the Bash tool's timeout (#259, judge_design round 2, operations)
+Revision 3's owner snapshot reads the owner set with `docker ps -aq`, `docker volume ls -q` and `docker network ls -q`.
+tester.md step 4 allows reads of the protected set only "each with an explicit `--format`" from its allowlist, so a
+tester who follows the letter has to stop at the design's own snapshot. `--format '{{.ID}}'` / `'{{.Name}}'` prints the
+same file (judge-verified, identical diff). The run command in step 3 is a plain `bash ... > log 2>&1` with no launch
+mode, while one `isolated-stack.sh t31 --e2e` run takes far longer than the 120 s default Bash timeout (the full e2e
+stage alone is 1.4 min, plus two image builds and five more stages). A killed run skips its EXIT-trap teardown on
+SIGKILL (bash 3.2: trap runs on TERM, rc 143, not on KILL, rc 137), leaves academy-t31 objects, and the next preflight
+stops with no removal rule for them.
+Rule: Before handing the tester a command, check each read of the protected set against tester.md's format allowlist
+word by word, and give every command that runs longer than 120 s its launch mode (`run_in_background`, wait for the
+notification, never kill it) and what to do when it ends without its result line.
+
+### 2026-12-01: The new no-result stop rule swallowed the t32 switch it sits next to (#259, judge_design round 3, operations)
+Revision 4 of plans/259-design.md 6.6 step 3 says a log that does not end with `T31 RESULT` means STATUS: BLOCKED and
+"start no further run". isolated-stack.sh's preflight refusal (`T31 STOP leftovers of academy-t31 exist`, :87, :92)
+exits before `trap teardown EXIT` (:447), so its log never has a RESULT line; the same section adopts 255-design 5.5,
+which tells the tester to switch to t32 on exactly that line. One log, two contradicting actions, and the stricter one
+removes the fallback 5.5 grants.
+Rule: When adding a stop rule keyed on a script's output, list every exit path of the script (before and after its
+trap) and state for each which rule applies, so the new rule does not override an existing one for the same output.
+
+### 2026-12-01: The dictated R2 sentence got "and that target is shown" on its success clause only (#259, judge_design round 3, architecture)
+Revision 4 rewrote the dictated retry-button.tsx header to "focus goes to the success target when the data now loads
+and that target is shown, and to the error target when it still fails". The sweep (item 6) ran FB2/FB7 against the
+success clause only. A block retry whose guard passed and whose re-read finds the root error still fails (the course
+cannot be read), but its error target, the block's h3, is gone with the block, and rule 1c sends focus to
+`#root-error-title` (FB7). That is the design's own V10, G5 and E10, so the header contradicts three of its tests. ia.md
+:863-865 names exactly this case: the RO row's target "is not rendered".
+Rule: When one clause of a two-branch sentence gets a condition ("and that target is shown"), run every case of the
+sweep against the other branch too and give it the same condition when one case makes it false.
+
+### 2026-12-01: Served-string model claimed complete while the pages compose learner fields into new strings (#195, judge_design round 1, security)
+The #195 design models the served strings as the view-model fields plus the LessonMarkdown walk and the TOC, and says
+it scans "every string the lesson and catalog pages serve from learner text" (section 1), that LessonText's composition
+is 3 lines (TOC + LessonMarkdown), and that the dashboard's learner strings "are titles that the catalog and lesson views
+already hold" (3.1). The pages build new strings from those fields: LessonText's theory footer `Sources` renders
+`sourceCheckedLabel(checkedAt)` = `проверено <date>` (sources.tsx:19, copy.ts:147-148), the catalog renders
+`${number}. ${title}` (lesson-row.tsx:29, module-list.tsx:19), the dashboard `Следующий урок: ${title}` (copy.ts:164-165,
+course-block.tsx:48). Each joins run characters to a learner field, so the served run differs from the field the model
+scans: the "runs only the served text has" class that 3.4 uses to reject the whole-file model. No residual names it.
+Rule: Before claiming a model covers "every string a page serves", grep the page's components for template literals
+and copy.ts helpers applied to learner fields, and either model each composed string or list the gap as a residual.
+
+### 2026-12-01: Mutant procedure checks `git diff --stat` on a file that is untracked in the clone (#195, judge_design round 2, operations)
+The #195 tester procedure (`plans/195-design.md` section 6 steps 3-4) brings the change into the scratch clone as
+`git diff HEAD` plus two copied new files, asserts "exactly the 6 files", then has every mutant edit
+`apps/web/test/fragment-scan.ts` and assert `git -C "$M" diff --stat` shows it. The copied file is untracked in the
+clone, so `git diff` never lists it and every mutant stops at its own check; if the coder has committed in `$W`,
+`git diff HEAD` is empty (the clone checks out the worktree's branch) and the 6-file check fails too. The backup path
+of step 4 is not named. Round 1 operations noted the committed case and backups outside the clone; the rework did not
+carry either.
+Rule: A tester procedure's git checks are run once against the state they assume (tracked or untracked, committed or
+not) before they go into a design; every scratch file has a named path.
+
+### 2026-12-01: Timeout derived from part of the hook it guards (#195, judge_design round 2, operations)
+`BUILD_TIMEOUT_MS` guards a `beforeAll` that runs `forbiddenFragments()`, the scanner and `servedLearnerTexts` over
+every course (LessonMarkdown, TOC, catalog, lesson and dashboard entries), but section 5.1 derives it from the printed
+fragment-build time only, and the printed line has no served-texts time. C1 runs on the 5 s default and is not in the
+measured set.
+Rule: A timeout is derived from a measurement of everything inside the hook or test it bounds, and the printed timing
+line carries every part.
+
+### 2026-12-01: Timing lines read from the stdout of a JSON-reporter-only vitest run (#195, judge_design round 3, operations)
+Section 6 step 2 runs the 5 file-only runs as `vitest run ... --reporter=json --outputFile=...` and copies the three
+5.1 timing lines "from the run's stdout". With only the JSON reporter, vitest 5.0.5 prints no `console.log` output: stdout
+holds just "JSON report written to ...", and the JSON file holds no console output either (run in a scratch dir). Half
+of the 10 runs the constants are derived from print no line. `--reporter=default --reporter=json
+--outputFile.json=<path>` prints the lines and writes the file.
+Rule: Before a procedure reads output from a tool invocation, run that exact invocation once and see the output appear.
+
+### 2026-12-01: "$W state" hash misses edits to the untracked new files the mutants target (#195, judge_design round 3, operations)
+The `$W` state is `git status --porcelain` plus `git diff HEAD --binary | shasum`. In the uncommitted case the two new
+files are untracked: status prints the same `??` line whatever they hold and `git diff HEAD` excludes them. Measured in
+a scratch clone: appending a line to the untracked `fragment-scan.ts` left both outputs byte-identical, so the per-mutant
+"`$W` state is unchanged" check cannot see an M1-M16 edit made in `$W` by mistake, the exact error it exists for. The
+design's own sentence "the hash does" holds for tracked files only. Also, nothing says when the derived 5.1 constants are
+written into `$W` or that the baseline and steps 1-2 are redone after.
+Rule: A "nothing changed" check hashes the content of every file in scope, tracked or not; a step that edits the
+checked tree names when, and which checks repeat after it.
+
+### 2026-12-01: Fact 0 htmlescape mapping lost its targets in the rewrite (#195, judge_design round 3, operations)
+`plans/195-design.md:40-41` says `htmlEscapeJsonString` maps `& > < U+2028 U+2029` to "`& > <    `" (the characters
+themselves and spaces). Next's table (`htmlescape.js:29-35`) maps them to `& > <    `, which
+is why the form creates `u0026...` runs at all. A coder writing the section 7 fallback copy from the fact would write an
+identity function.
+Rule: After rewriting a design file, diff every escape sequence and quoted literal in it against its cited source.
+
+### 2026-12-01: Walk rule silently yields nothing for values Flight serializes, against the design's own fail-closed decision (#195, judge_design round 3, security)
+`plans/195-design.md:209-211` walks "any other object, plain or not" by `Object.values`, so a Map, Set, Promise or class
+instance yields nothing, and 3.2 says the walk "mirrors what React's flight server does" (:195). React 19.3.1 Flight
+(`react-server-dom-turbopack-server.node.production.js:1791-1866`) serializes Map (`$Q`), Set (`$W`), any iterable
+(`$i` or a fragment), FormData and typed arrays, calls `toJSON` first (:1397, so a URL becomes its href string), and
+throws on class instances (:1867-1874). Flight also serializes every element `key` (:1319-1328, composed with the
+enclosing server component's key as `parent,key`), which the walk never collects. Decision 6 (:536-538) says skipping
+"would hide strings and report a clean scan", yet the object rule does exactly that, and R8 (:520) names only Map, Set
+and class-instance fields of views, not iterables, `toJSON` objects or keys. Nothing reaches these paths today, so no
+hit is lost on main, but the guard's coverage claim is not exact.
+Rule: In a model of a serializer, every value class the serializer emits is either collected or makes the model throw;
+"yields nothing" is allowed only for classes the serializer itself drops, checked against the serializer's source.
+
+### 2026-12-01: Timeout fallback triggered by "its line is not printed", which a timed-out hook still prints (#195, judge_design round 4, operations)
+Design 5.1 defines a fired provisional constant as "its line is not printed and the hook or test fails on its
+timeout", and 6 step 2a writes 120_000 only for such a constant. Under vitest 5.0.5 a `beforeAll` that runs past its
+timeout, sync or async, still runs to its end and prints its last `console.log` line, then fails with
+`Hook timed out in <n>ms`; its tests are `skipped` and the JSON holds no message for the hook. A sync test body over
+its timeout does the same. So the setup constant, the likeliest to fire, never meets the written trigger: the tester
+sees the line, the run exits 1, and step 2 has no instruction left but to stop. The sweep line (d) "The 120_000
+fallback: fixed" was not run.
+Rule: A procedure's trigger names the evidence the tool actually prints for that case (here `Hook timed out` /
+`Test timed out` under the `FAIL <file> > <name>` header), observed once in a scratch run, not inferred.
+
+### 2026-12-01: The fired-constant route added to half of step 2 (#195, judge_design round 5, operations)
+Round 5 added "unless a constant fired (definition in 5.1), which goes to step 2a" to the turbo sentence of 6 step 2
+only. The file-only half still demands "exit 0, 18 tests `passed`" from the JSON with no route, although 5.1 counts
+those 5 runs in the measurement pass and says a fire there leads to 120_000. A scratch run under vitest 5.0.5 with a
+timed-out `beforeAll` exits 1 with 1 failed / 2 skipped, so a file-only fire fails step 2 with no instruction. The 13
+(d) sweep line lists "6 step 2" as changed. The same line says a timed-out hook "still prints" its line; in a
+file-only scratch run the worker ended first and the line was not printed.
+Rule: A route added to one run mode of a step is added to every run mode the step lists, and the sweep names each
+sentence it changed, not the step number.
+
+### 2026-12-01: Controls named as guards for behaviour their stdout never shows (#276, judge_design round 2, assessment)
+The r2 design says H9s checks W order, `.claude/rules` and inside imports, H5s-H8s guard "copy-scan and memory
+messages", and H4s/H4g/H4d guard L2's newline step. On HEAD in the image H9s prints only the reference-chain line and
+two outside-import lines (no memory file name appears), H5s-H8s print only the pass line, and all three CRLF trees
+(and the starters, and the rubric-demo sets) give identical output with the newline step removed. No control has a
+kept copy that HEAD flags, so the rewritten copy scan is unguarded.
+Rule: Before naming a control as the guard of a behaviour, run it on HEAD and point at the stdout line that would
+change if the behaviour broke; if no line would, change the input until one does.
+
+### 2026-12-01: Egress allowlist called "limits destinations" while two names sit on shared CDN edges (#88, judge_design round 1, security)
+Design 3.2 says a client that sends another SNI inside the tunnel "reaches only the checked address of an allowed
+name" (carried from research R-4(a), "[inferred]"), and the ADR-0002 amendment residual (1) says "the allowlist limits
+destinations, not data". `registry.npmjs.org` resolves to Cloudflare 104.16.x (research R-4(b)) and section 2 itself
+calls all three names "CDN-fronted": a shared edge address serves other sites by SNI and Host, so the checked
+address is not one destination. The same address rule also leaves an empty lookup answer undefined: "refused when any
+address is not public" is vacuously false for `[]`, and step 4 then has no address to connect to.
+Rule: An egress allowlist by name is described by what its checked addresses serve, not by the names: a shared CDN
+edge is recorded as a residual (or measured), and every "refuse when any X" rule states its empty case as a refusal.
+
+### 2026-12-01: Egress tunnel lifecycle left to "piped with backpressure"; teardown catch placed after down (#88, judge_design round 1, architecture)
+Design 3.2/3.5 say the sockets are "piped" and a slot is freed "when the tunnel ends", without defining the end. With
+`client.pipe(up); up.pipe(client)` a client reset leaves the upstream socket open (checked on Node 22.23.1: the echo
+side never saw a close), so the slot is held until the 15 min idle timer; a lookup or connect that settles after the
+client left or after the 504 deadline opens an upstream nobody reads. I-egress case 11 only asks for a 200 on the next
+CONNECT, which passes with the leak. Separately, 7.4 puts the rebind-proxy leftover catch "like the probe helper
+(:263-265)", which runs after `compose down` and the image removal; rebind proxies run the T31 image on
+`<project>_egress`, so in exactly the case the catch exists for, `down` (network in use) and `image rm` (image in use)
+fail first. And U-egress-imports allows only `node:*` and `../log-fields.js`, which forbids the sibling imports
+server.ts needs and does not follow log-fields.ts.
+Rule: A design with two sockets per unit states the close contract (either side closing or erroring destroys the other,
+the slot is freed exactly once, late setup results are discarded) and a test that fails when the other side stays
+open; a teardown catch for objects on a stack network or image runs before `down` and image removal.
+
+### 2026-12-01: New CI step added without its share of the job's time budget; unit mutants left as prose (#88, judge_design round 1, operations)
+Design 7.4 adds the `egress proxy` step to the e2e job with no `timeout-minutes` and no word on the job budget. ci.yml
+keeps a written invariant next to the image build step ("... in all. So this step times out before the job": 42.75 of 45
+at the design's base, 49.75 of 52 on current main). The probe's own bounds (15 s per client, one 5 s retry on X1/X2, two
+clients per rebind row) allow about 5 min, which breaks that comment on the worst path. Separately, 7.3 step 5 gives
+M-rebind and M-log as prose ("the coder names the line"), and its second clone has no path, no existence guard and no
+cleanup, against the 2026-11-16 rule that every mutation is an exact command and every clone has a scripted cleanup.
+Rule: A design that adds a CI step states its worst-case duration, gives it a `timeout-minutes`, and updates every
+budget comment of that job; every mutant in a tester procedure is a literal edit on a line the design dictates.
+
+### 2026-12-01: ADR amendment kept "until #88 ships" end conditions while #88 no longer routes workspaces (#88, judge_design round 2, security)
+Part A of #88 ships the egress proxy but routes no workspace through it (that is #293). The section 8 amendment says
+the Decision bullet and every residual of item 6 "stand unchanged", but those texts end the residuals on "#88":
+ADR-0002 `:21` ("until the workspace egress filter ships (#88) ... unless #88 re-creates"), `:75`, `:151-153`, `:183`,
+`:314`, and outside the ADR `README.md:67` (the db-port superuser warning, "until the workspace egress filter ships"),
+`docs/architecture.md:38` and the comments at `probe-isolation.sh:238,252`. Once the A PR merges and closes #88, these
+read as "the residuals are over" while every workspace still has unrestricted egress, and the README is where the owner
+decides whether to keep workspaces running with `compose.db-port.yaml`. Same class as round 1's S1 (overstating what
+the proxy limits), which the round-2 sweep did not extend to the existing texts.
+Rule: When an issue is split, grep the repository for the issue number and every "until #N" / "after #N" condition,
+and retarget each one in the same PR to the part that actually ends it.
+
+### 2026-12-01: Round-2 procedure fixes applied to the named step only; budget sum not added up (#88, judge_design round 2, operations)
+Round 1 asked for a clone guard in 7.3 step 5. Revision 2 gave step 5 `|| exit 1` but left step 4's clone line
+without it, so a failed clone (plausible on a tight disk) makes `cd "$C"` fail and the two perl mutants edit the
+tester's cwd, the coder's worktree. The step 3 fallback "a clone of origin/main, same clone recipe as step 4" cannot
+run as written: that recipe's HEAD guard rejects main, and a clone of the worktree sees the local `main` as
+`origin/main` (c1dc240, 39 commits behind 37fc200). The 7.4 probe bound claims "about 1 minute to spare" while its own
+numbers give 280 s + 140 s = 420 s, exactly the 7-minute step timeout.
+Rule: When a finding fixes one procedure literal, apply it to every literal of the same shape in the procedure, give
+every fallback branch its own literal with cleanup, and add up every budget sum before writing its margin.
+
+### 2026-12-01: Close contract placed the client error listener "before any write" and tested setup close with a FIN (#88, judge_design round 2, architecture)
+3.5 says every socket gets an `error` listener "before any write". On a CONNECT socket Node removes its own error
+listener, and the socket keeps reading during the lookup, so a client RST while the lookup is pending emits
+`ECONNRESET` with no listener and ends the proxy (judge ran it on Node 22.23.1: `Unhandled 'error' event`, rc 1).
+Case 14 has the client "close" its socket during the held lookup and expects no upstream connect, but the contract
+checks `client.destroyed`: `http.Server` sockets are `allowHalfOpen`, so a FIN leaves the server socket `end`ed and
+not destroyed (judge run: `destroyed=false readableEnded=true`), and a correct implementation of the contract fails
+the case. Only an RST gives `destroyed=true`.
+Rule: For every socket state a contract tests on (`destroyed`, ended, errored), run the peer action the test uses
+once on the target Node version, and attach error listeners synchronously where the socket is first handed over,
+not before the first write.
+
+### 2026-12-01: Import-boundary mutant exercised only the secondary branch of the guard (#88, judge_design round 2, architecture)
+M-imports adds an import to `log-fields.ts`, which proves the "log-fields has no specifier" assertion goes red. No
+mutant adds a forbidden import to a file in `src/egress/`, the rule the test exists for, so that branch is a guard
+nobody has watched go red.
+Rule: When a test has several assertions that each guard a separate rule, give each rule its own mutant.
+
+### 2026-12-01: Close contract destroys the peer on a clean close and drops the tunnel tail (#88, judge_design round 3, architecture)
+Design 3.2 dictates `upstream.on("close", () => client.destroy())` for every close, clean or not. When the upstream
+sends its last bytes and a FIN, `pipe` writes the tail into the client socket, upstream autoDestroys and emits
+`close`, and `client.destroy()` discards whatever the client socket still holds in its write queue. Judge run on
+Node 22.23.1 (4 MiB body, upstream FIN, client reading slowly): 3 of 30 transfers lost bytes (102 980 in all) and
+the client saw a clean EOF, not an error; with destroy only on an errored close and `destroySoon()` on a clean one,
+0 of 30 lost bytes. No I-egress case transfers a body larger than the kernel buffer to a slow reader, so no test
+could see it. Rounds 1 and 2 of judge_design missed it too.
+Rule: In a relay, propagate `destroy` only for an errored or aborted side; a clean end goes through `end()`/
+`destroySoon()` so queued bytes flush, and a test moves a body bigger than the socket buffers to a slow reader and
+compares byte counts.
+
+### 2026-12-01: destroySoon on a clean close left the draining socket with no bound of its own (#88, judge_design round 4, security)
+Revision 4 replaced `client.destroy()` on a clean upstream close with `client.destroySoon()` and kept `finish` (slot
+freed, `egress-closed` written) on the first close. The client socket then lives until its queue flushes, and a
+client that never reads but sends a few bytes per idle period keeps restarting its own idle timer (reads restart it,
+3.5) until its readable buffer reaches the high-water mark: at one byte per 899 s that is years. Judge run on Node
+22.23.1 (sketch of the revision 4 lines, idle 1 s, client paused and sending 100 bytes every 100 ms): the client
+socket stayed open 8 s after the upstream close with the slot already free. In revision 3 the same hold needed the
+allowlisted server to keep its side open; in revision 4 it needs only one clean server close. Such sockets count
+only under `maxConnections` (192), where Node drops new connections without a log line.
+Rule: When a close path is changed from destroy to a graceful end, give the graceful phase its own deadline and keep
+it inside the resource accounting (slot or counter), and test a peer that never reads while it keeps sending.
+
+### 2026-12-02: Slot rule frees the slot while the lookup is still pending (#88, judge_design round 5, security)
+Revision 5 made `finish` run when the client socket (and an upstream socket "if connectUpstream returned one") is
+destroyed, with the client `close` listener attached when the slot is taken. A client that resets during the lookup
+therefore frees its slot while `dns.promises.lookup` is still pending, so 3.5's "a slot is taken when a CONNECT passes
+3.3 (so lookups are bounded too)" became false: against the round-5 sketch `proxy5.mjs`, capacity 2 and a 3 s lookup,
+200 CONNECT-then-RST clients left 200 lookups pending with 0 slots used. Revision 4 called `finish` from the setup
+path after the await, so it held the slot; the rewrite of when `finish` runs dropped a bound nobody re-checked.
+Rule: When a rewrite changes when a resource is released, list every bound the old release point gave (here: pending
+lookups and connects) and state in the new rule which condition still holds each one, with a case that pins it.
+
+### 2026-12-02: Revision 6 moved when a slot frees but left F1 and the 3.5 setup-deadline row describing the old effect (#88, judge_design round 6, operations)
+Revision 6 holds a slot until the lookup returns, past the 504 of the setup deadline. F1 ("DNS down or slow") still
+says the effect is `502`/`504` per request with the setup deadline as mitigation, and the 3.5 setup-deadline row only
+points to the slot rule. Under sustained DNS slowness pending lookups (queued behind libuv's 4 threads) keep their
+slots after their 504s, the slots fill, and every new CONNECT gets `503` logged `reason: "capacity"`, which sends an
+operator to F4 (flood) instead of the resolver. What bounds a lookup's duration is not stated either.
+Rule: When a change moves a release point, re-read every failure-mode row and bound row whose effect or mitigation
+depended on the old one, and state the new observable effect (status and log reason) there, not only in the rule.
+
+### 2026-12-01: Sweep checked dictated sentences at the tip only; one guard half never seen red (#270, judge_design round 1, architecture)
+Section 7 lands `(dashboard)/layout.tsx` with its dictated comment ("it runs above loading.tsx's boundary, so ...
+answers 307 before the fallback streams") in commit 2, while loading.tsx arrives in commit 3: in commit 2's tree the
+comment names a boundary that does not exist, and the guard it explains has no reason to be there. The section 13
+sweep checked every sentence against the sketch tip, never per commit. The same comment's "requireSession's redirect
+answers 307" was checked for document GETs only (F6, E2, measure M2 probe), while it reads as covering the RSC
+request of a client navigation, where F8 shows the loading state at the click, before any answer. The sweep also
+did not catch the frame.tsx header saying the ES6 container is "shared by page.tsx" (page.tsx never renders
+`DashboardStatus`; retry-focus.tsx does), and it found lib/session.ts:17 no longer naming every reader but only
+dropped the design's claim instead of dictating the one-line fix. In section 4 no mutant breaks T3's "no Tab stop"
+half (M4 reds only its live-region half), so that guard is never watched go red.
+Rule: Check each dictated sentence in the tree of the commit that adds it, narrow every universal to the request
+kinds measured, and give each assert half of a test a mutant that turns it red.
+
+### 2026-12-01: Tester procedure moves on after a failed branch run and assumes a 0.27 GiB disk margin (#270, judge_design round 1, operations)
+Section 5 says a step stops only on its stated stop, and the branch run has none: a branch `RESULT FAIL` (image
+build, flaky e2e) leads straight into mA, whose red set is then unreadable and which spends about 1 GiB of a 10 GiB
+disk; only the mA row says what a stage-less `RESULT FAIL` means. Step 4 claims "with 10 today the branch run
+starts" from a rounded `df -g` reading; `df -k /` gave 10.27 GiB, and steps 1-3 plus the wt-branch install (four
+scratch worktrees, installs, turbo builds) spend disk before the first floor check while nothing may be freed. The
+slot rule picks t31 when no `pgrep` line names t31, but `isolated-stack.sh` with no slot argument runs t31
+(`run=${run:-t31}`, :40); during its image build no labelled object or port exists, so preflight and `lsof` pass and
+two runs share project academy-t31, whose teardown removes the other run's objects. Step 0's diff pathspec claims to
+cover "what the branch builds, tests or checks against" but omits course/, tests/fixtures/course-root,
+services/workspace and pnpm-workspace.yaml.
+Rule: Give every stack run a stop for its own failure before the next run, check the disk floor right before the
+evidence run that matters with the precise reading, treat a running stack line with no slot as t31, and derive a
+"main has not moved" pathspec from what the image build and the e2e stages read.
+
+### 2026-12-01: The per-assert mutant table missed an assert the measured sketch holds (#270, judge_design round 2, architecture)
+r3/r4 section 4.1 and sweep A3 claim every E2 assert has a mutant and list two (status 307, location). The sketch the
+design was measured on (95ce4da, protection.spec.ts) has a third, `expect(location).toBeDefined()`, written because
+`noUncheckedIndexedAccess` makes `headers().location` `string | undefined`. No mutant can turn it red: every mutant
+that drops the redirect turns the status assert red first, and a Next redirect always carries `Location`. It is a guard
+nobody can watch go red, and the table that claimed "every assert" did not see it. S1's two waits (skeleton visible,
+theme class) are also outside 4.1 with no stated reason.
+Rule: Build the assert-to-mutant table from the `expect` lines of the sketch's test files (grep `expect(`), not from
+the design's own test table, and either dictate the form that leaves no unkillable guard or list it as one with why.
+
+### 2026-12-01: Step-0 pathspec fixed by adding the judge's five paths, not by sweeping the class (#270, judge_design round 2, operations)
+Round 1 (O4) named five paths step 0's `git diff --stat base origin/main -- <pathspec>` missed. r3 added exactly
+those five and deleted the coverage sentence, but the pathspec still leaves out root files the procedure's own gates
+read: biome.json (`pnpm lint`, steps 1 and 6), tsconfig.base.json (extended by every package's tsconfig, typecheck),
+.dockerignore (the image build context of step 4's run), .nvmrc. A main change there passes step 0 silently and the
+branch is gated on a stale config. In the same section the floor is "derived" from "a run takes up to about 1 GiB
+(F20)", while F20 says "at most 1.0 GiB per run on average" from `df -g` readings that round down, so one run may take
+up to about 2 GiB and the stated "no run may end below 9" is neither backed nor checked after a run.
+Rule: When a judge lists members of a class (paths, readers, cases), derive the whole class from the code (what each
+command reads) and list it, instead of adding only the named members; a bound derived from an average is stated as an
+average, never as a per-run maximum.
+
+### 2026-12-02: A measured product gap left in a sweep file's "out of scope" list, not in the design's residuals (#270, judge_code round 1, architecture)
+measure "S1 race" and run 1's trace show that a client navigation to `/` whose request starts before the
+loading-boundary prefetch of `/` has ended draws the banner over an empty page (no `main`, no Skeleton) until the
+response: spike 14 of 120 natural, 10 of 10 forced, and the product's own run-1 trace. sweep-r6 reported it as "out of
+scope, not edited", but r6 kept the Scope line "AC68 for the `loading` state (first load and client navigation to
+`/`)", added no U-item, and the failure-mode table names the race for S1 only. So the tester marked AC68 "pass" without
+the case, the residual list omitted it, and commit 3's body says "while the dashboard page loads, the frame shows ...
+seven Skeletons" for every load.
+Rule: A measured case where the product does not do what an AC in scope says is a U-item or residual of the design
+itself, and the Scope line is narrowed to match, not a note in a sweep file the tester and coder never read.
+
+### 2026-12-01: Rewrote "a restart loses only idle windows" into a closed list that still omits terminal sessions (#230, judge_design round 1, operations)
+E10.1 replaces ADR-0010 Consequences "a restart loses only idle windows" (X33) with "a restart loses what it holds
+in memory: idle windows, running checks and the start records of item 14". The service also holds the terminal
+sessions in memory (ADR-0011 item 4, "holds at most one session per workspace"), and a restart ends every one of
+them (ADR-0011 item 4 as amended by #115, Alternatives "tmux/dtach ... would survive a service restart"). The old
+sentence was already wrong about this since #32; the rewrite kept the defect while presenting the list as complete,
+in the very sentence a reader of a deploy consults.
+Rule: When a design rewrites a sentence that enumerates what a restart, crash or stop loses, it lists every piece of
+in-memory state the service holds by grepping all ADRs that amend that service (here ADR-0010 and ADR-0011), not
+only the state the current change adds.
+
+### 2026-12-01: Exposure lists carried over from #199 narrower than the mechanism they describe (#230, judge_design round 1, security)
+plans/230-design.md took three #199 sentences over unchanged, and each one states a security exposure more narrowly
+than its mechanism allows. (1) ADR-0002 item 14 "Where copies can go" lets a check's stdout carry a key copy only "in
+the learner's tree". But the copies that same bullet lists (the agent CLI's transcripts, `~/.bash_history`) are in the
+home, which is 0755 (tar.ts:23,54), and a slot uid reads any file there whose mode lets others read it, as the
+design's own item 10 rewrite says. (2) S199-10 says item 5 is complete "only with #187 (item k, residual 7)" and
+leaves out item (f), residual 6. That is a rule G break: uid 1000 can plant code a grader runs, and that code can
+print `checks/` into `message`. (3) The ADR-0001 Decision 5 note says the guarantee "fails only as" the residuals
+state, then lists residual (2) without "its state, sizes and times".
+Rule: When an amendment restates a residual or an exposure list, compare it with the mechanism and with the full
+residual text, word for word, even when it is copied from an earlier reviewed design. An "only" or "complete only
+with" sentence must name every residual that reaches the same sink.
+
+### 2026-12-01: Scoped the end kinds in ADR-0010 against #282 but left S199-6's "every other end of the container ... is the end `container-ended`" (#230, judge_design round 1, architecture)
+The design widened `no-result` and `container-ended` in ADR-0010 item 14 to what #282 does (X21, X22), and the research
+(finding 2) noted that a stop during a run ends "`container-ended` (or `no-result`/`exit` by timing)". S199-6 in the
+same design still says "every other end of the container after `started` is the end `container-ended`". In #282 a
+container that ends after `started` can also reach web as `no-result` (stream framing or socket error, D:583-586,
+decided without inspecting the container; exit-status read error, D:603-609), as `exit` with the code read when the
+container inspect fails (D:379-388), or as `timeout-kill` when the per-check timer fires first (D:589-594).
+Rule: When the design scopes an end, stage or bound to the code in one ADR, grep every sibling ADR text of the same
+design for that end's name and re-check each "every"/"is the" sentence about it against the same code lines.
+
+### 2026-12-01: The revision-2 sweep fix "unless the service is killed (residual 3)" rests on a gloss the sweep never checked (#230, judge_design round 2, architecture)
+R2-9 turned the Cleanup universal into "ends with one cleanup unless the service is killed (residual 3)", and residual
+(3) glosses that as "killed (SIGKILL, out of memory)". The service also ends with no cleanup without being killed: it
+has no `uncaughtException` handler (main.ts), #282's own `#finish` doc says a throw in a timer callback "ends the
+process" (D:686-689), and `main().catch` calls `process.exit(1)` when the startup reconcile pass rejects while the
+server already listens (main.ts:119-140). E10.1 Consequences then sends "a crash" to residual 3, which names only
+kills. The same sweep left the Slot trust gloss "(it ran before the process started: ...)" for "the service process
+did not make that start itself", false for a `docker start` by the host user while the process runs. Neither gloss has
+a row in plans/230-sweep-r2.md.
+Rule: When a fix replaces a universal with "unless X (residual n)", sweep residual n's own wording as a closed list
+against the code, and give every parenthesis that explains a condition its own sweep row; delete a gloss that only
+covers the common case.
+
+### 2026-12-01: Landed text names #187 as the pending owner of residuals 2, 6 and 7 after #187 closed (#230, judge_design round 2, operations)
+Revision 2 was finished at 16:36Z; #285 merged at 16:37Z, closed #187, did item (f) (no grader directory under `/tmp`
+or `/dev/shm`) and split item (k) into #275 to #278 and the port control into #274. The blocks still say "residual 6,
+until #187 item (f)", "(6) Graders that still name `/tmp` or `/dev/shm` (rule G), until #187 item (f)", "(7) ...
+until #187 item (k)" and "graders that still pass material there are #187's members", and section 7 sends residuals
+6 and 7 to #187. Applied to current origin/main, H0 to H5 and R1 to R5 all pass, so no gate sees it: an ADR would
+send its reader to a closed issue for open work (the reason A4 gives for #273 over #196). The drift mitigations F5
+and F8 watch #282's head and line numbers, not the state of the issues the text names as owners.
+Rule: Before handing a design over, and again in the coder's checklist, run `gh issue view <n> --json state` for
+every issue the landed text names as the owner of pending work, and re-read the text against any merge to main since
+the base that closed one.
+
+### 2026-12-01: E2.2 anchored "after :343" with no check of where the block lands (#230, judge_design round 3, operations)
+Revision 3 placed the ADR-0002 amendment by line number plus a quote of the last line. #287 added 13 lines to item 14,
+so on 0d74237 line 343 is the empty line before "## Amendments". Pasting after :343 puts the #199 bullet into
+Consequences, and every gate and review check stays green (H0 to H5, R1 to R3, numstat `126 1`): only ADR-0007 had a
+placement gate (H3). A judge simulation on 0d74237 showed it.
+Rule: Every block placed by line number gets a review check on its `git diff -U0` hunk headers (for an append,
+`@@ -<last>,0 +`), so a wrong place fails a check instead of relying on the coder to prefer the quote.
+
+### 2026-12-01: The "main moved" procedure of the #230 design treats a rebase as mechanical (#230, judge_code round 1, operations)
+Design 5.1 (H0 row) says that when main moves the coder rebases, places each block by its text anchor and the tester
+reruns R7 and R8. #292 (#125) then landed on main and changed ADR-0002 item 13 and item 14 "Entry", ADR-0010 item 8
+and ADR-0011's residuals. Git auto-merges ADR-0002, yet the #199 block quotes the Entry sentence "... the kill exec,
+any `Cmd` element or the image." that main no longer holds (it now reads "the kill and sweep execs"), and the new
+text would drop the sweep exec; the kill-exec and lock-holder lists of the other blocks omit the sweep. Nothing in
+the procedure reruns R4 or the sweep, so a clean rebase would have passed every gate.
+Rule: A design's "main moved" step reruns the old-text quote check (R4) and the sweep against every docs/adr change
+main brought, and a block that must change for it goes back to the architect, not to a mechanical rebase.
+
+### 2026-12-01: The lock's safety argument and the pid-reuse window were stated for the happy path only (#125, judge_design round 1, security)
+Design 10.4 says "a shell created after release writes its file after the glob expanded", and the ADR-0011 amendment
+says a session created meanwhile "waits". That holds only when the script expanded its glob within the 6 s cap. F6
+releases the lock while the exec may still be running, and nothing bounds when the script reaches its `for` line: it
+can be late if the container stalls at its memory limit or CPU quota, which is likely when orphans hold its resources.
+A shell opened after that release writes its file before the late glob. Its tag is not in `$*`, so the sweep HUPs and
+KILLs the learner's new live terminal. R3 also gives the pid-reuse window as "from the session's end to the next start,
+which can be the whole downtime of the service". But a file is also left whenever a #110 kill could not start while the
+service was up, and K3 counts those files. The window then starts when that session's last process died (an OOM kill,
+say), which can be hours of the container's run before the restart.
+Rule: Every "the lock covers X" claim is walked through the timeout path that releases the lock. Every residual window
+is measured from the earliest event that can leave the state behind, not from the scenario that motivated the feature.
+
+### 2026-12-01: The startup hook-in had no test, and the integration step ran without building dist (#125, judge_design round 1, architecture)
+Section 6 tests `sweepOrphanShells` and the script directly, but nothing runs the built entry point with an orphan
+present, so deleting the one call after `await reconciler.runPass()` in main.ts leaves every test green. Section 12
+itself predicts a conflict on that line with #272 and #282. Tester step 3 also runs `pnpm --filter @academy/workspace
+test:integration`, which skips turbo's `build` (turbo.json:60-63 adds it only for `turbo run`), while
+main.int.test.ts spawns `dist/main.js`, absent in this worktree. The ADR edits rewrote the #115 amendment entry in place
+and said a timed-out sweep "leaves" the shells, which F6 of the same design contradicts.
+Rule: When the feature is a hook-in at startup, one test runs the built entry point and goes red with the call removed;
+every tester step that spawns `dist/` builds the package first (and again after each mutation of `src/`); ADR edits add
+an amendment that replaces "as amended by #N" text, and every residual sentence is checked against the failure table.
+
+### 2026-12-01: The production wiring line had no test, and two log kinds had no line (#125, judge_design round 1, operations)
+Design 1.5 puts the whole feature behind one call in main.ts, but every test of 6.1 and 6.3 calls `sweepOrphanShells`
+directly; deleting the main.ts call keeps all of them green, and no negative run touches it, although the issue asks
+for "gone after a second instance's startup pass". Section 5 gives no text or level for the two common results,
+`nothing-owed` and `swept`, while U-sweep-lines pins "the exact line and level (section 5)" for six kinds and
+I-sweep-orphan asserts a `swept` line. The tester procedure also asked N1 to leave "every other test of that file green"
+when N1 necessarily reddens I-sweep-invalid too, and its step 5 scratch container had no name, label, uid or cleanup.
+Rule: For a feature reached through one wiring line, one test drives the real entry point (spawned main) and one
+negative run deletes that line; every result kind a test pins has its line and level written in the failure table;
+each negative run lists its full expected red set.
+
+### 2026-12-01: The early-release residual named the cap only, not every path that stops waiting on a running exec (#125, judge_design round 2, security)
+Round 2 added R5 and the ADR-0011 sentence "a sweep whose 6 s cap fired before its script listed the pid files ... can
+kill a session created after the service released the lock". But the cap is not the only way the lock is released
+while the sweep exec still runs. The design follows the check-process.ts:112-119 poll pattern, where an exec inspect
+that rejects ends the wait at once, and section 3 says `sweepShells` rejects with the runtime's classified errors. So
+an exec inspect answering 500 or failing on the socket, or a detached start whose answer is lost after Docker started
+the exec, rejects the task, F2 logs "failed" and releases the lock, and the script may still be before its glob. F2's
+outcome ("that container skipped") does not say the exec may still run, U-sweep-exec has no exec-inspect-500 row, and
+R5 and the ADR text name only the cap. The round 1 rule said "the timeout path"; the class is every exit of the wait
+that does not observe the exec's end.
+Rule: A residual about releasing a lock while remote work may still run lists every path out of the wait that did not
+observe that work's end (timeout, each rejecting call after the work may have started), and the failure table and the
+tests name each of them.
+
+### 2026-12-01: Round-1 scratch-container finding fixed in step 5 only, step 6 left; spawned main given an env that fails config (#125, judge_design round 2, operations)
+Round 1 failed the step 5 scratch container for having no name, label, uid or cleanup. Revision 2 deleted step 5
+but kept step 6 ("rehearse `[ -f ]` on a FIFO, `rm -f` of a FIFO, a name with a space through `set --`"), which per
+section 2 runs on `node:22.23.4-alpine`, i.e. in a container the procedure again does not name, label or remove.
+The new I-main-sweep spawns `dist/main.js` "with `WORKSPACE_INSTANCE` and `COURSE_ROOT`" only: `loadConfig` requires
+`WORKSPACE_SERVICE_SECRET` (32+ chars), so main exits 1 before the sweep, and without `WORKSPACE_PORT` it binds the
+default 4100 instead of a free port.
+Rule: When a finding names one step of a class (a container the procedure creates), grep the whole procedure and the
+"to be rehearsed" notes for every other step of that class; every spawned entry point lists its full env, checked
+against config.ts's required variables.
+
+### 2026-12-01: A copied poll pattern brought its early exits along, and the lock argument ignored them (#125, judge_design round 2, architecture)
+K1 adopts "the check-process.ts:108-126 pattern" for the sweep's wait. That pattern has three exits: the exec ended,
+the cap fired, and `inspectExec` rejected (check-process.ts:114-118, `finish` at once). Section 3 also makes
+`sweepShells` reject with the classified errors, so a lost answer to `startDetachedExec` after Docker started the
+exec ends the lock task too. Revision 2 walked only the cap exit into R5, F6 and the ADR-0011 text; F2 still says
+"that container skipped" with no word that the script may still run, and U-sweep-exec has no inspect-500 row. The
+round 2 hook-in test (I-main-sweep, the fix of the architecture round 1 finding) also spawns main with an env that
+`loadConfig` rejects (no `WORKSPACE_SERVICE_SECRET`, default port 4100), so it cannot reach the sweep: the fix was
+written against the test's intent, not against the entry point's startup preconditions.
+Rule: When a design reuses an existing function's pattern, list every exit of that pattern (each `finish`/`return`/
+rejection) and carry each one into the failure table, the residuals and a test row; a test added to drive a real
+entry point is traced through that entry point's config load before it is declared.
+
+### 2026-12-01: An expected rg output written without running the rg on main (#211, judge_design round 1, architecture)
+Design 5 step 4 expects `rg -n 'color-scheme|colorScheme|scrollbar-|webkit-scrollbar|accent-color' apps/web
+--glob '!e2e/**' ...` run from the worktree root to list "exactly the two globals.css rules". Run on origin/main
+9840c36 it already prints 30 lines: the glob is matched against `apps/web/e2e/...` and excludes nothing, and
+`prefers-color-scheme` in apps/web/lib/theme-script.ts:1,4 matches `color-scheme`. Under the design's stop rule a
+correct branch stops the tester at step 4.
+Rule: Every expected output a tester procedure states for a grep or rg is first run on the base commit, and the
+design names what that run printed.
+
+### 2026-12-01: Pixel expectations of a stack-only temporary spec not checked against glyphs and the fold (#211, judge_design round 1, operations)
+Design 5 step 5 expects the frame clip to hold 0 pixels of the LIGHT set {#fafafa, #c1c1c1}. A dark box with
+the terminal's text colours and no scrollbar at all measured #c1c1c1 x36 (glyph anti-aliasing; the same box empty
+measured 0), so the line fails whenever xterm shows text. The S-code clip is taken from the pre's box with no
+scroll into view, and the AC75 block is at theory.md:104 of 150; a clip outside the viewport throws "Clipped area
+is either empty or outside the resulting image". The spec runs only inside a full isolated-stack.sh run under a
+no-rerun stop rule, so either defect costs a whole run and a design round.
+Rule: For a spec that can run only inside the stack, rehearse every exact-count pixel expectation on content like
+the real page (text, borders) and every clip on an element below the fold before the design states them.
+
+### 2026-12-01: Merge target named as a moving ref while its checks pin a sha (#289, judge_design round 1, operations)
+The #289 addendum merged `origin/main` and stated it equals 8a61f4a, while the judge_code input and the merge message
+expect exactly #280 (22 files, +821/-47). By review time origin/main was 300f316 (#285, 41 more files incl.
+package.json), so the procedure as written produces a merge its own section 3 calls a FAIL, with no step that checks
+the ref before merging.
+Rule: When a step acts on a ref that later checks pin to a sha, act on the sha (or check the ref equals it first,
+with a stop), and recheck the ref at review time.
+
+### 2026-12-01: Dictated comment C3 names `spec_flags`, which U-smoke-flags counts (#169, judge_design round 1, architecture)
+The #169 design moves the `id` run line so U-smoke-flags stays green, then dictates comment C3 above it ending "the
+only two that use spec_flags". U-smoke-flags (smoke-flags.test.ts:253) collects every trimmed line of smoke.sh that
+`includes("spec_flags")`, comments too, and requires exactly `spec_flags=(` plus the two run lines; the comment line
+is a fourth entry and turns it red. The design's own tester step 1 (`grep -n 'spec_flags'` -> 3 lines) would stop on it.
+Rule: Before dictating a comment into a file a test greps, run the test's filter over the dictated text, not only over
+the code lines it was built around.
+
+### 2026-12-01: Tester procedure commands not run, and the parallel-session case not walked (#169, judge_design round 1, operations)
+Step 4 lists two image references in one `docker image ls`; Docker 29.9.2 refuses it ("'docker image ls' requires at
+most 1 argument", rc 1), so the tester stops at preflight. Step 6 wants the OK line as the line before `build-rc=`,
+but when the `academy-workspace:t33-169` tag that step 4 explicitly allows exists with another Id, the build script
+prints a second line after OK (build-workspace-image.sh:188-190) and leaves the old image untagged with no cleanup
+step. Step 9 wants an empty diff of the `academy.workspace.test-run` listings, which a parallel session's smoke run
+starting or finishing in between breaks, with no retry allowed.
+Rule: Run every listing command of a tester procedure once before dictating it, follow every allowed precondition to
+the script line it changes, and state for each before/after diff which lines another session can add or remove.
+
+### 2026-12-01: Round-2 sweep fixed the test-run diff but not the owner snapshot diff of the same step (#169, judge_design round 2, operations)
+Round 1 failed step 9's test-run diff because another session's run can change it. The rework made that diff
+report-only but left `diff snap-before snap-after` "prints nothing", while snap.sh's image line
+`^(academy-web|academy-workspace-service):` matches every tag, including `:t31`/`:t32`, which
+`services/workspace/test/manual/isolated-stack.sh` (TAG=$run) creates and removes in other sessions. During the
+round-2 review `academy-web:t32` and `academy-workspace-service:t32` were listed and gone a minute later. Step 4 also
+lets the tester remove a pre-existing `academy-workspace:t33-169` on a name match, which tester.md step 4 forbids
+("a name or label match alone never makes an object this run's own").
+Rule: When a finding is about one before/after diff, apply it to every diff and snapshot line of the procedure, and
+check each removal against tester.md's own-object rule before dictating it.
+
+### 2026-12-01: Dictated stub docstring claimed a rule the stub applies only to content-length bodies (#169, judge_code round 1, architecture)
+Design 4 C7 dictated "A request that offers the Bash tool ... gets one Bash tool call" while 1.2 has the stub read
+only `content-length` bytes. A POST sent with `Transfer-Encoding: chunked` and no length offers Bash but is read as
+an empty body and answered "stub done" (measured with http.client against the stub's Handler). The coder narrowed the
+sentence to POST for the non-POST case, and the chunked case stayed false.
+Rule: A dictated comment that states a decision rule over input names the input form the code actually parses
+(here: the body read by content-length), and is checked against every transport form, not only the request method.
+
+### 2026-12-02: A "cannot meet" cell proved by a test whose assertion assumed a microtask order (#272, judge_design round 1, architecture)
+Design section 2 said `onStopping` cannot meet S3 in production because the stop's hook runs only after the start
+answered, "in S4 or later", and P1 asserted `phase=setup`. In `KeyedMutex.run` the `tail` reaction (`lock.ts:22`) is
+registered on `result` before the runner's `settle` (`runner.ts:290`), so when the start resolves the queued stop's
+task, and with it the hook, runs one job before the runner's `await` continuation reaches `#adoptProcess`: the run is
+still `phase=starting` with no process. P1 would be red on the correct code, and M15 (hook before the lock) gives the
+same phase, so P1 could not catch it. The researcher made the same claim and the design copied it.
+Rule: A cell that depends on which of two promise continuations runs first is decided by listing the reaction
+registration order in the code (who called `.then` on which promise, in what order), not by "after the start answered".
+
+### 2026-12-02: A unit test let the promise under test reject across a flush with no handler (#272, judge_design round 1, architecture)
+U7 rejects the fake terminate, flushes with `setImmediate`, and only then attaches `expect(done).rejects`. `done`
+rejects during the flush with no handler, so Node emits `unhandledRejection` and vitest fails the run on the correct
+code, and the design's "second signal" for M12 becomes the same report.
+Rule: A test that expects a promise to reject attaches its handler (or the `expect(...).rejects`) before the step that
+makes it reject, whenever a macrotask flush sits between them.
+
+### 2026-12-02: "No grader left" oracle fixed to uid 2000 in a test that runs two slots (#272, judge_design round 1, security)
+Design 6.1 defines the oracle as `uidProcesses(containerId, 2000)` and 6.2 applies it to I-r-pair, whose second run
+takes slot 1, uid 2001 (`identity.ts:79`, `CHECK_UID_BASE + slot`). A slot-1 grader left running cannot turn the test
+red, yet the table's "No grader left" column claims it for both runs.
+Rule: A per-slot oracle is parameterised by the slot each run took (read from its end log line) and run for every slot
+the test used; a column that claims "none left" names the uids it counts.
+
+### 2026-12-02: "No grader left" oracles that no step or mutation ever shows red (#272, judge_design round 1, operations)
+Design 6.1 polls `uidProcesses` until empty and asserts `[]`, but no test first shows the grader in the listing and no
+row of the mutation table names an oracle as its red assertion. A wrong uid, a container id that does not match, or a
+`started` before the `sleep` shows in `/proc` all leave the oracle green with nothing proved. `checks-exec.int.test.ts`
+already does it right: it asserts `before.some(... "sleep 300")` before the terminate (:317-319, :463).
+Rule: Every "none left" oracle has a positive control in the same test (the named process listed before the end), or
+a mutation row whose first red assertion is the oracle.
+
+### 2026-12-02: Child stdout asserted after `exit`, which can fire before the pipe is read (#272, judge_design round 1, operations)
+I-main-sigterm (4) asserts a `cleanup=cleanup-started` line in the spawned service's stdout "after the exit". That line
+is the last thing the process writes (pino's async sonic-boom, flushed at exit), and Node's `exit` event may fire while
+the child's stdio is still open, so the line can be missing on correct code. I-main-stop (3) reads stdout after an
+HTTP answer, a different channel with no ordering guarantee.
+Rule: Output of a spawned process is asserted after its `close` event, or polled with a stated cap, never right after
+`exit` or after an answer on another channel.
+
+### 2026-12-02: A per-test timeout whose derivation leaves out the caps the tests poll on (#272, judge_design round 1, operations)
+Design 6.1 sets 120 s per test from "startup 15 s, start bound 60 s, cleanup cap 30 s, plus the PUT". I-r-abort waits
+for `started` (60 s cap), polls the end line (60 s), `busySlots` (30 s) and the oracle (30 s): 180 s; I-main-sigterm
+adds the 10 s race and a 30 s oracle to the 15 s startup and 60 s start: 115 s plus an unbounded PUT. A red test then
+dies as "timed out" instead of at its named assertion.
+Rule: A test timeout is derived per test as the sum of every wait that test makes, each with its code anchor, and
+the table shows the sum; a cap that cannot fit is shortened or the timeout is raised.
+
+### 2026-12-02: Dictated comment changes listed per file, not per commit, so commit 2 documents commit 4 (#272, judge_design round 2, architecture)
+Design 1.1 says the `StopHooks` doc (`manager.ts:34-37`) and the `stopHooks` option doc (`:60`) are "rewritten for two
+listeners", and section 10 puts "`StopHooks` docs" in commit 2, where the fan-out carries the terminal registry only;
+the runner joins in commit 4. The other dictated comments (`main.ts:16-19`, `:84`, `test/support/http.ts:71`,
+`runner.ts:175-178`, the `#terminateOnce` doc) have no commit at all, though each depends on code from commit 2, 4 or 5.
+A faithful coder writes a doc in commit 2 that is false until commit 4.
+Rule: In a commit plan, assign every dictated comment change to the commit whose code makes it true, and give its
+wording at that commit when a later commit changes it again.
+
+### 2026-12-02: A per-test sum that counts one wait for a test that makes it once per run (#272, judge_design round 2, operations)
+Round 2 derived each per-test timeout from its waits, but I-r-pair's row ("started 20 + probe 5 + ends 20 + oracle 30")
+counts one `started` wait, one probe, one end and one oracle for a test with two runs, two probes (uids 2000 and 2001)
+and "oracle `[]` for each slot". Run one after another, as "waits run one after another" in 6.1 says, they sum to
+216 s plus margin against a 155 s timeout, and the second probe can start 5 s after `started`, so
+`GRADER_SEEN_CAP_MS`'s "half of `pair`'s 10 s sleep" no longer keeps the grader alive for the whole probe.
+Rule: A per-test sum counts each wait once per run, slot or uid the test makes it for, or the design states that those
+waits run concurrently and counts the group once.
+
+### 2026-12-02: Per-commit comment list delegated some docs to table text that names later commits (#272, judge_design round 3, architecture)
+Round 3 gave exact wording per commit for the named comments, but commit 3's `check-stream.ts` cap docs were "the
+Source column of the 6.1 table, as written there". That column says `END_CAP_MS` holds because "an abort, stop or
+`stopAll` ends the run synchronously", which is false until commits 4 and 5, and the helper docs were "its bullet,
+cut to the contract", not wording at all. Two dictated docs were also false at their commit: the `fanOutStopHooks`
+doc said a throwing getter is followed by "the next hook", while section 1 returns at once, and the commit 5
+`main.ts` header said "no open check response holds the close", which F11 and R2 of the same design contradict.
+Rule: Every comment a commit writes has its literal wording under that commit, never a pointer to design text, and
+each sentence is checked against that commit's code and against the design's own failure modes and residuals.
+
+### 2026-12-02: A rewording added a new "each test that uses these caps", and the S8 fix reached `stopAll` but not `onStopping` (#272, judge_design round 4, architecture)
+Round 4 rewrote the commit 3 `MARGIN_MS` doc as "Added once to the timeout of each test that uses these caps", while
+the same commit moves I-main-key and the exit-1 test onto `withCap(closed, CLOSE_CAP_MS)` and leaves both on vitest's
+default 60 s. The sweep also changed the `stopAll` doc to "ends every run not yet ended" because an S8 run is untouched
+by the end guard, and kept the `onStopping` doc's "Ends each of its runs `service-stop`", which the same S8 row
+falsifies.
+Rule: A rewording is a new claim: check every quantifier it adds against every user of the file at that commit, and
+when a sweep fixes a quantifier for one reason, grep that quantifier in every sibling comment and apply the reason there.
+
+### 2026-12-01: New destructive path relied on label checks no test can turn red (#92, judge_design round 1, security)
+The #92 design lets `ensure` remove a stopped container before re-creating it, protected by the identity guard at
+`runtime.ts:137-139` and the label re-check in `#removeChecked`. Neither had a test or mutation row: the runtime
+integration tests have no ensure-on-foreign-container case and `I-mismatch` covers only stop and remove. A foreign
+stopped container has no spec label, so the new compare calls it "differs" and only those two checks stand between
+it and a remove.
+Rule: Every guard in front of a new destructive call gets a test that starts from the object it must refuse and a
+mutation row that deletes that guard and sees the test go red.
+
+### 2026-12-01: Docker behaviours the security argument needs were cited, not rehearsed (#92, judge_design round 1, security)
+The #92 ADR text says the create body's label wins over the image's, and RC3/section 6 rely on a 409 for a remove
+without force of a running container and on `State.Running` being true while paused. Section 14 rehearsed the image Id
+and commit premises but none of these three; research measured the merge only with no key set on both sides.
+Rule: Each Docker behaviour a safety claim or ADR residual rests on gets its own rehearsal command in section 14 with
+the expected output, run on the collision or edge case, not the common case.
+
+### 2026-12-01: Dictated comments and ADR text said "any value" for a digest that leaves out two keys (#92, judge_design round 1, architecture)
+The #92 design hashes the create body without `Labels` and `Image`, yet the dictated `spec.ts` header ("A change of any
+value reaches existing workspaces through the spec label"), the pin comment ("Changes with any create body change") and
+RC7 / ADR-0002 item 5 ("a change ... that the create body does not carry ... bumps `SPEC_REVISION`") all speak of the
+whole body, so a label change reaches no existing workspace and no rule says to bump. The same design wrote the
+`created` definition for "a container re-created on a volume without the marker" although the start-404 re-create of
+the same file reports `started` there, and reused #181's word "re-create" (the adopt loop's create retry) in the same
+ADR item for a different act.
+Rule: Every dictated sentence about what a digest, filter or term covers names its exclusions, and every new use of a
+word an ADR item already uses is checked against that item's existing meaning before it is written.
+
+### 2026-12-01: Owner snapshot matched other sessions' images and left out the learner volumes (#92)
+Design 13.1 snapshots images by `reference=academy-*`, which also lists other sessions' agent tags
+(`academy-workspace:t33-291` was present during the review), so a tag another session adds or removes during the
+run makes the 13.5 diff STOP the tester for nothing #92 did. The same snapshot left out the owner's
+`wks-local-*-files` volumes and `wks-local-net`, the objects a re-create or the M9 `removeVolume` mutation would hit.
+Design 18 also named #88 as the network follower after #88 was split (part B is #293), and anchored the ADR-0010
+entry "after the #125 entry" while #230 appends there too.
+Rule: An owner snapshot lists the owner's objects by exact name or exact owner label, never by a prefix other runs
+share, and includes every object the change under test could damage; before naming a sibling issue in a merge plan,
+read its current design file.
+
+### 2026-12-01: Mutant without a placement claimed "only it" red, and a config-imported module missed the erasable-syntax rule (#111, judge_design round 1, architecture)
+Design 5.1 says M2 "remove and recreate an existing folder" turns T2 red "and only it", and 6.2 makes the tester
+expect exactly that row red. The contract (lstat, mkdir if absent, refuse symlink / non-directory / foreign uid)
+has no removal step, so M2's place is the tester's guess: inserted where lstat finds the path, it also turns T3
+(the symlink becomes a fresh folder) and T5 (the file becomes a folder) red, and the run comes back NOT AS EXPECTED.
+The same design dictates the header of `apps/web/lib/firefox-home.ts`, a module `playwright.config.ts` imports,
+without the convention both siblings carry (`disposable-stack.ts:4-5`, `stack-web-container.ts:11-12`: erasable
+syntax only, imported by its `.ts` path), while it asks for a new error class the coder may write with a parameter
+property.
+Rule: Each mutant names the exact line it changes, and its expected red set is derived from every test whose input
+reaches that line; a new module imported by the Playwright config inherits the config-import conventions in the
+design text.
+
+### 2026-12-01: Tester block under set -e with a grep -c that must print 0, no mkdir of S, and a guard that accepts staged files (#111, judge_design round 1, operations)
+Design 6.1 runs under `set -euo pipefail`, but step 6 expects `grep -c CFFIXED_USER_HOME` to print 0 on red: grep
+exits 1 on no match, so the block dies there without a line (rerun by the judge: rc 1). Step 2 writes into `$S`,
+which no step creates (rc 1, "No such file or directory"). Step 3 passes on an empty untracked list; if the coder has
+staged or committed the two new files, step 5's `git apply` (no `--index`) leaves them untracked in green, so the
+mutant step's `git diff --stat` is empty and `git checkout --` fails with "pathspec did not match" (simulated in a
+scratch clone).
+Rule: Run every tester block once under its own shell options before handing it over; a count that may be 0 is
+captured with `|| true`, every output directory is created by the block, and a copy of the task into a clone works
+whether the new files are untracked, staged or committed.

@@ -368,3 +368,122 @@ type, loopback included; lo is exempt by the guard's scope (line 22 says so corr
 implies Chromium ignores lo and that every line the guard counts caused a flush, the question design F3 leaves open.
 Rule: A header that explains why a guard fails states the vendor rule as the research gives it, conditions and
 exceptions included, and says separately where the guard is a deliberate superset of it.
+
+### 2026-11-24: A doc comment justified a missing log line by a report that never covers its case (#220, judge_code round 1, architecture)
+apps/web/lib/course/courses.ts:154-155 says the non-slug failure and the `.: no course` result built in
+firstReadableCourse log no per-request line because "the startup recompute and the image build's export report such
+a root". `.: no course` comes from line 176 only when every listed slug answered not-found, which the code's own comment
+at :173 places in a `pnpm dev` race after the listing: the image never reaches it (immutable root) and the startup
+recompute ran before the directories went away, so neither reports it. What does cover it is the next request's
+`listNames`, which logs W2. Separately, test/course-server-fake.ts:30-31 exports `logLines` and fills it, but no test
+reads it: dead code with a doc comment that suggests the lines are checked.
+Rule: A comment that explains why a signal is absent names the place that does emit it for each case it lists, checked
+against when that case can occur; a test helper exports nothing no test reads.
+
+### 2026-11-25: Two added comments state a reason or an "only" that the code and the cited notes contradict (#251, judge_code round 1, architecture)
+apps/web/lib/course/view.ts:99-100 says an error block falls back to the course id "since no title was read". For the
+id-mismatch failure (courses.ts:113) course.yaml parsed and its title was read; the design (4.1 Q1) drops it on
+purpose. Design 7 asked only for the two cases and their lines, not a reason. apps/web/components/dashboard/
+load-error.tsx:17-19 says "only the two containers of the notifications region are live (ia.md R2)", but
+acceptance.md:498-499 lists the dashboard status container (ES6, ia.md:829 "under R2's first bullet") as a third live
+container, so the cited source says otherwise and the comment turns false when #255 adds ES6 without touching this
+file. Design 7 asked only for "static (role removed, alert.tsx:33-38)".
+Rule: A comment states the guarantee the design dictates and its code line; any added reason or "only" is checked
+against every case the code takes and against the cited document, including the parts scheduled for a sibling issue.
+
+### 2026-11-25: #251 round-2 sweep kept "every dashboard retry" on the Card heading, false once #255 lands (judge_code round 2, architecture)
+The r2 sweep (plans/251-code-r2-sweep.md) kept apps/web/components/dashboard/next-lesson-card.tsx:11 "The Card
+heading: the success target of every dashboard retry, in the root error and in a block's error form", backed by
+"LoadErrorAlert is the only dashboard retry" (true today, load-error.tsx:44). #255 implements RO1 (block retry
+succeeds: focus the block's h2, ia.md:853) and RO4 (root retry succeeds with no Card: the first block's h2,
+ia.md:856), so after #255 the block retry no longer targets the Card heading. #255 edits load-error.tsx, not
+next-lesson-card.tsx, so this remote "every" turns false without its file being touched: the same class as
+round-1 F2. The wording came from design 7 (plans/251-design.md:241-242); the sweep was the check that should
+have caught it.
+Rule: A sweep backs every "every"/"only" claim against today's code and against each sibling issue that changes the
+code the claim names; a claim about another file's behaviour is stated so it survives that issue, or not stated.
+
+### 2026-12-01: New log builders printed our error fields directly, and the log-fields index was not updated (#196, judge_code round 1, architecture)
+`services/workspace/src/log-fields.ts:4-6` lists every place where our own error classes' fields are printed
+directly into a log line (http/errors.ts, reconcile.ts, main.ts), and that list was complete on main. The new
+`src/checks/lines.ts` prints `CheckNotStartedError.stage`/`.reason` and `ChecksRefusedError.reason` directly
+(`lines.ts:118-121`, `:134`) and was not added. So the audit index for ADR-0010 item 6 now misses the one place next
+to a class whose `path` is grader data. The #121 round failed the same header.
+Rule: When new code prints a field of one of our error classes (or a thrown value) into a log line, grep for the
+comment that indexes such prints (`log-fields.ts` header) and add the new file in the same commit, even if the
+design's "comments touched" list does not name it.
+
+### 2026-12-01: A gate run of Playwright hit the owner's web port (#192, orchestrator, from the security judge's note)
+To check that the new spec skips without its switch, the coder ran Playwright without `--no-deps` and without
+`E2E_BASE_URL`. The `setup` dependency project signed in against the default base URL 127.0.0.1:3080, the owner's
+running stack. It failed only because no SEED_* was set; with them it would have created a session there.
+Rule: a coder never runs Playwright against a port; for a skip or list check use `playwright test --list`, or
+`--no-deps` with `E2E_BASE_URL` set to an unused port. Real runs belong to the tester, on the isolated stack.
+
+### 2026-12-01: Lesson container lookup dropped `-a`, unreported, while the comments still say "exactly one container" (#192, judge_code round 1, architecture)
+Design 2.1 step 3 says `docker ps -a -q --no-trunc` with the six label filters for the lesson's container. The
+coder reused `onlyContainerId` (written for the running-only service lookup) for it, so the lookup counts running
+containers only, and the unit test's CONTAINER_PS encodes the same call. The header comment of
+stack-workspace-objects.ts and commit 1's body still say exactly one container carries the six labels, which is not
+what the code checks, and a stopped workspace container (the service stops idle ones) gets the refusal
+"0 workspace containers of the lesson found", which misinforms. The deviation was missing from the coder's list.
+Rule: When a shared helper is reused, diff its exact docker arguments against the design for each caller; every
+argument that differs is either fixed or listed as a deviation, and the comment/commit text is reread against it.
+
+### 2026-12-01: Added comments claimed other files' behaviour and a doc dropped the function's condition (#170, judge_code round 1, architecture)
+The new apps/web/e2e/running-status.ts header says "Not a spec file, so neither Playwright project matches it ... so
+a unit test checks the pattern (test/running-status.test.ts)": the first clause is playwright.config.ts's testMatch,
+the second another file's existence; both turn false without this file changing. The coder copied the pattern from
+terminal-page.ts:7-8 instead of checking it against the rule. The `withAgentKeyNote` doc (machine.ts:944) says
+"Connecting and running carry the flag" while the function returns them unchanged when `isAgentKeyMissing` is false.
+Rule: Every added comment states only what its own file makes true, with the condition the code checks; a pattern
+copied from a neighbour file is re-checked, not inherited.
+
+### 2026-12-01: A field doc comment described one throw site's value as the field's meaning (#144, judge_code round 1, security)
+services/workspace/test/integration/docker-cli.ts:27 adds `/** The CLI's stderr as printed, untrimmed: readers match
+substrings of it. */` on `DockerCliError.stderr`. That holds only for the integer-exit path of `docker()`. The same
+field holds `String(error)` (Node's whole error text) from `docker()`'s fallback (:60) and from `dockerResult()` (:81),
+and harness text from `stopOwnContainer()` (:134, "not a container of instance ...") and `inspectObject()` (:215,
+"inspect printed nothing"). The design did not dictate this comment (K3 only says the field stays untrimmed). The
+neighbouring `exitCode` comment on the same class lists its null cases correctly, so the class was walked for one
+field and not the other.
+Rule: A doc comment on a field is checked against every constructor call that sets it (grep `new <Class>(`), not only
+the path the task changed; if the field's content differs by site, the comment names the cases or says less.
+
+### 2026-12-01: Same `DockerCliError.stderr` doc comment, found independently by operations (#144, judge_code round 1, operations)
+Operations reached the finding above on its own: the comment at docker-cli.ts:27 says "The CLI's stderr as printed",
+while :60 and :81 can store `String(error)` and :132-136 and :215 store the harness's own text. For an incident reader
+that matters: a message from `dockerResult()` or the fallback looks like CLI output but is Node's error text.
+Rule: Before writing what a field "is", grep every `new <Class>(` and read the argument each site passes for it.
+
+### 2026-12-01: Commit bodies the coder extended state an "always" and a "them" the tests and code contradict (#259, judge_code round 1, architecture)
+Commit 2 (da66e17) body: "a property test checks that the result is always a shown id". P1 asserts a shown id only
+`if (result !== null)`, and null is a correct result (rule 3; V6, V16, V17), as design 6.1 says ("the result is `null`
+or a shown id"). Commit 1 (b907013) inserted "the retry flag now carries errorTargetId, takePendingRetry() hands over
+... and isFocusLeftToRetry is exported" before the design's "takeRetryFocus and takeAnyRetryFocus do not read them",
+so "them" now covers isFocusLeftToRetry, which takeRetryFocus calls (retry-button.tsx:81). Commit bodies are the
+history; once merged they cannot be fixed.
+Rule: A sentence the coder adds to a commit body is checked like a comment: every "always"/"every" against the test's
+own assertion, and every pronoun of a dictated sentence re-read against what the insertion made its nearest antecedent.
+
+### 2026-12-01: A "never quote" comment dropped the design's own exception, and a test header claimed an untested case (#255, judge_code round 1, architecture)
+apps/web/lib/course-stage.ts:18-21 says the three errors "never quote ... the docker command or its output". The
+restore mismatch at :109 quotes `stat`'s output twice (`recorded ${mode}, found ${shown}`); design item 9 (A1) allows
+exactly that, "the found one only when it passed the octal check", and the comment left the exception out. Separately,
+app/(app)/dashboard-retry-focus.test.tsx:25-26 says the file shows where focus lands "when a block or the root error
+loads or fails again"; no test in it presses the root retry with an answer that fails again (RO5 stays in
+dashboard-page.test.tsx).
+Rule: When a comment paraphrases a design rule as "never X", copy the rule's exceptions too and grep the code for each
+X it names; a test file's header lists only the cases its own tests run.
+
+### 2026-12-02: An error class's why-comment generalised the design's `undefined` reason to every refused kind (#92, judge_code round 1, architecture)
+`services/workspace/src/docker/spec-digest.ts:6` documents `SpecDigestValueError` as "hashing it anyway would make a
+covered field invisible to the digest". Design K2 gives that reason for a serialiser that skips `undefined` only. The
+class also refuses a `Date` (D7), whose JSON form (an ISO string) changes when the date changes, so the field stays
+visible, and a bigint, which `JSON.stringify` refuses, so it cannot be "hashed anyway" at all. Separately,
+`test/integration/recreate.int.test.ts:39-41` says an ensure "leaves it as it is otherwise" for a container that does
+not differ; the ensure starts it (ADR-0002 item 5 as amended by #92: "starts it as it is otherwise"; I-reuse asserts
+`started`).
+Rule: A why-comment on a class or a function that handles several kinds states a reason that holds for every kind it
+handles; check each one (here each D7 case and the kinds `kindOf` names) against the claim before committing. A
+header that paraphrases an ADR rule keeps the ADR's verb.

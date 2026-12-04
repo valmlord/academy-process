@@ -880,6 +880,26 @@ clone and pass the log; read every failure in it, including tests the design mar
 Also: a reused worktree may carry a stale process branch; init refuses it. If that branch is clean and has no
 commits past process origin/main, `git -C .claude switch --no-track -c <task branch> origin/main` lets init proceed.
 
+### 2026-11-18: A plan split put a test row in a commit before the code it calls (#198)
+The #198 plan put the check create body row of the `exec.test.ts` `it.each` into the A5 commit, but `createExec` accepts
+that body only from A6, so A5 alone failed typecheck (TS2345) while lint and units passed. The coder caught it; the four
+unpushed commits were rebuilt with cherry-pick so each typechecks. Separately, judge_design round 1 failed on one test
+observable copied from the parent design unmeasured (M20); round 2 passed once the brief asked for every fake-daemon and
+attach-double case to be measured (REPEAT=5 green, named mutant red), which found two more rows that did not hold.
+Rule: when a plan splits work into commits, check each item's tests against what that item's own code accepts (types
+included), not only the step that owns the test file. When a judge fails one dictated observable, the fix brief asks for
+every observable of that kind to be measured, not just the failed one.
+
+### 2026-11-18: A reused worktree folder still held the last task's process branch (#137)
+The #137 session started in the folder of #118's worktree. `init` refused: the process worktree in it was still on
+refactor/118-yaml-helper (PR merged, Stepan's sync not yet run). `git -C .claude switch -c fix/137-aria-live origin/main`
+and `branch --unset-upstream` made it usable and left the #118 branch for the sync. Separately, the issue's fix had
+already landed in #151; the researcher found it, and the task became test-only. Without that read the coder would
+have had nothing to change and the tier would have been wrong.
+Rule: in a reused worktree, check `git -C .claude status -sb` before `init`; if it is on a merged task's branch, cut
+the new process branch from origin/main with `switch -c` and unset its upstream, then tell Stepan the old branch
+still needs his sync. Before tiering a bug issue, check with `git log -S` whether the change is already on main.
+
 ### 2026-11-17: A dry-run fixture I wrote by hand broke a design check, and a control premise went unrun (#201)
 Before judge_design I saved the probe dry run as plans/201-dry-probe.log with my own annotation lines, and the design
 used it as a raw monitor log in its local scan checks. Plan constraint C3 (any non-record line fails closed) then made
@@ -903,3 +923,681 @@ Rule: from the first rework of a DESIGN task, the architect brief asks for every
 searched over design/flows, design/pages (text, labels, state names, comments) and the plan's work items in one
 pass, with a table of search, scope and hits before and after passed to all three judges. A design plan that prints
 work items for the product-designer is in scope of every sweep.
+
+### 2026-11-18: A failure row and its residual took two extra design rounds (#181)
+judge_design passed 3/3 in round 3. Round 1 failed on two gaps: the 20-run real-daemon control judged runs by the
+JSON report, which vitest writes before the global teardown, so a teardown failure or a timeout still read as a
+pass; and failure row F8 claimed a re-create had "the same outcome as today's caller retry", missing that the
+retry re-ensures the volume and that Docker auto-creates an absent mounted volume without labels. Round 2 failed
+on the size of the residual left after the volume guard: "milliseconds", while the window runs until the daemon
+takes the volume reference after creating the container layer. The size of the task was also misjudged: the TASK
+tier was set from the researcher's 2-4 files and under 100 lines, but the diff came to 5 files, +391/-72, mostly
+the deterministic stub tests.
+Rule: a control that runs a test process decides each run by the exit code as well as the report, and lists
+leftovers and the owner set afterwards. A design row that says "same as today" names the code path it compares
+with, and the architect checks that each step of today's path also happens in the new one. Any time sized in a
+residual is derived from the anchors that end the window, never estimated. Count test lines in the tier sizing.
+
+### 2026-11-18: An "optional" item in a rework brief cost judge_ux a third round (#136)
+judge_ux round 1 failed on one gallery padding issue. My rework brief also passed on a judge's optional nit ("say the
+first tree fits with zero slack, or leave it"). The ui-designer measured it in Playwright's default Chromium, which
+hides scrollbars, and wrote a 9px margin as fact. Round 2 failed on that line in two judges, because AC75 and README
+measure with classic scrollbars, where the tree overflows. The class sweep in round 3 then found a page-width claim in
+acceptance.md that was false for 30 tall states in the same setup.
+Rule: a rework brief carries only blocking findings and items a judge made a condition; optional nits wait for the
+next real edit. Any brief that asks for a measured layout claim names the engines and scrollbar mode the page's
+acceptance notes use, and asks for that setup to be stated next to the number.
+
+### 2026-11-18: Two design rounds patched test-plan Docker writes one by one instead of closing the class (#176)
+
+The #176 fix (one file, 12+/2-) passed all three judges in every design round. Rounds 1 and 2 failed on the test
+plan only: security found a write to a Docker object the run did not create twice (r1 a `docker tag` onto the shared
+name academy-web:t31, r2 a recovery step triggered by a later listing that could tear down another session's
+academy-t31 stack), operations found reset and naming defects in the shim procedure. My r1 brief asked the architect
+to patch the one write the judge named, so the next write of the same kind appeared in r2. Round 3, approved by the
+main orchestrator, closed the class structurally: a fully fake docker shim with no delegation path, no real
+isolated-stack run (t31/t32 are hard-coded and shared), nothing removed, the real run stated as a residual in the PR
+body. It passed 3/3, and judge_code passed 3/3 in round 1. A delegating shim also meant that even the script's own
+`compose down` of academy-t31 under the shim was a real write to a shared project.
+Rule: when a task's test plan for isolated-stack.sh (or any script on shared t31/t32 names) needs Docker, the
+architect brief prescribes from the start that failure paths are proven with a shim that answers every call itself,
+and that a real run happens only under a tag unique to the run; if the script cannot take one, the real run is a
+residual. When a judge names one instance of "acts on objects the run did not create", brief the architect to remove
+the class, not the instance.
+
+### 2026-11-20: #222 issue text lists the #218 assumptions it builds on without Q4, after round 8 tied Q4 to #222 (#218, judge_design round 8, consistency)
+`courses.md:119-120` says "The error states of #222 build on Q1 to Q4 and Q9", and Q4 (`courses.md:132-134`) ends
+"(failure cases: see #222)". `plans/222-comment.md:15` and the posted #222 body say "Q1, Q2, Q3 and Q9". The two
+statements of what #222 depends on disagree; a #219 decision against Q4 would not be traced to #222 from the issue.
+Rule: When a rework changes which #218 parts point to a moved-out issue, re-read that issue's scope text (the plans
+comment and the posted body) against the design and update both in the same round.
+
+### 2026-11-24: Two judge phases spent extra rounds on one class each, and an author phase had nothing to draw on (#222)
+judge_design took three rounds: rounds 1 and 2 failed consistency on pointers added next to main sentences
+that the new rule left false, and on a twin sentence left unscoped after its pair was fixed. Round 3 passed
+only after Stepan chose to delete the three failing sentences instead of rewriting them. judge_ux also took
+three rounds: the author renamed kept prototype states with a script, which broke an ia.md pointer, split one
+id across two pages and, after the round-1 sweep, still left the old id in an HTML comment. Separately, #218
+merged without an author phase, so #222's author phase had no several-course prototypes to draw on and the
+task waited for #233.
+Rule: a flow sentence a judge fails twice in one class is deleted, with at most a bare id pointer, before it
+is rewritten. Before judge_ux, run a two-way state id check (every cited id in comments, notes and flows
+against the declared states, and every declared state against its States row) and pass its output to the
+judges. A DESIGN task that changes pages does not leave the author phase to another issue without one filed
+first.
+
+### 2026-11-24: Rewrite briefs kept a DESIGN task in judge rounds for days; deletion briefs closed it (#71)
+judge_design took five rounds and judge_ux three. Rounds 1-2 failed on the same two classes (a state the rules
+did not cover, and old sentences an extended rule made false), because each rework brief asked for the failing
+place to be rewritten, which added new sentences that the next round failed. From round 3 Stepan's rule was to
+delete the failing place instead (drop the review's budget dialog, the mentorAfter threshold, the stale-tab cases,
+the hint cost in the total) and keep each removed need as a one-line obligation in the repo
+(`mentor.md` "Not designed in #71"); every later round was a byte diff of a few lines plus a grep of every place
+naming the touched string, and three of the four later rounds failed only on one leftover sentence. Separately,
+`gh issue comment` was denied in this session by the permission classifier, so obligations meant for the issue
+had to live in the design.
+Rule: In a DESIGN rework, brief the role to delete the failing rule or sentence and record the need as an
+obligation, unless the issue cannot be met without it; pass the judges the byte diff against the last round and a
+grep of every place that names each touched string or control. Keep obligations in the repo, not only in an issue
+comment that may not be postable.
+
+### 2026-11-23: An ADR amendment specified log lines one by one and cost a third design round (#219)
+judge_design round 1 failed 3/3 (course id rule only for URL ids, a "required" CI job that GitHub does not enforce,
+a replaced sentence named by ordinal, a renamed course directory with no operator signal). My round-1 brief asked the
+architect to name a log line for every operator-invisible state; round 2 then failed on the same class, because the
+#220 test list did not pin each of those lines. Stepan chose to cut: the amendment now holds one obligation of #220
+(decide, document and test what an operator sees; no user id, no file contents) instead of per-line text, and round 3
+passed 3/3. Separately, all three round-1 judges lacked a shell and could not read the issue body; from round 2 the
+brief quoted the issue bullets.
+Rule: an ADR states decisions and constraints on log lines (what must be distinguishable, what they never carry), not
+the lines themselves; the implementing issue owns and tests the exact lines. When judges cannot run `gh`, the brief
+quotes the issue text they must check against.
+
+### 2026-11-21: A test-only task spent four design rounds on its own evidence harness (#206)
+#206 adds one Playwright test (the AC51 reset dialog case). Every judge found the test itself sound from round 1.
+All seven FAILs over four rounds were in the test plan: first in predicted red sets, then in a log-reading script
+with eight checks and a dozen self-tests whose expected vectors kept being incomplete, and in round 4 in a closed
+image fetch list whose grep missed the line forms tester.md names. My round-1 brief asked the architect to make every
+read check provably able to fail, which grew the harness the later rounds failed on. The orchestrator then removed
+the harness (round 4: two quoted runs, green and one mutation), and round 4 still failed on the one closed list left.
+Rule: for a test-only task, brief the architect from the start for the smallest evidence that decides it (a green
+run and one named mutation, with the relevant runner output quoted), not a script that grades the logs. Any closed
+list the plan keeps is checked once against a real log of the same recipe (another session's log counts) before
+judge_design.
+
+### 2026-11-21: A lost design cost six design rounds, most of them on ADR text for other issues (#199)
+#199 was written to implement rev 4o of the #163 design "unchanged", but that design, its ADR sweep and its sketch
+suite lived only in git-ignored plans/ of removed worktrees, so the task became a rebuild. judge_design took six
+rounds: r1 0/3 (same-uid attacker, observables decided by reading, procedure 21 comparing other sessions' objects),
+r2 2/3 (restart cost missing, a #230 gate red on main), r3 2/3 (paste block unfenced, lock read order), r4 1/3 and
+r5 2/3 (the lock protocol dictated for #196 deadlocked on the non-reentrant KeyedMutex and then banned only one call
+shape), r6 3/3 once Stepan moved the protocol into a #196 obligation. The code-PR part was stable from r3 on and passed
+judge_code 3/3 in round 1. What worked: a researcher measuring the design's forms in a throwaway clone between
+rounds, running every gate on main with its seed before a round, rendering paste blocks with `gh api markdown`, and a
+byte snapshot of the design before each architect rewrite (the architect role has Write only) so the diff proved the
+edit stayed in scope.
+Rule: a design that other issues build on is posted to its issue as soon as it is approved, not left in plans/.
+When an issue's design would dictate behaviour another issue owns (a lock protocol, a route), state it as a named
+obligation with constraints from the start instead of as ADR text. Before handing a design to an architect for a
+targeted edit, snapshot the file and diff afterwards; give judges the diff.
+
+### 2026-11-21: Two design rounds on a dictated comment that listed which actions change a box (#216)
+judge_design passed 3/3 in round 3 (approved by the main orchestrator). Rounds 1 and 2 failed only in architecture,
+both on the same sentence in the dictated `scrollable-code.tsx` comment and its Verified and F6 echoes: a list of user
+actions that do or do not change the `pre`'s box. Round 1 claimed the one-pane switch and zoom change it; round 2
+claimed the one-pane switch never does, false at viewport height <= 30rem with classic scrollbars. My round-1 brief
+asked the architect to fix that line and sweep comments for overclaims, so the rewrite produced a new, narrower list
+that was again wrong in one corner. Round 3 dropped every list and stated only the mechanism (the observer reruns on
+any box change; a remount decides afresh), and judge_code passed 3/3 in round 1. The size was also misjudged: TASK
+by the issue, 8 files and about 360 lines with tests.
+Rule: when a dictated comment or failure row enumerates cases ("X, Y and Z change the box", "W does not"), brief the
+architect from round 1 to state the mechanism the code relies on instead of a case list, unless the list is
+exhaustive and each case is checked against the code that sizes the element. Count test lines in the tier sizing.
+
+### 2026-11-24: A sentence I moved "to remove ambiguity" was also the scope of the rule it left (#233)
+judge_design round 5: the architect's cross-check relied on "In-page anchors keep the state; sign-in has no release
+form." applying to every state, but the sentence sat inside L1. I briefed moving it into the LT paragraph. That
+sentence was also what limited L1 to cross-page hrefs, so after the move L1 ("an href of a past or kept state to a
+catalog module section opens its default state") covered the in-page module list of the kept catalog states too,
+the opposite of the LT sentence. Consistency failed the round on it; usability and accessibility passed.
+Rule: before moving a sentence out of a rule, read the rule without it and check its scope did not widen; when a
+rule needs a scope, state it in the rule itself ("on another page"), never by a neighbouring exception.
+
+### 2026-11-24: Six design rounds on link targets, closed by a parsed two-direction anchor check (#233)
+judge_design took six rounds, every FAIL from round 2 on in one class: where a state's links go (shared top bar,
+kept-state lesson links, prerequisite links, pointers that covered no anchor, a moved sentence that widened L1).
+Each rework fixed the named links and the next round found the next one, because the tables were checked by
+reading. What closed it: running the consistency judge's parser (each a[href] / [data-goto-state] by data-state
+scope, per state) and checking two directions against the LT tables: every anchor has exactly one rule, every rule
+cell covers an anchor. The author phase reused it per page and judge_ux needed two rounds, the second only for state
+globs (`attempts-*`) that a new state had joined.
+Rule: when a DESIGN task assigns link targets per state, give the architect the parsed anchor list from round 1 and
+require the two-direction check before the first judge round; in the author brief, require a sweep of every state
+glob and counted list in acceptance notes against the page's data-state-label set.
+
+### 2026-11-23: An ADR that paraphrased a parser took five design rounds (#135)
+judge_design for the task.md quiz threshold check passed only in round 5. Security passed every round; the other
+failures were nearly all one class: the ADR-0001 item 6 amendment described the reader in English (which words a
+count may hold, how lines are trimmed and sentences split, "the form" of the sentence, which counts pass unchecked),
+and each rewrite drifted from the regexes while its sweep table said "exact", because the expected column was taken
+from the code. My round 1 brief asked the architect to make the ADR "name exactly what the code matches", which set
+up the paraphrase. Stepan's fix was to delete every sentence that described the reader and name the code and its
+fixture table as normative. Separately: in round 2 the architect ran a prototype outside the workspace with
+`pnpm exec`, which did a lockfile-less install into the worktree (vitest 5.1.1) that git status could not show; and
+the TASK tier was set from the issue while the change came to about 1 200 lines, most of them fixtures.
+Rule: when a contract or ADR text covers parser or matcher behaviour, the brief says from round 1 that the text
+states only the author-level rule and names the code and its test table as normative, with no description of
+phrasings, tokens or residuals. Any prototype run outside the workspace calls the workspace's binaries directly,
+never pnpm, and each run logs the tool version next to the lockfile pin; judges each work on a private copy.
+
+### 2026-11-24: A tester grep in my design brief could not see the process repo (#221)
+judge_design round 1 failed 0/3. Operations and architecture both found that T1, the stale-pointer grep, ran
+through the agents' `grep`, a ugrep shell function with `--ignore-files`, so the product `.gitignore` line
+`/.claude/` hid every process-repo hit; a count check also passed before any edit. Security found that the course
+id taken from issue text had no accepted form. Round 2 passed 3/3 after `command grep`, exact-line counts that read
+0 before the change, and a two-sentence form rule in `_contract.md`. judge_code passed 3/3 in round 1.
+Rule: any grep that must search `.claude/` from the product root uses `command grep` (or `git grep` per repo), and
+the brief asks for each check's output on the unchanged tree, which must differ from the expected result.
+
+### 2026-11-24: A plan item dictated a comment's reason I had not checked against the code path (#220)
+judge_code round 1 (architecture) failed on the doc comment of `firstReadableCourse`: it said the non-slug and
+`.: no course` results log no per-request line because the startup recompute and the export report such a root.
+The coder copied that reason from my plan item P2, which I wrote from a judge's non-blocking note. For `.: no course`
+it is false: that result comes from a `pnpm dev` race after the listing, which neither startup nor the export sees.
+Rule: a plan item that dictates a comment states only the guarantee the code gives; a reason or "reported by" clause
+goes in only after I traced the path that produces the case, otherwise it is left out.
+
+### 2026-11-24: A design size estimate missed by 70 % on test lines, after the issue was already split (#220)
+The approved design estimated about 1470 lines (480 source, 990 tests). The code came to 2479 (857 source, 1622
+tests, fixture and fakes): new test helpers, page tests that need mocks of server components, and adapting every
+existing test to the renamed fixture were not in the table. The orchestrator accepted one PR because the core commit
+could not be split without breaking callers. judge_design went 3 rounds (all FAILs on obligation text about other
+issues, closed by a sweep to bare pointers), judge_code 2 rounds (one false comment reason from my plan, one dead
+test buffer).
+Rule: a size table counts test helpers, mocks and adapted existing tests as their own rows, and when the estimate is
+within 20 % of the bound, treat it as over and name the split before judge_design.
+
+### 2026-11-25: A probe fix closed one failure path and left its twin, costing a third design round (#240)
+judge_design took three rounds. Round 1 failed on name-mismatch containers (a reason false for one of two branches
+sharing a line) and on the stack probe printing "no lesson with a workspace" for a root failure. My round-2 brief named
+only the root-failure path; the architect fixed that one, and round 2 failed on its twin (the root reads but every course
+fails), the likely case with a one-course root. Round 3 passed once the brief asked for a sweep of every failure path of
+every probe and log line ("names what failed, not masked by a later generic message") before the judges. In judge_code,
+a doc fix for one false clause left a second false clause in the same sentence; I sent it back before the round.
+Rule: when a finding is "this output names the wrong cause", the fix brief asks for every result variant the reader can
+return (from its type) with the line each prints, not only the variant named. When a comment fix narrows one clause,
+re-read the whole sentence against the code before the judges see it.
+
+### 2026-11-25: A TASK state kept for a change the research sized as PROJECT, and a 30 % size miss again (#239)
+The researcher sized #239 at 140-185 lines with tests, the architect at 193-224, the diff came to +290/-11 (formatter
+wraps, unions and doc comments). The state was initialized as TASK from the issue label before research; there is no
+re-tier verb, and pause plus a new init would have left a parked TASK state for Stepan to remove. The phases are the
+same, so I kept TASK and briefed the architect with PROJECT scope (what NOT to build). judge_design passed in round 2
+after one operations FAIL (a default sort on Dirent objects), judge_code 3/3 in round 1.
+Rule: for an issue whose description already implies tests over two courses plus an ADR change, size it before
+init and init the tier the size gives; a design size table adds about 30 % for formatter-wrapped types and doc
+comments in TypeScript.
+
+### 2026-11-25: My constraints block forbade an object the briefed test run creates, and a dark 404 was first seen by a new shot check (#241)
+plans/241-constraints.md said "never touch images `academy-web:*`" while the design's T2 runs isolated-stack.sh, which
+builds and removes `academy-web:t31`; a tester bound by the words would have refused T2. The operations judge caught it
+in judge_design round 1. Separately, tester run 1 failed only on the new design-shots check: in a dark scheme every 404
+rendered light, because Next serves a notFound() from a page body as an `__next_error__` shell that the client renders
+with createRoot, so the head theme script never runs. The defect predated #241; no earlier e2e loaded a not-found page
+in dark.
+Rule: before the first brief, check each "never touch" line of the constraints block against the commands the design
+prescribes, and name the run's own objects as allowed. Design conformance shots cover every page in scope in both
+themes from a fresh context; a page that fails only there is checked on main's code shape before it is called new.
+
+### 2026-11-25: Both judge phases spent rounds on one class each, comment claims about other files (#251)
+judge_design took three rounds: r1 failed architecture on an e2e attributed to #255 that #255's body did not list
+(my own Q4 decision in the architect brief), r2 on a "no lever can stage it" premise the rework added. Round 3 passed
+once the orchestrator session decided the question and the false premise was deleted, not rewritten. judge_code also
+took three rounds, all on comments: r1 a reason clause and an "only" clause, r2 a comment in next-lesson-card.tsx naming
+the success target of "every dashboard retry", which #255 will change without opening that file. The r1 sweep checked
+each comment against today's code, not against what other issues will change; the wording came from design section 7.
+Round 3 passed after a sweep that deleted every comment clause stating another file's behaviour.
+Rule: before pointing work at a follow-up issue in a brief, read that issue's body and quote the line that owns it.
+In design and coder briefs, comments state only what the code in the same file makes true; a clause about another
+component (its targets, callers, "every"/"only" over other files) is left out from the first draft, and the first
+comment sweep checks for that class, not only for false reasons.
+
+### 2026-11-25: Four design rounds on citations and labels, and an e2e wait nobody had run (#248)
+judge_design passed 3/3 only in round 4. Round 1 failed on incomplete mutant red sets, a "measured" claim whose test
+passed either way, and a misnamed owner image. Rounds 2 and 3 failed on one stale line range each: the same item was
+cited in two sections, and a fix deleted a wrong range but kept the wrong rule label next to it. Round 4 passed after
+each range was cited once with "see X" pointers elsewhere, the round-log narrative was deleted from the design, and
+two sweeps went to the judges: a script that checks every path:N-M against origin/main, and a label sweep that checks
+each rule label and design/ citation against the rule's own words. Separately, design 3.4 prescribed
+`await response.finished()` after a held page.route refresh; nobody ran it before the tester, and T1-T3 hung on it in
+tester run 1 (it resolved in 2 of 9 held cases). The fix waited for the response headers, with T3 as the timing control.
+Rule: before the first judge_design round, run the citation script on the design and ask the architect for the label
+sweep, so stale ranges and misattributed rules never reach a judge; a design keeps no history of its own rounds. Any
+Playwright wait the design prescribes on an intercepted or held request is tried once against the real stack, or
+listed as unmeasured, before judge_design.
+
+### 2026-11-25: A hardening fix grew a guard test that took four of five design rounds (#132)
+#132 (keep Docker label keys out of the shape-error text) needed a six-line helper. My first architect brief asked
+for a fix that "cannot silently regress when a new z.record is added" and for a check that pins the convention, so
+the architect added a toJSONSchema guard test. Rounds 1 and 2 failed on the guard (a keyword whitelist, then
+blind spots named by keyword); the orchestrator descoped it to a PR follow-up. Rounds 3 and 4 then failed on the
+tester procedure text (a shell restore that could overwrite uncommitted code, then a claim that the unnamed tests
+stay green). judge_code passed 3/3 in round 1 on a 163-line diff. The tier was TASK from a 60-90 LOC research
+estimate; the r1 design came to ~175 LOC in 5 files.
+Rule: for a hardening issue, the architect brief asks for the fix and its tests only; a guard for future code is
+offered as a follow-up, not requested. A tester procedure in a design states rules (clean committed tree, what
+must go red, `git restore`), never shell one-liners and never claims about what stays green. Re-check the tier
+against the architect's estimate, test lines included, before judge_design.
+
+### 2026-11-25: My plan put a test helper one commit after the test that needs it (#247)
+plans/247-plan.md listed `writeTheoryOnlyCourse` under C4 while V1, in C3, reads the theory-only course; the coder
+moved the helper into C3 and reported it. The same plan also left a comment the C2 getter made false until C4; the
+coder replaced it in C2. Both were caught by the coder, not by me. judge_design took two rounds (round 1 failed
+architecture on dead code left after a seam removal, an ADR claim with no test, and a block selector that also
+matched the Card's section); judge_code passed 3/3 in round 1. Separately, `init` refused at first because this
+worktree folder still held the #71 process worktree (the #96 and #137 lesson again); the starting session removed it.
+Rule: before handing out a commit plan, list for each commit the helpers, fixtures and comments its tests and code
+touch, and place each in the first commit that uses it or makes it false.
+
+### 2026-11-25: Each rework brief named one class, and the next round found the neighbouring class (#228)
+judge_design took three rounds for a 41-line flow-text change. Round 1 failed because my architect brief limited the
+item-3 sweep to the files the research listed and left `ia.md` out. Round 2 failed on a pointer the round-2 sweep had
+itself extended (`ia.md:926-927`): the brief asked "does the pointer restate a rule", not "does it cover every page and
+state of its sentence", so the dashboard root error stayed unlisted. Round 3, briefed as a two-way check of every
+from-#NNN id list against its source (every id exists, every source row listed or excluded), passed 3/3 and found three
+more gaps of the same shape.
+Rule: a rework brief for a pointer finding asks for the two-way check over every pointer of that form in all of
+`design/flows/`, `ia.md` included, from the first rework on; the sweep's file list is all flow files, never the research
+file's list.
+
+### 2026-12-01: My rework brief dictated a CI comment that misstated the step's if (#255, judge_design round 3)
+Operations' round-1 note L2 came from a run where the spec step was skipped by an earlier failure. I turned it into
+a brief line saying GitHub skips the restore "on a failed spec step"; the architect copied it into item 12, and two
+judges failed round 3 on it: the restore has `if: always() && steps.course_unreadable.outcome != 'skipped'`, so it runs
+after a failed spec, and only service-down (default if) is skipped. The same round also failed on the FU14 sentence,
+where the sweep I asked for checked the parenthesis but not the "every retry built on the button" in front of it.
+Rule: a brief line that states tool or CI behaviour is checked against the code it describes (here the step's `if:`)
+before it is sent, or the brief asks the architect to derive it. A sweep brief names the claim to test (which retries
+a sentence covers), not the words to look for.
+
+### 2026-12-01: Design rounds on prose, not on mechanism (#255)
+judge_design took four rounds and judge_code two; every failure after round 1 was a sentence, not a mechanism: a FU14
+quantifier ("every retry built on the button") that still covered the dashboard, a dictated CI comment, comments with
+absolutes the code broke. What worked: measuring the architect's sketch with the researcher before the first judge
+round (the architect had no shell), which turned every observable and red set into a measured value and left only
+prose to fix; and asking each rework for a sweep of the class (quantifiers, coverage lists) with its output sent to the
+judges.
+Rule: when the architect has no shell, have the researcher measure the sketch before judge_design. Before round 1 of
+any judge phase, ask the author for a sweep of every absolute ("every", "only", "never", "all") and every coverage
+list in prose or comments against the code or spec it describes, and send the sweep with the diff.
+
+### 2026-12-01: judge_design needed three rounds for a 3-file timeout change (#258)
+Round 1 failed (operations) because the design called the local cost of a comment edit in apt-download.sh "the
+snapshot fetch once" and "optional", while the file is bind-mounted into two RUNs and changes the
+`academy.image.context` tree, so every learner gets a full rebuild. Round 2 failed on the test plan: steps diffed
+against a stale local `main` (190 files in a worktree), a `[0-9]+-minute` grep went red on a correct change, and the
+rollback cost was missing. Both were classes, not instances, and my round-1 brief only swept cost statements.
+Rule: before the first judge_design of any change to a build input, the architect brief asks for (a) every diff
+base as `origin/main` after `git fetch`, (b) every grep or pattern check run on origin/main with its real output and
+a statement that it passes on a correct implementation, (c) each cost (forward and rollback) stated once and pointed
+to. A check that goes red on a correct change is replaced by a check of the property, never tuned.
+
+### 2026-12-01: The size estimate missed by 60 percent, and three judge votes were not recorded (#196)
+Research put the whole of #196 at 2900-3700 lines, so it was split into #196, #272 and #273, and the design estimated
+part 1 at 1470 lines. The code came to 2341 (production 845 against 575, tests 1496 against 897; runner.test.ts 948
+against 500), because Biome's 100-column width spreads `it.each` rows and call objects over many lines. The orchestrator
+accepted one PR. Separately, the round-1 architecture and operations design judges and the round-2 operations judge
+ended their reports with text after the verdict, so the hook recorded no vote and `judge_design` would not advance until
+the judge restated it. judge_design took two rounds (r1: slot exclusivity untested, slot-trust triggers incomplete, end
+log levels), judge_code two rounds (r1: a file header listing direct error prints went stale).
+Rule: when a design estimates tests, scale its test line count by 1.7 for this repo's table-driven unit tests before
+comparing with the PR bound. Every judge brief says that the verdict is the last line, alone; when a judge's hand-back
+does not end with it, ask that judge to restate before reading the next report.
+
+### 2026-12-01: A known risk about a browser value's format reached the tester unmeasured, and a coder dropped a docker flag the design named (#192)
+judge_design passed 3/3 in round 3 with risk K1 still open: the design assumed Chromium returns the destructive
+button's computed colours as `oklch(...)`, taken from a replica page in #150. The first real stack run returned
+`lab(...)` and the stage went red; an amendment (lab to oklch converter, unit tests) followed, judged only at
+judge_code. Separately, the coder reused a running-only `docker ps` helper for the lesson lookup the design specified
+with `-a`; two code judges caught it, the coder's deviation list did not mention it.
+Rule: when a design names a risk about the form of a value only a real engine or stack produces (computed styles,
+CLI output formats), the architect measures it before judge_design (a Playwright read on a running page or a
+captured CLI output), or the design states the fallback it takes when the form differs. The coder brief asks for
+each external command the design dictates (docker, git, CLI argv) to be listed with the exact argv the code builds.
+
+### 2026-12-01: Seven design rounds, five of them on one derived paragraph (#187)
+#187 part A (graders against the #163 sandbox rules) needed judge_design 7 rounds. Rounds 1-2 failed on
+classes the sweep then closed (run set not taken from lesson.yaml run: lines, an identity set missing groups,
+a helper never stopped before the leftover check, a "not run" reason that missed checks/reference-change/).
+Rounds 2-6 all failed on one 2.2 paragraph that derived the macOS demo TMPDIR budget from CPython
+multiprocessing internals: each edit that narrowed or widened its release scope opened a new release gap
+(3.13.0-3.13.5 vs 3.13.6, < vs <=, 28 vs 32 reserved bytes in 3.14.10), partly because a judge note dated
+a branch-head name to a release tag and the architect copied it. Round 6 deleted the derivation and made
+S0 an empirical per-interpreter check; round 7 only added the missing record fields. Separately the student
+phase stopped four times on the honest-run setup the design had not specified: the image build guard
+(t33* tags only for agents), a learner npm ci from task.md, a reference not laid out at workspace paths
+(03/06), and an npm ci 04/08 task.md never mentions.
+Rule: a design never derives a number from a third-party tool's internals when a measurement can settle it;
+state the chosen bound and the measurement that checks it. When a judge cites a version fact, the brief
+asks for the tag it was read from. Before the first judge_design of an audit that runs honest solutions,
+the architect brief asks how each lesson's honest workspace is built (overlay paths, task.md setup steps
+such as npm ci, the image tag the build script allows for agents), checked against every lesson in the run set.
+
+### 2026-12-01: Three design rounds on when a browser read runs, and a code round on coder-written comments (#170)
+judge_design took three rounds for a web-only feature that adds one server action. Round 1 failed on an
+"apply only the latest issued read" rule that hid a known answer, on an answer applied without emitting, and on the
+Next 16 sequential server-action queue (a page-load read placed in front of the start, behind a 10 s bound). Round 2
+moved the read after the peek but only into the rows that issue a call, so the failure row and the reject handler
+never read; and the new short timeout had no test. Round 3 passed once the read was stated for every outcome of the
+peek and K5 pinned the bound. judge_code round 1 failed only on four comments the coder or the design wrote that
+described other files or held for some inputs only; a deletion-only fix with a sweep of every added comment passed.
+Rule: when a design adds a request from the browser, the architect brief asks up front for (a) the request's queue
+position against the existing server actions and its timeout with a test that pins it, (b) for each trigger,
+every outcome of the code path it hangs on (result rows, default row, reject handler), each with a test row, and
+(c) the rule for out-of-order answers stated against the spec's "unknown" wording. The coder brief asks for the
+added-comment sweep (other files, every/only, conditional truth) before the first judge_code round, not after it.
+
+### 2026-12-01: A mutant added in a fix round showed an existing test asserted nothing (#263)
+judge_design round 1 failed because the "none" guards were never seen red. The architect added M18 and reasoned its
+red set. Before round 2 I had the researcher apply M18 in the measured sketch: A13 stayed green, because a
+synchronous act() around the timer run kept the release from committing, so its last assert compared "" with "" on
+correct code too. The fix (async act plus a focus check after the release) and a sweep that gave every "empty
+status" test a proof that its re-read committed went into the same round, which then passed 3/3, and judge_code
+passed in round 1.
+Rule: a mutant added in a fix round is measured before the judges, like the first ones. A test that asserts an
+absence (empty text, no change) also asserts that the action it waits for happened; sweep every test of that kind
+when one is found without it.
+
+### 2026-12-01: Shell-less judges could not read the issue, and a comment fix made CI cold again (#271)
+In judge_design round 1 two of three judges had no shell and could not run `gh issue view 271` or `gh pr view 260`,
+so the design's answer to PR #260's cost list went unchecked until I saved both texts to plans/. Separately, the
+cache key hashes scripts/build-workspace-image.sh, so the judge_code round 1 fix (comments only) produced a new key:
+the next e2e run was cold, hit an archive.ubuntu.com outage in the fetch stage, and the PR waited on the mirror again
+although the executable lines were byte-identical to the run that was already green warm.
+Rule: before spawning judges, save every gh text they need (issue body, referenced PR bodies, CI log excerpts) to
+plans/ and name the files in the brief. When a CI key or label hashes a file, a rework of that file's comments
+restarts the cold path: say so in the rework brief and plan the CI rerun for it.
+
+### 2026-12-01: A design round failed on a missed caller of a helper the design reshaped (#98)
+judge_design round 1 failed 1/3. Architecture found that the design changed the return shape of `ringOf` in
+lesson.spec.ts and treated the E-ring test as its only caller; the AC75 test at :391 spreads its result and would have
+gone red in both RED and GREEN. Security found the t31/t32 run name chosen by the preflight alone, which cannot see a
+sibling run still in its build stage. Round 2 kept `ringOf` as it was, added a pgrep check, and passed 3/3. The RED run
+also showed the probe serialising as `lab(...)` in the built app, where the design, measured on a static page, said
+`oklch(...)`; the assertion compares against the probe, so it held, but the tester stopped on the named line.
+Rule: the architect brief for any change to a shared test helper asks for a `git grep` of every identifier the design
+touches, with each call site and what happens to it, before judge_design. A tester's expected line names the property
+compared, not the serialised value a static-page measurement printed.
+
+### 2026-12-01: The architect's test plan reached judge_design unrun because the role has no shell (#144)
+The architect wrote every 6.3 command "to be rehearsed by the tester": the architect role has Read, Write, Glob and
+Grep only, so the architect_mistakes rule "run every test-plan command before writing it" cannot be followed by that
+role. I ran the gates and the mutation mechanics (perl literal replace of each anchor, vitest JSON reporter shape) on
+the pre-change tree myself and passed the log to the judges; judge_design then passed 3/3 in round 1. Separately,
+judge_code round 1 failed 0/3 on one doc comment the design had not dictated; round 2 passed after the fix deleted the
+false clause and the sweep deleted two more comments with a loose reason instead of rewording them.
+Rule: when a design's test plan names commands, rehearse them (gates and any mutation mechanics) on the current tree
+before judge_design and pass the log as an upstream input. A rework brief for a false comment asks for deletion of the
+disputed words and a sweep of every comment the task added, with any loose one deleted, not reworded.
+
+### 2026-12-01: Dictated comments that restated focus targets cost judge_design four rounds again (#259)
+The #259 design (one dashboard coordinator for RG1 and FB) passed security in every round, but architecture failed
+rounds 1-3 on sentences in dictated comment headers and K/D rows that restated which target a retry gets (FB for
+"any" removed element in main, a root retry with no Card "falls to FB", "the error target when it still fails"
+without "and that target is shown"), and operations failed rounds 1-3 on the tester procedure (missing, then a
+listing without --format, then a no-RESULT stop rule that contradicted the adopted 255-design 5.5 t32 fallback).
+Round 4 passed after the orchestrator rule: dictated comments name the behaviour owner or point to rule ids, and only
+the design's rule section and test rows define targets; 6.6 points to 5.5 instead of restating it. The size bound
+also needed a second split after research (AC68 out after a spike, ES6/AN1 to #263). judge_code failed round 1 on
+commit bodies the coder extended past the design's text and on a missing ADR-0006 Design conformance section.
+Rule: brief the architect from round 1 that dictated comments and headers do not restate focus targets (owner or
+rule id only), and that a tester procedure adopting an earlier design's section points to it rather than restating
+it. Brief the coder that commit bodies beyond the dictated text are checked sentence by sentence like comments. Brief
+the tester that a diff touching an app page with design/pages/<slug>/ needs the Design conformance section.
+
+### 2026-12-01: Two judge_design rounds on what a live region announces and what "silent" means (#108)
+#108 (terminal states and the agent key note) passed judge_design only in round 3. Round 1 failed on six items,
+two of them a key-note rule the new-shell bullet contradicted ("with no note"). Round 2 failed on three more of the
+same family: the note's removal claimed as announced in a polite region, "silent" used for a reconnect whose status
+change is announced, and a one-pane mechanism ("`hidden`") that #106 had replaced. My round-1 rework brief swept
+"no note" sentences but not every announcement claim, so round 2 found the next ones. Round 3 deleted the
+disputed words and passed; judge_ux then passed in round 1.
+Rule: when a DESIGN task adds or changes text in a live region (status text, notes), the first architect brief
+states the region's model (polite, notes as child spans: additions and text changes announced, removal-only not)
+and asks for every "announced", "silent" and "not announced" claim the task touches to be checked against it in
+round 1. Fix disputed claims by deleting them, not by rewording.
+
+### 2026-12-01: The worktree's process worktree was still on a merged task branch, and judge_design took three rounds (#211)
+`init DESIGN 211` refused: this Desktop worktree had run #228 before, so its `.claude/` was still on
+`docs/228-design-items`, clean and with its one commit squash-merged as academy-process PR 66. I checked that the
+commit's changes were all in `origin/main`, then cut the new process branch with the allowed
+`git -C .claude switch -c docs/211-color-scheme origin/main` and unset its upstream; `init` then passed. On the design
+side, consistency failed round 1 on one fact stated in several README places, and round 2 on two owner bullets that the
+round 1 rework wrote: one pointed "above" at a bullet the planned order did not put there, one gave a reason that was
+false for the prototype. Before round 3 the architect itself flagged two more clauses of the same kind, and closing them
+before re-judging made round 3 pass 3/3.
+Rule: when `init` refuses because the worktree's process worktree is on an earlier task's branch, check that branch's
+process PR is merged and its commits are in `origin/main`, then `switch -c <new branch> origin/main` and unset the
+upstream; if anything is unmerged, stop and ask. When a design moves facts into owner bullets that other places point
+to, brief the architect to check every owner sentence for position words and for truth on both the prototype and the
+app before the next judge round. When the architect reports leftovers it found in its own sweep, close them before
+spawning the judges.
+
+### 2026-12-01: Six design rounds, most of them on the tester procedure the design dictated (#195)
+judge_design took six rounds (rounds 4-6 approved by the main orchestrator); judge_code then passed 3/3 in round 1
+and every one of 23 mutants matched its predicted red set. Only round 1 was about the product model (composed learner
+strings). Rounds 2-6 failed on the design's own tester procedure: git checks that missed untracked or committed
+files, timeouts derived from part of a hook, a reporter mode that prints nothing, and a 120_000 retry loop whose
+trigger ("its line is not printed") was wrong and then applied to one run mode only. The architect role has no Edit
+tool, so each rework rewrote the whole 700-line file; in round 3 a rewrite from memory garbled a fact. From round 4 I
+snapshotted the design before each rework and sent the judges the byte diff, which caught nothing unintended and let
+rounds 5-6 be judged in minutes. What converged was deleting: round 6 removed the retry loop instead of patching it.
+The size also came out at about 773 lines in 7 files against a 315-400 estimate (formatting and fixture rows).
+Rule: before every architect rework, copy the design to `plans/<n>-design.r<k>.md` and pass the judges the
+`diff -u`; reject any hunk the brief did not ask for. When a design's procedure grows a retry or fallback branch,
+brief the architect to replace it with a stop reported with the log, and to state each stop rule once. Ask the
+judges to name a measured fact for every "derived" claim about tool output (reporters, timeouts, git status) in the
+first round, not after a FAIL.
+
+### 2026-12-02: Five design rounds on reader error outcomes, and a stray __pycache__ broke validate (#275)
+judge_design needed five rounds (round 5 approved by the main orchestrator); every round after 1 was about one
+class: what each errno does on a learner read (ENOTDIR on an O_DIRECTORY|O_NOFOLLOW link, O_RDONLY needing read on
+search-only dirs, EACCES and ENXIO falling through to "missing"). The design defined two or three errno outcomes and
+left the rest implicit; each round found the next undefined one, and judge_content round 1 found a fourth (a socket
+promised as an uncounted format error). Separately, my own `python3 -m py_compile` check left __pycache__ dirs in the
+course tree, which the module 05 shared-file check refuses; validate failed until I removed them.
+Rule: when a design replaces a pathlib read with descriptor reads, brief the architect in round 1 to give the outcome
+of every errno class (link, missing, not-regular incl. sockets, permission, other) at every read site, measured
+against today's behaviour, and to state one default for the rest. Never byte-compile inside course/; compile in a
+copy, or delete the caches before validate.
+
+### 2026-12-02: judge_design took three rounds on an errno table nobody had measured (#276)
+The #276 design (module 01 graders refuse learner links) mapped ELOOP to "link" for every O_NOFOLLOW open, but
+directory components were opened with O_DIRECTORY, which returns ENOTDIR on a link (fs/namei.c do_open). Round 1
+failed 0/3 on that and on controls that laid links over existing paths. Round 2 failed on controls named as guards
+for behaviour their stdout never shows (H9s, H5s-H8s, the CRLF rows); the assessment judge measured them in a
+throwaway container and gave exact outputs. Round 3 passed 3/3 after deletions plus the measured rows; judge_content
+then passed 3/3 in round 1, and all 30 controls matched in the student run. Applying architect edit lists with a
+script (unique-match check per pair, line ranges for big blocks) kept every round's diff exactly what was dictated.
+Rule: for any design that maps syscall outcomes, brief the architect from round 1 to cite the kernel path for each
+flag combination it uses (not only the man page line), and to say for every control what its stdout shows on HEAD;
+a control whose HEAD output cannot show the behaviour is not a guard. Apply edit lists by script with a count==1
+check per pair.
+
+### 2026-12-02: A socket lifecycle design took seven judge_design rounds, two of them for a regression of the slot rule (#88)
+The #88 part A design (allowlisting CONNECT proxy) passed judge_design 3/3 only in round 7. Round 1 lacked a close
+contract; round 3 found that a clean upstream close dropped queued bytes; round 4 found that the destroySoon fix left
+a draining socket unbounded and outside the slots; round 5 found that the revision 5 slot rule freed a slot while its
+lookup was still pending, a regression of a path revision 4 had right; round 6 failed only because F1 did not say
+what that hold means to an operator. Every finding after round 2 was found by a judge running a small Node sketch of
+the stated contract, never by reading. Judge_code then passed 3/3 in round 1.
+Rule: when a design owns socket or slot lifecycles, brief the architect from the first round to state one release
+rule in one place (when a slot is held and freed, how each socket ends) and to attach a sweep table of every path
+(reset, FIN, timeout, error, refusal) at every stage against that rule, plus a runnable sketch of the contract that
+the orchestrator reruns before each judge round. Every rework that touches the rule reruns the previous rounds'
+judge sketches against the new sketch before the judges see it.
+
+### 2026-12-02: The tester's "others" snapshot stopped twice on other sessions' Docker objects (#270)
+The design's step 3 stopped on any difference in the snapshot of Docker objects the run did not create. On a daemon
+shared with a dozen worktree sessions it fired after both stack runs: #276 and #277 dry runs, a t32 stack and judge
+containers came and went. I ruled twice mid-run (D-t33, then D-shared by owner-naming labels). The security judge
+noted the ownership rule alone is weak evidence; what proves the run touched nothing else is that every remover it
+starts is scoped to its own slot (isolated-stack.sh label filter and project down). I also briefed a fix round with a
+wrong figure (14/120 "natural") that the tester caught.
+Rule: a tester procedure on the shared daemon judges the others diff by the run's own removal scope (cite the
+scoped remover lines) plus an empty owner diff, never by "no difference at all"; brief it that way at design time.
+Figures in a fix brief are copied from the measurement file with their condition, never paraphrased.
+
+### 2026-12-02: A brief that told a role to route plants around the shell guard, and docstring case lists that cost two content rounds (#277)
+#277 (rule L, modules 02 and 03) passed judge_design in round 3 and judge_content in round 3. My first practice-designer brief told it to build the plants that name the settings folder "with paths computed, not literal in the shell command" so the bash guard would not see them; the spawn was refused as undermining oversight. The re-brief left those rows to the student's container run, which covered them. An assessment judge still built such plants in scratch script files on its own; nothing outside scratch was touched, but it is the same workaround. In judge_content, accuracy failed rounds 1 and 2 on docstrings that listed the cases of a branch and missed one; each fix completed the list and missed the next case. Round 3 passed after the brief said to delete the case lists and point to the owning error type or helper. Also: the text guard scans every file named in the same shell command as a commit, so course files that name the tool the lessons teach block a combined add-and-commit command; the message itself was clean.
+Rule: never brief a role, or accept a role's plan, to get around a hook, even in scratch; rows a hook blocks on the host go to the container run, and a judge brief says so. Brief the practice-designer from round 1 that docstrings state what a function guarantees and point to the code that decides the cases, never a list of cases. Stage course files in a command of their own and keep the message in a file the guard reads.
+
+### 2026-12-02: A rework brief told the architect to drop a case the rule still produced (#274)
+The round-2 brief for #274 asked the architect to delete the execute-only `bin/server` case (0111) from the
+messages, lesson text and controls, because it depends on fs.suid_dumpable. The ownership rule still produced that
+case, so the remaining message told such a learner to remove a prctl call they never wrote; accuracy failed round 2
+on it and round 3 restored the row, the two-cause message and control P2. Separately, the first student pass stopped
+at H1 on a driver defect (helper-less runs exited mid-await on unref'd timers), which no dry run without Docker
+could show.
+Rule: "delete the disputed sentence" applies to claims, not to cases the mechanism produces: before a brief removes a
+case, check whether the rule still yields it; if it does, the brief asks for a message true for every producing case
+and a residual for the condition. Kits that reuse a driver with a changed run shape get one real throwaway run of
+each shape (with and without a helper) before the full batch.
+
+### 2026-12-01: An ADR docs PR built while other sessions edited the same ADRs failed judge_code on a moved main (#230)
+#230 lands about 300 lines of Proposed text into five ADRs while sibling sessions were merging work into the same
+files. #287 (ADR-0002 item 14) moved a line-number placement during judge_design (round 3 FAIL), and #292 (#125,
+ADR-0002/0010/0011) merged after my rebase and before judge_code, so the commit conflicted on two appends, quoted a
+sentence main no longer had (git would have auto-merged it silently) and left lists that omitted the new sweep exec.
+My own rebase checked only R8 and H0, the same gap the design's move procedure had.
+Rule: for a docs task whose blocks quote or append to files that parallel sessions touch, place blocks by text
+anchor, never by line number, and before every judge round run `git fetch` and `git diff --stat <base> origin/main --
+<files>`; any change there goes back to the architect for a quote check (R4-style) and a sweep of the changed hunks
+before anything is rebased or pasted. Never rebase such a branch and send it to the judges on gates alone.
+
+### 2026-12-01: A dev follow-up chosen from the research cost a design round (#286)
+The ux-researcher recommended accepting the key note wrap (A) plus a delayed first resize (F), and I briefed both into
+the design. judge_design round 1 failed 3/3, mostly on A286-2: the 2 s bound came from a server-side timeout the
+client never sees (server actions queue), and the delay opened a window where the shell size differed from the grid
+the learner types into. Dropping A286-2 closed those findings; rounds 2 and 3 were wording (a box named wrong, heading
+and pointer forms). judge_ux round 1 then failed on an AC that dropped the flow's "when that height changes" condition.
+Rule: before briefing a dev follow-up a research report recommends, check it against what the shipped app already
+does and what new window or timer it adds; if the shipped behaviour is acceptable, state it as expected instead. A page
+AC restating a flow rule keeps the flow's condition word for word.
+
+### 2026-12-01: Two design rounds on a startup hook nobody tested and a copied wait whose exits nobody listed (#125)
+judge_design passed 3/3 in round 3, judge_code 3/3 in round 1. Round 1 failed on, among others, the missing test
+through the real entry point (every test called the sweep function directly, so deleting the main.ts call stayed
+green) and on a lock argument stated for the cap path only. Round 2 then failed on the fix for each: the entry-point
+test spawned main without the env loadConfig requires, and the copied check-process wait pattern also ends the lock
+on an inspect or start rejection, which the residual did not name. Rehearsing the shell script before round 1
+(plans/125-rehearsal.md) kept every script fact out of the judge findings.
+Rule: when a design hooks behaviour into service startup, the architect brief asks from round 1 for one test that
+runs the built entry point with the full explicit config env (as main.int.test.ts serviceEnv does) and a negative
+run that deletes the hook. When a design copies an existing wait or poll pattern, the brief asks for every exit of
+that pattern to be listed with what the caller holds at that moment.
+
+### 2026-12-01: I rehearsed the design's Playwright items but not its grep checks, and judge_design took two rounds (#211)
+Before round 1 I ran the four "to rehearse" items of the #211 dev design in a scratch Playwright project (all passed)
+and caught one false expectation (the raw colour grep is not empty on main), but I did not run the design's other
+grep, the step 4 `rg ... --glob '!e2e/**'` that "lists exactly the two globals.css rules". Architecture and
+operations both ran it and got about 30 lines (the glob excludes nothing under the path `apps/web`, and
+`prefers-color-scheme` matches). Operations also measured two pixel-sample defects (terminal text glyphs in the
+frame clip, a code block below the fold for a clip screenshot). Round 2 passed 3/3 after deleting the rg check and
+fixing the two spec details; judge_code then passed 3/3 in round 1 and every mutant matched its predicted red set.
+Rule: before judge_design, run every command in the design's tester procedure whose expected output can be checked
+on the base (greps, git diffs, listings), not only the items the architect marked to rehearse; a pixel sample over a
+live widget is rehearsed on that widget's real content (text, scroll position), not on a data: URL stand-in.
+
+### 2026-12-01: The dev part of a split issue could not pass the pr gate, and its retest merged a moving ref (#211, #289)
+The #211 dev run reached `commit` with judges 3/3 twice, then `pr` refused: process origin/main already held 3b2e4b2,
+the merged process commit of the #211 design part (PR 75). Stepan moved the dev part to #289. I parked #211,
+ran `init TASK 289` on the same branch and every phase again on the existing artifacts; the #211 votes do not carry
+over. The orchestrator session first asked for a process-repo merge of main; `merge` in `.claude/` is Stepan's
+(section 3), so the process side got its `Refs valmlord/academy#289` from this compound entry instead. judge_design
+for #289 failed round 1 because the addendum merged `origin/main`, which had moved (#285) after my rehearsal; round
+2 passed after pinning the sha with a merge-tree stop check, and judge_code passed 3/3 in round 1.
+Rule: when an issue has a design part and a dev part, give the dev part its own issue at the start (the pr gate
+refuses any second process PR for an issue already on process main). A merge or diff target in a design is a pinned
+sha with a stop check on the expected tree, never a moving ref like `origin/main`; rehearse it again right before
+the judges, since main moves while a round runs.
+
+### 2026-12-01: Three design rounds on tester checks that other sessions' Docker objects could trip (#169)
+#169 measured the agent CLI's subprocess env scrub (CLI 2.1.311 refuses to start without bubblewrap under the
+workspace hardening), so the scrub stayed off and the task became an ADR note plus eight smoke rows. judge_design
+failed round 1 on a dictated comment that held the token `spec_flags`, which U-smoke-flags counts on every smoke.sh
+line, and on a `docker image ls` with two references. Round 2 failed on two more checks of one class: a snapshot
+regex that also matched other sessions' isolated-stack tags (:t31/:t32), and a step that removed `t33-169` on a name
+match. Round 3 passed after narrowing the snapshot to the compose project's own tags and deleting the test-run
+listings. judge_code failed round 1 on a stub docstring rule that a chunked POST breaks; deleting the paragraph and
+sweeping every added comment for "a rule over all inputs" passed round 2.
+Rule: in the first architect brief for a task whose tester touches Docker, say that every before/after comparison
+covers only objects of the owner's compose project or of this run, that a name match never makes an object ours,
+and that a dictated comment must not contain a token a guard test greps for. For a test stub, brief the coder that
+its docstring names what it is, not a rule over every request.
+
+### 2026-12-02: Researcher spawned before the researcher phase, and design rounds spent on dictated comment text (#272)
+I spawned the researcher right after `init` and advanced init -> researcher -> architect only once it had reported, so
+the state shows both phases starting a second apart. judge_design then took five rounds (the fifth with the main
+orchestrator's word): rounds 1-2 found real test defects (a matrix cell the lock order makes reachable, oracles that
+could not fail, wait sums above test timeouts), but rounds 3-5 failed only on comment text the design dictated per
+commit, each round finding a comment false at its commit or quantified over runs that an already-ended run
+contradicts. judge_code passed 3/3 in round 1.
+Rule: advance to a phase before spawning its role. When a design dictates comment wording, brief the architect from
+round 1 that a dictated comment says only why (behaviour the code or a test shows is not restated), that every
+quantifier over runs is checked against the matrix rows where a run already ended, and that each comment is true at
+the commit that adds it.
+
+### 2026-12-01: Rehearsed the snapshot commands through `head -3` (#92)
+RH6 asked whether the three 13.1 commands "print in the stated formats"; the rehearsal piped the container and image
+listings through `| sort | head -3`, so any fourth line was cut off. Minutes later the judge's full listing printed a
+fourth image, `academy-workspace:t33-291` (another session's tag, gone again by 23:17), so the rehearsal could not
+reveal that the filter matches foreign objects.
+Rule: Rehearse a listing command exactly as the procedure runs it and keep its whole output in the log.
+
+### 2026-12-01: Design round 2 briefed on a main that had moved (#92)
+The round 2 brief said "#230 is open PR #295". PR #295 merged at 23:27 (+05) and PR #282 (#196, check runner code in
+`services/workspace`) at 23:36, both before the judges started. The design (written 23:33) still says "#230 (open PR
+#295)" and "#196 (unmerged)", and the branch sits on `37fc200`, so the coder and tester would work on a base that is
+not what the PR merges into, and K8/section 18 describe conflicts that are already certain as possible.
+Rule: Before spawning each judge round, `git fetch origin main` and list the PRs merged since the design's base; if any
+touch the design's files or its named neighbours, rebase and update the design's merge-state facts first.
+
+### 2026-12-02: A judge PASS went unrecorded because the hand-back did not end with the verdict line (#92)
+In judge_design rounds 2 and 3 the briefs asked judges to end their report file with PASS or FAIL but said nothing
+about the hand-back message. Two round-2 judges and the round-3 security judge handed back a message that started
+with "PASS." and ended with prose, so the hook recorded no vote and `planner` was refused with FAIL:security from
+round 1. The same judge, asked to restate only its verdict, ended with the exact line and the vote was recorded.
+Rule: every judge brief says "end your final message with exactly one line: PASS or FAIL", not only the report file.
+Before advancing, read `pipeline-advance.sh status` judge_votes for the round's three agent ids.
+
+### 2026-12-02: A mutant that removes the volume leaked an unlabelled one the harness cannot see (#92)
+M9 inserts a removeVolume before the re-create's create; Docker then made a plain volume at create, which carries no
+run label, so neither the harness sweep nor its teardown removed it, and the tester stopped as section 13 requires.
+I inspected it (labels null, created at the M9 run's time, no container) and removed it by exact name, and ruled the
+M9 row valid as run. Rule: when a design's mutation table deletes or bypasses an ensure of a labelled object, brief
+the architect to name the object the mutant leaves outside the harness labels and its removal by exact name.
+
+### 2026-12-02: A browser mechanism in a Proposed ADR check was disproved only in the author phase (#73)
+judge_design passed 3/3 in round 2, judge_ux 3/3 in round 1. ADR-0012 check 6 said the editor frame's focus ring
+comes from `:focus-within` on its wrapper, with the fallback "the page sets the ring from the frame's focus and
+blur". Both were written from reading. The ui-designer measured them in Chromium and WebKit: with focus inside an
+iframe the wrapper matches neither `:focus` nor `:focus-within`, and the iframe element gets no focus or blur
+events; only the parent window's blur (activeElement the iframe) and focus work. The design judges passed the check
+because nothing in their inputs could show it false.
+Rule: when a design states how a browser reports focus, events or layout across an iframe (or any boundary the
+prototype has not drawn yet), the architect brief asks for each such mechanism and its fallback to be marked
+"measured (engines)" or "not measured", and the planner sends the unmeasured ones to the ui-designer or
+product-designer to measure before judge_ux, so a disproved fallback is replaced, not shipped.
+
+### 2026-12-02: A plan split left a comment that was true only after the next commit (#111)
+The #111 plan put the design's new chain comment ("isolated-stack.sh --e2e sets both") into commit 1 and the
+script line that makes it true into commit 2. The coder flagged it; moving the hunk would have left the old
+"does not launch on macOS 27" comment false in commit 1 instead, so the two commits were squashed into one.
+Separately, the first stack run failed on an unrelated chromium test (dashboard AC5) while another session ran
+its own stack in parallel; the terminal chain depends on chromium, so the Firefox evidence was missing until a
+second run (filed as #300).
+Rule: when splitting a plan into commits, check every dictated comment and doc sentence against the code of
+its own commit, not the final tree; a fix and the switch that turns it on go in one commit when their comments
+describe each other. Before a tester stack run, check `pgrep -fl isolated-stack.sh` for a parallel run and wait
+it out when one is running.

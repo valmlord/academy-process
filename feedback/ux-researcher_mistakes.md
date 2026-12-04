@@ -1053,3 +1053,811 @@ AC ids and re-read main's new text, but scheduled no re-pointing, and §5 still 
 merge. The first merge pass of the same task did re-point main's stale citations, so the class was known.
 Rule: After any merge that changes a flow file, rerun `rg -n '(ia|quiz|checks|lesson-environment)\.md:[0-9]+' design plans/<issue>-*.md`
 and open each hit in the merged file; re-point every one whose text moved, or list it as a work item in the merge section.
+
+### 2026-11-18: Put quiz explanation code blocks in scope but left their composition to a dev issue with no record (#136, judge_design round 1, usability)
+The #136 flows say a fenced block in a quiz explanation follows "Scrollable code" with the name "Блок кода",
+and that "whether it has "Копировать" is #36's to decide" (`design/flows/quiz.md:608-611`). #36 is an open dev
+issue (feat(web)); its list "Requirements for #36" (`quiz.md:791-`) does not mention it, and `ia.md` "Open
+follow-ups" has no entry for it. The header decides the Tab order (one stop or two) and the ring corners, so the
+`ia.md` R4 bullet names Теория, Задание and the prompt block but not the explanation block. A design question
+handed to a dev issue that never lists it is a dead end: the dev of #36 builds whatever falls out.
+Rule: A design question you take into scope but do not decide becomes either a numbered item in the target
+issue's requirements list or an `ia.md` follow-up; never a prose "is #N's to decide" alone.
+
+### 2026-11-18: Moved a rule "to one place" but left full copies, kept a done follow-up, and kept "unchanged" reasons the new scope falsified (#136, judge_design round 1, consistency)
+D1 moves the code-block scroll rule to README "Scrollable code", yet `design/flows/quiz.md:602-609` says the rule
+was moved "from this bullet" and still restates the overflow condition, the three attributes and keep-until-blur,
+and `design/flows/lesson-environment.md` "Code blocks that scroll" states them a third time; three statements of one
+rule are the drift D1 exists to prevent. FU10 stays in `ia.md` "Open follow-ups" as "Resolved by #136", although
+the section says "Remove an item when its issue is filed and linked here, or when it is done" and #123 removed FU5
+that way. And the design puts quiz explanation blocks in scope while listing `quiz.md:783` and lesson
+`acceptance.md:1226-1227` ("only a prompt's code block scrolls") as unchanged "prompt block rule kept".
+Rule: After moving a rule, leave only the pointer plus what is local (name, scope, reasons) in each old place; remove
+a follow-up the task completes; and re-check every "no item" reason against the final scope, not the starting one.
+
+### 2026-11-18: Removed a navigation link without re-checking WCAG 2.4.5 Multiple Ways per page (#218, judge_design round 1, accessibility)
+A218-3 removes the top-bar "Курс", which was a way to the catalog on every page, and the design never states
+2.4.5 for the #220 pages. A course with no `ready` lesson (Q6, F20 empty states) then has exactly one link to its
+catalog on the whole site, its dashboard block heading: no module rows, no lesson breadcrumb, no all-passed Card,
+and not-found way (4) is a typed URL. `ia.md:750-754` and A218-3's "the cost is one link" count steps from the
+dashboard, not independent ways.
+Rule: When a design removes or replaces a navigation link, list every page the link reached and name two
+independent ways (nav, list, breadcrumb or related links, search, site map) to each page in each state, or record
+why a page is exempt.
+
+### 2026-11-18: Amended a flow sentence but left the old reference beside it, and named one focus target two ways (#218, judge_design round 1, consistency)
+`progress.md:94-99` adds "from #220 a retry that loads focuses the Card heading (row "dashboard progress error")"
+and keeps, in the same bullet and unqualified, "The retry and its focus are unchanged (row "dashboard progress
+section" ... in the section)", a row `ia.md:326` now scopes "until #220". The "Card heading" focus target is
+"Следующий урок" alone in A218-10 (`courses.md:346`) and `ia.md:369`, but "Следующий урок" or "Все доступные
+уроки пройдены" in the retry rows `ia.md:325` and `:327`, although A218-10's own case (the Card course broke
+meanwhile, the rest all finished) leaves an all-passed Card. A new term, "Card course", was introduced as
+"`ia.md` vocabulary" in `courses.md:19-22` with no vocabulary row in `ia.md`.
+Rule: After a "from #N" insertion, read the rest of its bullet and qualify every old sentence ("until #N"); when
+a target or term is defined in two places, grep its name across `design/flows/` and make every statement name
+the same set; a term a flow cites as `ia.md` vocabulary gets its row in the vocabulary table.
+
+### 2026-11-18: Treated "finished" as "passed" in new copy rules, and left a removed course block without a focus target (#218, judge_design round 1, usability)
+`courses.md:95-98` says a course whose `ready` lessons are all finished shows "Пройдено уроков: M из M", and A218-2
+and the "Dashboard by course count" row "every `ready` lesson finished" give it the all-passed Card "Все доступные
+уроки пройдены". A finished lesson may be "Не пройден" (F14, `ia.md` lesson status set), and the course line counts
+passed lessons (dashboard AC4), so both texts misinform for a course with a closed check. Separately, A218-10 and
+F21 name focus targets for a re-read that changes a block ("that block's heading") but none for a re-read that
+removes a whole block, the retried one included, although the design itself says the learner's own edits of
+`course/` change courses between reads, and Q5 suggests renaming directories with a prefix, which under Q1 removes
+the old id. R2 says focus never falls to `body`.
+Rule: When a rule maps a state to copy, check each word of the copy against every member of the state ("finished" =
+passed or closed); when a re-read can change a set of blocks, name the focus target for a block that disappears,
+not only for one that changes.
+
+### 2026-11-18: New focus rule not walked through its own author sample, and an "only through" left false by it (#218, judge_design round 2, usability)
+The round-1 rework wrote the dashboard focus fallback (A218-10: a removed block's focus goes to the next block's
+heading, else the previous block's, and only then the Card heading). The author work list sample
+`courses-block-renamed` (`plans/218-design.md:79-80`) still says "or on the Card heading when it was the last block",
+which the rule sends to the preceding block's heading; the product designer would draw the wrong target. The same
+rework made every dashboard retry re-read the whole page, yet `progress.md:140-143` still says F18.3-F18.5 "change only
+through the progress section's "Повторить", which moves focus to what it shows" and points only to the until-#220 row.
+Rule: After writing an ordered rule, walk every author sample that names it (last block, first block, renamed) through
+the rule step by step; after widening what a control re-reads, grep "only", "never" and "changes" in every flow that
+describes the re-read parts and scope each sentence.
+
+### 2026-11-18: A focus chain summarised with a branch the states table makes unreachable (#218, judge_design round 2, consistency)
+The removed-block chain ends "else the Card heading" in three places (`courses.md:186` F21 error states,
+`ia.md:332` R2 row "dashboard course block error", A218-10 (3) "after (2) finds no block"). No block left means the
+root holds no course, which is the root error by Q3 and "Dashboard by course count" row 1, so no Card exists; the
+reachable end is A218-10 (5), the root error h2, which the two summaries leave out.
+Rule: When a fallback list is summarised elsewhere, check each step against the states table and end the summary on
+the step that can actually occur, not on the one that reads naturally.
+
+### 2026-11-19: A removed F18 row walked only for "its section is gone", and the rule's summary skipped its own step (1) (#218, judge_design round 3, usability)
+`progress.md:148-150` says a dashboard re-read removes a focused F18.3 or F18.4 row only when "no Card is left, so the
+sections are not rendered". A course block retry that loads adds that course's attempts and weak checks, so the five
+newest rows reshuffle and the focused row can drop out while the Card and both sections stay; a course that broke
+meanwhile drops its rows the same way. A218-10 step (4) then sends focus from the bottom of the page to the first
+course block's heading, against the rule's own reason ("the nearest one keeps the learner's place"). The same rule
+ends "So a chain that starts at a block ends at step (2) or (5)", which skips step (1), a block that remains.
+Rule: For every place a fallback names, walk each way the re-read can remove the focused element (the container gone,
+and the item gone from a container that stays), and check every summary sentence against every step, the first included.
+
+### 2026-11-19: A rewritten work-list sample names the heading link as the focus target, not the h2 (#218, judge_design round 3, consistency)
+The round-2 rework rewrote `courses-block-renamed` (`plans/218-design.md:81-83`) to "focus moves to its heading link
+"Пробный курс"". A218-10 step (2), `ia.md:332` and F21.3 all name the block heading, the h2 with `tabindex="-1"`, and
+the link is only its content. The neighbour sample `courses-block-removed` correctly says "the last block's heading".
+A product designer who draws the sample focuses the `a`, so a screen reader says "link" where the rule says it reads a
+heading, and the prototype differs from the R2 row.
+Rule: In every sample that walks a focus rule, name the target element exactly as the rule does (h2 `tabindex="-1"`,
+not the link inside it), and diff each sample's target against the R2 row before closing the rework.
+
+### 2026-11-20: The single A218-10 definition leans on a render rule that the progress error breaks (#218, judge_design round 4, consistency)
+Round 3 rework made `ia.md` R2 A218-10 the one definition, but step (5) (`ia.md:406-408`) justifies itself with
+"which happens only with no Card, because the sections render exactly when the Card does", copied from
+`courses.md:45` and `progress.md:115`. `progress.md:95-97`, `courses.md:108-112` and "Dashboard structure" item 3 say
+that from #220 the progress error shows with a Card and none of F18.3-F18.5 renders then, so a block retry whose
+re-read finds the database down removes a focused F18.3/F18.4 section while the Card stays. Defining a rule once does
+not help when the definition cites a premise that two other places contradict. In the same rework the guard's
+"on `body`" (`ia.md:362`) is not said to be judged before or after the re-read renders, and the two readings give the
+`attempts-row-reshuffled` sample two different targets (the block heading or the "Последние попытки" h2). Also
+`courses.md:108-109` and `dashboard.md:48` say the no-progress Card takes "the first readable course in list order",
+while A218-2 (`courses.md:324-325`) says "the first readable course with one" (`ready` lesson).
+Rule: Before closing a single-definition rework, check every premise the definition cites ("only", "exactly when",
+"always") against each state that can change it (progress error, root error, empty course), and say when each
+condition of an interacting rule (the guard's "on body") is evaluated.
+
+### 2026-11-20: Progress lost at a block retry explained only to a learner who had tabbed away (#218, judge_design round 5, usability)
+Round 5 added sample `attempts-progress-lost` and A218-10 step (5): a learner who tabbed on to a "Где трудно" row
+before the re-read finds the database down is sent to the h2 "Прогресс недоступен". The main F21 path was not walked
+on the same data: focus stays on block 2's "Повторить", course 2 loads, focus goes to the block heading (R2 row
+"dashboard course block error", `ia.md:333`), and the block shows the heading only (A218-11, `ia.md:763`). The
+progress error appears above, not live, and nothing reads it; the next Tab leaves `main`, because F18.3-F18.5 are
+gone. A218-10 calls these changes silent "because between two reads only the learner's own edits of `course/` and
+their own activity change them" (`ia.md:396-397`), which a database outage falsifies. `courses.md` F21 error
+states do not list the case either.
+Rule: When a sample walks a new focus target on one data set, walk the same data with focus where the flow's own
+steps leave it (the retried control), and check every "because" of a silent change against each cause that can
+produce that change (database, root, the learner's edits).
+
+### 2026-11-20: Two #218 statements of what a block shows during the progress error, and a trigger restated in other words (#218, judge_design round 5, consistency)
+A218-11 (`ia.md:763`) says "Every readable block then shows only its heading", and the round-5 plan (`plans/218-design.md:420`)
+uses "readable block" for empty-form blocks too. "Dashboard structure" item 4 (`ia.md:835-837`) drops only the "readable,
+with a `ready` lesson" form to its heading and keeps the empty form's "В курсе пока нет готовых уроков" in every state. So a
+database outage with one course ready and one without a `ready` lesson renders block 2 two ways. Separately, `courses.md:58`
+opens the F20 error bullet with "Progress cannot be read (database down), a course can:" and then names the Card and the
+progress error, but a readable course with no `ready` lesson gives neither (A218-2, A218-11, "Dashboard by course count"
+rows 3 and 6). Both are the same rule stated twice in different words, the class round 5 set out to remove.
+Rule: After a single-definition rework, grep each rule's subject nouns ("readable block", "a course can", "heading only")
+in every file and in the other ia.md rules, and check that a scope word means the same set (readable course vs readable
+form) wherever it appears; a pointer's lead-in names the state only by the rule's own link, never by a shorter condition.
+
+### 2026-11-20: A new focus override took the retry's "Fails again" move and left the learner's own result unsaid (#218, judge_design round 6, usability)
+Round 6 A218-10 (a) (`ia.md:421-429`) sends every focus move of a re-read that newly shows the progress error to its h2
+"Прогресс недоступен", the row's "Fails again" target included. (b) (`ia.md:430-442`) says only newly shown errors, and the
+retried block's error was shown before, so nothing says it. A block retry that fails again while the database newly goes
+down (announce table B4) therefore reads exactly what a retry that loads reads (B3): "Прогресс недоступен", and the learner
+cannot tell whether their course loaded. The reason for (a) (`ia.md:425-426`, "the retried course's own outcome is one
+block that shows its heading only meanwhile") holds only for "Loads". R2 itself says a "Fails again" move exists so a
+repeated failure is read (`ia.md:349-355`); the override removed that for this case.
+Rule: When a new rule overrides a focus target, list every outcome column it replaces and, for each, say how the outcome
+that target used to announce is still announced; check the rule's "because" against each column, not only the first.
+
+### 2026-11-20: A218-10 (a)'s reason restates what a block shows during the progress error (#218, judge_design round 6, consistency)
+Round 6 made "Dashboard structure" item 4 (`ia.md:876-893`) the one definition of block forms: only the readable form
+drops to its heading while progress cannot be read; the empty form keeps "В курсе пока нет готовых уроков" and the error
+form keeps its Alert. A218-10 (a) (`ia.md:424-426`) links item 4 and then, in the same sentence, says "the retried course's
+own outcome is one block that shows its heading only meanwhile", which is wrong when the retried course loads into the
+empty form or fails again (error form). The round-6 rule table lists `ia.md:424` as a pointer that "adds only local data",
+so the pointer walk missed the clause after the link. Separately `courses.md:284` says "The error block's heading" where
+item 4 names the form "error form" wherever a block's form is meant.
+Rule: Read each pointer to the forms to the end of its sentence: a link followed by a description of what a block shows
+is a second definition; name the form ("a block in its error form") or the outcome, never what it renders.
+
+### 2026-11-20: The narrowing to normal states left a broken course's block and retry described in "Questions for #219" and a decision reason (#218, judge_design round 7, consistency)
+Round 7 moved every error state with several courses to #222 and replaced each statement with a "see #222" line;
+"Dashboard structure" item 4 (`ia.md:752`) says a broken course's block is #222's. `courses.md:135-136` (Q4) still says
+what such a block shows: "each block shows the course error under its directory name", the block error form #222 owns.
+`courses.md:119` ("a broken course keeps its id and its block") and `courses.md:154-155` (Q9, "what a block heading ...
+need when the rest of the tree fails") state the same #222 condition, that a broken course has a block with a heading.
+`courses.md:236-238` (A218-14 reason) rests on the broken catalog's "Повторить" and "its own retry", which `catalog.md:45`
+moves to #222 ("which ids, the retry"). The orchestrator's grep patterns were the removed rules' own wording, so prose
+in Q-text and reasons that paraphrases them was never hit.
+Rule: After moving a state out of scope, grep its subject nouns ("broken", "block", "course error", "retry",
+"Повторить", "rest of the tree") in Questions, Requirements and Decisions reasons too, and turn every sentence that says
+what the moved state shows or does into a "see #<issue>" line.
+
+### 2026-11-20: A new catalog keyboard sentence states the F6 landing in every course error, which R3 scopes to #222 (#218, judge_design round 8, consistency)
+#218 added to `catalog.md:72-73` (F5 keyboard path): "`F6` to `main` lands on the first module link, or on "Повторить"
+in the course error." It carries no "until #220" and no "see #222", so it also states the landing in the catalog course
+error with several courses. `ia.md:441` (R3) scopes the same clause "(with several courses, from #220: see #222)", and
+`catalog.md:45` moves that error's retry to #222. The round-8 table (row "catalog.md:72") kept it as a restatement of
+main's R3, but main's R3 had no several-courses case to scope, and the line restates an R3 rule in a second file.
+Rule: A sentence #218 adds about an error state carries the same scope marker ("until #220" / "with several courses,
+from #220: see #222") as its rule in `ia.md`, or is a pointer to that rule only; check a "kept: restates main" verdict
+against the current `ia.md` text, not main's.
+
+### 2026-11-20: F22 keyboard path restated the "Урок" landing without R3's one-pane condition (#218, judge_design round 9, accessibility)
+`courses.md:109` says "`F6` to "Урок" lands on the course crumb (`ia.md` R3 table); the module crumb is the next Tab",
+and the next sentence (:110-111) is about 320 px and 200 % zoom. R3 row `ia.md:415` gives the crumb only in two panes or
+full width with no "Окружение"; row :417 lands on the switch tab "Урок" in one-pane mode (below 1024 px with an
+environment), where the crumb is the next Tab after the switch. So the sentence is false in the very widths it then
+discusses. The round-9 table justified it by quoting only the "course was read" half of row :415.
+Rule: A flow that names an `F6` landing either points to the R3 row ("`F6` to "Урок": `ia.md` R3 table") or copies
+every condition of that row (width, pane, course state); check each restated landing against every R3 row of its region.
+
+### 2026-11-20: Round-10 sweep closed the class outside ia.md but left #218 restatements of R3/R4 landings inside it (#218, judge_design round 10, consistency)
+Round 10 made every flow sentence a pointer, and its "Agreement inside ia.md" check walked the catalog, not-found,
+dashboard and "Урок" landings only. Two #218-written sentences in `ia.md` still restate a landing defined elsewhere in
+the same file: R6 "Course scope (#218)" ends with "The `F6` landing on "Верхняя панель" stays "Академия"" (`ia.md:600`),
+a third statement after the R3 row (:410) and R6's "`F6` lands on "Академия" ... in every release" (:557), which the
+"from #220" row of "Top bar by release" (:552, "as from #30") already covers; and Dashboard structure "Tab order and
+`F6`" opens with "the skip link moves focus to `main` (R4)" (:772), a second statement of R4's skip-link move
+(:462-464), while the until-#220 R3 bullet and `dashboard.md` point to R4 for it.
+Rule: When a round closes a "stated once" class, grep every landing verb (`lands`, `moves focus`, `next Tab`, `stays`)
+in the lines the task added to `ia.md` as well, and turn each one that is not the defining place into a pointer.
+
+### 2026-11-20: Round-11 rewording kept a counted summary that is narrower than the rules it names (#218, judge_design round 11, consistency)
+`ia.md:726-728` (Dashboard by course count) says "With exactly one course the page is the #30 page with three
+changes: the top bar, the course name in the Card, and the progress part inside one course block". Round 11 turned
+each item into a pointer but kept the count. With one course from #220 the page also changes in two places the other
+rules define: the end Card can read "Все доступные уроки завершены" (vocabulary row "end Card", from #220 at every
+count, `courses.md` A218-2), and with no `ready` lesson there is no Card at all, only a block in the empty form with a
+heading link (the same table's row 3, Dashboard structure item 4), where #30 showed "В курсе пока нет готовых уроков"
+in the Card's place and `F6` to `main` landed on `main` itself (R3 until-#220 bullet). A counted list of what other
+rules define is a narrower restatement, and it is wrong as soon as one rule adds a change.
+Rule: A summary that counts or lists what other rules change ("N changes", "only X and Y") is a restatement: drop
+the count and name the rules, or check it against every rule and every row of its own table before keeping it.
+
+### 2026-11-20: Round-12 sweep kept an "every" definition its own table contradicts, and two ways/steps lists narrower than the rules (#218, judge_design round 12, consistency)
+`ia.md:585-586` (R6 "Course scope") opens "Every course control is built from one course, the course in view", and
+the table four lines below says the "Другие курсы" links (`ia.md:596`) are built from "each other course of the
+root", which is not the catalog's course in view. The round-12 table kept it as "R6 Course scope definition". The
+same sweep kept `ia.md:908-912` (Multiple ways, catalog): with two or more courses it lists the end Card's "Открыть
+курс" among the ways, with one course it does not, although the end Card exists at one course (Dashboard by course
+count row 2, A218-2). And `ia.md:891-892` reaches lessons "in two through the catalog, or in one for a block's next
+lesson (A218-4)", while A218-5 removes the block link of the Card course, whose next lesson is one step away only by
+the Card (A218-2), and from #35 the F18.3/F18.4 rows (A218-13) reach lessons in one step too.
+Rule: Before keeping an "every"/"each" sentence or a list of ways or cases as "a definition", read it against every
+row of the table or list it introduces and against each rule that adds or removes an element of that set (here
+A218-2, A218-5, A218-13, A218-14), and make the per-count variants of one list name the same elements.
+
+### 2026-11-21: Q1's "Depends on it" list built from citations, missing Q5, which restates Q1 without citing it (#218, judge_design round 13, usability)
+The round-13 rewording of `courses.md:133-135` (Q1) lists what depends on the course id rule as "the places that cite
+Q1". Q5 (`courses.md:144-145`) orders the course list by "the course id (the directory name, ...)", which is Q1's
+assumption restated in its own words with no "Q1" in it, so a grep for citations missed it. If #219 keeps a
+`course.yaml` `id` with no tie to the directory, Q5's assumption contradicts itself (id order and directory order
+diverge), and with it the list order of the blocks and of "Другие курсы" (vocabulary row "list order"); Q1's list, the
+one place a #219 decision is checked against, does not name it.
+Rule: A "depends on it" list is built from what uses the assumption's content, not from what cites its id: grep the
+assumption's nouns ("directory name", "course id") as well, and make every user cite the assumption by id, so the
+citation list and the dependency list are the same set.
+
+### 2026-11-21: The round-13 sweep left the #218 lines of the other flow files and the "Открыть курс" (environment rejected) row unchecked (#218, judge_design round 13, consistency)
+The sweep covered ia.md and courses.md only. `lesson-environment.md:220-221` (#218 text) restates the R6 "Course scope"
+lesson row ("the catalog of the lesson's own course, the URL's") instead of pointing to it, as `dashboard.md:64` does for
+the end Card. The same row is missing from lists that claim the ways to or changes of it: `catalog.md:16-21` F5 Entry
+(every lesson-page way except that "Открыть курс"), `courses.md:259-260` "No change to ... the environment ... flows
+beyond the top bar and the breadcrumb's first crumb" (#218 set that button's target), and its own "When it is not
+rendered" cell `ia.md:600` points to "the R3 table", whose only row is the two-pane `F6` landing (`ia.md:425`), not the
+F8 state. Same class elsewhere: `ia.md:888` not-found Flows "F22 (way (4))" while `courses.md:109` sends every lesson-URL
+way (3 and 4) there, and `ia.md:694-695` A218-12 names "Главная" as "the way on" after round 13 added "Академия" to F22
+Exit for that very reason.
+Rule: Run the every/only/list sweep over every #218 line of every changed flow file, and for each R6 "Course scope" row
+grep the control's label in all flow files: each mention points to the row, and each list of ways, entries, exits or
+changes names it.
+
+### 2026-11-21: Round-14 sweep fixed a row-1 restatement in courses.md but kept its twin in dashboard.md (#218, judge_design round 14, consistency)
+`dashboard.md:43-44` ("From #220: the course root that cannot be read, or holds no course: the root error, [Dashboard by
+course count] row 1") restates row 1's condition cell (`ia.md:724`), which rests on Q3, an assumption #219 may overturn.
+The same round fixed the identical wording in `courses.md:58` as a restatement ("The root error: row 1 (Q3)") while the
+dashboard table kept it as "exact: the row is named by its own first cell". One fact, two verdicts in one sweep. The twin
+of another fix of that round stands too: `ia.md:914` "Sign-in with no `next` also lands on it (F1.4)", the phrase
+`courses.md:38` replaced as narrower than F1.4.
+Rule: When a sweep fixes a sentence, grep its wording (and its key phrase) in every changed file and give each hit the
+same verdict; a row is named by its number or id, never by quoting its condition cell.
+
+### 2026-11-21: Round-15 condition sweep left a paraphrase of not-found way (3) in courses.md Q9 (#218, judge_design round 15, consistency)
+`courses.md:162-163` ("a lesson page reads only the URL's course (a course id the root does not hold is not-found way
+(3), `ia.md` page inventory)") paraphrases the from-#220 condition of way (3) (`ia.md:888`, "a lesson URL whose course id
+names no course of the root") before naming it, the round-14 pattern. The round-15 sweep grepped only the wording of the
+round-14 finding ("cannot be read|holds no course|no `next`") and rechecked only the rows marked "exact" in round 14;
+Q9 was marked "fixed" in round 14 for another reason, so nobody read it for a restated condition.
+Rule: A restated-condition sweep greps the condition words of every rule the files point to (each not-found way, each
+dashboard row, each A218 condition) and reads every hit, whatever verdict the row had before.
+
+### 2026-11-21: courses.md gives every #218 decision a second title, several carrying the rule's condition (#218, judge_design round 16, consistency)
+`courses.md:198-199` says the list "gives the decisions' titles", but none of the eleven bold titles equals the title the
+decision has in `ia.md` (A218-12: "The not-found action." at `ia.md:689` vs "Not-found offers "Открыть курс" only in way
+(4)." at `courses.md:239`; A218-13: "Cross-course rows." at `ia.md:693` vs "...rows name the course only with two or more
+course blocks." at `courses.md:244-245`; A218-8 adds "no "Главная" crumb", A218-1 "no `/courses` page"). So one id has two
+names, and the courses.md one restates the condition `ia.md` defines next to the id, the pattern ia.md:649-650 forbids.
+The round-16 sweep checked parentheses and "is <rule>" clauses only and marked the titles "own title".
+Rule: A decision has one title, written once in its defining place and copied verbatim wherever the id is listed; a
+title never holds the rule's condition (counts, "only in", "no X") unless the defining place's title holds it too.
+
+### 2026-11-21: A218-14 reason still restates the vocabulary row "other-courses list" (#218, judge_design round 17, consistency)
+The round-17 rework of the `courses.md` A218-14 reason dropped "never shown with one course" but kept "It is a section of
+the catalog, not a course list page (`ia.md` vocabulary row "other-courses list"), so [A218-1] holds" (`courses.md:248-249`).
+The words before the pointer are the row's meaning cell ("the catalog section of [A218-14], not the course list",
+`ia.md:37`), and `ia.md` A218-1 (`:660-661`) already places "Другие курсы" outside the course list by that same row. The
+round-17 table even says the sentence "cites the row that defines it": a definition quoted before its pointer.
+Rule: When a reason points to a vocabulary row or rule, delete the words before the pointer that say what the row says;
+if the reason is only "the row says so", the pointer alone (or nothing, when the defining place already cites it) stays.
+
+### 2026-11-21: A moved reason duplicates FU21's revisit trigger, and "every row" is glossed by a narrower list (#218, judge_design round 18, consistency)
+The round-18 move put "Revisit when the page grows long (FU21)" at the end of A218-6 (`ia.md:698`), while FU21
+(`ia.md:1143`) already says "Revisit A218-6 (module rows in every block) when the dashboard grows long": one trigger
+now stands twice inside `ia.md`, in two wordings, the first a condition quoted before its pointer. The A218-14 reason's
+parenthesis "(the techniques, G185 and G125: [Multiple ways], item "catalog")" (`ia.md:735-736`) is the same shape:
+it summarises that item before pointing to it. And `courses.md` "Requirements for #220" item 5 (`:184-185`) glosses
+"in every row" of R6 "Course scope (#218)" with "(the dashboard rows: item 2; the lesson row ...; the catalog rows)",
+which leaves out the not-found row (`ia.md:599`, item 6) and the top-bar row (`ia.md:592`, item 1).
+Rule: When a reason moves next to its rule, delete from it every clause that another entry (an FU, a Multiple ways
+item) already defines and keep only the pointer; a parenthesis that maps "every row" must name every row or say
+"among them".
+
+### 2026-11-21: The compaction dropped a pointer the replacement statement does not cover, and moved a pointer to the wrong clause (#218, judge_design round 19, consistency)
+The r19 rewrite dropped the "Progress by release sentence" amendment (`plans/r19/after.md`, "Dropped"), so `ia.md:585`
+"Every other F18 and F19 statement holds in every release from #30" stands with no pointer, although from #220 F18.1-F18.2
+move into the course blocks and F18.3-F18.5 run across courses (A218-6, A218-13). The replacement statement
+(`ia.md:604-607`) lists only "the F18.3 and F18.4 row names" for F18, and the `progress.md:49` pointer covers
+progress.md, not this ia.md claim. Separately, `courses.md:33` puts "(FU23)" after "whose heading link still opens its
+catalog": FU23 is about when the empty text shows (#147), and the clause itself restates the "course block" row.
+Rule: Before dropping a pointer-only amendment, check the sentence against the replacement statement's list item by item;
+if no item covers it, keep the pointer. A pointer goes right after the clause the target defines, never after a
+neighbouring clause.
+
+### 2026-11-21: The r20 sweep for false "every" claims stopped at half a sentence, and a new pointer names half a list item (#218, judge_design round 21, consistency)
+`ia.md:765-766` "Every page is reachable from the catalog: the catalog links to every `ready` lesson and, through the
+top bar, to the dashboard" was checked in `plans/r20/table.md` only for its top-bar clause. From #220 a catalog links
+only to its own course's `ready` lessons and also to the other catalogs ("Другие курсы", A218-14), so the first clause is
+false, with no pointer and no replacement-list item. Separately, the new list item `ia.md:607` "where F18.1-F18.2 sit
+(A218-6)" points to a decision that only places the module rows (F18.2); where the course line (F18.1) sits is the
+"Rules (#218)" row "course block", which itself lists the module rows without naming A218-6.
+Rule: In an "every/only" sweep, read every clause of a sentence against the rules, not the clause the sweep was looking
+for; a pointer after an item list must name a target that covers every item in it.
+
+### 2026-11-21: F5 Entry rewritten as the complete entry list, but it leaves out the breadcrumb "Курс" until #220 (#218, judge_design round 22, usability)
+The r21 sweep rewrote `catalog.md:16-21` F5 Entry to add the entries "missing in both releases" and made the page
+inventory's dashboard and lesson Flows cells (`ia.md:763`, `:765`) point to it ("F5 (entries: `catalog.md` F5 Entry)").
+The list names the top-bar "Курс", the module crumb and the environment-rejected "Открыть курс", but not the lesson
+breadcrumb "Курс", which opens the catalog from #30 until #220 (`ia.md:125` Action labels, flow F5; `ia.md:705`
+Navigation model; `ia.md:517`). The lesson page's commonest way back to its catalog in that release is missing from the
+list the inventory now defers to.
+Rule: When a list becomes the one place that enumerates a flow's entries, build it from the Action labels rows whose
+Flows cell names that flow, per release, and tick each row off; do not build it from the gaps a sweep happened to find.
+
+### 2026-11-21: Requirements item 9 added without re-reading the scope lines it contradicts (#218, judge_design round 22, consistency)
+`courses.md:106-107` (new item 9: the quiz answer key in `sessionStorage` also holds the course id) and its pointer in
+`quiz.md:749` change the quiz's F15 error state "Session expired while answering". The same file still says
+`courses.md:115-116` "Not designed in #218: changes to the ... quiz ... beyond the top bar and the course crumb" and
+`courses.md:121` / `courses.md:8-10` / `ia.md:603-604` "every error and focus state with several courses: see #222".
+The r21 table checked `courses.md:115-116` before item 9 was added and was not re-run after it.
+Rule: When a sweep adds a requirement or decision, re-read every scope, out-of-scope and "see #222" sentence of the
+section against it in the same pass; either the new item names the exception there or it moves to #222.
+
+### 2026-11-21: dashboard.md from-#220 clauses restate A218-2, A218-4 and A218-7 content next to pure pointers (#218, judge_design round 22, consistency)
+`dashboard.md:21-22` ("the Card names that course", A218-7's list), `dashboard.md:27-28` ("within each course",
+A218-4) and `dashboard.md:64-65` ("from #220 no Card ... and each course a block in the empty form", A218-2's last
+clause and the "course block" row) restate the rule's outcome before the pointer, while `dashboard.md:59-60` and
+`:62` of the same round use the pure form ("the Card by `ia.md` A218-2", "the end Card: `ia.md` A218-2").
+Rule: An "until #220 + pointer" clause names the term or rule id only ("from #220: `ia.md` A218-2"); it never states
+what the rule renders, because that copy drifts when the rule changes.
+
+### 2026-11-21: ES11 (no-Q1 duplicate pair) kept Q1's rename semantics and AN1's name for it (#222, judge_design round 1, usability)
+`ia.md:699` ES11 exists only if #219 drops Q1, so the id comes from `course.yaml`, yet its Why says "renaming one
+directory ends the state", which is Q1's "renamed = new id" (FB2, AN1). Renaming a directory leaves both `course.yaml`
+ids equal, so the stated recovery does not work. ES11 also names each of the pair's blocks by its directory name, while
+AN1 (`ia.md:709`) builds the status text from the course name (A218-7) or the id (ES10) and keys "newly shown" by course
+id, which the two blocks share: the announcement can repeat one sentence twice and match neither h2.
+Rule: For a conditional state that holds only when an assumption is dropped, re-read every sentence of its row and of
+every rule that keys on the dropped assumption (id, rename, name) under the opposite assumption, and say how each rule
+applies there.
+
+### 2026-11-21: #222 pointers added next to main sentences and lists they leave false (#222, judge_design round 1, consistency)
+The sweep (`plans/222-sweep.md`) checked that each changed line only names an id. It did not check the clause or list
+the pointer sits in. Examples: `ia.md:109` (dashboard copy: "an h2 in the Card's place", but ES1 makes it an h3 in a
+block); `ia.md:357` (R2 guard: "the target is shown; otherwise focus stays", but FB1-FB7 move focus); `ia.md:670`
+("the course name as a link", but ES1 has no link); `ia.md:339-342` ("Every Fails again target ..." names RO7 only,
+not RO5); `ia.md:613-615` (lists what #222 replaces, dashboard only, leaving out RG1 and RG2 for catalog and lesson);
+`ia.md:698` vs `:643-645` (ES10 says "wherever A218-7 names a course", but A218-7's list has no AN1 text);
+`progress.md:126-131` ("nothing needs to be" live, AN1 missing from the pointer list); `courses.md:46` ("retry that
+one alone", but RR1 re-reads everything); `courses.md:137-138` ("ids the #220 page reaches" then lists ES11, FB3 and
+FB4). The opposite direction also happened: ES9 (`ia.md:697`) copies F7's "lesson id is not checked, no breadcrumb"
+and its reason from `lesson-environment.md:96-98`.
+Rule: For every pointer you add, read the whole sentence, the table cell and the list it sits in as if the new rules
+already apply. Scope each clause they make false ("until #220; from #220 <id>"), make each "every", "only" or "alone"
+list match the rules, and never copy a flow file's existing rule or reason into a new ia.md row. Point to it instead.
+
+### 2026-11-21: Round-2 fixes scoped one place of a class and left its twin, and wrote a new condition beside a pointer (#222, judge_design round 2, consistency)
+Three cases. (1) `catalog.md:39-41` "whatever course id the URL names" was scoped "until #220" (U-nb3), but the
+lesson twin `lesson-environment.md:97` "The URL's course and lesson ids are not checked" stayed unscoped, though from
+#220 the course id is checked against the root (not-found way (3)) before ES9 can show; the sweep marked it T.
+(2) The C3 fix added a condition beside the FB pointer in the R2 guard (`ia.md:359` "when the focused element is
+removed or the target is not rendered"), which is wider than the FB intro's own trigger (`ia.md:730-732`: only when
+the guard's focus condition holds), so focus on the top bar with RO6's Card heading gone gets FB by one text and
+"stays" by the other (AT42); and the FB intro says the guard "lets the move be made" with the target not rendered,
+which the guard's "and the target is shown" never does. (3) S3 swept exclusive words outside the section only:
+ES1 Why (`ia.md:691`) "its catalog holds only the same Alert and retry" is false against ES7 with two or more courses.
+Rule: When you scope one sentence of a pattern, grep the same claim in every flow file and scope all hits; a pointer
+carries no condition of its own (the condition lives in the rule it points to); run the exclusive-word sweep over the
+new section's own cells too, against the section's other rows.
+
+### 2026-11-21: A71-8 / A71-9 leave a mentor call that ends during a run or after a newer result undefined (#71, judge_design round 1, accessibility)
+`ia.md:661-668` lets "Проверить" start a run while a mentor call runs (no R1 row blocks it), hides every mentor block
+during the run, and A71-6 starts an empty ladder for the newer result, while A71-11 lists no hint in the history. A71-8
+then has no shown target, the retry focus guard keeps focus, and A71-9 would write "Подсказка готова: <check title>" for
+a hint the page never shows (a misleading status message, WCAG 4.1.3).
+Rule: For every "when a call ends" rule, list each state the page can be in at that moment (run going, newer result,
+row collapsed, tab hidden) and give each its target or its silence.
+
+### 2026-11-21: A71-7 points a mentor control's R1 reason at text that is not next to it (#71, judge_design round 1, accessibility)
+`ia.md:663-664` describes every mentor control of a check by the one "Ментор читает попытку" text of the pending call,
+which stands in the review block or under the hint list, so "Разобрать с ментором" (during a hint call) and the ladder
+controls (during a review call) show no reason next to them, against R1 (`ia.md:164`), while R1 (`ia.md:194-195`) says
+the mentor controls "follow the same rule".
+Rule: A control's R1 reason is rendered next to that control; a shared reason text elsewhere needs an R1 exception
+stated in R1 itself, not in the section that uses it.
+
+### 2026-11-21: A spent review budget is a permanent dead end on a closed check, while a spent hint budget may be retried (#71, judge_design round 1, usability)
+A71-5 (`ia.md:641-644`) gives the spent-budget review block no "Повторить", and A71-1 (`ia.md:610-611`) never brings the
+button back for a result that has a block. A closed check (and a closed quiz) never gets a newer result (S2), so the
+review task.md promises after a close ("с разбором у ментора") can never be had there, and F16 Exit "Проверить" does not
+apply. A71-6 (`ia.md:655-656`) lets the same budget stop on a hint be pressed again, each press a new paid call, which is
+the very reason A71-5 gives for refusing it. One situation, two outcomes, and one of them has no way on.
+Rule: For every error state with no retry, walk it on a check that can get no newer result (closed check, closed quiz)
+and name what the learner does next; give the same failure the same recovery on every mentor surface, or state why not.
+
+### 2026-11-21: Removing the mentor reply field left auth.md promising a reply draft (#71, judge_design round 1, usability)
+`auth.md:91-92` (F2 keyboard path) still says "Quiz answers and a mentor reply draft survive the round trip (`quiz.md`,
+`mentor.md`)". The rewrite of `mentor.md` removed the reply field and its `sessionStorage` draft (A71-5, FU28), and the
+sweep (`plans/71-sweep.md`) covered ia.md, mentor.md, checks.md, progress.md and quiz.md only. A grep for "reply" or
+"draft" over `design/` finds it.
+Rule: When a design removes a feature, grep its nouns (field, draft, button label, storage key) across every file in
+`design/` and fix each hit, not only the files the sweep planned to touch.
+
+### 2026-11-21: A review opens the budget confirmation, but its focus sentences still name only "Проверить" (#71, judge_design round 1, consistency)
+A71-2 gives the review's dialog "the pressed control in place of "Проверить"" and the text "Разбор расходует токены:",
+and `checks.md:438` adds "A review opens it too". Left unscoped: `ia.md:291-293` (R2, "When the budget confirmation
+closes because of such a change, focus moves to "Проверить" first"), `checks.md:443-446` (one listed check reads "Эта
+проверка расходует токены:"), `checks.md:458-466` (Esc/"Отмена" to "Проверить", "Запустить" keeps focus on "Проверить",
+B23 to "Проверить", "In B6 and B23 the order is..."). Each now states the wrong target or text for a review.
+Rule: When a new caller reuses a component, read every sentence of that component's section and of every rule that
+names it, and scope each one that holds for the old caller only.
+
+### 2026-11-21: "Ментор читает попытку" became hint copy against the "попытка" vocabulary row (#71, judge_design round 1, consistency)
+`ia.md:41` limits "попытка" to "history and review copy" and lists "Ментор читает попытку" as review copy (D3). A71-6
+uses it as the hint busy text and A71-7 as the disabled reason of every mentor control, hint controls included, while
+A71-6's own reason says "a hint answers the files as they are now", so the text says the mentor reads the attempt for
+a call that reads the files.
+Rule: When a string is reused in a new place, check the vocabulary row of every noun in it against the new place and
+against the rule's own reasons.
+
+### 2026-11-21: F17 "Time limits: as F16" now points the hint timer at the review block (#71, judge_design round 1, consistency)
+`mentor.md:76` was not changed, but F16's Time limits (`mentor.md:45`) now say "what the block shows: A71-5", the
+review block. The hint busy display is A71-6, which does not say what its elapsed time counts from; A71-5 says
+"counted from the request, also after a reload" for the review only, while A71-7 lets both calls go on across a reload.
+Rule: After rewriting a flow section, grep "as F<n>" pointers to it and re-read each against the new text; one
+component (busy text plus timer) gets one definition for every caller.
+
+### 2026-11-21: mentor.md opening still places the review "in tab Проверки, under the check results of the attempt" (#71, judge_design round 1, consistency)
+`mentor.md:3-5` was kept while A71-1 adds the closed quiz block (Квиз tab) and A71-5 puts the block after the counter
+of the check's latest result; "under the check results of the attempt" is A71-10's history form only. It is also a
+placement rule stated outside `ia.md`.
+Rule: Re-read a flow file's opening "Page:" sentence against every placement rule the task adds.
+
+### 2026-11-21: The mentor review block in the quiz panel collides with the quiz "review" and with quiz.md's #36 release row (#71, judge_design round 1, consistency)
+`quiz.md` calls the answers view "the review" (F15.5, `:108`, `:155-156`, `:255`; `ia.md:89` "(review)"). A71 uses bare
+"review" for the mentor review and A71-1/A71-5 put its block in the same Квиз panel, so two concepts share one doc
+term in one panel (the case `ia.md:49` handles for "Вопрос"). `quiz.md:108` ("the quiz panel and everything in it ...
+rendered" from #36) is now false for the review block, which is from #37; only the button has a row (`:114`).
+Rule: When a feature moves into another flow's panel, check that panel's release table rows and every doc term the
+two flows share, and add a vocabulary note or a distinct term before reusing the word.
+
+### 2026-11-21: A71-1 never says what a check without `attempts.mentorAfter` offers, so F16 is unreachable on module 04 (#71, judge_design round 2, usability)
+`ia.md:612-618` offers "Разобрать с ментором" at a counter "of at least the `attempts.mentorAfter` the server reports"
+or on a closed check. The field is optional (`packages/lesson-schema/src/schema.ts:40`); course/ has 23 `mentorAfter`
+lines against 87 check `kind:` lines, and no module 04 lesson has a `limit` or a `mentorAfter`. Those checks never close
+and never reach a threshold, so F16 has no entry there, while learning-process §3 and §6 put a review after every
+submission. Neither A71-1 nor "Changed defaults" states the case, so Stepan cannot review it at the PR.
+Rule: For every entry condition built on an optional field, state the absent-field case in the rule and, when it removes
+a flow's entry for real data, list it in the design note's changed defaults with the count of affected checks.
+
+### 2026-11-21: "A call and a run never overlap" closed the newer-result case during a call, not before the press (#71, judge_design round 2, usability)
+A71-8 (`ia.md:697-702`) defines a stale tab's refused press for two reasons only (a running run, a pending call), and
+A71-13 item 3 (`ia.md:727-730`) gives the server no rule on what result a call answers. A tab that has not re-read (two
+windows side by side; a press before the visibility re-read returns) can still show result r1 after a run in another
+tab produced r2, or show "Разобрать с ментором" / "Следующая подсказка" after another tab already received that review
+or level. The press then starts a paid call that answers a result the panel does not show, or buys a review or level a
+second time; no rule says what the tab shows or where focus goes. This is round 1's class A ("a call whose result is no
+longer the shown one") entered from the other side.
+Rule: For a "stale tab" class, walk each thing the press depends on (latest result id, review present, highest level
+received, call pending, run going) changing before the press, and give each its server refusal and its on-screen result.
+
+### 2026-11-21: Round-2 fixes scoped the edited sentence but not its neighbours in R2 and checks.md (#71, judge_design round 2, consistency)
+The rework scoped `ia.md:296` and `checks.md:365` ("this table is every case") but left the sentences around them:
+`ia.md:297-298` ("Every such transition of the checks is listed ... B1-B26"), `checks.md:363-364` ("The controls that can
+go are ..." without the mentor controls that `ia.md:280-281` now lists as removable), `ia.md:364-368` (retry focus guard:
+"Nothing new is owed when focus stays", "The guard covers the Loads and Fails again columns", both false for the mentor
+call end the same paragraph adds at :359-360), and `ia.md:305`, where the review's return stands inside the subject of
+"go to controls that are always rendered", which A71-2 itself denies.
+Rule: After scoping one sentence, read every sentence of the same paragraph and the one before and after it for a closed
+list or an every/only/always claim the new caller breaks, and scope each in the same pass.
+
+### 2026-11-21: The ladder's reason during a hint call is defined three ways in ia.md (#71, judge_design round 2, consistency)
+A71-7 (`ia.md:683-684`) makes the ladder's reason "the busy display's text (not its timer)", while the disabled reason
+set (`ia.md:84`, "during a hint call the busy display ... is the ladder controls' reason") and R1 (`ia.md:197-198`, "a
+busy display right after the row as their reason") say the whole display, timer included, and row 84 restates A71-7's
+condition before its pointer.
+Rule: A rule's condition and outcome stand in one place; every other row names the label and points, and a pointer
+never paraphrases the target more widely than the target says.
+
+### 2026-11-21: Hints joined the total and the stored record, but the vocabulary row and A72-16's title kept the old claim (#71, judge_design round 2, consistency)
+A71-2 (`ia.md:626-627`) adds hints to the total and accepts that "разборы" covers them, but the vocabulary row "total
+cost" (`ia.md:64`, "names what it sums: checks and mentor reviews") and row "mentor review" (`ia.md:52`, "разбор") do not
+say so, so one Russian word names two concepts unrecorded. `progress.md:551` keeps the A72-16 title "Hints in F19.2 only
+once they are stored", which A71-11 (stored from #37, still not listed) makes false. `auth.md:91-92` replaced the reply
+draft with "a mentor call goes on meanwhile", a restated A71-7 outcome before the pointer.
+Rule: When a decision accepts a wider meaning for a word or changes when something shows, update the vocabulary row of
+that word and every title that states the old condition in the same edit; outside ia.md write the pointer alone.
+
+### 2026-11-23: The round-2 cut removed a rule but kept the pointers and the sentences that depended on it (#71, judge_design round 3, consistency)
+Two places still lean on what the cut took out of A71-2. First, `mentor.md:58-59` F17.2 still says a hint press goes
+"at the cost `ia.md` A71-2 names". In round 2, A71-2 said "A review and a hint add to their attempt's cost"; it now
+names only a review's cost and a hint's "до $N" budget, and a hint's cost is an obligation. So the pointer now gives a
+cost that no rule defines. Second, A71-2 now has the review use the run's budget confirmation, keep it open on a
+background change and send focus back to the pressed control. The sentences that still read as true for every budget
+confirmation were not narrowed: `checks.md:393` B23 (closes on a background change), `checks.md:394` B24 (focus back to
+"Проверить"), and the vocabulary definition of a run, `ia.md:40` and `checks.md:26` ("Запустить" in the budget
+confirmation is a run). A71-8 already writes "for a run's, B24", so ia.md treats B24 as a run's while checks.md does
+not.
+Rule: When a cut removes or reverses part of a rule, grep every pointer to that rule id across `design/flows/` and reread
+each one against the new text. When a shared component gets a second use, narrow every unscoped sentence about it to
+its first use ("a run's") in the same edit, vocabulary rows included.
+
+### 2026-11-24: Round 4 gave the review controls "до $N" but left the copy register listing it for the hint ladder only (#71, judge_design round 4, consistency)
+A71-2 (`ia.md:621-622`) now has "Разобрать с ментором" and the review's "Повторить" described by "до $N", like the hint
+controls. The closed copy set row "mentor (D3)" (`ia.md:91`) groups its strings by place and still lists "the button
+description "до $N"" under "hint ladder:" only; the review block's list has no "до $N" and "Разобрать с ментором" has no
+entry. A dev building the review controls from the register finds no description for them.
+Rule: When a rule moves a string to a new control, update the copy register row's place grouping in the same edit, so
+every control that shows the string is named where the register lists it.
+
+### 2026-11-23: One F6 landing claimed for "every state below", including states R3 lands elsewhere (#233, judge_design round 1, accessibility)
+`plans/233-course-prototypes-design.md:97` says the catalog's `F6` to `main` "lands on the first module link in every
+state below", and the table under it lists `loading` (Skeletons `aria-hidden`, no module link: R3 lands on `main`
+itself) and `course-error` (R3 and catalog acceptance :109-110: "Повторить"). Section 7 then asserts "the landings in
+section 4 tables" per state, so the verification would assert a landing R3 does not give, or push an author to make
+something focusable that should not be.
+Rule: A landing stated for a group of states is checked state by state against R3 (nothing focusable -> `main`
+itself; error -> "Повторить"); when the states differ, give the landing per row as the dashboard table does.
+
+### 2026-11-23: Kept until-#220 states whose retry outcomes land in states the same plan redraws (#233, judge_design round 1, usability)
+`plans/233-course-prototypes-design.md:15-18` keeps dashboard `course-error`, `progress-unavailable` and catalog
+`course-error` "rendering unchanged", while `:73` and `:106` redraw their retry targets in the #220 form. Their
+"Повторить" is `data-goto-state="first-run"` + `#next-lesson-heading`, `data-goto-state="in-progress"` +
+`#progress-heading` (`dashboard/prototype.html:83,142`) and `data-goto-state="default"` + `#course-title`
+(`catalog/prototype.html:68`). From #220 the course line is a `p` under the block h2 (`ia.md` Rules (#218) row
+"course block"), so `#progress-heading` no longer exists, and an until-#220 retry would open a from-#220 page. The plan
+says nothing about where these outcomes land, so the author either breaks the focus move or invents a target.
+Rule: When a release model keeps a state and redraws another, list every `data-goto-state`/`data-focus` and link
+between the two groups and decide each crossing (target state, focus target, or a stated prototype limit).
+
+### 2026-11-23: Course-2 module rows pointed at the course-1 catalog "as today" (#233, judge_design round 1, usability)
+`plans/233-course-prototypes-design.md:88` sends every module row to `../catalog/prototype.html#<moduleId>`, which opens
+the catalog `default` state, course 1. For block 2's "Пробный модуль" row (`courses-two`, `courses-all-passed`,
+`attempts-two-courses`) F20.4 then opens another course's catalog, against Rules (#218) row "course of each control",
+although the plan itself adds `#state-stub-course`, whose only module is that one.
+Rule: For every control of a second-course sample, name the prototype target by course; reuse a one-course fallback
+only where it lands in the control's own course.
+
+### 2026-11-23: Sample data that cannot produce the row the state claims (#233, judge_design round 1, consistency)
+`plans/233-course-prototypes-design.md:71` gives `attempts-two-courses` "one later failed attempt" on "Пробный урок"
+and claims a course-2 row in both F18.3 and F18.4. F18.4 lists a check only when it is closed or has at least
+`WEAK_CHECK_MIN_FAILED_COUNT` (2) counted failed results (`progress.md` F18.4, A72-2), so one failure gives no
+"Где трудно" row; the author would draw, and #220's e2e would assert, a row the rule forbids.
+Rule: For every sample state, check the stated data against each rule that selects what renders (thresholds, limits,
+order) before claiming a row, a count or a Card.
+
+### 2026-11-23: Redrew a past-release state in the #220 form and used it as a #220 case (#233, judge_design round 1, consistency)
+`plans/233-course-prototypes-design.md:11-13,115-119` give every lesson state the #220 bar and crumb and a "#220" label,
+and use `m0` as the full-width landing case. `m0` is the "M0 lesson" release state (`lesson-environment.md` "Lesson
+page by release": #30 shipped, #31, #32, #34 not yet), which cannot exist from #220, while the plan keeps the dashboard's
+analogous `before-catalog` as drawn. The lesson's labels (M0, v1, #35, #36) also get no stated rule.
+Rule: In a release model, classify every existing state by its own release first (past, current, kept, redrawn) and
+apply one treatment per class across pages; a past-release state is never a verification case for the new release.
+
+### 2026-11-23: A limit rule wider than the precondition that admits limits (#233, judge_design round 2, consistency)
+`plans/233-course-prototypes-design.md:25-31` says every href goes to a state of the same course, release class and
+progress, and only "where the prototype has none" is an href a prototype limit; L1 then sends every href of a past or
+kept state to the target page's from-#220 default. The same rework added kept targets that match: dashboard
+`in-progress-until-220` (1 of 6 passed, `intro-agent-loop` started) and catalog `default-until-220` ("as `default`", the
+same progress, the plan's own "(L4 but `in-progress`)"). So the top-bar "Курс" of `in-progress-until-220` and the top-bar
+"Академия"/"Главная" of `default-until-220` have a same-class target, yet rows :97 and :123 ("hrefs L1") send them across
+the release line, and the verification at :189-190 would certify that.
+Rule: After adding states, re-check every limit rule against the precondition that admits it: a limit applies only
+where no matching target exists, or the limit states its real cause (here: one shared href for all states).
+
+### 2026-11-23: L4 "progress only" covered top-bar links that drop a course (#233, judge_design round 2, usability)
+L4 (plan :37-39) says its targets show "the same course and release with other sample progress" and sends the top
+bar to dashboard `first-run`; the catalog applies it to every from-#220 state (:111), including `courses-two`,
+`courses-one-empty`, `stub-course` and `stub-course-empty`. `first-run` has one course block, so from course 2's
+catalog "Главная" opens a dashboard without course 2: the F22/F5 exit "the top bar into F20" lands in the wrong
+course set, and L4 describes it as progress only. Exact targets exist (dashboard `courses-two` matches catalog
+`courses-two` and `stub-course`, dashboard `courses-one-empty` matches the two empty variants) and the top bar already
+takes state-scoped variants (`dashboard/prototype.html:26`). The dashboard's own top bar in its two-course states has no
+target rule at all.
+Rule: A limit names every dimension the target differs in (course set, not only progress); before applying a limit to
+a shared element, check each state it is shown in for a matching target.
+
+### 2026-11-23: #233 round 3, L1 justifies a from-#220 target by "no kept state" while a past state is in the class
+The round-3 L1 sends lesson hrefs of kept states (dashboard `first-run-until-220`, `progress-unavailable` "Начать";
+catalog `default-until-220` and `progress-unavailable` lesson rows) to the lesson default drawn from #220, because "the
+lesson has no kept state". LT's class is "until #220", and past counts: lesson `m0` is in it, same course, and the same
+round sends `m0`'s own top bar to kept dashboard and catalog states as a same-class L4 match. The rule is applied one way
+only, and the reason given is narrower than the class it argues about.
+Rule: A "no target exists" claim is checked against the class as LT defines it (past and kept together); if a member is
+excluded, the limit says which dimension rules it out.
+
+### 2026-11-24: #233 round 4 moved kept-state lesson rows to `m0` but dropped the prerequisite links and kept a rows pointer with no rows
+The round-4 rework deleted "other hrefs of kept states: L1" and catalog `default-until-220` "hrefs L1" and named only
+"lesson rows: lesson `#state-m0` L4". `default-until-220` is today's `default` drawing, which also shows the
+"Сначала пройдите: <lesson>" links (`catalog/prototype.html:135,142,149,156`, separate anchors outside `a.item`), so those
+lesson hrefs of a kept state are left with no target and fall back to the from-#220 lesson default. The same round wrote
+"rows: L1" for dashboard `progress-unavailable`, whose drawing renders no module rows (`dashboard/prototype.html:146`
+`item-group` excludes it; acceptance :105), a pointer that covers nothing.
+Rule: When a pointer is narrowed from "hrefs" to an element name, list every href the state renders (grep the drawing by
+its `data-state`) and check each one lands in exactly one pointer; name a pointer only for an element the state draws.
+
+### 2026-11-24: #233 round 5 moved the in-page exception out of L1 and left L1 covering catalog in-page anchors
+The round-5 rework moved "In-page anchors keep the state; sign-in has no release form." from L1 into the LT
+paragraph. L1 still reads "an href of a past or kept state to a catalog module section (`#<moduleId>`) opens its
+default state". The kept catalog states `progress-unavailable` and `default-until-220` render the module list
+`catalog/prototype.html:80-87` (`href="#introduction"` ...), which is literally such an href: it now falls under L1
+("opens its default state") and under the LT in-page sentence ("keeps the state"), two rules with opposite outcomes.
+proto.js keeps the state (`proto.js:97-98`, :963), so L1 misinforms there. In round 4 the exception sat inside L1 and
+bounded it; the move widened L1 and the class check, which flagged the same two-rule overlap for `#stub-module`, did
+not re-check L1's own scope after the move.
+Rule: When a sentence that bounds a rule is moved out of it, re-read the rule alone and re-run the anchor check for
+every anchor its literal wording now covers.
+
+### 2026-11-25: #228 named the item-9 exception in five scope lines but left two that the research had listed, and swept item 3 without ia.md (#228, judge_design round 1, consistency)
+The issue asks to name "Requirements for #220" item 9 in the scope lines that give error states to #222. The design
+named it in `courses.md:3-4`, `:9-12`, `:150-151`, `:156` and `ia.md:744-745`, but left `ia.md:8-9` (file header, "Error
+and focus states from #220: section [Error and focus states (#222)]") and `courses.md:138` item 8 ("The error and focus
+states: `ia.md` [Error and focus states (#222)] and F21") as "optional", although the research (row 7) said the class rule
+asks to name it there, and item 8 now sits right above item 9's "not #222". Separately, the item-3 class sweep ("from #220
++ pointer" states the rule's outcome) re-read only `ia.md:7-9`, `:744-753`, `:783-784`, `:815-817` of ia.md, a file #218
+changed, and missed `ia.md:27` ("from #220 named by its title ([A218-7])") and `ia.md:545` (the from-#220 bar "Академия",
+"Главная", user menu, A218-3's own list, before its pointer).
+Rule: An exception is named in every line of the class the issue defines, not only the ones a design judges valuable; a
+"class sweep over the files #218 changed" greps "#220" in every one of them, ia.md included, and lists each hit.
+
+### 2026-11-25: #228 round 2 extended a pointer per page but left out the dashboard's root error (#228, judge_design round 2, consistency)
+R2-8 extended the Navigation model pointer (`ia.md:926-927`, "While the course cannot be read, the dashboard, catalog and
+lesson page show the course error ... the only action in `main`") to ES1, ES7, ES8, ES9, ES12 under the rule "every pointer
+names a target that covers everything it follows". It added ES8 (the root that cannot be read) for the catalog and the lesson
+page, but nothing for the dashboard's root error, which is "Rules (#218)" row "root error" (the Alert in the Card's place, no
+blocks; title ES2). `dashboard.md:54` points to exactly that row for the same state.
+Rule: When a pointer covers a sentence that names several pages, build a page x state grid (each page, each from-#220 state
+that replaces the sentence's state: one course, the root) and tick one target per cell before writing the pointer.
+
+### 2026-12-01: #108 round 1 wrote "with no note" for the new shell while the key note is re-read on that very shell (#108, judge_design round 1, usability)
+F9 "New shell after a platform restart" (`lesson-environment.md:362-363`) says the status reads "Окружение работает"
+"with no note", while F8 "Agent API key note" re-reads `hasAgentApiKey` on each `resumed: false` attach and shows the
+note whenever the platform has no key, so after a restart without a key the note is there. #170 builds the note from
+these two passages and gets two answers. In the same section A108-4 credits the copy to #115's owner comment, which
+holds only the facts; the wording came from research and Stepan's decision.
+Rule: After adding a status note, grep every passage that states the status text of a state where the note can show
+("with no note", "only", "reads") and make it name the note or point to its rule; attribute copy to whoever chose it.
+
+### 2026-12-01: R3 "cycle is off" bullet listed three modals and left out the user menu (#108, judge_design round 1, accessibility)
+The new `ia.md` R3 bullet says the F6 cycle is off "while the reset dialog, the budget confirmation or the "Действия"
+menu is open", with the reason "a modal keeps focus until it closes". The user menu is the same modal Radix
+DropdownMenu on the lesson page (`quiz.md` "Open menu or modal dialog" names it), and the app's `region-cycle.tsx`
+`isModalLayerOpen` already covers every `alertdialog` and every focused `menu`. Read with the bullet above it ("from
+anywhere on the page"), the rule sends focus out of an open user menu into a page that `hideOthers` made `aria-hidden`.
+Rule: A rule that turns behaviour off "while X is open" for a reason that names a class (modal, menu) covers the whole
+class: grep the flows for every member of it (quiz.md "Away" lists them) and the app's own check, then write the class.
+
+### 2026-12-01: New status action and states left a closed list and the work items' markup mapping behind (#108, judge_design round 1, consistency)
+#108 added the status action "Открыть здесь" to `ia.md` R2, R3 and F9, but `quiz.md:436` ("Away" table) still lists
+the status actions as "Повторить", "Запустить снова", "Переподключиться", "Открыть новый сеанс", "Открыть курс". The
+prototype work item 5 told the author to add `taken-over` "wherever `shell-exited` is", which includes the frame that
+ends with `exit` and has no cursor, the "Открыть новый сеанс" button and the "Сеанс терминала завершён" template, while
+F9 says the taken-over frame keeps the old output and the cursor; `start-failed` "wherever `docker-down` is" likewise
+hits the Docker status template. The `components.html` env status gallery (:413, :425) keeps `role="status"` on an
+inner span, so the reset note sits outside the live text, unlike the prototype (:3079) and the new flow text ("part of
+the status text, announced with it"); the work items touch that gallery and did not list it.
+Rule: After adding a member to a set (status action, state), grep every enumeration of the set across `design/flows/`
+by one existing member; write prototype work items as an explicit element list per new state, never "wherever <old
+state> is"; and when a flow states how a component's text is announced, grep every drawing of that component for the
+same markup.
+
+### 2026-12-01: The key note was "announced when it goes" with markup that cannot announce a removal (#108, judge_design round 2, accessibility)
+`lesson-environment.md` F8 "Agent API key note" says the note is announced when it appears or goes, and "Live regions
+on this page" counts "an appended note shown or removed" as a status text change. The note is its own span inside the
+`role="status"` container (the app's `StatusText`, the components.html work item), and the key note is the one note
+that can go while the status stays "Окружение работает" (a re-read after `resumed: false` finds the key, or fails).
+Unmounting that span is a removal-only mutation, which a polite live region does not announce (default
+`aria-relevant="additions text"`), so #170 cannot meet the sentence with the stated markup and has no announced text
+to test.
+Rule: For every live-region change a flow lists, name the text that is announced; a change that only removes a node
+is either stated silent or stated as a re-set of the whole container text.
+
+### 2026-12-01: Round-1 fix removed "with no note" but kept "Silent on purpose", and R4 still says the hidden pane is `hidden` (#108, judge_design round 2, consistency)
+Round 1 failed F9 "New shell after a platform restart" for "with no note". Revision 2 deleted those words but kept
+"Silent on purpose" there and "silent" in the A108-1 title. In these flows "silent" means not announced (`checks.md`
+B-table, `ia.md` R2), while "Live regions on this page" announces the restored status text and F8 "Agent API key note"
+re-reads the key on exactly this `resumed: false` attach and announces the note when it appears. Separately, the R3
+one-pane bullet was rewritten for #106 item 6 (the hidden pane stays laid out, no `hidden` attribute), but `ia.md:482`
+(R4) still says "Урок" is `hidden`, so the mechanism #106 avoided is stated again in the same file.
+Rule: When fixing a finding or accepting a deviation, grep the edited term ("silent", `hidden`, the state name) across
+`design/flows/` and change every statement of the same behaviour, not only the sentence the finding quoted.
+
+### 2026-12-01: #211 change list wrote the color-scheme rule into three README bullets (#211, judge_design round 1, consistency)
+`plans/211-color-scheme-design.md` D2 asked for a new "Dark-mode rules" bullet (root `light`, `.dark` `dark`, terminal
+frame `dark`, why not `light dark`, no meta, JS off), an amended `README.md:170` bullet (terminal scrollbar, `color-scheme:
+dark` on the frame, xterm's own scrollbar) and an "App" bullet carrying all of D4 (root/`.dark`, no meta, terminal frame,
+xterm). The terminal frame rule would then stand three times, the xterm fact, "no meta" and the "root `light`, not `light
+dark`" reason twice each. The D5 rule "no styled scrollbar" went only into the ScrollArea inventory row ("never styled"),
+scoped to one component, while it binds every scroller in the prototype and in the app.
+Rule: Before a change list adds README text, write a fact x place table: each rule or fact gets exactly one owning bullet,
+every other line that mentions it is a pointer; an app bullet carries only what is app-only, and a system-wide rule never
+lives only in one inventory row.
+
+### 2026-12-01: #211 round 2 owner bullets: "the bullet above it" after a six-bullet run, and a prototype reason the design itself denies (#211, judge_design round 2, consistency)
+D2.1 inserts B1-B6 as one run after `README.md:170` in that order, yet B4 ("Terminal frame") points to its reason as
+"the bullet above it (`:170`)" and D2.2 says "B4 sits directly under it"; in README the bullet above B4 is B3 ("No
+meta"). B3, the only owner of the no-meta reason, says "the class is set before the first styled paint (prototype:
+render-blocking local stylesheets ...)", while proto.js loads at the end of `body` (research §2, `sign-in/prototype.html:90`)
+and D1.6/D1.7 of the same design say the class comes after CSS and the light-before-script flash is pre-existing.
+Rule: A positional pointer ("above", "below") is checked against the final order of the inserted run, or replaced by the
+lead words; an owner bullet worded "for the prototype and the app alike" is checked against each side's own decision
+row before it is written, and states each side's reason separately when they differ.
+
+### 2026-12-01: #286 decision records placed in the #108 list and carrying behaviour the flow does not state (#286, judge_design round 1, consistency)
+A286-1 and A286-2 were inserted between A108-4 and A108-5 under "Decisions after #32 and #106 (#108)", whose intro
+says its records are #108 decisions and that each behaviour "is stated only there" (in the flow body). A286-2 then
+held the behaviour itself (what waits, the 2 s bound, failed reads, later attaches) while F8 got one sentence, the
+general wrap rule for every appended note lived only in A286-1, a "Stated in:" line after a nested list rendered
+inside its last sub-bullet, and the record cited "the debounced resize of F9" and "renewal", which the flow never
+names. A286-1's "234 to 578 px of room" / "no supported width" ignored the split limits stated in F9 of the same file.
+Rule: A new issue's decisions go under their own heading; behaviour goes in the flow body with the record holding
+only the reason and "Stated in"; every term and cross-reference in a record is grepped in the flow first; a claim
+over "every supported width" is checked against the split and width limits the same file states.
+
+### 2026-12-01: A286-1 overstated the one-pane floor and A286-2 misstated the size during the wait (#286, judge_design round 1, accessibility)
+A286-1 said "At 375 and 320 px (one pane) the frame is already at its 12rem floor, so its rows stay", but the
+research's own section 3 measured 375x812 off the floor (339 -> 239 px, 21 -> 13 rows); only 375x667 and 320x568 were
+at it. A286-2 said the shell "keeps the service's start size, 80x24" until the delayed first resize, but START_SIZE
+is used only when the screen is created (`registry.ts:139`), so a resumed shell keeps the size its last page sent; and
+the record did not say that xterm fits its local grid at once (`environment-panel.tsx:200-204`) while input is
+accepted from `attached` (A108-7), so for up to 2 s the learner types into a grid whose size the shell does not have.
+Rule: A width or height claim in a decision names the exact measured viewports, never a bare width; a decision that
+delays a frame states what the screen, the shell and the input do during the delay, for a new and a resumed shell.
+
+### 2026-12-01: A286-2 took SETTINGS_TIMEOUT_MS as a 2 s bound from the read's issue, and its observable cannot be produced (#286, judge_design round 1, usability)
+A286-2 said the wait lasts "at most until 2 s after that read was issued, the read's own limit
+(`SETTINGS_TIMEOUT_MS`)" and that "the read's own bound keeps the worst case at 2 s". `readAgentKeyStatus` is a Next.js
+server action, Next dispatches server actions one at a time per client, and the machine issues the read right after
+`openTerminal` or `startEnvironment` (`machine.ts:486-503`); `SETTINGS_TIMEOUT_MS` (`client.ts:92`) bounds only the
+server's `GET /v1/settings`, after the queue and the session read. So the 2 s cap is a new client timer, not a
+property of the read. The observable "delayed past 2 s ... a second one follows when the note shows" cannot be
+produced by delaying the service's answer: past 2 s the read fails, the value is unknown and the note stays hidden.
+The research's "peek -> start and the read in parallel" has the same root. The record also used "frame" for both the
+terminal frame and the `resize` frame ("the rows of the frame that holds the note").
+Rule: Before stating a timing bound or an order of calls, read how each call is transported (server action queue,
+fetch, socket) and say which clock a bound runs on; an observable names where the tester injects the delay and is
+traced through the code path it triggers; one word per concept, also for protocol messages.
+
+### 2026-12-01: "Wraps at the width of the status bar" for a note that wraps in the status block (#286, judge_design round 2)
+The F8 error states intro says every appended note "wraps at the width of the status bar". In the app
+(`status-bar.tsx`) and the prototype (`.env-status`), the notes sit in the status text column of a block with
+`flex: 1 1 16rem` that shares the row with the actions group whenever both fit; the research's own table gives
+480 px of status block at 1280x720 two-pane, narrower than the bar. Only at 375 and 320 px, where the actions drop
+to their own row, does the block take the bar's inner width. A tester measuring against the sentence would call
+the shipped layout wrong.
+Rule: When a flow states a layout measure (width, height, which box wraps), name the box the code actually lays it
+out in, checked against the component's classes, not the outer container's name.
+
+### 2026-12-01: #286 rework moved the record to a new section but left the file's pointer to "the end" stale and broke the heading and vocabulary conventions (#286, judge_design round 2, consistency)
+The round-2 rework added `## Decisions for #286` after the #106 deviations table. The Sources paragraph
+(`lesson-environment.md:12-13`) still says the #108 section is "at the end" and names no #286 section, so the
+pointer became false. The heading breaks the trailing "(#n)" form every other issue heading in `design/flows/` uses
+("Decisions after #32 and #106 (#108)", "Decisions (#72)", "Several courses (#218)"). The new F8 intro says the
+terminal "refits" while the file calls the same xterm fit "reflows" (lines 29, 292), and the F10 and F11.4 pointers
+write "F8 error states, intro," while the record and #106 row 8 write "F8 error states (intro)".
+Rule: When adding a section, grep the file for every pointer to its neighbours ("at the end", "below", section
+names) and update them; new headings and pointers copy the exact form already used in `design/flows/`; a verb for an
+existing mechanism is grepped and reused, not reworded.
+
+### 2026-12-01: The editor load rule re-fires in the "does not respond" state it should hold (#73, judge_design round 1, usability)
+F12 "States of the Редактор panel" (`lesson-environment.md:547-551`) starts a load "whenever the Редактор panel is
+shown, the environment runs and no editor is loaded on this page". The error state (`:570-577`) removes the frame,
+so no editor is loaded: with the panel shown the rule starts a new load at once, and with it hidden it starts one at
+the next showing, while `:575-576` says the learner then sees "Редактор не отвечает". As written the error state and
+its way out "Перезагрузить редактор" are never shown, and the page retries forever. The same state has no stated exit
+for its status container when the environment stops or the session expires (`ia.md:267` points to F12 error states,
+which empty it only on "Перезагрузить редактор", `:579`).
+Rule: For every automatic trigger in a state table, walk each error state through it ("is the trigger's condition
+true here?") and name what resets the trigger; every live container's text has an emptying rule for every way out of
+the state that wrote it.
+
+### 2026-12-01: The editor status container is written inside a panel that stays `aria-busy` (#73, judge_design round 1, accessibility)
+F12.2 (`lesson-environment.md:527-529`, table row `:557`) keeps the Редактор panel `aria-busy` "until the editor
+reports itself ready". In the "does not respond" state (`:570-577`) the ready signal never comes, and no line removes
+`aria-busy` before "Редактор не отвечает" is written into the editor status container inside that panel (`ia.md:264-267`),
+so a screen reader may hold the one announced editor state back (WCAG 4.1.3). The quiz load status container solved the
+same case in writing (`quiz.md:308-320`: after `aria-busy` is removed plus one frame, the text gap after the check bar
+status line, a minimum age after the container re-enters the accessibility tree); the editor container, which leaves
+and re-enters the tree at every Терминал / Редактор switch (F12.1), copied none of the three.
+Rule: A new live container inside a tab panel states its write order against the panel's `aria-busy`, the text gap to
+the other polite containers and the minimum age after re-entering the tree, by reusing the existing container's rule
+by name, not by pointing to "error states".
+
+### 2026-12-01: "Stated only there" index wrong for A73-5 and A73-1 (#73, judge_design round 1, consistency)
+The "Decisions (#73)" preamble promises that each decision says where its behaviour is stated and that it is stated
+only there. The editor activity cadence ("at most once per 30 s per page", input not connection) is stated in F12 time
+limits (`lesson-environment.md:631`), in ADR-0012 item 7 (`:82`) and in its ADR-0010 item 9 amendment (`:95`), while
+A73-5's "Stated in" names neither ADR line; A73-1's "Stated in" omits ADR-0012 item 2 (a), which states the four keys
+consumed before code-server. ADR-0012 item 1 says F12 behaviour is not restated there, yet item 7 restates it.
+Rule: After writing a "Stated in" list, grep each decision's key term (the number, the key names) across the flows and
+the ADR; either every hit is in the list or the extra hit is replaced by a pointer.

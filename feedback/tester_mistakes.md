@@ -38,3 +38,22 @@ full-suite and paired runs stopped on timeouts that hit unchanged files too.
 Rule: At most 4 load generators per run, each started under `trap ... EXIT INT TERM` that kills them, every run
 with its own timeout, and `pgrep -x yes` checked and reported empty after each run. Prefer evidence that needs no
 synthetic load: a deterministic slow-down (fake timers, a mocked clock, an injected per-call delay) as the control.
+
+### 2026-12-01: "Design conformance" ruled n/a because no design/pages file changed, while the diff changes the dashboard page (#259, judge_code round 1, architecture)
+The #259 report says "design: n/a (no design/pages file in the diff)". ADR-0006 item 5 and tester.md step 7 trigger on a
+diff that touches an app page which HAS `design/pages/<slug>/`, not on a diff of the design files. #259 changes
+`apps/web/app/(app)/page.tsx` and three dashboard components and implements dashboard AC81, AC91, AC92, AC95-AC97, yet
+no AC was marked pass or fail with evidence. #255's report made the same reading and was not caught. The 2026-11-11
+entry above says "touches design/pages/lesson", which reads as the design file; the trigger is the page.
+Rule: Any change under `apps/web/app/**/page.tsx` of a route with `design/pages/<slug>/`, or a component it renders,
+gets the Design conformance section; at minimum each AC the issue implements is marked pass or fail with its test name,
+and every other item is answered with its evidence or with the reason it cannot differ.
+
+### 2026-12-02: AC68 marked "pass" with a measured client-navigation gap left out of the verdict and the residual (#270, judge_code round 1, architecture)
+Run 1's own diagnosis (270-test-report-run1.md:173-190) showed the product drawing the banner over an empty page, no
+Skeleton, when the click's request started before the loading-boundary prefetch of `/` ended; measure "S1 race" and
+sweep-r6 confirm it is product behaviour, not only S1's. Run 2's Design conformance marks AC68 ("while the dashboard
+loads, Skeletons stand for ...") pass with no qualification, and the Residual section lists X1-X4, U6 and U7 but not
+this case.
+Rule: An AC verdict names every measured case in which the product does not meet the AC, from the design, its sweeps
+and the earlier runs' diagnoses, and each one goes into the Residual section as an open deviation for the PR body.
