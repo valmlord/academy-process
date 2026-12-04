@@ -884,6 +884,13 @@ The design copied the general claim into 13 (d).
 Rule: Before a judge finding states how a tool behaves, run the case at least in the two run modes the procedure uses
 and say "may" when they differ.
 
+### 2026-12-01: Round-1 B5 dictated control inputs without running them on HEAD (#276, judge_design round 2, assessment)
+My round-1 B5 asked for the rubric-demo rows and the crafted @import/rules/W-order tree as "identical" controls. I did
+not run them: on HEAD the rubric-demo sets print only the pass line and the crafted tree prints no memory file name,
+so neither can fail on the behaviour B5 named. The architect took the inputs as dictated and round 2 had to raise it.
+Rule: A judge fix that adds a control names the stdout line on HEAD that the behaviour produces, measured, not the
+input alone.
+
 ### 2026-12-01: Round 1 S1 named the proxy's own claims but not the "until #88" end conditions already in the repo (#88, judge_design round 2, security)
 In round 1 I failed the design's overstated "limits destinations" wording but did not grep the repository for #88.
 ADR-0002 `:21,75,151-153,183,314`, `README.md:67`, `docs/architecture.md:38` and `probe-isolation.sh:238,252` end the

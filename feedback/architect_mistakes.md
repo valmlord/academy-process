@@ -4122,6 +4122,15 @@ file-only scratch run the worker ended first and the line was not printed.
 Rule: A route added to one run mode of a step is added to every run mode the step lists, and the sweep names each
 sentence it changed, not the step number.
 
+### 2026-12-01: Controls named as guards for behaviour their stdout never shows (#276, judge_design round 2, assessment)
+The r2 design says H9s checks W order, `.claude/rules` and inside imports, H5s-H8s guard "copy-scan and memory
+messages", and H4s/H4g/H4d guard L2's newline step. On HEAD in the image H9s prints only the reference-chain line and
+two outside-import lines (no memory file name appears), H5s-H8s print only the pass line, and all three CRLF trees
+(and the starters, and the rubric-demo sets) give identical output with the newline step removed. No control has a
+kept copy that HEAD flags, so the rewritten copy scan is unguarded.
+Rule: Before naming a control as the guard of a behaviour, run it on HEAD and point at the stdout line that would
+change if the behaviour broke; if no line would, change the input until one does.
+
 ### 2026-12-01: Egress allowlist called "limits destinations" while two names sit on shared CDN edges (#88, judge_design round 1, security)
 Design 3.2 says a client that sends another SNI inside the tunnel "reaches only the checked address of an allowed
 name" (carried from research R-4(a), "[inferred]"), and the ADR-0002 amendment residual (1) says "the allowlist limits
