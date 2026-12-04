@@ -1629,3 +1629,34 @@ printed at the base and tabled. judge_code then passed 3/3 in round 1.
 Rule: the first architect brief asks for tests to be cited by title or symbol, never by line number, and for every
 remaining file:line to be printed at the base in a check table. A design that renumbers its own steps re-reads every
 pointer to them in the same round.
+
+### 2026-12-04: Design reviewed on a base that main had already left (#284, judge_design round 1, operations)
+The brief pinned #284 to 505f6e6 and said "do not edit checks-route.int.test.ts (#318 works there)". While the
+round ran, #328 closed #318 and changed that file: its new `withCleanupKind` fails `tsc` under the design's
+`CleanupResult` union, and the design's own constraint forbids the fix. #326 also changed the ci.yml budget that
+section 7 cites. Nobody compared origin/main with the base before sending the design to the judges.
+Rule: At the start of every judge round, compare the design base with current main (`gh api` on main if fetch is not
+wanted) and re-read every constraint that names another issue or file the base pins. If main moved, rebase the
+design before the round.
+
+### 2026-12-04: Branch re-based to 941ae3a but the tester procedure left on 212ca4e (#284, judge_design round 3, operations)
+Before round 3 the orchestrator fast-forwarded feat/284-slot-observe to 941ae3a (#329) and re-ran D0, but section
+12 still says T0 "merge-base starts with 212ca4e, else stop", T1/T2 diff and build from 212ca4e, and T6 expects
+"exactly" the hunks of a diff from 212ca4e. At 941ae3a T0 stops by its own rule and T6's listing gains #329's
+ADR-0003 and ADR-0007 hunks and an append at `+671`, not `+666`.
+Rule: When the design base moves, grep the design for the old commit id and re-base every literal (tester steps,
+dry-run blocks, hunk expectations) in the same pass, or have T0 record the base once and the other steps use it.
+
+### 2026-12-04: Five design rounds on one guarantee, each round one more unstated premise (#284)
+judge_design took five rounds. Every security FAIL was the same shape: a sentence that the settled `/proc` scan
+proves "no slot-uid process survives" while the rule rested on a premise nobody had written down (child visible
+only after `attach_pid`, then pid counter wrap, then an unconditional copy of the guarantee, then a wrong ADR item
+pointer). Round 3 closed the class only after the brief asked for a table of every assumption marked guard, named
+condition or measurement. Separately, my own round-3 dry run caught a guard that could never pass: shell builtin
+`read` of `/proc/sys/kernel/pid_max` returns one byte in dash and busybox ash (integer sysctl files answer 0 bytes
+at a nonzero offset); the shell-less architect had derived it by reading. Two procedure defects of mine (a
+per-process `time.monotonic` clock in the timing helper I passed through, and stale base literals after a
+fast-forward) also cost a round.
+Rule: For a design whose deliverable is a security guarantee, ask in the first architect brief for the assumption
+table (each premise held by a guard, a named condition or a measured run) and derive every ADR sentence from it.
+Dry-run every guard a design adds on each target shell before the judges, including its positive case.

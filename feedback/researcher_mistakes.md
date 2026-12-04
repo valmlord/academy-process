@@ -30,3 +30,10 @@ operator view. The research also listed only the direct caller of `parseYamlFile
 `readCourse`, so the image-build export (`apps/web/scripts/export-course.ts`) was missed.
 Rule: A "maps to" fact names the call path from the throw to the catch, read line by line; a grep hit on the class
 name is not a consumer.
+
+### 2026-12-04: "A full settle cannot be faked" stated without the fork attach window (#284, judge_design round 1, security)
+Research finding 2a said only a fork allocates a pid, so equal cursor reads cannot be faked except by a wrap. A pid
+is allocated in `copy_process` before the child is attached and visible in `/proc`, so a fork in flight at the first
+read can yield a child the scan never lists. The architect built Rule D on the claim.
+Rule: An "it cannot be faked" claim about a kernel counter names the code path from the counter's update to the
+observable state, and says what happens in between.
