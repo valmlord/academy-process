@@ -963,6 +963,14 @@ snapshot diff two bullets below, whose image line matches the `:t31`/`:t32` tags
 sessions; round 2 had to raise it.
 Rule: A parallel-session finding is checked against every before/after comparison of the procedure in the same round.
 
+### 2026-12-04: Round 2 swept step numbers only and left a wrong section pointer and stale line numbers (#309, judge_design round 3, architecture)
+Round 2 failed 3.5's "section 6 step 7" and the header base, but did not open every `section N` and `file:line`
+pointer. Section 1's "the wrapper of section 3" (the wrapper is 2.2) is not in revision 3's change list, so it most
+likely stood in revision 2 too; `dashboard.spec.ts:109`, `:204` and `:133` were off by one to three lines from the
+research onward. Round 3 had to raise them.
+Rule: When a round fails a cross-reference, the same round opens the target of every pointer in the document
+(section, step, file:line) and lists in the report which kinds it checked.
+
 ### 2026-12-02: Round 1 did not map the dictated comment changes to commits, one day after recording that rule (#272, judge_design round 2, operations)
 The round-1 design already said the `StopHooks` docs are "rewritten for two listeners" and put "`StopHooks` docs" in
 commit 2, where the runner is not yet a listener (commit 4), and gave `main.ts:16-19`, `:84`, `test/support/http.ts:71`

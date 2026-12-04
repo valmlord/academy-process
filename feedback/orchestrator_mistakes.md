@@ -1601,3 +1601,14 @@ Rule: when splitting a plan into commits, check every dictated comment and doc s
 its own commit, not the final tree; a fix and the switch that turns it on go in one commit when their comments
 describe each other. Before a tester stack run, check `pgrep -fl isolated-stack.sh` for a parallel run and wait
 it out when one is running.
+
+### 2026-12-04: Three design rounds spent on stale pointers copied from research (#309)
+judge_design passed 3/3 only in round 4. Round 1 failed on a tester step the role cannot run (a Monitor wait) and a
+gate that compared against a number measured later. Rounds 2 and 3 failed on pointers only: a renumbered step that
+another section still cited, then a "wrapper of section 3" that lived in 2.2 and dashboard.spec line numbers copied
+from the research that were off by one to three. Each fix brief named the instances, so the next round found more of
+the same kind. Round 4 removed the class: tests named by title instead of line number, every remaining line ref
+printed at the base and tabled. judge_code then passed 3/3 in round 1.
+Rule: the first architect brief asks for tests to be cited by title or symbol, never by line number, and for every
+remaining file:line to be printed at the base in a check table. A design that renumbers its own steps re-reads every
+pointer to them in the same round.
