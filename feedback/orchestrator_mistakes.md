@@ -1705,6 +1705,30 @@ plus `--reporter=json` read by a small script (never by grepping human output), 
 run, for every pass rule to be tried once on real output of the exact command, and for a mutant revert that runs as
 the next call on every outcome.
 
+### 2026-12-04: My E0 premise run checked a lock query without the filter the design used (#165)
+I verified P3 (waits show in pg_locks) with an unfiltered query. The design's helper filters by `pg_locks.database`,
+which is NULL for a transactionid wait, so the unique-index test could never see its wait; two judges failed round 1
+on it. My E0 said "verified" for a query the design does not run.
+Rule: an E0 run of a premise uses the exact query, filter and parameters the design prescribes, copied from it, not a
+simplified form; when the design's form differs from what I ran, the premise stays open.
+
+### 2026-12-04: My premise run proved a weaker case than the claim, again (#165 round 4)
+P17 claimed "LogFailure is nominal". I tested it by passing an `Error`, which fails for missing properties, a
+structural reason; the claim's real counterexample (an object literal of the same shape) compiles. All three judges
+failed round 4 on it, and the round-1 entry above is the same mistake in another form.
+Rule: for a premise of the form "X cannot happen", the run uses the strongest counterexample the claim excludes
+(here a same-shape literal, fresh and non-fresh), and a control that shows the guard is what refuses it (remove the
+guard, the case compiles). A run that only shows an unrelated case failing proves nothing.
+
+### 2026-12-05: The size estimate passed review but the first commits ran 20% over it (#165)
+The design estimated 1799 insertions against a hard stop of 1850. The coder stopped at C4: `log.ts` came out at 163
+lines against 100, and `log.test.ts` at 79 against 42. The rows already written ran about 94 lines over, and the
+projection was 1888. The design's exact type block alone was 59 lines, so the estimate was below the text it
+dictated. A late split cost a new issue, re-linking three issues and a stop in mid-coding.
+Rule: when a design dictates exact code, its size row counts that code's real lines plus at least 50% for bodies and
+comments. Any margin under 10% of the bound goes to the parent at planner time with a split already drafted, not
+after the coder starts.
+
 ### 2026-12-04: A startup order the design read from the code was false in the image, and dictated comments cost two design rounds (#331)
 #331 consolidated a design already judged for #313. judge_design took four rounds: round 1 failed on commit 6 comments
 citing the ADR text of commit 7 and on an S9 log loop that read only stdout; rounds 2 and 3 each failed on one

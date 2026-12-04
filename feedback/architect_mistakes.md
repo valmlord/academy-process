@@ -5006,6 +5006,92 @@ change it; the direct `pnpm --filter exec vitest` runs of steps 3-5 have none). 
 Rule: Every pass rule in a tester plan is run once against real output of the exact command it judges (same wrapper,
 same redirection), and every expected count comes from a measured run, not from a grep of the source.
 
+### 2026-12-04: Published "subscribe before read" for #164 without ownership, and "never logged" without a test on the leak path (#165, judge_design round 1, security)
+Design 6.2 tells #164 to subscribe to a run's events before `readAttempt`, but `subscribe` checks no owner and the id
+comes from the browser, so the dictated order lets another user's committed stdout reach a response before R34-16's
+filter runs. Section 4 says stdout, ids and `error.message` are never logged, but only I-start-3 asserts any absence;
+on the result path, where Drizzle's error message carries the stdout and ids as parameters, nothing goes red, and
+I-res-4's deferred trigger fails the COMMIT, whose error carries no insert parameters at all.
+Rule: When a design fixes the order of a cross-issue call that takes a browser-supplied id, state when ownership is
+proven and that nothing leaves before it; every "never logged" item gets an absence assertion on the path where the
+value is actually inside the error, with a mutant that logs it.
+
+### 2026-12-04: Lock poll filtered by `pg_locks.database`, which is NULL for the transactionid wait it must see (#165, judge_design round 1, architecture)
+Design 5.1 specifies the new poll as "any not-granted lock of a given `locktype` in the test's own database
+(`pg_locks.database` = the current database's oid)" and uses it for I-start-2 (advisory) and I-start-4 (the
+unique-index wait, `transactionid`, P3). Postgres leaves `pg_locks.database` NULL for a transaction id target, so the
+poll can never see I-start-4's waiter. E0 rehearsed P3 without that filter. Without the poll the holder may commit before
+the start's pre-read, which then answers the conflict, so I-start-4 stays green with the 23505 mapping removed (M5).
+Rule: Rehearse every catalog query a test helper relies on with its exact filter for each lock type it must match, and
+read the pg_locks column docs for the type before filtering on a column.
+
+### 2026-12-04: Declared a mutant equivalent without walking the inputs where its two paths diverge (#165, judge_design round 1, architecture)
+Design 5.4 calls M6 (drop the start's running-attempt pre-read) "equivalent by design" because I-start-1 answers through
+the 23505 backstop. With a committed running attempt whose results closed every included check, the pre-read answers
+`check-running` and M6 reaches the refused plan first and answers `refused`. That is a different answer (R34-1 vs R34-2),
+no test covers it, and 2.4's "each path has its own test" was false.
+Rule: Before calling a mutant equivalent, list every branch the removed code precedes (refusals, early returns) and walk
+an input that reaches each one; if any input changes the outcome, write the test instead of the equivalence claim.
+
+### 2026-12-04: Lock-waiter poll filtered by `pg_locks.database`, which is NULL for the transactionid wait it must see (#165, judge_design round 1, operations)
+Design 5.1 specified a poll for "any not-granted lock of a given `locktype` in the test's own database
+(`pg_locks.database` = the current database's oid)", and P3 names `transactionid` as the unique-index wait of
+I-start-4. For a `transactionid` lock `pg_locks.database` is NULL (measured: oid filter 0 rows, the wait visible), so
+the poll never sees it. The start's 2 s `lock_timeout` then fails a correct writer, so I-start-4 is red and M5 cannot be
+proved. Dropping the filter is no fix either: under fileParallelism other files' lock waits would match.
+Rule: For every `pg_locks` filter a test helper uses, run it once per lock type the tests wait on and check the
+column is set for that type. Scope waiters by `pg_stat_activity.datname` or `pg_blocking_pids(holderPid)`, not by
+`pg_locks.database`.
+
+### 2026-12-04: Claimed log absence "on the paths where the value is inside the error" after covering two of five lines (#165, judge_design round 2, security)
+Revision 2 added absence assertions and M37/M38 for the retry line and the lost line's hand-added id, then wrote that
+absence is asserted on every path where the value is inside the error. Drizzle's `DrizzleQueryError` puts every
+failing statement's params in its message. So the discard line (the first try's 23505 holds the stdout and the attempt
+id) is uncovered, and so are the lost line and the finish error line, whose real statement failures hold the attempt
+id. Their tests fail at the COMMIT, whose params are empty.
+Rule: For an "X is never logged" rule, list every log line that can hold an error, name the statement whose failure
+reaches it and that statement's params, and give each line a statement-level (not COMMIT) failure test with the
+absence assertion before claiming coverage.
+
+### 2026-12-04: Closed the log inventory for `error.message` only; `cause.detail` and `console.*` stayed open (#165, judge_design round 3, security)
+Revision 3 tied each log call to a failing statement whose params hold a secret. The design itself names the pg
+error's `detail` as a carrier (FK 23503 at the lost line; a CHECK violation's "Failing row contains" holds the whole
+row), but every test trigger raised without DETAIL, so a `cause.detail` print at L1, L3, L4 or L6 stayed green while
+F19 claimed coverage of "message, params or cause". The closure check counted `log.warn(` / `log.error(` only, so a
+`console.error(error)` in a writer file bypassed both the count and the shared check.
+Rule: For a "nothing secret is logged" closure, list every field of the error that production fills with a secret
+(params, cause.detail, cause.message) and make each reach test fill each one. Count every output form (console,
+process streams, the injected logger) in the closure check, not only the injected logger's methods.
+
+### 2026-12-04: Called a class nominal for its private constructor; the proving mutant passed for another reason (#165, judge_design round 4, security)
+Revision 4 closes the log-leak class with a `LogFailure` class "with a private constructor and two readonly fields"
+and says TypeScript then refuses an object literal. A private constructor is not an instance member, so the type stays
+structural: `failure: { code: String(error), constraint: null }` type-checks, and the formatter prints `code` unchecked.
+MT1 (`failure: error`) is red only because a catch variable is `unknown`, and e0's P17 run used an `Error`, which fails
+for missing properties. No mutant tried the literal, and the round dropped the statement-failure tests that would
+have caught it at `result-lost` and `finish-failed`.
+Rule: A type-level guarantee is proved by a mutant that differs from the honest code only in the property claimed
+(here an object literal with the right fields), and the run's error text must name that property; otherwise the
+printer re-checks the value's shape itself.
+
+### 2026-12-04: Cut tests as "redundant by construction" before the construction's premise was proved (#165, judge_design round 4, architecture)
+Revision 4 dropped I-res-6, I-fin-6 and six per-call mutants because `LogFailure` was "nominal" and so no free text
+could reach `failure`. The premise was false (a private constructor leaves the class structural), and P17 was run only
+with an `Error`, which fails for missing fields either way. With the hole open, `result-lost` and `finish-failed` were
+then reached only through COMMIT failures with empty params, so the remaining shared check could not see the leak
+either. One unproved claim removed both the proof and the defence in depth.
+Rule: Before cutting a test as covered by a new mechanism, run the mechanism's own red mutant on the nearest honest-
+looking neighbour form and see it go red; until then the old test stays.
+
+### 2026-12-04: Lint override claimed to fail "every other output form" without trying aliasing or require (#165, judge_design round 4, operations)
+Revision 4 (4.2 (d), F19) said every output form in `lib/check-run/` other than the sink fails `pnpm lint`. The P16
+rehearsal tried only the four MB forms. Run with the overrides as specified, `const c = console; c.error(e)` and
+`require("node:process").stderr.write(...)` pass lint (`noConsole` sees only direct `console.x` calls,
+`noRestrictedImports` does not see `require`). Denying `console` and `require` in `noRestrictedGlobals` closes both.
+The same round's P17 tried only an `Error` against `LogFailure`, so a `{ code, constraint }` literal also passed.
+Rule: A "by construction" claim lists the evasions tried (alias, require, dynamic import, literal of the same shape)
+with their run output; any form not tried is named as a residual, never covered by "every".
+
 ### 2026-12-04: S9's log loop named no stream and stopped on any line (#331, judge_design round 1, operations)
 T-stack S9 said "a bounded loop reads `docker logs <web id>` until it holds a line" and passed on "the log has the
 line `web: InvalidPublicOriginError: ...`". The refusal is `console.error`, and `docker logs` of a non-TTY container

@@ -1068,6 +1068,37 @@ watched the verdict leave a P5 start unmarked, and `judgeStart` with no record (
 Rule: For an always-go finding, enumerate every decision of the rule (judge, verdict, stop) and every input of each,
 and check each listed red set against its construct's direction before accepting it.
 
+### 2026-12-04: A scratch `docker rm -f` left the postgres image's anonymous volume (#165, judge_design round 1, operations)
+I ran a scratch `postgres:17.6-alpine` with `docker run -d` and removed it with `docker rm -f`, without `-v`. The image
+declares a VOLUME, so an anonymous volume stayed behind (volumes went from 8 to 9). I found it by its creation time and
+removed it by id.
+Rule: Remove a judge's own container with `docker rm -f -v`, or start it with `--rm`. Compare the `docker system df`
+volume count before and after, not only the container list.
+
+### 2026-12-04: Round-1 log-leak fix named two mutant forms, not every line that holds an error (#165, judge_design round 2, security)
+Round 1 B2 prescribed absence assertions on I-res-4/I-res-5/I-fin-2/I-fin-5 and two mutants ("`error.message` beside
+`describeDbError` in the retry line", "attempt id in the lost line"). The architect applied them faithfully. In round 2
+the same `error.message` form on the discard line (first-try 23505 carries the stdout), on the lost line and on the
+finish error line (statement failures carry the attempt id) still survived, because those tests fail at the COMMIT.
+Rule: For a "never logged" finding, enumerate every log line that can hold an error and the params of the statement
+that fails into it, and prescribe the effect per line (a statement-level failure plus an absence assertion), not mutant
+forms for one line.
+
+### 2026-12-04: Round-1 citation fix moved a correct line number to a wrong one (#165, judge_design round 2, operations)
+Round 1's N6 said the holder `createDb(db.url)` is at `outcome-writer.int.test.ts:201, not :202`. It is at :202 (:201 is
+`const db = await seeded();`), unchanged since e48d197. Revision 2 took the note and now cites :201. Round 2 found it with
+`grep -n`.
+Rule: A judge note that corrects a file:line quotes the line text it found there, read with `grep -n` or `sed -n`, not
+from a numbered listing whose offset was counted by hand.
+
+### 2026-12-04: Rounds 1-4 accepted "M3 red at I-start-3 (1)" without asking how the test ends when the start never settles (#165, judge_design round 5, operations)
+I-start-3 holds the lesson lock "while the start settles" and asserts the start settles within 5 s. Under M3 (no
+`lock_timeout`) the start never settles, so the awaited call hangs until vitest's 30 s timeout, the red is "Test timed
+out", and the `finally` that releases the holder and drops the database never runs. Rounds 1-4 read the row as written;
+round 5 found it with a probe test in a scratch clone.
+Rule: For every "settles within N" assertion, ask what the test awaits when the mutant makes it never settle, and
+require a bounded race that releases the blocker in `finally` before accepting a first-red attribution.
+
 ### 2026-12-04: Round 1 walked the dictated comments but not the existing ones the widened set falsifies (#331, judge_design round 2, architecture)
 Round 1 checked 4.8's dictated comments per commit and read `options.ts` whole for the Better Auth claims, but did not
 read its `LOOPBACK_HOST_PATTERNS` doc comment ("refusing every other Host") against the set branch, which adds the
