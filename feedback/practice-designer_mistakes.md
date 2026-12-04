@@ -322,3 +322,45 @@ The import walk got O_PATH for this reason (D12); the by-name reads the snapshot
 asked for it ("ROOT_CLAUDE_FILES come from the snapshot"), so the design rounds share the miss.
 Rule: For every path the old grader read by name rather than by listing, plant a search-only (0711) parent and run it
 on before and after; a listing walk replaces a by-name read only where the old code also listed.
+
+### 2026-12-02: New docstrings stated the common case of a branch and left out the exceptions in the code under them (#277, judge_content round 1, accuracy)
+The rule L reader comments describe the usual path and ignore the branch beside it. verify_reviewer.py:17-18 says a
+refused path "is printed with its reason", but `check_local_settings` deliberately prints no path for a refused
+`.claude/settings.local.json` (design D1.0). verify_contour.py:492 says "stopped" is set "when the settings files were
+not read", but an unparseable file sets it too (the value itself says "are not read or do not parse").
+verify_reviewer.py:228 says None comes back "when there is no local file or it cannot be read", but a local file that
+does not parse also returns None. verify_contour.py:10 still says the token scan reads "every file of the workspace",
+while the code beside it and the new task.md say regular files only, with links and non-regular entries skipped.
+Rule: Before handing over, walk every return and raise of a function against its docstring, and every exception the
+design sets against the module docstring's output contract. A summary sentence names its exceptions or says "usually".
+When code under a module docstring changes, re-read that docstring's sentence about the same behaviour.
+
+### 2026-12-02: The round-1 fix deleted true cases and kept the judge's shorthand instead of the code's cases (#277, judge_content round 2, accuracy)
+Asked to narrow over-broad sentences, the fix deleted whole clauses. verify_placement.py:6 and verify_contracts.py:5 lost
+"or a non-regular file", but `open_file`/`read_root_file` and `open_component`/`read_file` still refuse a FIFO or socket
+at `placement.json`, `CLAUDE.md` or a contract/schema file by name (NOT_REGULAR_REASON); only a non-folder where a
+folder is expected is not refused (contracts treats it as missing). verify_contour.py:492-493 took the judge's "does not
+parse", but `load_settings` also stops on strict JSON with the wrong shape (top level not an object, env not an object
+of strings). verify_reviewer.py:18-19 maps each refused path to its output line but leaves out `.claude/hooks`, which
+`check_hook_scripts` refuses into the same note.
+Rule: When a sentence is over-broad, narrow it to the code's real cases, do not delete the clause. Write the case list
+from the raise/return sites (every `raise X`, every `add_refused_*` call), not from the reviewer's wording, and when a
+sentence maps paths to outputs, grep every call site of the refusal helper and check each path is in the map.
+
+### 2026-12-02: Port-check comments claimed more than the measurement and the code (#274, judge_content round 1, accuracy)
+`final_runtime.py` (master 01, all 8 copies) says `_COVERING` is "Every local address that takes a connection to
+127.0.0.1:P ... (measured, research #274 section 3)". Research section 3 measured four addresses and no others. Linux
+also lets an IPv6 socket bind `::ffff:0.0.0.0` (mapped INADDR_ANY, kernel commit 0f8d3c7ac369), and that socket takes
+IPv4 connections, so the set is not complete. The `check_port_owner` docstring says "this connection's accepted row
+must belong to the learner server", but the code checks only that row's uid (design residual R-b), not the session.
+The design had "each of these four was measured"; the comment turned that into "every".
+Rule: A code comment quotes the strength of its source. "Measured N cases" stays "these N, measured", never "every".
+A docstring names exactly what the code compares (uid, inode, session) for each row it reads, and claims nothing more.
+
+### 2026-12-01: A new comment described how three shared files relate without reading their imports (#187, judge_content round 1, accuracy)
+The module 01 `shared_files.py` comment above `SEAM_FILES` says "sdd_accept.py drives the server and proxy fixtures
+through sdd_seam.py and sdd_static.py". `sdd_accept.py` imports only `oracle_answers` and two names from `sdd_seam`, never
+`sdd_static`, and drives no fixture; `sdd_seam.py` copies and starts the four `fixtures/seam_*.py`; `sdd_static.py` is
+the stage 0 rule module that the `verify_*` graders import. The comment was not dictated by the design.
+Rule: Before a comment states which file uses or drives which, grep each named file's import lines and the call that
+does the driving, and name only the relations that grep shows.
