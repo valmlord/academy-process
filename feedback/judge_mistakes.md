@@ -945,3 +945,10 @@ no commit at all. My round-1 operations review checked anchors and that each com
 commit's comment lines, although the #192 entry above (2026-12-01) states exactly that rule; round 2 had to raise it.
 Rule: Every operations review of a commit plan walks the design's "comments that must change" list against section
 "Commit sequence" line by line in round 1, and names the commit for each, before the verdict.
+
+### 2026-12-04: Round 1 asked for T7's preflight, cleanup and final listing but not T8's (#293, judge_design round 2, operations)
+T8 ("the architect's M3 setup", cleanup by label only, container `r293-wsimg`) was already in revision 1. My round-1
+findings 2(f) and 3 named T7's cleanup and the prefix rule but did not walk T8, although the 2026-12-01 rule above
+says to list every literal of the same kind in the procedure; round 2 had to raise it.
+Rule: A finding on one step's Docker objects (names, preflight, cleanup, final listing) is checked against every step
+of the procedure that creates Docker objects, in the same round.

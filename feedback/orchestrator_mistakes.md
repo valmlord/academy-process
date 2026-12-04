@@ -1577,3 +1577,16 @@ Rule: when splitting a plan into commits, check every dictated comment and doc s
 its own commit, not the final tree; a fix and the switch that turns it on go in one commit when their comments
 describe each other. Before a tester stack run, check `pgrep -fl isolated-stack.sh` for a parallel run and wait
 it out when one is running.
+
+### 2026-12-04: Gaps the design missed surfaced in the coder and tester phases, not in judge_design (#293)
+judge_design passed 3/3 in round 3, yet the coder stopped on two existing tests the design never listed
+(smoke-flags Env mapping, spec-digest leaf count), and the tester stopped on a comment with apostrophes inside a
+single-quoted JS string in a shell script (`bash -n` accepts it, the script dies at once). judge_code round 1 then
+failed on text the design had dictated for the ADR: the Linux contract a parallel deploy session (#313) would read
+lacked preconditions that lived only in the git-ignored plan, and a fixed host port let a parallel probe pass
+vacuously. Two CI image builds also timed out on a snapshot.ubuntu.com 503, which is infrastructure.
+Rule: before judge_design, brief the architect to grep every test that pins the changed object (create body, Env,
+leaf counts, flag mappings) and list each, not only the ones the change obviously touches. For any shell script
+that embeds another language in a single-quoted string, the coder runs the assignment, not only `bash -n`. When an
+ADR is the contract another session builds on, the judges check that every precondition the plan states reaches the
+ADR text, since plans/ never ships. A mirror 503 in CI is rerun once by the orchestrator and named in the report.
