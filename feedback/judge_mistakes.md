@@ -1068,6 +1068,21 @@ watched the verdict leave a P5 start unmarked, and `judgeStart` with no record (
 Rule: For an always-go finding, enumerate every decision of the rule (judge, verdict, stop) and every input of each,
 and check each listed red set against its construct's direction before accepting it.
 
+### 2026-12-04: Round 1 walked the dictated comments but not the existing ones the widened set falsifies (#331, judge_design round 2, architecture)
+Round 1 checked 4.8's dictated comments per commit and read `options.ts` whole for the Better Auth claims, but did not
+read its `LOOPBACK_HOST_PATTERNS` doc comment ("refusing every other Host") against the set branch, which adds the
+public host. It surfaced only in round 2.
+Rule: When a design widens an allowlist, grep the touched files for comments that state the old list as complete
+and check each in round 1, together with the dictated ones.
+
+### 2026-12-04: Round-2 fix wording tied createAuthOptions to the env variable it never reads (#331, judge_design round 3, architecture)
+My round-2 fix for the `LOOPBACK_HOST_PATTERNS` doc comment said "with `ACADEMY_PUBLIC_ORIGIN` set, `createAuthOptions`
+adds that origin's host only". The architect dictated it as written. `createAuthOptions` takes `publicOrigin` as an
+argument: `getAuth` passes `readPublicOrigin(process.env)`, the seed passes `null` whatever the env holds (D8), and
+I-auth-public passes an origin with the env unset. So the dictated sentence is false for two of its three callers.
+Rule: A fix wording that names a function's behaviour is checked against its signature and every caller, not against
+the one production call path.
+
 ### 2026-12-04: Round 1 rated the pid wrap non-blocking and wrote S2's fix as "directories" (#284, judge_design round 2, security)
 Round 1's N1 judged the wrap margin "several times" without asking whether `pid_max` is a host setting (kernel
 default 32,768) or applying the CPU-starvation argument to the pids limit; S2's fix asked the ADR to name the

@@ -5006,6 +5006,29 @@ change it; the direct `pnpm --filter exec vitest` runs of steps 3-5 have none). 
 Rule: Every pass rule in a tester plan is run once against real output of the exact command it judges (same wrapper,
 same redirection), and every expected count comes from a measured run, not from a grep of the source.
 
+### 2026-12-04: S9's log loop named no stream and stopped on any line (#331, judge_design round 1, operations)
+T-stack S9 said "a bounded loop reads `docker logs <web id>` until it holds a line" and passed on "the log has the
+line `web: InvalidPublicOriginError: ...`". The refusal is `console.error`, and `docker logs` of a non-TTY container
+writes the container's stderr to its own stderr, so a loop that pipes or captures stdout only never sees it and S9
+fails on correct behaviour; "any line" also lets an unrelated first line end the wait. The repo's own image check
+(`check-image-migrations.sh:40,63`) captures `2>&1` for exactly this reason.
+Rule: A pass rule over container logs gives the exact command with `2>&1` into a file and stops the wait on the
+expected line or a named failure line, never on "a line".
+
+### 2026-12-04: Commit 6's compose and .env.example comments cite an ADR amendment that lands in commit 7 (#331, judge_design round 1, operations)
+Section 4.7 puts "ADR-0008 item 6 as amended by #331" into the compose and `.env.example` comments of commit 6, while
+the amendment itself is commit 7. At commit 6 both comments point at text that does not exist yet.
+Rule: For each commit, every comment that cites an ADR amendment lands in or after the commit that adds it; order the
+ADR commit first when its text depends only on earlier commits.
+
+### 2026-12-04: The LOOPBACK_HOST_PATTERNS doc comment stays "refusing every other Host" after the public host joins allowedHosts (#331, judge_design round 2, architecture)
+Section 4.8 replaces the `options.ts:42` comment and section 12 says every comment was walked per commit, but the doc
+comment above `LOOPBACK_HOST_PATTERNS` (`options.ts:7-11`: "Hosts the dynamic base URL accepts (ADR-0008 item 6) ...
+refusing every other Host also blocks DNS rebinding") is in neither. From commit 3 on, with `ACADEMY_PUBLIC_ORIGIN`
+set, `allowedHosts` is those patterns plus the public host, so the comment is false in the final tree.
+Rule: For a change that widens a set, grep every comment in the touched files that states the old set as complete
+("only", "every other", "loopback"), not only the comments next to the edited lines, and give each a dictated text.
+
 ### 2026-12-04: Dictated a discriminated-union type and a test helper that do not compile together (#284, judge_design round 1, architecture)
 The #284 design makes `CleanupResult` a union whose `cleanup` arm excludes `clean` and dictates the test helper
 `cleanupResult(step, kind, exitCode, httpStatus): CleanupResult`. An object built from a `CleanupStep` and a
