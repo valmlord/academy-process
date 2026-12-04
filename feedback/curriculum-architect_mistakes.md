@@ -893,6 +893,68 @@ implements the rule and list every token kind it is applied to. Then walk the se
 including a string that begins with the word and a segment after each separator. Make the rule line and the
 learner-facing sentence name the same token set.
 
+### 2026-12-01: Refusal text without a next step; task lines placed by line number, not read against their neighbours (#275, judge_design round 1, pedagogy)
+
+The rule-L `LINK` message said what the grader does ("ссылки не открывает") but not what the learner should do.
+The 00/01 line was to go into the `:47` format-error parenthesis, whose sentence ends "с карточкой и полем", false for
+a link refusal; 00/03 `:59` has no list to add to. The 00/04-06 sentence was given without a place, and in 00/06 it
+hides that any link anywhere in the folder fails `changed_scripts`, a rule that belongs next to "Менять можно только".
+Rule: Every refusal message ends with what to put there instead. Before dictating a task.md addition, read the whole
+target sentence and its section, say where the line goes, and state the refusal's real scope (which paths, which
+check) in the place the learner reads the rule for those files.
+
+### 2026-12-01: An errno table that a flag combination contradicts; an API called with the wrong positional; a control reading a file that does not exist (#275, judge_design round 1, accuracy)
+
+The rule-L reader opened directories with `O_DIRECTORY|O_NOFOLLOW` and mapped `ELOOP` to "link" and `ENOTDIR` to
+"missing". On Linux a symlink opened with `O_DIRECTORY|O_NOFOLLOW` gives `ENOTDIR`: `do_open` checks
+`LOOKUP_DIRECTORY` before `may_open` reaches its `S_IFLNK -> -ELOOP` case (fs/namei.c). So a `.claude` link would be
+"missing" (".claude/settings.json не найден" under "Ошибка формата"), not the `LINK` refusal E3 expected, and a link
+directory in an `@` import path would be skipped silently. D2b wrote `os.fwalk(dir_fd, follow_symlinks=False)`;
+fwalk's first positional is `top`, and an int raises TypeError (`dir_fd=` is keyword-only). Control R1a libc-read
+`$D/data/legacy/shipping/pricing.py`, which 05/03's checks do not contain.
+Rule: For every errno a design maps to an outcome, name the flag combination and confirm the errno for that exact
+combination in the kernel source or a run, not for the flag alone. Write every stdlib call with its real signature.
+Every file a control reads is listed in the checks tree before the control is written.
+
+### 2026-12-01: A term removed from the refusal message came back as an example in the task text (#275, judge_design round 2, pedagogy)
+
+Round 1 dropped "(каталог, именованный канал или устройство)" from the `NOT_REGULAR` message because module 00 never
+teaches those file types and the learner profile has little Linux experience. The r2 task lines for 00/04 and 00/05
+added "(например, именованный канал)": the same untaught term, now in the text the learner reads first. 00/01, 00/03
+and 00/06 say "не обычный файл" with no example, so the five lessons also no longer agree.
+Rule: When a judge removes a term from one learner-facing text, grep every new learner-facing line of the same
+design for that term before handing back. An example in task text must be something the module has taught, or it is
+deleted.
+
+### 2026-12-01: An unmeasured "today skips" claim left EACCES undefined in the import walk (#275, judge_design round 4, assessment)
+The r4 sweep left an EACCES inside `<root>` undefined, on the grounds that "today's is_file() is false there too and
+skips". Measured in academy-workspace:dev as uid 2000: with `notes` at mode 600, 700 or 644 and `@notes/old.md`,
+today's `Path.is_file()` raises PermissionError (pathlib ignores only ENOENT, ENOTDIR, EBADF, ELOOP), so the grader
+exits 1 with a traceback. Under O_PATH that EACCES now comes from the file open, and an implementer free to read
+"undefined" as "missing" turns that exit 1 into a pass while Claude Code (uid 1000, the owner) still imports the old
+text.
+Rule: A "left alone because today does the same" note must cite a run of today's grader on that exact plant. Every
+errno the new walk can raise gets a stated result, and an unlisted one keeps today's behaviour (propagates).
+
+### 2026-12-01: The sweep said today's stat "fails and skips" outside the root too; "O_PATH exists only on Linux" (#275, judge_design round 4, accuracy)
+The r4 sweep's `:77` line justified "cannot be opened ... skipped" outside `<root>` with "today's kernel stat also fails
+and skips". In Python 3.12 `Path.is_file()` re-raises every OSError but ENOENT, ENOTDIR, EBADF and ELOOP
+(`pathlib._IGNORED_ERRNOS`), and `imports_of` calls it before `inside_workspace`, so a search-denied outside path
+(`@../stash/old.md` with `stash` at 700, or `@/root/x`) ends today's grader with a PermissionError traceback, exit 1. The
+design also said "`O_PATH` exists only on Linux"; FreeBSD has had it since 13.0. What matters here is that macOS has none.
+Rule: A "today does X" claim about a Python path call names the call and its error filter in the installed version
+(read `_ignore_error` for pathlib). A platform claim says "not on macOS" when that is the point, not "only on Linux".
+
+### 2026-12-02: Dictated task text promised "не обычный файл ... не считается" while D1 accepted exit 1 for some non-regular files (#275, judge_content round 1, accuracy)
+D1 Results says a non-regular last component uid 2000 cannot open (a socket, or a FIFO or directory it may not read)
+now ends 00-a and 00-b with exit 1, not 3. The D1 task text for 00/01 and 00/03 says a run that fails "(в том числе
+файл-ссылка или не обычный файл)" is not counted. A socket opens with ENXIO (open(2)), which the reader does not catch,
+so that run is a traceback, exit 1, counted. D3 has the same split for verify_agent_gate: "a non-regular file found by
+that read gives MSG_NO_GATE" next to "any other open error propagates". The two sentences of one design disagree, and
+the author copied both.
+Rule: Before dictating a learner-facing promise about a class ("не обычный файл"), walk each member of the class through
+the reader's errno table (open errno first, then fstat), and either refuse every member or narrow the promise.
+
 ### 2026-12-01: One fix line for every refused link, though some refused paths must not exist at all (#276, judge_design round 1, pedagogy)
 
 The #276 design gave the link refusal one fix for every path: "положите на это место сам файл или каталог". In 01/02
@@ -1157,3 +1219,57 @@ linters and gate of 02-8 to 02-10, the learner engine and servers of 04-15 to 04
 hook is listed and the 01-3 hook is not. The design's own reason for the file is that #100's reader needs one list.
 Rule: A section that says "the list of X" is checked row by row against the table it summarises: every row whose
 verdict or argv names learner code is in the list, or the heading states the narrower criterion it applies.
+
+### 2026-12-04: "No refused path must be absent" claimed while ADR-pattern names beyond the one are refused with "нужен обычный файл" (#278, judge_design round 1, pedagogy)
+The #278 design (D1, D3 self-check, D8) states that every path module 04 refuses is a required file or directory, so
+"нужен обычный файл/каталог" is always the right fix. 04/01 `read_adr_files` reads every `docs/adr` name matching
+`ADR_FILE` and refuses a link (FILE_LINK) or a directory (NOT_REGULAR, control S5) at any of them, before the count
+check. Item 8 requires exactly one such file, so a second ADR-pattern name must be absent: the learner who follows
+"нужен обычный файл" gets "файлов ADR 2 ... нужен ровно один" on the next attempt. Module 01 covered the same site with
+"или удалите"; module 04's kept wording has no such clause, and the 04/01 task.md sentence adds none. This is the
+#276 round 1 rule (walk every refused path against "Готово, когда") applied to a pattern-matched name, not a fixed one.
+Separately, the 04/01 :142 sentence "Файлы-ссылки (symlink), кроме `docs/spec.md`, пропускаются, в каталоги-ссылки
+проверка не заходит" names an exception without its outcome and leaves out `docs` itself, where "не заходит" reads as
+a silent skip although the check now refuses.
+Rule: A path matched by a pattern (ADR names, `*.json` entries) is walked with a count of 0, 1 and 2 against the
+items: if any extra match must be absent, the task.md text or the message gives the delete fix. A sentence that
+excepts a path from a skip rule says what happens to it, and names every excepted path, the top directory included.
+
+### 2026-12-04: Race and newline controls that cannot go red on HEAD were counted as coverage (#278, judge_design round 1, assessment)
+The #278 design D5 set R2 and R4 as directory-swap races at 1 ms per state with a missing state between the real
+directory and the link. On HEAD the red needs the swap inside the microseconds between `is_symlink()` and the
+`scandir`/`iterdir`, then every later read inside one link dwell (measured read span 0.8-1.1 ms): well under 1% per
+run, so "not reproduced" was the designed outcome and the after-side 0/40 could not tell fixed from unfixed. The
+coverage line also credited S7 and E6 with "newline translation", but every consumer (`parse_spec`, `parse_tasks`,
+the ADR dispatch, `section_bodies`, `fenced_blocks`) already normalises newlines, so a reader without RD-6 prints the
+same bytes.
+Rule: For every control row, name the HEAD mechanism that makes the before side differ and check it can happen:
+for a race, estimate the per-run red chance from measured spans and the toggle schedule and size N for at least 3
+expected reds; for a behaviour, find the consumer whose output changes without it. A row that cannot differ is
+marked regression-only and left out of the coverage line.
+
+### 2026-12-04: "As today" claims for the new readers were not checked against permissions, early returns or read caps (#278, judge_design round 1, accuracy)
+The #278 design opened every final entry with `O_RDONLY|O_NOFOLLOW|O_NONBLOCK` before classifying it and said
+non-regular entries are "skipped, as today's lstat filter skips it" and that other errors propagate "as today". In
+academy-workspace:dev (3.12.3) that open gives EACCES for a mode-000 directory or a mode-200 FIFO, where today's
+`lstat`/`is_file` classify without read permission: a skip or a message becomes a traceback. The same design told
+04/01 and 04/03 learners a linked `docs/spec.md` "печатает одну строку", but the spec read sits after the
+`MAX_EXAMPLES`/`MAX_CASES` early return, and it called the `verify_cases` reads "at most MAX_FILE_BYTES each"
+with an uncapped read loop. The `sdd_grammar.py:865-866` comment naming `verify_spec_form` as a direct `parse_adr`
+caller was not in the "comments made false" list.
+Rule: For each reader rule, write down the permission each syscall needs and compare it with the call it replaces;
+for each promise in task.md, trace every early return in the grader before the read that keeps it; for every size
+claim, point at the cap in the design; grep all copies of shared files for the function names the change stops
+calling.
+
+### 2026-12-04: Round 2 permission sweep left out "other may read, not search", and the copy_contract size was not sketched (#278, judge_design round 2, accuracy)
+The r2 D1.1 sweep used four kinds (unreadable file, dir 000, FIFO 200, socket) and then said "no cell turns a
+message or a skip into a traceback". A directory the grader may list but not search (other r without x, e.g. 0744)
+was only in D6 item 11, given as mode 0400, which denies "other" everything. Measured in academy-workspace:dev
+(3.12.3, grader uid 2000): an empty 0744 `docs/adr` gives today's count-0 line and a 0744 `testdata/slots` with no
+`*.json` name gives "нет ни одного файла случая", while the RD-4 listing open of "." needs x and propagates
+EACCES there, a traceback. The size table put FR `copy_contract` at 55-70 changed lines per copy; a minimal sketch
+of the design's own steps (parent open, classify, recursion, read loop with ELOOP/ENXIO) diffs at 97 per copy, x8.
+Rule: In a permission sweep, list the kinds by the grader's own permission bits (none, x only, r only, r and x) on
+every listed directory, with the empty and the no-matching-name case, and state modes as the grader ("other")
+sees them. For a size estimate of a function copied N times, write the function once and count the diff.
