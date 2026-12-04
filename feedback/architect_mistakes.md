@@ -5028,3 +5028,80 @@ refusing every other Host also blocks DNS rebinding") is in neither. From commit
 set, `allowedHosts` is those patterns plus the public host, so the comment is false in the final tree.
 Rule: For a change that widens a set, grep every comment in the touched files that states the old set as complete
 ("only", "every other", "loopback"), not only the comments next to the edited lines, and give each a dictated text.
+
+### 2026-12-04: Dictated a discriminated-union type and a test helper that do not compile together (#284, judge_design round 1, architecture)
+The #284 design makes `CleanupResult` a union whose `cleanup` arm excludes `clean` and dictates the test helper
+`cleanupResult(step, kind, exitCode, httpStatus): CleanupResult`. An object built from a `CleanupStep` and a
+`CleanupResult["kind"]` is not assignable to that union (tsc TS2322, reproduced with the repo's tsc 7.0.2); the
+product's `cleanupFailure`/`resultOfExit` have the same shape. The observe arm's kind set was never stated, though
+U-rt2 needs it to accept `files-left`. The same round found an ADR sentence ("starts no observer on a shutdown") that
+only holds for a terminate begun after `stopAll`, four existing comments the change makes false left out of the
+dictated list, and mutant traces (M12 vs O2, M8 vs O8) that the named assertion cannot show.
+Rule: When a design narrows a shared type, write the type literally and compile it with one call of every dictated
+helper in a scratch file; grep every comment that names the changed behaviour, not only the ones being rewritten.
+
+### 2026-12-04: Rule D treated "pid cursor unchanged" as "no task became visible" (#284, judge_design round 1, security)
+The derivation said equal `/proc/loadavg` cursor reads prove no process started during the scan. In `copy_process`
+the pid is allocated before the task is attached and listed in `/proc`, and the parent can stall in between (e.g.
+the `CLONE_PIDFD` `put_user`), then exit before its status is read: a settled scan counts zero while the child
+survives. The design also let the uid-1999 observer run `sleep` through the inherited PATH and did not name the
+`/proc` visibility and real-`loadavg` conditions it fails open without.
+Rule: A proof that a scan is complete names the kernel steps between "allocated" and "visible" and closes the window
+between them; a process meant to be out of the attacker's reach runs no program found through an inherited search
+path, and every runtime condition it fails open without is named in the ADR.
+
+### 2026-12-04: Tester procedure literals that do not do what they say (#284, judge_design round 1, operations)
+Three procedure literals failed when run. T5's fallback moved `S=` in DP and prelude.sh only, but D1 and DZ source
+`.../d284/prelude.sh` by absolute path, so with d284 present the fallback observes the design copy of the script, not
+the built one, with no error. T4's `pnpm --filter @academy/workspace test -- -t "<title>"` passes `--` through to
+vitest (pnpm 10.28.0), which then ignores `-t` and runs all 1038 tests. The rollback said "revert C2", but main is
+squash-merged, so C2 never exists there.
+Rule: Every command literal in a procedure, the fallback included, is run once at base before it goes into the
+design. A path is relocated by replacing every occurrence of it, not one named line. A rollback names the commit as
+the repo's merge method leaves it on main.
+
+### 2026-12-04: A test helper that awaits an arrival the mutant removes, and a sweep that listed hits without reading them (#284, judge_design round 2, architecture)
+Round 2 traced M1 ("no observer is created") to "O1 row 4 (1), row 0 passes" and "O6 (1)". But the design's own
+`afterObserveStartAnswered` awaits `daemon.arrived("observe-start")` with no bound, so under M1 every test using it
+hangs to vitest's 5 s timeout and no named assertion runs. The comment sweep ran a grep over `src test`, but
+`check-runtime.test.ts:165,912,915` (docs of `refinedRoute` and `StatusZeroEngine`, which 9.2 itself rewrites) and
+`spec.ts:290` were neither dictated nor listed as unchanged.
+Rule: Trace each mutant through every helper the test calls, not only its assertions; a wait on an event the mutant
+removes needs a bound. Every hit of a sweep grep is either dictated or listed as unchanged with a reason.
+
+### 2026-12-04: Wrap bound argued from one host's pid_max and one hopper's rate (#284, judge_design round 2, security)
+F4 excluded a pid-cursor wrap inside a settled window with `pid_max` 4,194,304 measured on Docker Desktop and the
+hopper's 4,500/s. `pid_max` is a host setting (kernel default 32,768), and the window length is set by the attacker
+through CPU starvation within the configurable CPU and pids limits; the second scan doubled it. The ADR then said
+"so no pid was allocated during it" unconditionally.
+Rule: A bound a security invariant rests on is derived from limits the attacker cannot exceed (config ranges, the
+cap, what the script itself checks), and any host value it needs is either checked by the code or named as a
+condition in the ADR.
+
+### 2026-12-04: Slot trust left unconditional while the same guarantee was made conditional elsewhere (#284, judge_design round 3, security)
+Round 3 made Identity, Cleanup, residual (8) and ADR-0007 conditional on the Image conditions, but kept Slot trust's
+"its own slot runs no later check before that stop, because only an observer that counted no process ... gives
+`clean`" unconditional and classed it "what the code does (A18)". The "because" infers "a survivor is counted",
+which is Rule D's invariant and needs every (c) row; 8.6 even mapped it to the now-conditional Identity row, and 8.2
+keeps "(8)" in ADR-0001 for exactly the exposure this sentence denies.
+Rule: When a guarantee becomes conditional, grep the dictated ADR text for every sentence that restates or infers it
+(not only the one a review named) and classify each by what its "because" clause needs, not by its subject.
+
+### 2026-12-04: A new way to end unsettled was added without checking which result it gives (#284, judge_design round 3, architecture)
+Round 3 added the window time bound, and section 6 itself said that 100 rejected windows take over 20 s, "the 30 s
+cap may fire first". Residual (8), the ADR-0010 bullet, the 8.6 rows and section 7's count all still said that a
+busy CPU ends in `unsettled`. Above about 0.26 s per window the observer's wait ends first, as `timed-out`. The
+`SLOT_OBSERVE_TIMEOUT_MS` doc ("the rest is margin for a slow daemon") and the `CLEANUP_LINE_CAP_MS` doc ("only a
+path on which both run near their caps") were not revisited either.
+Rule: When a change adds a path to an outcome, trace that path through every wait and cap to the result the code
+returns, then grep the ADR text, the log-count claims and the timeout docs for each sentence that names that
+outcome.
+
+### 2026-12-04: ADR pointers name item 10 for the capability hardening, which item 5 decides (#284, judge_design round 4, security)
+Image condition (iii) said "item 10's `CapDrop: ALL` and `no-new-privileges`" from j2 on, and round 4 folded the
+same pointer into Cleanup ("item 10: no exec has a capability"), the ADR-0011 bullet, the `OBSERVER_UID` doc and
+table rows A4 and 8.6. ADR-0002 item 10 is the image contract; it mentions `--cap-drop ALL` only as the setting under
+which setuid files grant nothing. The decision is item 5 (Limits and hardening), as `spec.ts:111-112` and every
+`item 5` pointer in the code show. A later change to item 5 would not find the observer's dependency by its number.
+Rule: Before writing "item N" as the ground of a security property, open item N and confirm it decides that
+property, not merely mentions it.
