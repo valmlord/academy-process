@@ -4576,3 +4576,27 @@ scratch clone).
 Rule: Run every tester block once under its own shell options before handing it over; a count that may be 0 is
 captured with `|| true`, every output directory is created by the block, and a copy of the task into a clone works
 whether the new files are untracked, staged or committed.
+
+### 2026-12-04: Tester wait step named a tool the tester does not have, and a gate read a number measured later (#309, judge_design round 1, operations)
+Design 6 step 2 waits out another session's isolated-stack run "with a Monitor until-loop". The tester role has
+Read, Write, Edit, Glob, Grep and Bash only, and the Bash tool blocks a foreground `sleep`, so the in-flight branch
+cannot be executed as written. Step 1's pass also needs "the base count + 2", but the base count is recorded only in
+step 8, after steps 2-7.
+Rule: Every wait in a tester procedure is a command the tester's own tools run (a bounded background Bash loop with
+its exit codes named), and every number a gate compares against is measured in an earlier step.
+
+### 2026-12-04: Renumbered the tester procedure but left a cross-reference on the old number (#309, judge_design round 2, architecture)
+Revision 2 deleted old step 8 and renumbered section 6, but 3.5 still says the pixel check is "the branch run's design
+shots ... (section 6 step 7)". Step 7 is now the per-commit gates, which take no shots; the shots come from step 4 and
+are read in step 8. The header also still says the worktree is "at 14a8d2a" two lines above "the branch is at 831dae5".
+Rule: After renumbering or deleting a step, grep the whole design for `step N`, `steps N-M` and `section N` and check
+each hit against the new numbering in the same revision.
+
+### 2026-12-04: The r3 sweep checked step pointers but not every section and file:line pointer (#309, judge_design round 3, architecture)
+Revision 3's "r3 sweep" says every `section N` and `3.x`/`2.x` reference was checked, but section 1 still says the
+existing DOM asserts pass "with the wrapper of section 3". The `DashboardMain` wrapper is section 2.2; section 3 (3.1
+layout test, 3.2 composition through `DashboardLayout`, 3.3 e2e) has none. Code line pointers copied from the
+research were not re-read either: `dashboard.spec.ts:109` (the quoted comment is at :112), `:204` skip link and
+`:133` F6 (the tests start at :205 and :134); the file is unchanged since 7288ed4, so this is no base drift.
+Rule: A cross-reference sweep opens the target of every pointer (section, step, and file:line) and confirms the cited
+thing is there; a sweep note lists only what was actually opened.
