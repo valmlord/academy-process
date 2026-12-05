@@ -1785,6 +1785,17 @@ Rule: For a design whose deliverable is a security guarantee, ask in the first a
 table (each premise held by a guard, a named condition or a measured run) and derive every ADR sentence from it.
 Dry-run every guard a design adds on each target shell before the judges, including its positive case.
 
+### 2026-12-05: Copy decisions and state sets dictated by the architect cost one round in each judge phase (#308)
+judge_design round 1 failed 0/3 on a plural rule that tied the pronoun to the CLDR category (21 read "21 урок,
+поэтому он не входит"), on hand-computed contrast ratios copied from the research, and on one copy key written
+three ways. judge_ux round 1 failed on AC100 and a States note that named the hidden states by class ("the #222
+error states", "every from-#220 state") while ten #222 states were in the shown set. Both texts were dictated by
+the design note, so the product-designer copied the defect faithfully.
+Rule: an architect brief for new Russian copy with a number asks for the noun and the agreeing words to be
+chosen separately and checked at 1, 2, 5, 11, 21, 101. A contrast figure in any design text comes from the
+validator output passed to the judges, never from research. A rule about which states show an element names the
+computed set (a data-state list and its complement against the States table), never a class of states.
+
 ### 2026-12-04: The size was decided on the architect's case-count guess, twice (#38)
 
 The first #38 design estimated about 1,680 lines; the orchestrator chose one PR on that number. judge_design round 1
