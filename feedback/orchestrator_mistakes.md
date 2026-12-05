@@ -1704,3 +1704,16 @@ Rule: the first architect brief for any task whose tester runs vitest asks for e
 plus `--reporter=json` read by a small script (never by grepping human output), for expected counts from a measured
 run, for every pass rule to be tried once on real output of the exact command, and for a mutant revert that runs as
 the next call on every outcome.
+
+### 2026-12-06: Handoff text to undesigned issues took four extra design rounds (#348)
+judge_design for #348 passed 3/3 only in round 6. The code design held from round 2 on; rounds 2 to 5 each failed on
+one sentence in the text the design hands to other issues (#342, #343, #164): a claim that a retry of the deadline is
+safe, that a missing row "fails the deadline every time", that #343 and #164 consume CheckRun. Each rework brief
+fixed the flagged sentence and the judges then found the next one of the same kind. The rule that closed it came
+from the parent only in round 5: a handoff states what this issue guarantees (backed by its design or main
+file:line) and what the target issue must decide, as a question, never the behaviour, plans, consumers or ownership
+of an undesigned issue as fact. judge_code then passed in round 2 (round 1 failed on comments that named one cause
+for a branch several cases reach).
+Rule: when a design writes text for other issues (handoff comments, follow-up issues, "is #N's" lines), the first
+architect brief carries that handoff rule and asks for a table classifying every such sentence as guarantee or
+question. A rework brief for any comment or handoff finding asks the role to sweep every sentence of that kind.

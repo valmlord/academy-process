@@ -1067,3 +1067,25 @@ Round 1 asked for always-go mutants of the admit mapping, the trust bit and R5 (
 watched the verdict leave a P5 start unmarked, and `judgeStart` with no record (the restart case) never had a row.
 Rule: For an always-go finding, enumerate every decision of the rule (judge, verdict, stop) and every input of each,
 and check each listed red set against its construct's direction before accepting it.
+
+### 2026-12-05: Round-2 note said the start "takes no lock" on the progress row, ignoring the FK check (#348, judge_design round 3, architecture)
+My round-2 note 1 offered "The start takes no lock on an existing progress row (`ON CONFLICT DO NOTHING`)", and the
+architect copied it into F23. The start's `attempts` insert checks `attempts_lesson_progress_fk`, which takes FOR KEY
+SHARE on that row. The conclusion survives, because KEY SHARE does not conflict with FOR NO KEY UPDATE, but the sentence
+is false as written.
+Rule: Before a note states which locks a statement takes, list the row locks every FK on the touched tables implies
+(FOR KEY SHARE on the referenced row) and phrase the claim as "no conflicting lock", naming the lock modes compared.
+
+### 2026-12-05: Round-2 fix target for the failed-deadline retry left out the lost commit answer (#348, judge_design round 3, operations)
+My round-2 issue 1 asked #343 to decide "whether a failed deadline is retried, with what bound, and what it logs". It
+did not say that a retry after a lost COMMIT answer (F5's case, for the deadline) meets an attempt that is already
+finished. The architect then wrote that #342's transaction "can be called again as it is", and round 3 had to raise
+it.
+Rule: A finding that asks for a retry names the lost-commit-answer case for the retried operation in its fix target.
+
+### 2026-12-05: Round 3 called the #343 item 2 text accurate while it asserted the deadline's behaviour (#348, judge_design round 4, operations)
+My round-3 issue 1 was about a claim of undesigned #342 behaviour in #343 item 1, yet the same review said "items 2-4
+are accurate", and item 2 said a deleted attempt and a missing progress row "fail the deadline every time", a claim of
+the same class, contradicted by the ask beside it. Round 4 had to raise it.
+Rule: When a finding names a class of claim, grep every appendix item for that class in the same round before calling
+any item accurate.

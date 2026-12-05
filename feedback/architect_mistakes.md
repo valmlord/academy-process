@@ -5005,3 +5005,56 @@ change it; the direct `pnpm --filter exec vitest` runs of steps 3-5 have none). 
 "checks-route.int.test.ts (10 tests)", so a green step 4 shows 11 and fails its own rule.
 Rule: Every pass rule in a tester plan is run once against real output of the exact command it judges (same wrapper,
 same redirection), and every expected count comes from a measured run, not from a grep of the source.
+
+### 2026-12-05: Mutant red set stated as "every test at (1)" without walking each test's (1) (#348, judge_design round 1, architecture)
+Design section 6 M24 says every I-fin test goes red at (1) because its results are `lost` and the finish answers
+`rows-missing`. I-fin-5 (1) is "no `end` event", which a `rows-missing` finish also satisfies, so I-fin-5 first goes
+red at (2). The design also never says whether the finish tests assert the outcome of the `commitCheckResult` calls
+they use for setup; if they do, every I-fin red under M24 lands in that setup line, not at any numbered assertion.
+The row claims to be the "exact set", so the tester would report a correct build as deviating from the design.
+Rule: A red set that names assertion numbers is walked test by test against the mutant's actual outcome, and the
+design states whether setup calls assert their result whenever a mutant can change a setup call's outcome.
+
+### 2026-12-05: Failure-mode rows named the log class and recovery path without checking the classifier or the deadline's locks (#348, judge_design round 1, operations)
+F6 and F10 said a DB outage gives two records with `connection-failure`. Measured: a stopped compose `db` gives
+`ENOTFOUND` and a backend ended mid-transaction gives `57P01`, and `log.ts:68-86` classifies both as `other`. F23 left
+out three things. A waiting writer logs nothing. The only bound is server TCP keepalive (every server timeout is 0, the
+pool has none). And #342's deadline runs `applyLessonOutcome`, which waits on the same progress-row lock, so the
+deadline is not a recovery path for F23.
+Rule: A failure-mode row that names what the operator sees (record, class) or what recovers the state is checked
+against the classifier's code map and the recovering transaction's locks, and each outage form is marked measured or
+read.
+
+### 2026-12-05: A recovery the design called "#342's (not designed)" was left out of the #342 handoff (#348, judge_design round 2, operations)
+Round 2 made F6 and F10 say the deadline recovers an outage only if the DB answers when the timer fires, and that
+retrying a failed deadline is "#342's (not designed)". The "Handoff: #342" appendix, the only text that reaches #342,
+carried the F23 lock posture and F22 but not this. Neither the #342 nor the #343 body covers a failed deadline. After
+an outage that outlasts the fire, the attempt stays `running` and the lesson answers `check-running` until a web
+restart.
+Rule: Every Recovery cell that says "X's, not designed" has a matching line in the handoff text posted to X, with the
+consequence for the user stated, before the design goes to review.
+
+### 2026-12-05: Handoff asserted a retry-safe transaction that nobody has designed (#348, judge_design round 3, operations)
+Round 3 told #343 that "#342's transaction can be called again as it is" and section 7 said it "needs no change to be
+called again". That holds for a try that rolled back, not for one whose COMMIT applied and whose answer was lost,
+which is the outage the retry exists for. The next try meets an attempt that is no longer running, and neither the
+#342 body nor the #342 handoff says what the deadline transaction does then.
+Rule: A handoff that asks for a retry states what the retried operation does after a lost commit answer, or asks its
+owner to decide it; never assert idempotence of code that is not designed yet.
+
+### 2026-12-05: Class sweep listed a claim as removed while the posted #343 text still made it (#348, judge_design round 4, operations)
+Round 4 removed r3 F11's "a deadline on a deleted attempt cannot succeed" and listed it in 13.2 as removed, but the
+#343 comment item 2 (:840-842) still says a missing progress row and a deleted attempt "fail the deadline every time",
+a fact about #342's undesigned transaction, and in the next sentence asks #342 to return the deleted attempt as an
+outcome of its own, which would make that fact false. #343 would size its retry end on a contradiction.
+Rule: After removing a claim from the design body, grep every appendix text for the same claim in other words before
+listing it as removed; a posted sentence and the ask beside it must not contradict each other.
+
+### 2026-12-05: A hedge was removed and the planned fact left standing as a fact (#348, judge_design round 5, architecture)
+Round 5's handoff rule bans stating behaviour of an undesigned issue as fact. Section 11 (`shippedKinds` alternative) had
+r4 "#343 and #164 are planned to consume" `CheckRun`; r5 dropped "are planned" and wrote "every later caller receives,
+#343 and #164 included", which now asserts as fact who consumes the handle (only `plans/165-design.md` 6.1 says so; it
+also names #342, which the sentence leaves out). 13.2 marks the sentence G (main) with `start.ts:19`, `:183`, which back
+only "`CheckRun` is the exported handle".
+Rule: When the rule is "no plan stated as fact", rewriting a sentence means removing the claim about the other issue,
+not its hedge; and a G row's backing must cover every clause of the sentence, not only its first one.
