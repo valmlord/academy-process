@@ -1796,3 +1796,11 @@ Rule: the first architect brief asks for the size as cases per test file times t
 in this repo, with code, tests and ADR text as separate subtotals, and the split decision waits for that number.
 Also: when a split moves the closing PR to a new issue, do not mark the new issue "blocked by" the issue it closes;
 that is a cycle under the "blockers closed before start" rule. Block it by the sibling issue instead.
+
+### 2026-12-06: My architect brief for a test-only task did not pin the diff base, and round 1 failed on it (#341)
+The #341 brief asked for a mutant step and a "no src change" check but did not say that a worktree's local `main`
+can be far behind origin/main (here 68 commits). The design's step 9 diffed against local `main` and, after the
+mutant step's `cd`, compared nothing; operations failed judge_design round 1 on it. Round 2 passed 3/3 after the
+architect closed the class (own cwd per step, merge base with origin/main, fail-closed markers, trap restore).
+Rule: in a worktree session, every architect or tester brief that asks for a verification command names the base
+as origin/main (or the base SHA) and asks that each step set its own working directory and fail closed.
