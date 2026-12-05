@@ -1774,3 +1774,16 @@ fast-forward) also cost a round.
 Rule: For a design whose deliverable is a security guarantee, ask in the first architect brief for the assumption
 table (each premise held by a guard, a named condition or a measured run) and derive every ADR sentence from it.
 Dry-run every guard a design adds on each target shell before the judges, including its positive case.
+
+### 2026-12-06: A stream design passed my measuring step and still failed round 1 on library internals (#327)
+#327 was split (research measured 1,800-1,950 lines): part 1 is the archive read and key redactor, the capture went
+to a follow-up issue. The researcher measured the architect's sketch before round 1 (gate, P1-P9, 13 mutants exact),
+and round 1 still failed 0/3 on four things nobody had asked about: Docker holds the container lock while an archive
+streams (moby source), docker-modem's timeout can end a fully sent but unread response cleanly with bytes missing,
+the two-form key search was quadratic, and the redaction marker can re-form some keys. Round 2 passed 3/3 after one
+rework plus a second measured run; judge_code passed 3/3 in round 1. A weekly API limit stopped the tester mid-run;
+the tree was checked against the tester's own pristine hashes and the phase was rerun from the start.
+Rule: when a design hands out a stream from a library or daemon, the first architect brief asks for what the other
+end holds while it is open (locks, sockets), what each timeout does in every stream state (sending, sent but
+unread, ended), and the worst-case cost over every input the config accepts; the measuring step covers those rows
+before round 1, not only the sketch's own premises.

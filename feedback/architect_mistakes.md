@@ -5191,3 +5191,35 @@ which setuid files grant nothing. The decision is item 5 (Limits and hardening),
 `item 5` pointer in the code show. A later change to item 5 would not find the observer's dependency by its number.
 Rule: Before writing "item N" as the ground of a security property, open item N and confirm it decides that
 property, not merely mentions it.
+
+### 2026-12-05: Redactor design tested rule equality but not the key's absence, and kept a wrong residual (#327 Part 1, judge_design round 1, security)
+The design's only property test compared the `indexOf` redactor with a per-byte oracle of the same rule, on keys
+without `[` and `]` (excluded without a reason). Nothing asserted the acceptance criterion itself: no form of the key
+in the output. A key that re-forms from the marker's bytes (`]x` over `]xx`, `a[r` over `aa[r`, or `k`, a substring
+of `[redacted:agent-api-key]`) stays in the output, config allows such keys, and ADR-0013 residual 1 names a
+different case ("a key whose text contains the marker"), which #N would ship as implemented.
+Rule: For a redaction or filter, test the security property (the secret is absent from the output) as well as
+equality with an oracle, and when a generator excludes inputs, write down why and check the residual list covers
+them.
+
+### 2026-12-05: Archive stream failure modes left out Docker's container lock (#327, judge_design round 1, operations)
+Revision 2 described a stalled or unread `GET /archive` stream (F1, F2, F8, D4 reason 4) only by the capture's
+own 503. moby's `containerArchivePath` holds the container's mutex until the archive is fully read or closed, and
+inspect, exec create, start, stop and remove of that container take the same mutex. So a stall freezes every other
+route on that workspace, which then fails 503 on its own inactivity timeout. Appendix A also syncs files while the
+stream is open and dictated "a capture takes no workspace lock".
+Rule: For every long-lived Docker response the design keeps open, read the daemon handler for the locks it holds
+until the stream closes, and list the other calls that wait on them in the failure modes and in the cost of the
+timeout decision.
+
+### 2026-12-05: D4 claimed a stalled archive always errors; Node's req.destroy dumps a complete response (#327, judge_design round 1, architecture)
+Revision 2 kept docker-modem's inactivity timer on the `GET /archive` response and stated, in the `getArchive` doc and
+Appendix A, that a 30 s stall destroys it with `ECONNRESET` in `error()`. docker-modem's handler is `req.destroy()`,
+and Node's `ClientRequest.destroy` calls `res._dump()`: when the daemon has already sent the whole archive, the
+response ends cleanly with its buffered bytes discarded (measured: 73,557 of 137,890 bytes, `pipeline` resolved,
+`error()` undefined). Both stall rows used a response that never ends, so they could not see it. K3 also claimed
+`indexOf` is one search per occurrence, while with two forms each replacement searches the absent form to the end of
+the buffer (7.6 s per 64 KiB push for key `\`).
+Rule: For a timeout decision, test every state the stream can be in when the timer fires (still sending, fully sent
+but unread, ended) and read what the library's timeout handler does to the response; for a complexity claim, measure
+the worst input the config accepts.
