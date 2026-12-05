@@ -5191,3 +5191,80 @@ which setuid files grant nothing. The decision is item 5 (Limits and hardening),
 `item 5` pointer in the code show. A later change to item 5 would not find the observer's dependency by its number.
 Rule: Before writing "item N" as the ground of a security property, open item N and confirm it decides that
 property, not merely mentions it.
+
+### 2026-12-05: Revisit note put in a gitignored plan, and a red row equated with a revisit condition (#290, judge_design round 1, architecture)
+The design's decision was "off, no follow-up issue", and section 6 kept the notes a future issue needs to rework the
+`SCRUB-*` rows (stop expecting a startup exit, a positive marker that the Bash tool ran, split the hook expectation,
+the Ubuntu 24.04 runner) only in `plans/290-env-scrub-design.md`, which `.gitignore` excludes: they are lost when the
+worktree goes. The dictated ADR sentence also said that `SCRUB-on` turning red "is the first condition for
+revisiting #290", while the design's own section 3 and F2 show that bubblewrap alone makes the row red with the Bash
+tool still refusing, which is not condition 1.
+Rule: When a decision files no follow-up issue, everything a future issue needs goes somewhere durable that the ADR
+points to (the PR body or the issue), never only `plans/`; and a test signal is described as "check whether the
+condition holds", not as the condition, unless every way it goes red satisfies it.
+
+### 2026-12-05: Decision guard named three create-body keys, and a measured env result widened to "what it can read" (#290, judge_design round 1, security)
+The dictated #290 amendment said the "off" decision "rests on item 5 keeping Docker's default seccomp profile and /proc
+masks: a create body that sets a seccomp profile, `MaskedPaths` or `ReadonlyPaths` reopens it". moby's default
+profile (v29.9.2, the research's own `default.json`) allows `clone`, `unshare`, `mount`, `setns` and `pivot_root`
+whenever `CAP_SYS_ADMIN` is in the bounding set, so a `CapAdd` changes the same cost; `Privileged` drops seccomp and
+masks at once; on Ubuntu an `apparmor=` option is a third input; and a daemon `seccomp-profile` changes the default
+for every container without touching the body (ADR-0014 `check-config` checks userns and rootless only). The same
+text said a working scrub "keeps the key out of what the Bash tool's commands can read", while F5 measured only the
+environment and the visible `/proc/<pid>/environ` files; the sandbox reads the home, where item 14 lists copies
+(transcripts, `~/.bash_history`).
+Rule: A "this rests on X" guard lists every input that sets X (each body key, each security option, the daemon
+default), checked against the profile's own conditional rules; and a measured result is restated with the scope
+that was measured, never widened to a general verb like "read".
+
+### 2026-12-05: Tester step (a) was never run against the amended file (#290, judge_design round 1, operations)
+Section 8 (a) expected `git diff origin/main -- docs/adr/0002-workspace-runtime.md | grep -c '^-[^-]'` to print `1`
+for the Status line. The removed line is `-- Status: ...`, so `^-[^-]` skips it and the count is `0`, and the
+pattern is blind to any removed line that starts with `- `. The quote check only counts the sentences inside item 14,
+which the change does not touch, so a misquote in the #290 entry itself left every count at `1`. The judge applied
+section 7.2 in a scratch worktree and saw both.
+Rule: Before handing over a tester procedure, apply the dictated change to a scratch copy, run every step, and
+break each thing a step guards (a misquote in the new text, an extra removed line) to watch that step go red.
+
+### 2026-12-05: The check that keeps the rework notes durable runs at a phase that comes after every check (#290, judge_design round 2, architecture)
+Round 2 moved the `SCRUB-*` rework notes from `plans/` into a PR body section and named tester step (e) as the
+guard (sections 3, 6, 10). Step (e) reads the body with `gh pr view` "after the PR is opened (the author opens it)",
+but the TASK pipeline runs `tester` and `judge_code` before `commit` and `pr`, so no PR exists when the tester runs:
+`gh pr view` prints nothing, the step can only report FAIL or be skipped, and nothing after `pr` runs it. The one
+durable home of the notes is then guarded by a check nobody in the pipeline is placed to run.
+Rule: A check is assigned to the phase that has its input: name the artifact as it exists at that phase (a PR body
+file written before `pr` and posted with `--body-file`), and check the posted copy again only as an extra step.
+
+### 2026-12-05: Inferred clause lost its label in the ADR, and the "every input" guard missed the OCI runtime (#290, judge_design round 2, security)
+The design labels A33 (copies on the volume stay readable inside a working sandbox) INFERRED, but the dictated ADR
+sentence states it bare, between clauses marked "(measured)" and "(its documentation)", so a reader takes it as
+measured. The guard, described as "every input that changes" the daemon's defaults, lists `Privileged`, `CapAdd`,
+`seccomp`/`apparmor` options, `MaskedPaths`, `ReadonlyPaths`, exec `Privileged` and the daemon `seccomp-profile`,
+but not the OCI runtime: `HostConfig.Runtime` in the create body and the daemon's `default-runtime`/`runtimes`
+(docker docs, alternative runtimes) replace runc, which applies the seccomp profile, the /proc masks and AppArmor,
+and can move the namespace calls off the host kernel, so they change the cost the decision weighs.
+Rule: When text moves from the design into the ADR, every clause keeps its evidence label; and a guard that claims
+completeness is checked against every layer that enforces the property (body keys, security options, the runtime
+that applies them, the daemon defaults), not only the profile's own keys.
+
+### 2026-12-05: Dictated PR body leaves out the pipeline summary and the process PR link, and forbids adding them (#290, judge_design round 3, architecture)
+Round 3 made `plans/290-pr-body.md` the whole product PR body, posted "unchanged" at phase `pr`, with a post-open
+`diff` against the file where "any other diff output is a finding". The file holds an intro, "If SCRUB-on turns
+red", a test plan and `Closes #290`, but CLAUDE.md section 2 step 6 requires the product PR body to be `Closes #n` +
+pipeline summary + a link to the process PR, and this task has judge FAIL feedback entries, so a process PR is
+mandatory. The pipeline summary (judge rounds, tester result, CI) cannot exist at tester time and the process PR
+link exists only at `pr`, so following the design either posts a body that breaks the pipeline's PR body rule or
+makes the orchestrator's required additions fail the design's own post-open check.
+Rule: When a design dictates a PR body, check it against CLAUDE.md section 2 step 6 and say which parts are filled
+at `pr` (pipeline summary, process PR link) and how the post-open check treats them.
+
+### 2026-12-05: The PR body's test plan claims a check step (b) does not make, and the post-open step uses a variable from another call (#290, judge_design round 3, operations)
+`plans/290-pr-body.md` says under Test plan that the added lines hold no "curly quotes", but step (b)'s character
+class for the ADR has no curly quotes (step (e)'s class does; the two lists drifted). With a curly-quoted word
+written into the applied #290 entry, (b) printed rc 1 on every line, and nothing else scans the ADR: the
+human-text guard reads only files that a publishing command names. Separately, the post-open re-check was made a
+script because shell functions do not survive between calls, yet its two Bash calls use `$S`, set only in
+section 8's preamble; in a fresh call `$S` is empty, the redirect goes to `/290-body.md` (read-only file system)
+and the script path is `/290-check-body.sh` (not found, rc 127).
+Rule: Every check a PR body's test plan names is one a tester step makes, proved by a mutant of that exact kind;
+and a step meant for a separate Bash call sets every variable it uses in its own first line.

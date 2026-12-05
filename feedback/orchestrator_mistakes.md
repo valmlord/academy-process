@@ -1774,3 +1774,17 @@ fast-forward) also cost a round.
 Rule: For a design whose deliverable is a security guarantee, ask in the first architect brief for the assumption
 table (each premise held by a guard, a named condition or a measured run) and derive every ADR sentence from it.
 Dry-run every guard a design adds on each target shell before the judges, including its positive case.
+
+### 2026-12-06: Four design rounds on a decision every judge accepted in round 1 (#290)
+#290 was a docs-only ADR decision (keep the agent CLI subprocess scrub off). All three judges accepted the decision in
+round 1; the four rounds went to the wording of evidence labels and the guard (rounds 1-2), then to the mechanics
+around the text: a PR body section kept in gitignored plans/, a body check scheduled before any PR exists, a body
+without the `## Pipeline` section and process PR link of section 2 step 6, a character class that missed curly
+quotes the body claimed to check, and `$S` used in separate Bash calls. None of these was in my architect brief.
+Separately, a judge ran `git worktree add` on the product repo for a dry run and left a scratch worktree only
+Stepan may remove.
+Rule: for an ADR-only task, the first architect brief asks for (1) every ADR clause labelled measured, documented or
+inferred, (2) the full PR body as a file under plans/ with `Closes #n` first and a `## Pipeline` placeholder
+(summary + process PR short reference) filled at phase pr, checked at tester time and re-checked after posting,
+(3) every check script at a fixed path and re-creatable per Bash call. Every judge and tester brief that allows a
+dry run says "standalone scratch clone, never `git worktree add` on the product repo".
