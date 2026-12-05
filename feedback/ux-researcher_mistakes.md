@@ -2245,3 +2245,55 @@ anything; the product-designer copied the cases into catalog AC23 and lesson AC1
 navigation to the catalog if #336 keeps its drawn loading state (lesson AC105, AC106 first case, AC108, AC109).
 Rule: A "held" case keeps the page left only when the target page has no loading state that arrives first; for each
 press during a hold, name the frame window in which the page left is still shown on a build that meets the rules.
+
+### 2026-12-05: Hand-computed contrast ratios dictated into acceptance notes (#308, judge_design round 1, accessibility)
+The #308 design D4 and work item 7.1.8 give the module row caption's muted text as 5.28:1 / 4.84:1 light and
+7.63:1 / 5.83:1 dark ("research section 5, hand-computed") and dictate them into the dashboard acceptance
+Accessibility notes. `python3 -I scripts/design_tokens.py pair` gives 5.251:1 / 4.816:1 and 7.663:1 / 5.857:1, the
+figures `design/system/README.md:159` and `proto.css:460` already state for the same pairs. All four pass 4.5:1, but
+the acceptance file would contradict the validator and the system README, and the light hover margin is smaller
+than written.
+Rule: Every contrast ratio a design states or dictates is the output of `design_tokens.py check design` or `pair`,
+pasted with three decimals; when the design phase has no shell, cite the existing README/validator figure for the
+same token pair or leave the number for the orchestrator to fill, never a hand computation.
+
+### 2026-12-05: Pronoun and verb of the caption keyed on the CLDR "one" category (#308, judge_design round 1, usability)
+Design section 3 says "the verb and pronoun follow" the CLDR category of N, so the "one" form, used for 1, 21, 31,
+101, reads "Платформа пока не проверяет 21 урок, поэтому он не входит в прогресс модуля". CLDR "one" decides only the
+noun form after the numeral ("21 урок"); the anaphoric pronoun refers to 21 lessons and must be "они не входят".
+The design writes it out ("... 21 урок, поэтому он не входит ..."), puts it in the dictated Copy row (7.1.6), locks
+it into AC102 (21 in the "one" list) and tells dev to pick the whole sentence by `Intl.PluralRules("ru").select`.
+Rule: In a Russian string with a numeral, pick the noun form by the CLDR category and every word that refers back to
+the counted things (pronoun, verb in a later clause) by the meaning of N (singular only for N = 1); write out 1, 21
+and 2 in full and read each aloud before dictating the Copy row and its test.
+
+### 2026-12-05: One Copy row cited under three keys, and an unanchored prototype work item (#308, judge_design round 1, consistency)
+The flow cites the caption by the key "module row caption (#308)" (`progress.md` new block), design section 3 calls it
+"module row caption (#308, from #34)", work item 7.1.6 writes the key as "module row caption (#308, from #34; N >= 1,
+plural by N: one, few, many)", and the dev issue text uses the second form. The interim state rests on citing the
+row by key (the `ia.md` closure forbids quoting it), so the key must be one string. 7.1.6 also inserts the row inside
+the acceptance range "course line" to "lesson type", which `acceptance.md:459` says is shown from #30, and adds "rows
+marked (#34) show from #34" although the row carries no "(#34)" marker. Work item 7.2.4 says "the sample-data comment
+of the prototype" with no line: the only such comment (`prototype.html:463-476`) is the #72 timeline of F18.3-F18.5,
+not the module rows (`:295-298`).
+Rule: A Copy row the flows cite by key gets one key, written once in the design and copied verbatim into every flow,
+work item and dev issue; its release marker matches the sentence under the table that scopes it; every prototype work
+item names the exact element and line it edits.
+
+### 2026-12-05: FU308-1 left an R6 change optional and the sweep skipped the release lists (#308, judge_design round 1, consistency)
+`ia.md` R6 (`:570-575`) is the paragraph that says what a lesson with no counted check shows by release (the lesson
+line "from #34", "The dashboard skips it"); the caption is a from-#34 dashboard element of the same lesson, yet FU308-1
+says R6 "may add" it, and the sweep table does not list `dashboard.md` "Dashboard by release" (`:109-131`) with a
+decision either way.
+Rule: A sweep for a release-gated element also walks every "by release" list and R6 sentence of the same feature, and
+a follow-up lists each such place as "adds" or "unchanged, because ...", never "may".
+
+### 2026-12-05: Dictated AC100 and States note name state classes that overlap the 29 caption states (#308, judge_ux round 1, usability)
+Design 7.1.10 dictated AC100's negative clause "the #222 error and progress-error states ... show none", but dashboard
+acceptance :220 calls `courses-one-broken` and the nine "as `courses-one-broken`" states "the #222 states", and all ten
+are in AC100's own 29-state list, where rows 01, 02, 05 show the caption. A tester cannot mark those ten pass or fail.
+Design 7.1.4 dictated "every from-#220 state draws it", false for the ~17 from-#220 states with no course-1 rows
+(`attempts-loading`, `no-ready-lessons`, the ES1/ES2/ES3 states), and its exception list names `loading` only. The
+product-designer copied both verbatim.
+Rule: An AC's or note's negative set is the exact complement of its positive set (by state name or "every state not in
+the list"), never a class label; check every class label against the States table's own use of it before dictating.
