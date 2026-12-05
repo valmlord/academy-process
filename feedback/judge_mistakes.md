@@ -1152,6 +1152,14 @@ architect applied my wording in four places and round 4 had to raise it.
 Rule: A judge's dictated fix that cites an ADR item, file or line is checked against that target before it goes in
 the report, exactly as the design's own pointers are.
 
+### 2026-12-05: Round-1 findings on Node's 417 led to dropping a listener that the answered-socket cut depended on (#330, judge_design round 2, security)
+Round-1 architecture and operations showed Node's unknown-`Expect` 417 is keep-alive and called the
+`checkExpectation` listener's rationale false; round-1 security did not check what the listener did for an answered
+socket. The architect dropped it, and a request with `Expect: x` pipelined behind a 405 or completed after a 408 now
+never reaches `answerMethod` and is queued, not cut. Found in round 2.
+Rule: When a finding says a handler's stated reason is false, check every other effect of that handler (each state of
+the guard it sits behind) before the finding implies it can go, and say in the finding which effects remain.
+
 ### 2026-12-04: Round 1 N5 proposed a language check over `git diff --name-only`, which never sees new files (#38, judge_design round 2, operations)
 My round-1 N5 asked for `rg ... $(git diff --name-only origin/main)`; revision 3 adopted it in 8.5 and tester step 1.
 The coder never commits, so every new file (store.ts, route.ts, both new tests, ADR-0013, most of the new text) is

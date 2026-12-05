@@ -1785,6 +1785,20 @@ Rule: For a design whose deliverable is a security guarantee, ask in the first a
 table (each premise held by a guard, a named condition or a measured run) and derive every ADR sentence from it.
 Dry-run every guard a design adds on each target shell before the judges, including its positive case.
 
+### 2026-12-06: Three design rounds on Node behaviour nobody had run (#330)
+judge_design passed 3/3 in round 3. The architect role has no shell, so the round-1 design rested on derived Node
+behaviour: a 417 that "closes at once" (it is keep-alive), a mutant (M5) that could not turn red under the 64 KiB
+high-water mark, and a case (27) whose client closed before the reset. My dry run before round 1 covered only the
+four new shell commands, not the derived red and green expectations. Operations measured them by building the design
+literally in a scratch copy and found two of the three. Round 2 then dropped the `checkExpectation` listener on the
+417 finding, and security found that the same listener was what cut unknown-Expect requests on an answered
+connection, so it came back in round 3. judge_code passed 3/3 in round 1, and the committed server.ts was byte for
+byte the operations judge's round-3 build.
+Rule: when the architect cannot run things, every derived red, green and mutant expectation is listed in the design
+as DERIVED, and the operations judge of round 1 is briefed to build the design literally and measure each one. When
+a finding says a piece of code has a false rationale, the rework brief asks what else that piece does before
+removing it.
+
 ### 2026-12-05: Copy decisions and state sets dictated by the architect cost one round in each judge phase (#308)
 judge_design round 1 failed 0/3 on a plural rule that tied the pronoun to the CLDR category (21 read "21 урок,
 поэтому он не входит"), on hand-computed contrast ratios copied from the research, and on one copy key written
