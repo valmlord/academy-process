@@ -1068,6 +1068,13 @@ watched the verdict leave a P5 start unmarked, and `judgeStart` with no record (
 Rule: For an always-go finding, enumerate every decision of the rule (judge, verdict, stop) and every input of each,
 and check each listed red set against its construct's direction before accepting it.
 
+### 2026-12-04: Round 1 operations did not type the key list or list the owner's wks-local volumes (#332, judge_design round 2, operations)
+My round-1 notes asked the owner snapshot for images and project `academy` containers, not for the `wks-local-*`
+volumes and network that the owner holds today, and I did not check each allowlisted key's rule against the service
+that reads it, so `TERMINAL_SHELL` typed as an integer reached round 2.
+Rule: In round 1, list the owner's objects by every kind (`docker volume ls`, `docker network ls`, images, containers)
+when judging a snapshot, and check each config key's rule against its consumer's parser.
+
 ### 2026-12-04: A scratch `docker rm -f` left the postgres image's anonymous volume (#165, judge_design round 1, operations)
 I ran a scratch `postgres:17.6-alpine` with `docker run -d` and removed it with `docker rm -f`, without `-v`. The image
 declares a VOLUME, so an anonymous volume stayed behind (volumes went from 8 to 9). I found it by its creation time and
@@ -1152,3 +1159,26 @@ socket. The architect dropped it, and a request with `Expect: x` pipelined behin
 never reaches `answerMethod` and is queued, not cut. Found in round 2.
 Rule: When a finding says a handler's stated reason is false, check every other effect of that handler (each state of
 the guard it sits behind) before the finding implies it can go, and say in the finding which effects remain.
+
+### 2026-12-04: Round 1 N5 proposed a language check over `git diff --name-only`, which never sees new files (#38, judge_design round 2, operations)
+My round-1 N5 asked for `rg ... $(git diff --name-only origin/main)`; revision 3 adopted it in 8.5 and tester step 1.
+The coder never commits, so every new file (store.ts, route.ts, both new tests, ADR-0013, most of the new text) is
+untracked at check time. Measured in a clone: Cyrillic and an em dash in an untracked store.ts, both `rg` exit 1
+(the "pass" answer). With an empty list `rg` searches the whole tree instead.
+Rule: A file-list check a judge proposes is run once on a planted bad new untracked file before it goes in the
+report, and the list includes `git ls-files -o --exclude-standard`.
+
+### 2026-12-04: Round 1 B1 listed the archive's failure exits inside the extract only (#38, judge_design round 2, architecture)
+My round-1 B1 asked for the source to be destroyed "on 422/tar error/ENOSPC". Revision 2 already opened the archive
+(step 2) before the user-directory and staging awaits (step 3); I did not walk those awaits, so revision 3 carried a
+`finally` that starts at the extract and an error listener with no attach point, and round 2 had to raise both.
+Rule: For a stream-lifecycle finding, list every await from the line that obtains the stream to its first read and
+name the destroy and the error listener for each exit, in round 1.
+
+### 2026-12-04: Round 2 O2-1 and N2 fixes measured on one case each, not on A1's own edits (#38, judge_design round 3, operations)
+Round 2 measured the whole-file language check on a planted untracked file only; A1's appends to ADR-0007 and
+ADR-0010, which already hold Russian UI copy, make it fail on a correct change. Round 2's N2 (an explicit GUARD
+check of `volumes.transcripts`) was never rendered with the no-socket file set, where Compose drops the volume, so
+the line fails `guard no-socket`. Revision 4 adopted both; round 3 had to raise them.
+Rule: A fix a judge proposes is measured against the design's own dictated edits and every file set or input the
+checked code runs on, not only against the planted bad case.
