@@ -5191,3 +5191,33 @@ which setuid files grant nothing. The decision is item 5 (Limits and hardening),
 `item 5` pointer in the code show. A later change to item 5 would not find the observer's dependency by its number.
 Rule: Before writing "item N" as the ground of a security property, open item N and confirm it decides that
 property, not merely mentions it.
+
+### 2026-12-05: Two follow-up gaps in the quiz-gate design (#224, judge_design round 1, operations)
+(1) D8 and I2 say "leave the task.md sentences as they are", but task.md in 03/04, 03/05 and 05/05 tells the learner
+to take the quiz as the last practice step, and five task.md time budgets list the quiz after the practice; behind
+the gate those lines are read only after the quiz is finished. (2) ADR-0015 item 8 says content:validate checks the
+one-quiz and key-format rules "(ADR-0001 item 6)", but item 6 does not list them, and I1 adds them without being asked
+to amend ADR-0001, which item 7 requires of a format change.
+Rule: For every new validator rule a design assigns to a follow-up issue, the issue body names the ADR-0001 sentence it
+amends; for every order change, the migration lists every learner-facing file that states the old order.
+
+### 2026-12-05: Quiz-gate unlock condition (d) left open to the quiz send itself (#224, judge_design round 1, security)
+Gate condition (d) unlocks Practice for any attempt whose `included_check_kinds` holds a non-quiz kind, and ADR-0015
+says ADR-0007 rule 5 applies unchanged. Rule 5 composes every counted, not-closed check into a run (and a passed quiz,
+which spends no tokens, stays in it), so once the quiz is counted a quiz send built on the run start either carries the
+command kinds and satisfies (d) after one failed send, or is itself refused as `practice-locked`. The ADR never says
+a quiz send is not a run start nor that a practice run excludes the quiz, the #307 comment says rule 5 need not change,
+and no #36 test checks that a failed send leaves Practice locked. The design also labelled 1 - (1 - p)^3 "over 3
+sends" under a model with score-only feedback, which an adaptive guesser beats (#15's own simulation).
+Rule: When an unlock condition reads a stored fact, name every writer of that fact and prove none of them is reachable
+from the locked side; pin each such writer's input in the ADR and add a test that the locked-side action leaves the
+gate locked. State every probability with the strategy it assumes.
+
+### 2026-12-05: The quiz limit split scoped "at most 3" to ready lessons (#224, judge_design round 1, architecture)
+Old ADR-0001 item 8 caps a quiz or bug-hunt `limit` at 3 at every status (schema.ts checks it outside the `ready`
+branch) and separately requires `ready` lessons to declare it. ADR-0015 item 5 ("declares `attempts.limit` in every
+`ready` lesson, at most 3"), the new ADR-0001 quiz sentence ("at most 3, declared in every `ready` lesson") and I1
+("at most 3 and required in ready lessons") read as one ready-only rule, so "the same values" was not true of the
+text and the I1 coder could move the cap inside the ready branch.
+Rule: When a design moves a rule between documents, list each clause with its scope (status, kind) before and after,
+and keep two clauses with different scopes as two sentences.
