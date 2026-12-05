@@ -498,3 +498,35 @@ a deleted attempt (F11) and a skipped running row (F21), where nothing "stands" 
 attempts row): `switch (attempt.kind) { case "failed": // ... the attempt stays running` reads as a contradiction.
 Rule: A comment on a branch that several design failure rows reach names every row (grep the design's F table for the
 branch's condition), and a local variable never takes a domain noun of the same module for another thing.
+
+### 2026-12-04: A config refusal row passed on another rule, and rule texts restated their regexes (#332, judge_code round 1, architecture)
+`scripts/vps/test_config.py:40` refuses `ACADEMY_BACKUP_DIR=<tmp>/x/../backups` to guard the normalized-path rule,
+but `x` never exists, so with `normpath(value) == value` deleted from `_normalized_absolute` the row stays green: the
+lstat in `_check_location` refuses "does not exist" instead. No other row guards that clause, and #345's dump-path
+check (`os.path.dirname(path) != backup_dir`) relies on it. The refusal rows assert only "refused", so the same holds
+for the `REFUSED_KEYS` branch (a `SEED_PASSWORD` line is then refused as an unknown key). Separately, nine `Rule`s in
+`config.py` type their regex twice, once for `_matches` and once in the message text, so a changed pattern leaves a
+message that misinforms.
+Rule: A refusal row asserts the message of the rule it is named for, and its input breaks that rule alone (every
+other check, filesystem ones included, passes); before calling it done, delete the rule and watch the row go red. A
+message that quotes a pattern is built from the same constant as the check.
+
+### 2026-12-04: The round-1 refusal-row sweep left a row refused by another clause and a branch with no row (#332, judge_code round 2, architecture)
+`scripts/vps/test_config.py:48` "privileged web port" writes `WEB_PORT=80`, which `_web_port`'s shape regex
+`[1-9][0-9]{3,4}` already refuses, so with `FIRST_UNPRIVILEGED_PORT <=` deleted from `config.py:112` the row stays
+green (1000-1023 are then accepted). The message is shared by both clauses, so asserting it exactly does not help.
+The `key not in RULES` branch (`config.py:215`) has no row at all: deleted, the suite stays green, and an unknown
+key then ends in a KeyError traceback, though the runbook promises "An unknown key is refused by name". The round-1
+rule asked for exactly this sweep ("delete the rule and watch the row go red"); it was run for the named mutants only.
+Rule: When a rule has several clauses, each clause gets a row whose input passes every other clause (for a bound,
+the value just past it, e.g. 1023), and every `errors.append` branch has a row; run the delete-the-clause mutant for
+each before reporting the sweep done.
+
+### 2026-12-04: Equivalent mutants reported and left in place, and a guard that is red only by hanging (#332, judge_code round 3, architecture)
+The round-3 sweep found `host != "localhost"` (`config.py:115`) unreachable, since ORIGIN_PATTERN needs a dot in the
+host, and `path == directory or` (`config.py:166`) redundant, since `commonpath([p, p]) == p` for the realpaths it
+gets; both were kept and handed to the reviewer instead of deleted. Mutant #99 (LOCK_NB dropped) makes
+`test_a_second_acquire_is_refused_with_the_holder_line` block forever in flock: locally the suite never ends, in CI the
+vps job is cancelled at 5 minutes with no failing assertion.
+Rule: A clause the sweep proves dead is deleted in the same round (with a comment if the reason is not obvious), and
+a test whose mutant blocks bounds itself (signal.alarm or a timeout) so the mutant fails with a named assertion.
