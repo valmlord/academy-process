@@ -1705,6 +1705,16 @@ plus `--reporter=json` read by a small script (never by grepping human output), 
 run, for every pass rule to be tried once on real output of the exact command, and for a mutant revert that runs as
 the next call on every outcome.
 
+### 2026-12-04: Size estimates missed by about 40% after sketches, and the task had to split (#332)
+The VPS host tool design was judged 3/3 with a measured size of ~1,580 against a 1,600 bound. The coder stopped at
+1,810 written with ~2,230 projected: sketched modules (backup, restore, harness rows) grew once every failure line and
+test row the design promised was written out. The orchestrator split the issue (#332 core, #345 backup/restore) with
+the parked code kept under plans/. judge_code then took four rounds, all on test strength (rows that could not go red,
+a hanging mutant), not on behaviour; the brief allowed four rounds, overriding the usual two.
+Rule: when a design lands within 5% of its size bound, the planner names the split line before the coder starts, so an
+overrun is a planned cut and not a stop. A test that guards a blocking call carries its own time bound, so a mutant
+fails by assertion and not by the CI timeout (an unbounded sibling test still hangs the suite first).
+
 ### 2026-12-04: My E0 premise run checked a lock query without the filter the design used (#165)
 I verified P3 (waits show in pg_locks) with an unfiltered query. The design's helper filters by `pg_locks.database`,
 which is NULL for a transactionid wait, so the unique-index test could never see its wait; two judges failed round 1
@@ -1785,3 +1795,23 @@ Rule: an architect brief for new Russian copy with a number asks for the noun an
 chosen separately and checked at 1, 2, 5, 11, 21, 101. A contrast figure in any design text comes from the
 validator output passed to the judges, never from research. A rule about which states show an element names the
 computed set (a data-state list and its complement against the States table), never a class of states.
+
+### 2026-12-04: The size was decided on the architect's case-count guess, twice (#38)
+
+The first #38 design estimated about 1,680 lines; the orchestrator chose one PR on that number. judge_design round 1
+measured the repo's own test density (20-37 lines per case against the design's ~14) and put the PR near 2,300, so the
+one-PR decision was reversed, then the remaining part still did not fit and split again (A1 store and delete, #327
+capture, #324 reader). Two rework passes went to scope, not to findings. The A1 that shipped measured 789 lines
+against an estimate of 735, once the estimate was built from named comparable files.
+Rule: the first architect brief asks for the size as cases per test file times the density of a named comparable file
+in this repo, with code, tests and ADR text as separate subtotals, and the split decision waits for that number.
+Also: when a split moves the closing PR to a new issue, do not mark the new issue "blocked by" the issue it closes;
+that is a cycle under the "blockers closed before start" rule. Block it by the sibling issue instead.
+
+### 2026-12-06: My architect brief for a test-only task did not pin the diff base, and round 1 failed on it (#341)
+The #341 brief asked for a mutant step and a "no src change" check but did not say that a worktree's local `main`
+can be far behind origin/main (here 68 commits). The design's step 9 diffed against local `main` and, after the
+mutant step's `cd`, compared nothing; operations failed judge_design round 1 on it. Round 2 passed 3/3 after the
+architect closed the class (own cwd per step, merge base with origin/main, fail-closed markers, trap restore).
+Rule: in a worktree session, every architect or tester brief that asks for a verification command names the base
+as origin/main (or the base SHA) and asks that each step set its own working directory and fail closed.
