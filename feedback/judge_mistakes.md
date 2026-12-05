@@ -1144,3 +1144,11 @@ design's I3 text instead of the ADR; `CapDrop: ALL` and `no-new-privileges` are 
 architect applied my wording in four places and round 4 had to raise it.
 Rule: A judge's dictated fix that cites an ADR item, file or line is checked against that target before it goes in
 the report, exactly as the design's own pointers are.
+
+### 2026-12-05: Round-1 findings on Node's 417 led to dropping a listener that the answered-socket cut depended on (#330, judge_design round 2, security)
+Round-1 architecture and operations showed Node's unknown-`Expect` 417 is keep-alive and called the
+`checkExpectation` listener's rationale false; round-1 security did not check what the listener did for an answered
+socket. The architect dropped it, and a request with `Expect: x` pipelined behind a 405 or completed after a 408 now
+never reaches `answerMethod` and is queued, not cut. Found in round 2.
+Rule: When a finding says a handler's stated reason is false, check every other effect of that handler (each state of
+the guard it sits behind) before the finding implies it can go, and say in the finding which effects remain.

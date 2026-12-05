@@ -5191,3 +5191,69 @@ which setuid files grant nothing. The decision is item 5 (Limits and hardening),
 `item 5` pointer in the code show. A later change to item 5 would not find the observer's dependency by its number.
 Rule: Before writing "item N" as the ground of a security property, open item N and confirm it decides that
 property, not merely mentions it.
+
+### 2026-12-05: ADR entry scoped the pipelined-request cut to the 405 although D2 cuts after a 408 too (#330, judge_design round 1, security)
+Design D2 and F8 destroy the socket on any `request` event on an answered socket, which includes a full request a
+client sends after a `408` (the timeout leaves the parser usable). The dictated ADR text (8.1) still said "Whatever the
+client sends after a `400`, `405`, `408` or `431` is read and dropped" and named the cut only for "a connection answered
+`405`"; the residual-closed bullet excepted only "the pipelining client above". So the ADR claimed delivery of the
+`408` in a case the design itself cuts, and no case or mutant covered the 408-then-request path.
+Rule: After writing a per-event table (first / later), read every ADR and comment sentence that summarises it against
+each row and each answer status, and give every row a case or a named untested residual.
+
+### 2026-12-05: Node's 417 called "closes at once" without reading how the response sets `_last` (#330, judge_design round 1, architecture)
+Section 1, D7, the Alternatives row and the dictated comment for `checkExpectation` said Node answers an unknown
+`Expect` with a `417` "with `Connection: close`" and closes at once. `_http_server.js:1179-1180` is `res.writeHead(417);
+res.end()` with no header, and for an HTTP/1.1 keep-alive request `_storeHeader` writes `Connection: keep-alive` and
+leaves `_last` false (`_http_outgoing.js:529-547`), so `resOnFinish` keeps the socket. Only the Host-less `400`
+(`:1143`, explicit `Connection: close`) closes. The listener's stated reason was false and the comment would ship false.
+Rule: For every "Node answers X and closes" claim, read the exact `writeHead` call and the `_last` logic it reaches,
+per request version and Connection header, before using it as a reason.
+
+### 2026-12-05: A reset case whose client reads the FIN and closes cleanly before the reset (#330, judge_design round 1, architecture)
+Case 27 opened an unpaused client, waited at least one 5 ms poll for the CONNECT, then reset. The client reads the
+405 and the FIN at once and auto-ends (`allowHalfOpen: false`); the proxy reads that FIN and closes, so the reset
+reaches no live proxy socket and M8 (the case's only red proof) stays green. Case 25 in the same design paused its
+client for exactly this reason.
+Rule: A case that proves a reset is survived keeps the peer from closing first (paused client) and asserts the
+server socket is still open right before the reset, so it cannot pass vacuously.
+
+### 2026-12-05: Mutant M5 mapped to case 23 from a run that sent more than the new helper sends (#330, judge_design round 1, architecture)
+The research measured the unread-body stall (4196 ms) with 800 ms of 1 KiB pieces, about 160 KiB. The design's
+helper resumes after 300 ms, about 60 KiB, below the request stream's high-water mark (the socket's, 64 KiB on
+Node 22), so `parserOnBody` never returns false, `readStop` never runs, the FIN is seen and M5 likely stays green.
+Rule: When a mutant's red depends on a buffer threshold, compute the bytes the case actually sends against that
+threshold and make the case assert it sends more, as `fillThenEnd` does with `writableHighWaterMark`.
+
+### 2026-12-05: Section 6.0 listed four NEW shell literals for a dry run but not the derived mutant reds (#330, judge_design round 1, operations)
+Section 6.0 asked for a dry run of the install, the selector, `rg -c` and `git diff --stat` only. The derived rows of
+5.3 (M5 "must red 23", M8 "vitest exits 1") were left to the tester. The operations judge built section 7.1 and 5.2 in
+a scratch copy: step 1 gave `10 failed | 1 passed` three times and M1-M4, M6, M7, M9-M11 matched, but M5 and M8 were
+green 4/4 each (exit 0), so the procedure's step 3 would stop twice. With an 80 KiB body in case 23's first write and
+a paused client in case 27, M5 red at the expected wait and M8 exit 1 with `read ECONNRESET`, 3/3 each.
+Rule: Every "derived, not run" red in the mutant table goes into the dry-run list of 6.0 next to the NEW commands,
+with the exact rc and red line the run must show.
+
+### 2026-12-05: Dropped the checkExpectation listener after walking only an unanswered connection (#330, judge_design round 2, security)
+Round 2 removed the listener because Node's own 417 is keep-alive, a fact about a fresh connection. On an answered
+connection a request with an `Expect` other than `100-continue` never emits `request` (`_http_server.js:1165-1181`),
+so `answerMethod` never cuts it: behind the raw 405 (which holds `socket._httpMessage`) its req goes to
+`state.incoming` and its 417 to `state.outgoing` (`:1083`, `:1121-1123`), and the same after a 408, where the 417
+buffers on the ended socket and never finishes (`_http_outgoing.js:438-451`, `:1158-1162`). The connection stays up to
+the drain deadline holding about 64 KiB / 130 B of queued 417s (Node's own pause, `:1090`, `:795-801`), yet the ADR
+says "A further request on an answered connection ... closes it at once".
+Rule: Before removing a listener or handler on a path a guard depends on, walk every branch of the emitter (here each
+`parserOnIncoming` branch that answers without `request`) in both states the guard separates, answered and not.
+
+### 2026-12-06: Case 27's base and M4 red derived from a poll that can see the CONNECT before the destroy (#330, judge_design round 2, architecture)
+X3 and X8 say case 27 is red on base and under M4 because Node destroys "within the 5 ms poll that sees the CONNECT".
+The CONNECT is emitted in the same `parser.execute` as the 405, but the destroy waits for `destroySoon`'s `finish`,
+which needs the libuv shutdown to complete in a later loop iteration; a `waitFor` timer due in between sees
+`connectSockets.length === 1` with the socket open, the case then passes, and step 1 or step 3 stops as NOT AS
+EXPECTED. The same design's X2 already reasons that `writableFinished` and `destroyed` flip in one `finish` emit, and
+case 25b waits on `writableFinished` for that reason; case 27 did not. Round 2 also left the ADR sentence "A further
+request ... completed after a `408`, closes it at once" right after the sentence that says a CONNECT completed after
+the answer gets no decision, although 26a shows that CONNECT keeps the connection and the 408.
+Rule: A "red on base" assertion that checks state right after a poll condition must wait on an event that is ordered
+after the state change (here `writableFinished`), not on one ordered before it; and every absolute about "a further
+request" is walked against each request form the design handles differently (CONNECT, unknown Expect, plain).
