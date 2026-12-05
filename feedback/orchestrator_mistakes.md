@@ -1714,3 +1714,73 @@ a hanging mutant), not on behaviour; the brief allowed four rounds, overriding t
 Rule: when a design lands within 5% of its size bound, the planner names the split line before the coder starts, so an
 overrun is a planned cut and not a stop. A test that guards a blocking call carries its own time bound, so a mutant
 fails by assertion and not by the CI timeout (an unbounded sibling test still hangs the suite first).
+
+### 2026-12-04: My E0 premise run checked a lock query without the filter the design used (#165)
+I verified P3 (waits show in pg_locks) with an unfiltered query. The design's helper filters by `pg_locks.database`,
+which is NULL for a transactionid wait, so the unique-index test could never see its wait; two judges failed round 1
+on it. My E0 said "verified" for a query the design does not run.
+Rule: an E0 run of a premise uses the exact query, filter and parameters the design prescribes, copied from it, not a
+simplified form; when the design's form differs from what I ran, the premise stays open.
+
+### 2026-12-04: My premise run proved a weaker case than the claim, again (#165 round 4)
+P17 claimed "LogFailure is nominal". I tested it by passing an `Error`, which fails for missing properties, a
+structural reason; the claim's real counterexample (an object literal of the same shape) compiles. All three judges
+failed round 4 on it, and the round-1 entry above is the same mistake in another form.
+Rule: for a premise of the form "X cannot happen", the run uses the strongest counterexample the claim excludes
+(here a same-shape literal, fresh and non-fresh), and a control that shows the guard is what refuses it (remove the
+guard, the case compiles). A run that only shows an unrelated case failing proves nothing.
+
+### 2026-12-05: The size estimate passed review but the first commits ran 20% over it (#165)
+The design estimated 1799 insertions against a hard stop of 1850. The coder stopped at C4: `log.ts` came out at 163
+lines against 100, and `log.test.ts` at 79 against 42. The rows already written ran about 94 lines over, and the
+projection was 1888. The design's exact type block alone was 59 lines, so the estimate was below the text it
+dictated. A late split cost a new issue, re-linking three issues and a stop in mid-coding.
+Rule: when a design dictates exact code, its size row counts that code's real lines plus at least 50% for bodies and
+comments. Any margin under 10% of the bound goes to the parent at planner time with a split already drafted, not
+after the coder starts.
+
+### 2026-12-04: A startup order the design read from the code was false in the image, and dictated comments cost two design rounds (#331)
+#331 consolidated a design already judged for #313. judge_design took four rounds: round 1 failed on commit 6 comments
+citing the ADR text of commit 7 and on an S9 log loop that read only stdout; rounds 2 and 3 each failed on one
+dictated comment sentence (a doc comment the change made false, then a sentence false for the seed and test callers
+of the same function). Round 4 passed after the main orchestrator asked to dictate only comments whose why is not
+in the code. The tester then hit the design's own S9 stop rule: in the built image `createRelay` threw before the
+instrumentation hook, so web printed `InvalidPublicOriginError: unexpected` with no rule; the design had read that
+order from the code. A small addendum (main.ts prints the fixed message) passed the re-test and judge_code 3/3 in
+round 1. My own rehearsal before round 1 also caught that `gh run view --log` prints escapes as literal `^[[`
+text and that the `db` job runs three packages, so a summed count was not web's base.
+Rule: when a design relies on the order of two startup paths in the built image, the T-stack step that proves it runs
+before judge_design (or the design must not depend on the order). Brief the architect from round 1 to dictate only
+comments whose why is not visible in the code and to check each sentence against every caller (production, seed,
+tests) at its commit. A base count read from a CI log is taken per package from the raw text, not by an ESC regex.
+
+### 2026-12-04: Design reviewed on a base that main had already left (#284, judge_design round 1, operations)
+The brief pinned #284 to 505f6e6 and said "do not edit checks-route.int.test.ts (#318 works there)". While the
+round ran, #328 closed #318 and changed that file: its new `withCleanupKind` fails `tsc` under the design's
+`CleanupResult` union, and the design's own constraint forbids the fix. #326 also changed the ci.yml budget that
+section 7 cites. Nobody compared origin/main with the base before sending the design to the judges.
+Rule: At the start of every judge round, compare the design base with current main (`gh api` on main if fetch is not
+wanted) and re-read every constraint that names another issue or file the base pins. If main moved, rebase the
+design before the round.
+
+### 2026-12-04: Branch re-based to 941ae3a but the tester procedure left on 212ca4e (#284, judge_design round 3, operations)
+Before round 3 the orchestrator fast-forwarded feat/284-slot-observe to 941ae3a (#329) and re-ran D0, but section
+12 still says T0 "merge-base starts with 212ca4e, else stop", T1/T2 diff and build from 212ca4e, and T6 expects
+"exactly" the hunks of a diff from 212ca4e. At 941ae3a T0 stops by its own rule and T6's listing gains #329's
+ADR-0003 and ADR-0007 hunks and an append at `+671`, not `+666`.
+Rule: When the design base moves, grep the design for the old commit id and re-base every literal (tester steps,
+dry-run blocks, hunk expectations) in the same pass, or have T0 record the base once and the other steps use it.
+
+### 2026-12-04: Five design rounds on one guarantee, each round one more unstated premise (#284)
+judge_design took five rounds. Every security FAIL was the same shape: a sentence that the settled `/proc` scan
+proves "no slot-uid process survives" while the rule rested on a premise nobody had written down (child visible
+only after `attach_pid`, then pid counter wrap, then an unconditional copy of the guarantee, then a wrong ADR item
+pointer). Round 3 closed the class only after the brief asked for a table of every assumption marked guard, named
+condition or measurement. Separately, my own round-3 dry run caught a guard that could never pass: shell builtin
+`read` of `/proc/sys/kernel/pid_max` returns one byte in dash and busybox ash (integer sysctl files answer 0 bytes
+at a nonzero offset); the shell-less architect had derived it by reading. Two procedure defects of mine (a
+per-process `time.monotonic` clock in the timing helper I passed through, and stale base literals after a
+fast-forward) also cost a round.
+Rule: For a design whose deliverable is a security guarantee, ask in the first architect brief for the assumption
+table (each premise held by a guard, a named condition or a measured run) and derive every ADR sentence from it.
+Dry-run every guard a design adds on each target shell before the judges, including its positive case.
