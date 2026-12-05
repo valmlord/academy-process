@@ -488,6 +488,17 @@ Rule: A why-comment on a class or a function that handles several kinds states a
 handles; check each one (here each D7 case and the kinds `kindOf` names) against the claim before committing. A
 header that paraphrases an ADR rule keeps the ADR's verb.
 
+### 2026-12-06: Branch comments named one cause of a shared path, and a domain noun named a try's result (#348, judge_code round 1, architecture)
+`apps/web/lib/check-run/result.ts:75` says a `check_results_pkey` duplicate means "Another writer stored this check's row
+first". `tryCommit` serves both tries, and on the retry the design's F5 case (the first try's COMMIT applied, its answer
+lost) meets this writer's own row. `finish.ts:102` says a zero-row UPDATE means "another writer finished the attempt
+first, and its stored end stands"; design 2.2 and F24 name this writer's own earlier call, and the same branch also takes
+a deleted attempt (F11) and a skipped running row (F21), where nothing "stands" and the guards throw. Separately,
+`result.ts:107-136` names the `TryResult` variable `attempt`, the module's own domain noun (`run.attemptId`, the
+attempts row): `switch (attempt.kind) { case "failed": // ... the attempt stays running` reads as a contradiction.
+Rule: A comment on a branch that several design failure rows reach names every row (grep the design's F table for the
+branch's condition), and a local variable never takes a domain noun of the same module for another thing.
+
 ### 2026-12-04: A config refusal row passed on another rule, and rule texts restated their regexes (#332, judge_code round 1, architecture)
 `scripts/vps/test_config.py:40` refuses `ACADEMY_BACKUP_DIR=<tmp>/x/../backups` to guard the normalized-path rule,
 but `x` never exists, so with `normpath(value) == value` deleted from `_normalized_absolute` the row stays green: the
