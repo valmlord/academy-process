@@ -1068,6 +1068,13 @@ watched the verdict leave a P5 start unmarked, and `judgeStart` with no record (
 Rule: For an always-go finding, enumerate every decision of the rule (judge, verdict, stop) and every input of each,
 and check each listed red set against its construct's direction before accepting it.
 
+### 2026-12-04: Round 1 operations did not type the key list or list the owner's wks-local volumes (#332, judge_design round 2, operations)
+My round-1 notes asked the owner snapshot for images and project `academy` containers, not for the `wks-local-*`
+volumes and network that the owner holds today, and I did not check each allowlisted key's rule against the service
+that reads it, so `TERMINAL_SHELL` typed as an integer reached round 2.
+Rule: In round 1, list the owner's objects by every kind (`docker volume ls`, `docker network ls`, images, containers)
+when judging a snapshot, and check each config key's rule against its consumer's parser.
+
 ### 2026-12-04: A scratch `docker rm -f` left the postgres image's anonymous volume (#165, judge_design round 1, operations)
 I ran a scratch `postgres:17.6-alpine` with `docker run -d` and removed it with `docker rm -f`, without `-v`. The image
 declares a VOLUME, so an anonymous volume stayed behind (volumes went from 8 to 9). I found it by its creation time and

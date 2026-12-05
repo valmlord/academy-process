@@ -5006,6 +5006,90 @@ change it; the direct `pnpm --filter exec vitest` runs of steps 3-5 have none). 
 Rule: Every pass rule in a tester plan is run once against real output of the exact command it judges (same wrapper,
 same redirection), and every expected count comes from a measured run, not from a grep of the source.
 
+### 2026-12-04: Extraction dropped the child-env guard and carried a gate command without its widening note (#332, judge_design round 1, security)
+`plans/332-design.md` keeps the cleared child env (`run.py`: `PATH`, `HOME`, `DOCKER_CONFIG`) as the protection
+against an operator's `DOCKER_HOST`/`DOCKER_CONTEXT` steering the tool to another daemon, but the source's "child env
+guard" in the harness was dropped and no row or mutant checks it: a `run.py` that passes `environ` through, or reads
+`os.environ` (so a test runs the real `docker` instead of the shim), stays green, and every `assert_no_docker` row
+passes vacuously on an empty shim log. Separately, the R14 box moved K15's commands into #332's PR body but kept the
+narrow `$2 == "host"` filter that the round-4 notes asked to widen (`container:<id>` shares the host netns), and the
+ADR's "#332 implements item 6" claims the compose `--env-file` and seed-prompt parts that ship in #313.
+Rule: When extracting a design, every guard the source names (file table, harness, gate commands) is either carried
+with a row that turns red without it or listed as dropped, and a judge note filed "for the later PR" is applied to
+any text of it that moved into this PR.
+
+### 2026-12-04: Per-mention "(#313)" list missed K4, and the swap failure line and two mutants rest on unstated facts (#332, judge_design round 1, architecture)
+Section 0 note 1 lists the later-PR mentions of ADR-0014 one by one but misses residual 6 ("the operator's K4
+number", K4 is runbook part 2) and residual 2 ("Measured at acceptance", item 9's probes), and the Decision's first
+line says #332 implements items 6 and 8 while both name `--env-file`, the seed prompt, the pre-deploy dump and the
+deploy that restarts web. The ADR-0007 amendment ends "`apps/web` stays the only writer of rows" although
+`pg_restore` writes every row of the database that becomes `<db>`. The restore failure line claims "unchanged" at the
+swap step from the exit code alone: exit 1 is a measured SQL error (rolled back), but exit 2 (connection lost, maybe
+after COMMIT), a `docker exec` failure or an interrupt does not prove it. M-o6 is red on this branch only because the
+case file is missing, so the 8.2 mutant step passes it without the mutant mattering; M-f1's "swap the path after
+phase A" has no harness mechanism (shim answers have no side effects), so a coder swaps before `cli.main` and the
+row goes vacuous.
+Rule: Grep the ADR text for every K, runbook, acceptance and command name and diff it against the files this PR
+ships; a printed state claim after an ambiguous child exit is decided by a read, not inferred; every mutant's red
+run starts from a baseline where that row is green, and every "the test does X mid-command" names the harness hook
+that does it.
+
+### 2026-12-04: S8's documented retry skips its own cleanup and its config step is not rerunnable (#332, judge_design round 1, operations)
+Section 8.4 step 3 says "a taken `WEB_PORT` fails here: rerun from 8.1". By then `up` has created and started the
+db container of `academy-t332-<R>`, its volume, networks and the built `academy-web:t332-<R>` image. A rerun of 8.1
+draws a new `R`, so step 8 of the new run cleans only the new project and the old one leaks. Step 2's `mkdir -m 700`
+(no `-p`) also fails on the dirs the first run made, and the old `$CFG` still names the old project and instance, so
+the retry cannot run literally. Step 8 is "always" but the stated recovery path goes around it.
+Rule: Every retry or "rerun from" instruction in a tester procedure first runs the cleanup step of the run it
+abandons and clears the run's scratch dirs; walk each failure exit of each step and check it reaches cleanup.
+
+### 2026-12-04: R14 box filter misses Docker-socket access through a parent-dir mount, and 0.1 says the box names its limits (#332, judge_design round 2, security)
+The widened K15 command matches the socket only as `$5 ~ /docker\.sock/` on the mount sources. A container that
+bind-mounts `/var/run`, `/run` or `/` reaches `/var/run/docker.sock` (a read-only bind still allows `connect`),
+which is root on the host, yet is not listed; cAdvisor's documented run mounts `/var/run` and `/`, and the #313 r4
+notes named cAdvisor for this very check. The box's "does not list" sentence omits this class while 0.1 claims "the
+box says what it does not cover". D34 also says an operator's `DOCKER_CONTEXT` cannot steer the tool, but the
+`currentContext` of the CLI config under the passed `HOME`/`DOCKER_CONFIG` still does, and U-env's environ carries
+no `DOCKER_CONTEXT`, so an allowlist that keeps it passes.
+Rule: A host check that gates a residual is walked against the known containers of that host (their documented
+mounts and modes), every path that reaches the guarded resource (parent dirs, host root) is matched or named as a
+limit, and every "cannot" in a decision row has a test input that would show it false.
+
+### 2026-12-04: Swap outcome read while the swap may still run inside the container (#332, judge_design round 2, architecture)
+D32 says "a `docker exec` failure or an interrupt prove neither; the read does" and reads R-exists of `<db>__restore`
+right after any swap failure. Killing the `docker exec` client does not stop the psql it started in the container,
+and `alter database ... rename` waits up to 5 s for other sessions on the database (CountOtherDBBackends) before it
+fails or commits. Measured (postgres 17.6, Docker 29.9.2): a session held 3 s on `academy__restore`, swap client
+SIGKILLed at 1 s (exit 137), R-exists right after `1` (the tool prints "unchanged"), 4 s later `0`, databases
+`academy,academy__old` (the swap committed). The same round leaves `progress.database = "unchanged"` as the default
+until the read succeeds, so a read that raises anything but `DatabaseReadError` (a second Ctrl-C) prints "unchanged"
+from no read at all.
+Rule: A read that decides the outcome of a step may be taken only after the step has provably ended on the server
+side (a client exit proves it only when the client is the process that ran it); a state field that a failure line
+prints starts at "unknown" from the moment the step starts and only a successful read narrows it.
+
+### 2026-12-04: Key list typed TERMINAL_SHELL as an integer; operator lines and the owner snapshot left half-read (#332, judge_design round 2, operations)
+4.1 put `TERMINAL_SHELL` among the keys checked as `^[0-9]{1,6}$`, while the workspace service reads it as a shell
+path (`services/workspace/src/config.ts:45`, default `/bin/bash`, `.env.example:91`): the tool would refuse the key's
+only valid values, and U-cfg's "every allowed key with test values" row stays green on a number. The swap `unknown`
+line prints a `pg_database` query without saying how to read it, although `<db>` is listed in both outcomes. The S8
+owner snapshot covers `wks-local-*` containers but not the owner's `wks-local-*` volumes and network, so
+`owner-untouched` claims more than it compared. Step 4 expects `-rw-------`; macOS prints `-rw-------@` there
+(provenance xattr, measured).
+Rule: Type each allowlisted key against the consumer that reads it (file:line), not by its group; every command a
+line prints for the operator carries the rule that maps its output to a state; an "untouched" check lists every
+object kind the prefix names (containers, volumes, networks, images); a pass rule is copied from a real run on the
+tester's OS.
+
+### 2026-12-04: The design said normpath(p) == p means "no .., // or trailing /"; it accepts a leading // (#332, judge_code round 2, architecture)
+Design 332 (config keys, `ACADEMY_ROOT`/`ACADEMY_BACKUP_DIR`) states "absolute and `os.path.normpath(p) == p`, so no
+`..`, `//` or trailing `/`". POSIX normpath keeps exactly two leading slashes, so `//var/backups/academy` passes
+(measured: check-config prints config OK), and it refuses `/opt/./academy` for a `.` the list does not name. The
+coder copied the sentence into `_PATH_RULE`'s message (`config.py:126`), which therefore misinforms both ways, and
+#345's `os.path.dirname(path) != backup_dir` string check then refuses a dump path typed with one leading slash.
+Rule: A "so" that derives a list of refused forms from a library call is checked against the call's documented
+edge cases (here POSIX's leading `//`) before it is written; the design states the exact accepted form.
+
 ### 2026-12-04: Published "subscribe before read" for #164 without ownership, and "never logged" without a test on the leak path (#165, judge_design round 1, security)
 Design 6.2 tells #164 to subscribe to a run's events before `readAttempt`, but `subscribe` checks no owner and the id
 comes from the browser, so the dictated order lets another user's committed stdout reach a response before R34-16's
