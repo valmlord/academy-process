@@ -1774,3 +1774,15 @@ fast-forward) also cost a round.
 Rule: For a design whose deliverable is a security guarantee, ask in the first architect brief for the assumption
 table (each premise held by a guard, a named condition or a measured run) and derive every ADR sentence from it.
 Dry-run every guard a design adds on each target shell before the judges, including its positive case.
+
+### 2026-12-06: Three of four design rounds went to a status table I asked for at clause level (#307)
+The rule 8 vs rule 4 fix itself (P307-1..4) passed security and operations in round 2 and architecture never failed
+it. Architecture failed rounds 1 to 3 on one class: my brief (D6) asked for an amendment table with "what implements
+it on main", and the architect wrote clause-level status per R34 item. Each round the judge found clauses missing,
+first in the #101 row, then #38 and R34-5, then in the #307 row itself, which was summarised instead of split. Round 3
+went coarse (in full / none / partly + owning issues) on my decision, but only round 4 split the new amendment's own
+row and stated how rows read the amendment being written. judge_code then passed 3/3 in round 1.
+Rule: When an ADR task needs a status record, brief it coarse from the start (in full / none / partly + owning
+issues), with the clause-by-clause evidence in the design only, the amendment's own row split like every other, and
+the reading rule (rows read without the amendment's own changes) stated. Do not put implementation detail in an ADR
+text the owner accepts.

@@ -5191,3 +5191,43 @@ which setuid files grant nothing. The decision is item 5 (Limits and hardening),
 `item 5` pointer in the code show. A later change to item 5 would not find the observer's dependency by its number.
 Rule: Before writing "item N" as the ground of a security property, open item N and confirm it decides that
 property, not merely mentions it.
+
+### 2026-12-05: An ADR replacement sentence dropped the old sentence's user-binding requirement (#307, judge_design round 1, security)
+P307-8 replaced the #32 sentence "The writer is `recordLessonStarted` ... it can only mark the signed-in user's own
+lesson as started" to add the check run start as a second writer, and kept the user binding only for the first one.
+The old sentence was the ADR's only rule tying `lesson_progress` row creation to the session user; item 8 and R34-16
+cover only routes that take an attempt id, so nothing required #343 to take the user id from the session.
+Rule: When a point replaces an ADR sentence, list every requirement the old sentence states and show where each one
+survives in the new text (or why it is dropped), for every replaced sentence, not only the one being widened.
+
+### 2026-12-05: Dictated PR body did not close the issue, and a status table stated items open that are on main (#307, judge_design round 1, operations and architecture)
+The dictated PR body put "Closes #307" on the title line, outside the body, so pr-hygiene's "Body links an issue"
+grep fails. The amendment status table listed only R34-1, R34-2 and the start's side of R34-18 as on main, while
+#349/#149 shipped R34-5's normaliser, R34-16, R34-17 and part of R34-12, and #199 retired R34-13. P307-10 replaced
+the "(implemented by #165)" mark with prose ("not yet implemented: #344") although ADR-0013:16-19 defines the mark
+and #344's body owns its removal, so the prose would go false when #344 merges, with no owner.
+Rule: Run the repo's PR checks (pr-hygiene greps) on any dictated PR body before the judges. In a status table, check
+every listed item against the code and the closing PR's issue, not one example per group. When changing a pointer
+under a mark convention, keep the mark's form and tell the issue that owns the mark's removal.
+
+### 2026-12-05: A status table split ADR items into parts and dropped parts (#307, judge_design round 2, architecture)
+Round 2 rewrote P307-13 item by item, but where it split an item into "on main" and "open" parts it listed only some
+of the item's clauses. #38's item 6 was marked "yes (the store's delete)", although item 6 is the account-deletion
+rule and #78 (the flow) is open. R34-5 lost its "capture bounded while reading" clause, half on main (the service's
+64 KiB cap) and half in #343's line reader. R34-1 and R34-12 were marked on main, although their route/action
+answers belong to #343's entry point. The ADR keeps the table as the state on a date, so a missing clause is a wrong
+record.
+Rule: When a status cell splits an ADR item into parts, list every clause of the item's current text (as amended),
+assign each clause to on-main code or an owning issue, and check the cell's text against its own evidence rows. If
+that precision is not needed by the reader, state the coarser fact (full, none, or partly with the owning issues)
+instead of a clause list.
+
+### 2026-12-06: The coarse status of the amendment's own row was taken from a summary, not from its clauses (#307, judge_design round 3, architecture)
+Round 3 made P307-13 coarse and put clause-level evidence in design 10b. But the #307 block of 10b summarised
+P307-1..3 as "the code already keeps completed" and P307-7 as "text only", so the row read "partly: #343, #344".
+P307-1's "shows its stored status" and P307-5's module percentage are #35's (no page reads a stored status on main),
+and P307-7 restates the reader obligation that the #38 row assigns to #324. The table's intro claimed every value was
+checked clause by clause.
+Rule: The amendment being written gets the same clause-by-clause split as every other row, using its new texts as the
+clauses. A sentence restated whole (even to move a pointer) carries its obligations, and a clause assigned to an
+issue in one row is assigned to it in every row that states it.
