@@ -5191,3 +5191,11 @@ which setuid files grant nothing. The decision is item 5 (Limits and hardening),
 `item 5` pointer in the code show. A later change to item 5 would not find the observer's dependency by its number.
 Rule: Before writing "item N" as the ground of a security property, open item N and confirm it decides that
 property, not merely mentions it.
+
+### 2026-12-05: The no-src-change check diffs against the stale local `main` from the directory the mutant step left (#341, judge_design round 1, operations)
+Section 6.2 step 9 is `git diff --exit-code main -- services/workspace/src/`. In this worktree the local `main`
+is c1dc240, 68 commits behind origin/main 1b301ec, so from the repo root the command prints 38 src files and
+fails. Step 6 `cd`s into `services/workspace` and nothing returns to `$W`, so a tester running the steps in
+order runs step 9 from there, where the repo-root path matches nothing and it exits 0 having compared nothing.
+Rule: A verification command names its base by SHA or `origin/main` and is run with `git -C "$W"`, never a bare
+local branch name or a repo-root path after a step that changed directory.
