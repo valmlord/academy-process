@@ -2067,6 +2067,185 @@ Rule: When a new end or activation names presses of a link, restrict it by the s
 defines (not left to the browser, handled by the router) and walk every press of that link through the definitions
 beside it before the change list calls the edit done.
 
+### 2026-12-05: New navigation rules contradict each other and R4, and leave the fragment-only URL and the layout's "Уведомления" unclassified (#335, judge_design round 1, consistency)
+NV2 keeps the page left "until the end: nothing replaces or covers it" while NV1 and FU34 stop 1 allow 100 ms of
+frames with no `main`; NV4 says a pre-hydration traversal to `/` is bound "by NV1 and NV3 only" while NV6 and NV7
+bind every interval; R4 still says one `main` holds "after every other navigation ... FU31 measures", against NV1.
+A traversal the router reloads "is a document load" without ceasing to be a traversal (NV3, NV4 then both claim it),
+and the interval's end "a document load ..., at its start" names a start no term defines. After the skip link
+(`href="#main"`) the URL is `/#main`, so a press of "Главная" (`/`) is neither a link navigation (differs only in
+the fragment) nor an NV5 press (fragment not equal). NV6 and NV7 treat everything of the page left as inside its
+`main`, but "Уведомления" is rendered by `(app)/layout.tsx` and survives the navigation. NV6 and NV7 bind "the end
+of a navigation interval", which also ends at another navigation's start, where no target arrives.
+Rule: Before handing over a set of rules over one interval, put every pair of rules on the same frame and check they
+agree; classify each event into exactly one term (say "not a traversal" when moving it to another); walk every URL
+the learner's own fragment links can leave in the tab; and read which layout renders each container and focusable
+element the rules say leaves with the page.
+
+### 2026-12-05: NV2 keeps the page left "working" during a traversal whose URL already names the target; NV5's absolutes contradict LD5 in an NV4 traversal; NV6's Tab clause has no single reading (#335, judge_design round 1, usability)
+A traversal changes the URL at `popstate`, and NV3 makes every traversal wait for a server read, so the page left
+now stays for a round trip under the target's URL. NV2 says it keeps "working as it does on its own", but the lesson
+tab list builds its `replaceState` URL from `window.location.href` (`lesson-tabs.tsx:24-28`), so a tab click during
+a held Back from a lesson writes `?tab=` and a null state onto the catalog's (or `/`'s) history entry; the retry flag
+also records `window.location.pathname` (`retry-button.tsx:36`, `:57`), which the code's own comment at `:52-55`
+says is the new URL under the old view. NV5 says a same-URL press "changes nothing ... focus stays ... nothing is
+announced" without "because of the press", yet in an NV4 traversal the URL is `/` from `popstate` and LD5 still
+requires the "Главная" announcement and the `body` fallback up to 1 s later. NV6's "an element at or before the
+target page's first focusable element in R4's Tab order (the skip link first)" literally means only the skip link,
+which its own second branch ("an element before `main`") shows was not meant.
+Rule: For an interval in which the URL changes before the view, walk every control of the page left that reads or
+writes `location` or history; state each "nothing happens" clause as "nothing because of X" and read it against
+the rules that still run in the same interval; read each new Tab or focus target clause once literally and check
+that its branches are not redundant.
+
+### 2026-12-05: NV6's "no focus move" rests on an announcer NV7 cannot promise, scoped the residual too narrowly and gave it no stop (#335, judge_design round 1, accessibility)
+NV6 justifies keeping focus where it is (falling to `body` when the page left's `main` goes) by "the route announcer
+names the page instead (NV7)". NV7 then says the announcement is not guaranteed only "after a navigation from a page
+itself reached by a client navigation". By N4 and N9 the miss does not depend on how the page left was reached: when
+the target's title (async `generateMetadata`: catalog, lesson) streams after the tree change, the announcer reads the
+page left's title, which it already holds from its last read (a document load's first effect records it too), and
+says nothing. So the first client navigation after a document load can also be silent, with focus on `body`. FU34
+reports such a case to #337 "not a stop", and FU33 (#337) has no back-to-design stop, so the focus decision has an
+unmeasured premise and no way back. NV6 also lets focus become `body` only when its element "leaves the document with
+the page left's `main`", but the lesson's idle warning lives in the shell's "Уведомления" (`(app)/layout.tsx:18`) and
+is removed when the lesson's environment panel unmounts (`idle.ts` `stop` -> `onCleared`), not with `main`.
+Rule: When a decision is defended by another mechanism ("X instead"), derive the mechanism's failure population from
+its source, not from the earlier rule's wording, state it exactly, and give the decision a stop that fires if the
+mechanism's fix fails; for every focus clause about an element leaving with the page, list where each focusable
+element of the page left is rendered and how it leaves.
+
+### 2026-12-05: Back to an entry a fragment link added was classified by a router reload the source does not do; NV6 bounds a document load to its first frame (#335, judge_design round 2, usability)
+Round 2 classified Back or Forward "to an entry of the same document without the router's marker (one a fragment
+link added)" as "the router reloads the document (N5), a document load". Next 16.4.3 `app-router.js:61-70`
+`handlePopState` returns at `if (!state)` and reloads only for a non-null state without `__NA`; a fragment
+navigation leaves `history.state` null. So skip link on `/` (`/#main`), the Card, Back, or a catalog module link, a
+lesson row, Back, leaves the lesson shown under `/#main` or the catalog URL, which the "shown URL" (tab URL outside a
+traversal) and the press table then treat as `/` or the catalog: "Главная" on that lesson is an NV5 no-op. Research
+N5 states the same fact without the null case. Separately, NV6 binds a document load "on the first frame", before any
+page script runs, and gives the "nothing else moves focus" window only to intervals, so a page that focuses its h1
+after hydration meets NV6.
+Rule: Read the branch of the framework function a classification cites (every early return, not the summary line)
+and the `history.state` each kind of entry carries before naming what the router does; give every "no page move"
+clause a window that ends at an observable event after the page's scripts have run.
+
+### 2026-12-05: The fix for the fragment-only URL classified a Back to a fragment entry by a reload the cited source does not do (#335, judge_design round 2, consistency)
+Round 2 sorted "a Back or Forward to an entry of the same document without the router's marker (one a fragment link
+added)" into "the router reloads the document (N5), a document load". Next 16.4.5 `app-router.js` `handlePopState`
+returns at `if (!state)` before the `!state.__NA` reload, and a native fragment navigation (the skip link, the
+catalog's module links) writes an entry whose `history.state` is null. So that Back neither reloads nor renders: the
+page left stays under the entry's URL with no rule binding it, a later Back to `/` from `/#main` is called a fragment
+traversal although the router renders `/`, and by the press table "Главная" on a lesson shown under `/#main` (or the
+course crumb on a lesson shown under `/courses/<id>#<module>`) becomes a press of NV5 that does nothing. FU34 stop 6
+and S9 case 11 hand dev a question the source already answers. Research N5's cell ("an entry without `__NA` reloads
+the document") left out the null-state branch, and the design copied the paraphrase.
+Rule: When a term sorts an event by what a library does with it, read that branch of the source for the exact input
+the event produces (here `history.state` after a native fragment navigation), not the research cell's summary; a stop
+the source already decides is a design decision, made in the design.
+
+### 2026-12-05: The shown URL lapses when a second navigation starts while the page left is still shown, and stop 7 cannot fire if #337 closes without a change (#335, judge_design round 2, accessibility)
+The shown URL is the page left's URL "during a traversal ... until its navigation interval ends", and that interval
+ends at "the start of another link navigation or traversal". A link pressed on the page left during a held Back (the
+lesson's course crumb during a Back to `/`) ends the traversal while the lesson is still shown under the tab's URL `/`:
+the shown URL becomes `/`, "the two differ only there" is false, NV9 stops binding, so a tab click writes `?tab=`
+onto `/`'s entry and "Главная" on the shown lesson is a press of NV5 that does nothing and announces nothing. A
+second Back inside a held Back can target the URL of the page still shown (history `/`, lesson, `/`): it is a
+traversal by the tab's entry, but no `main` other than the dashboard's ever comes, so it never arrives, and NV3's
+fresh read replaces the dashboard in place with no focus or announcement rule, the case NV5's Why rejects. A fragment
+traversal (skip link in the loading state, then Alt+Left) ends a handover by the #302 end "Back or Forward", and
+#335 gives it no clause like NV5's, so the rest of the loading state is unbound. FU34 stop 7 fires only "on a build
+that has [#337's] change", so #337 closing with no change, the main way it "cannot meet" NV6's premise, fires nothing,
+and the #337 issue body does not name the stop.
+Rule: For every term bounded by an interval's end, walk the interval being ended by a second navigation while its page
+left is still shown, and the second navigation landing on that same page; write each stop's trigger so that the
+outcome named in the rule's Why ("if X cannot meet it") satisfies it literally, and carry a stop owned by another issue
+into that issue's text.
+
+### 2026-12-06: A traversal was defined by URL with the query included, and the Back between two entries of the same lesson was never walked (#335, judge_design round 3, usability)
+Round 3 made a traversal any Back or Forward whose entry URL, fragment removed, differs from the shown URL, and set
+the shown URL only when a new `main` appears. On a lesson the skip link adds a fragment entry and a tab selection then
+rewrites `?tab=` on it, so `/l?tab=task`, skip link, "Квиз", Back is a "traversal" from the lesson to the same lesson.
+The rules built for a page change then give either a remounted `main` with focus on `body` and no announcement (the
+title is the same, NV7 speaks only a changed title, stop 7 skips it), or a `main` that survives, no arrival, a shown URL
+that never catches up and NV9 binding for the page's life (no `?tab=` writes, "Повторить" does nothing). The press table
+had already parked the same case for a `Link` as "none in v1"; the traversal form is reachable in v1 by the skip link.
+Rule: When a classification compares URLs with the query kept, walk every v1 way to get two history entries of the same
+page that differ only in the query (a fragment entry plus a query write is one), and give that case an outcome.
+
+### 2026-12-06: The round-3 press table declared "a `Link` whose URL has a fragment does not exist in v1", against the code and the research (#335, judge_design round 3, consistency)
+Round 3 changed the press table to read "the link's URL with its fragment removed" and added "a `Link` whose URL has a
+fragment does not exist in v1 and is not designed here" (also design note §3). Two exist on main: the dashboard's
+module rows (`course-progress.tsx:49`) and the lesson's module crumb (`lessons/[lessonId]/page.tsx:101`), both
+`<Link href={moduleAnchorPath(...)}>` = `/courses/<id>#<moduleId>`, and research §2's own table lists them ("dashboard
+module rows (`#module`), lesson course crumb and module crumb (`#module`)"). So the most common ways into a catalog are
+in no press category: no link navigation, no navigation interval, so NV1, NV2, NV6, NV7 and NV9 do not bind them,
+while NV6 and catalog AC2 ("arriving with `#<moduleId>` focuses that heading") rely on exactly that arrival. FU34's S7
+trigger list and the §5 catalog checks omit both. Round 2's table (fragments removed on both sides) had classified them.
+Rule: Before writing "X does not exist in v1", grep the product code for it and re-read the research inventory table
+the claim contradicts; a carve-out added to fix one row is checked against every link the inventory lists.
+
+### 2026-12-06: NV9's module-link case asks for a press on a page that is not shown (#335, judge_design round 3, accessibility)
+FU34 S9 case 11 (`plans/335-followup-issue.md`) presses "a catalog module link ... during a held Back from a lesson to
+the catalog ... Forward still reaches the lesson", and design note §5's catalog check presses "a module link and the
+skip link ... during a held Back to the catalog's page left". During a held Back the page shown is the page left, the
+lesson, and the module links (`module-list.tsx:29`) render only on the catalog, so neither copy can be performed and
+NV9's module-link clause ("a module link to its heading ... and adds no history entry") is sampled by nothing. The
+samplable case is a held Back from the catalog (to a lesson or `/`), with the module link pressed on the catalog.
+Rule: For every spike case and acceptance check that presses a control during an interval, name the page shown at
+that moment and grep that the control is rendered by that page; write the case as "a held Back from <page shown>".
+
+### 2026-12-06: NV5's query write trusts a shown URL that NV9 lets go stale, and N5 says a tab entry keeps `__NA` when it does not (#335, judge_design round 4, usability)
+The shown URL changes only by "a lesson tab selection while NV9 does not bind", so a tab clicked during a held Back
+from a lesson leaves the shown URL on the old tab. When the hold ends with the lesson still shown (Forward to its
+entry, or a second Back to another of its entries), NV5 keeps the clicked tab in view and writes the old query (or
+nothing), so a reload and "Войти снова" reopen a tab the learner did not choose, against NV5's own Why and lesson
+acceptance "A reload reopens that tab". Separately, research N5 says the patched `replaceState` copies `__NA` "so a
+lesson tab's `?tab=` entry keeps `__NA`". It copies only what the current entry has: on the skip link's null-state
+entry `lesson-tabs.tsx` `replaceState(null, ...)` stores `{}`, and `handlePopState` reloads on a non-null state without
+`__NA` (16.4.5 `app-router.js:67-68`, `:128-139`, `:302-312`). So FU34 S9 case 14's Forward, and any Back from another
+page to such an entry, reload the document today, and neither NV3's known defect nor FU34's "today" list names it.
+Rule: When a rule writes or reads a stored value (the shown URL, `history.state`), walk every event that changes the
+thing it stands for while the value is frozen, and trace each history write through the router's patch to the exact
+state it leaves before classifying what a Back or Forward to that entry does.
+
+### 2026-12-06: The history-state sweep traced `__NA` but not the render the entry stores, so a Back to a lesson after a tab selection is unnamed (#335, judge_design round 5, usability)
+The round-5 sweep (design note §8) was asked to list every place an entry's state can go stale. Row 3 says the commit
+after a tab write gives the entry "`__NA` and the tree", but the tree and `renderedSearch` it stores are the ones
+from before the write: the patched `replaceState` restores with the replaced entry's stored state
+(`restore-reducer.js` 26-29), `HistoryUpdater` writes that back under the new URL (`app-router.js` 90-110), and a
+restore keys its cache reads by that `renderedSearch` (`decode-server-response.js` 159). So, read from the source:
+lesson `?tab=task`, "Теория", course crumb, Back restores the render for `?tab=task`, and `LessonTabs` mounts with
+`useState(initialTab)` = task, so "Задание" shows under `?tab=theory`. That breaks the shown URL term ("its query
+always names the view shown") on the most common return to a lesson. NV3's rule covers the outcome, but no known
+defect, FU34 "today" line, S9 case or §5 check names it, and a refresh after mount would not fix it (`useState`
+ignores a new `initialTab`).
+Rule: When sweeping history state, list every field the router stores per entry (`__NA`, the tree,
+`renderedSearch`), say which write updates each, and walk a traversal back to an entry after an app write changed
+its URL but not those fields.
+
+### 2026-12-06: Round-5 known defects cite FU34 cases that never reach the state they name (#335, judge_design round 5, consistency)
+Round 5 wrote one known defect per `history.state` and pointed each to FU34 S9 cases, but did not walk the cases
+against the state. NV5's null branch (an in-page traversal to a null-state entry while a traversal is held, whose
+commit rewrites the entry with the target's URL) cites "S9 cases 12, 14 and 15" and design note §8 row 11 cites
+"S9 12, 15": every Alt+Left or second Back in those cases targets an `__NA` entry (case 12 says so itself; case 15
+has no skip link), and case 14 has no held traversal. NV3's `{}` branch (a traversal from another page to a `{}`
+entry reloads, its own example the skip link, a tab, the course crumb, Back) cites "S9 cases 14 and 15" and §8 row 2
+cites "S9 14, 15": case 14 walks only in-page traversals, and case 15 has no null-state entry, so it never makes `{}`.
+The defects are stated, but nothing in FU34's spike or the §5 checks would show they were fixed.
+Rule: For every known defect that points to a case, walk the case step by step to the exact entry state and event
+the defect names; if no case reaches it, add a walk, never cite the nearest case.
+
+### 2026-12-06: §5 asks for presses on the page left "during the hold" of a Back to `/`, which NV4 ends within 1 s (#335, judge_ux round 1, usability)
+Design note §5 lists "NV9: a held Back from the catalog (to a lesson, and to `/`), with a module link and the skip
+link pressed on the catalog during the hold" and, for the lesson, "a tab click after the course crumb was pressed
+during a held Back to `/`"; the common text says every control pressed "during a held Back" is the page left's. A
+Back to `/` is an NV4 traversal: LD3 makes the dashboard's loading state replace the page left at most 1 s after
+`popstate`, at once when the loading segment is cached, and holding the dashboard read does not delay it. So on a
+build that meets NV4 the module link, the course crumb and the lesson's tabs are gone before the "hold" does
+anything; the product-designer copied the cases into catalog AC23 and lesson AC106. The same holds for every held
+navigation to the catalog if #336 keeps its drawn loading state (lesson AC105, AC106 first case, AC108, AC109).
+Rule: A "held" case keeps the page left only when the target page has no loading state that arrives first; for each
+press during a hold, name the frame window in which the page left is still shown on a build that meets the rules.
+
 ### 2026-12-05: Hand-computed contrast ratios dictated into acceptance notes (#308, judge_design round 1, accessibility)
 The #308 design D4 and work item 7.1.8 give the module row caption's muted text as 5.28:1 / 4.84:1 light and
 7.63:1 / 5.83:1 dark ("research section 5, hand-computed") and dictate them into the dashboard acceptance

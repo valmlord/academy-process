@@ -1174,6 +1174,94 @@ architect applied my wording in four places and round 4 had to raise it.
 Rule: A judge's dictated fix that cites an ADR item, file or line is checked against that target before it goes in
 the report, exactly as the design's own pointers are.
 
+### 2026-12-05: Round 1 accepted research N5 "an entry without `__NA` reloads the document" without opening handlePopState (#335, judge_design round 2, usability)
+Round 1 already had "a traversal to an entry the router reloads as a new document (N5) is a document load" and I
+asked to classify `/#main` without reading `app-router.js` `handlePopState`, which returns on a null state, the state
+a fragment link leaves. Round 2 built the fragment-entry classification on N5 and it had to be failed then.
+Rule: When a finding asks for a classification of history entries, read the router's popstate handler and the
+`history.state` each entry kind carries in the same round, and give the effect each kind must show.
+
+### 2026-12-05: Round 1 asked to classify `/#main` without reading what the router does on a Back to that entry (#335, judge_design round 2, accessibility)
+My round-1 finding named the `/#main` press as unclassified but did not open `app-router.js` `handlePopState`, which
+returns on the null `history.state` a native fragment navigation leaves. Round 2 then classified a Back to such an
+entry as a router reload (a document load), so the skip link, an accessibility feature, followed by a link and Back
+leaves the page left shown under `/#main` with no announcement, and the press table makes "Главная" there a no-op.
+Rule: When a finding concerns a URL the skip link or another fragment link leaves, walk both the press on that URL and
+a Back or Forward to and from its history entry through the router source in the same round.
+
+### 2026-12-06: Rounds 1-2 walked fragment entries across pages but not a fragment entry plus a `?tab=` write on one lesson (#335, judge_design round 3, usability)
+Since round 2 the traversal compared URLs with the query kept, and the lesson writes `?tab=` onto whatever entry is
+current, the skip link's fragment entry included. I walked fragment entries only between different pages, so the Back
+from `/l?tab=quiz#main` to `/l?tab=task`, a "traversal" from the lesson to itself, surfaced only in round 3.
+Rule: For every URL comparison a classification makes, list each part of the URL a page writes by itself (query,
+fragment) and walk a Back between two entries of one page that differ only in that part.
+
+### 2026-12-06: Round 2 did not check that S9 case 11 and the §5 NV9 checks press controls the page shown renders (#335, judge_design round 3, accessibility)
+S9 case 11's "catalog module link pressed during a held Back from a lesson to the catalog" stood from round 2 (design
+note §6 B). I walked NV9's clauses against the rules but not each sampling case against the page shown at the press,
+so a case that cannot be performed (the lesson renders no module link) reached round 3. Round 2 also did not walk a
+Back between two entries of one lesson that differ only in `?tab=`, nor grep for a `Link` with a fragment, both of
+which change where focus goes on arrival (NV6) and whether the route announcer speaks (NV7).
+Rule: For each check that samples a focus or history clause, name the page shown at the input and grep that it renders
+the control pressed; for every URL comparison, walk entries of one page differing only in a part the page writes.
+
+### 2026-12-06: Round 3 raised the skip-link-plus-tab Back without tracing the state the tab write leaves (#335, judge_design round 4, usability)
+My round-3 finding built the `/l?tab=task`, skip link, tab, Back sequence but did not trace `lesson-tabs.tsx`
+`replaceState(null, ...)` through Next's patch on the null-state entry: it stores `{}`, which `handlePopState` reloads.
+Rounds 2-3 also passed the shown URL's "tab selection while NV9 does not bind" without walking a tab click during a
+held Back that is then cancelled. Both surfaced in round 4.
+Rule: When a finding names a history sequence, trace every write in it through the router's patched
+`pushState`/`replaceState` to the stored state, and for every frozen value walk the hold being cancelled, not only arriving.
+
+### 2026-12-06: Round 4 traced the patched `replaceState` to its stored state but not past the restore it dispatches (#335, judge_design round 5, usability)
+My round-4 finding said S9 case 14's Forward "reloads the document today". The patch dispatches `navigator.restore`
+before the write, and that restore's commit makes `HistoryUpdater` add `__NA` to the entry current then, so `{}` lasts
+only until that commit (`app-router.js` 95-110, 277-281; `app-router-state.js` 460-470). The architect had to correct
+my claim. I also stopped at `__NA` and never checked the tree and `renderedSearch` the restore writes back, which
+stay the ones from before the write. That gap surfaced in round 5.
+Rule: When tracing a history write, follow every action it dispatches to that action's commit, and list each field
+the commit stores, not only the marker the popstate handler branches on.
+
+### 2026-12-06: judge_design passed §5's presses "during a held Back to `/`" without walking NV4's loading frame (#335, judge_ux round 1, usability)
+Design note §5 listed a module link and the skip link pressed on the catalog during a held Back to `/`, and the
+lesson's course crumb during a held Back to `/`. I passed round 6 without asking how long the page left stays in an
+NV4 traversal: LD3 replaces it with the dashboard's loading state within 1 s whatever the read hold, so the cases
+cannot be performed on a build that meets NV4. It surfaced in judge_ux as catalog AC23 and lesson AC106.
+Rule: For every press a check makes "during a hold", walk the rules that bound how long the page shown stays
+(LD3, a target's own loading state) before passing.
+
+### 2026-12-06: Round-1 hydration finding counted the dashboard as covered by AC68, AC105 and AC107 (#335, judge_ux round 2, usability)
+My round-1 finding listed catalog, lesson and not-found as missing the hydration precondition and named dashboard AC68,
+AC105 and AC107 as already stating it. I did not walk the other dashboard presses: AC106's Card, AC108's block heading on
+`/` and AC109 (b)'s lesson link have none, and AC105 binds it only to the Back. I also did not ask how each traversal's
+entries were made, so the cross-document case (no `popstate`) in dashboard AC105 Forward, AC108 and lesson AC104/AC112
+surfaced only in round 2.
+Rule: A precondition finding walks every press of every check in every file of the task, not the checks that state it,
+and for every Back or Forward names the press that made both entries.
+
+### 2026-12-06: Round 1 accepted the dashboard's per-AC hydration wording and AC112's Back with no entry (#335, judge_ux round 2, consistency)
+Round 1 (usability) asked for the hydration precondition in catalog, lesson and not-found, reading dashboard AC105's
+"after the page left has hydrated" as enough; it covers only the Back, not the `/` link that builds the history. I
+diffed the common paragraphs for the Back key and the sampler but not for the hydration clause, and did not ask which
+entry lesson AC112's Back lands on. Both stood in round 1 and surfaced only in round 2.
+Rule: In a check-set review, diff every clause of each file's common paragraph against the others, and for every
+press that builds a check's history (not only the measured one) name the precondition that keeps it a client
+navigation and the entry each Back or Forward reaches.
+
+### 2026-12-06: judge_ux round 1 passed "Back is Alt+Left" without asking whether Playwright can send it (#335, judge_ux round 2, accessibility)
+Round 1 flagged the focus precondition of the lesson file's "Back is Alt+Left with focus in `main`" but not the key
+itself, and passed dashboard AC105 "by Alt+Left or Alt+Right". Playwright's `keyboard.press` reaches the page, not the
+browser's accelerators: on the CI headless shell, Alt+ArrowLeft fires no `popstate`, so those cases cannot pass.
+Rule: For every input a check names, ask whether the e2e runner can produce it, and run a one-page probe when the
+input is a browser shortcut rather than a page control.
+
+### 2026-12-06: Round 3 confirmed lesson AC110's "defect (ii)" while fixing its entry, without walking (iii) (#335, judge_ux round 4, consistency)
+Round 3 findings moved AC110's Back to the skip link's entry and called it "known defect (ii) and the AC's own title".
+None checked that the same history (a tab selection, the course crumb, Back) is defect (iii)'s walk, or read the FU34
+draft's case 17 (a) "Today", which names the (iii) outcome as possible. The mislabel survived to round 4.
+Rule: When a finding names which known defect a check meets, walk the check against every defect in the list and
+against the follow-up's "Today" line for the same case before naming one.
+
 ### 2026-12-05: Round-1 findings on Node's 417 led to dropping a listener that the answered-socket cut depended on (#330, judge_design round 2, security)
 Round-1 architecture and operations showed Node's unknown-`Expect` 417 is keep-alive and called the
 `checkExpectation` listener's rationale false; round-1 security did not check what the listener did for an answered
