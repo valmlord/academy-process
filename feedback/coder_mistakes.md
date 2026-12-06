@@ -530,3 +530,13 @@ gets; both were kept and handed to the reviewer instead of deleted. Mutant #99 (
 vps job is cancelled at 5 minutes with no failing assertion.
 Rule: A clause the sweep proves dead is deleted in the same round (with a comment if the reason is not obvious), and
 a test whose mutant blocks bounds itself (signal.alarm or a timeout) so the mutant fails with a named assertion.
+
+### 2026-12-06: A docstring fixed in a follow-up commit, still false after the fix (#345, judge_code round 1, architecture)
+Commit 721c147 shipped the `backup.py` module docstring "No function here wraps, replaces or swallows an exception",
+false at that commit (`replace_database` catches `Exception` from the `<db>__old` drop). Commit af2b21b corrected it
+to "only replace_database swallows one", which is still false: `dump`'s cleanup runs `os.unlink(partial)` under
+`contextlib.suppress(OSError)` (backup.py:194). The 721c147 body also says `--timer` skips when "no db container
+runs", but a stopped db container is refused with exit 1, timer or not (`cli._db_container`).
+Rule: Before writing a module-level claim about every function ("no function ...", "only X ..."), grep the module for
+`except`, `suppress` and `finally` and check each hit; a correction to an unpushed commit's own text is folded into
+that commit, not added as a fixup, and the commit message is checked against the code branch by branch.
