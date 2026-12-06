@@ -1774,3 +1774,14 @@ fast-forward) also cost a round.
 Rule: For a design whose deliverable is a security guarantee, ask in the first architect brief for the assumption
 table (each premise held by a guard, a named condition or a measured run) and derive every ADR sentence from it.
 Dry-run every guard a design adds on each target shell before the judges, including its positive case.
+
+### 2026-12-06: Design sums passed three rounds unchecked, and I forwarded a judge's test fix without its likeliest mutant (#334)
+Design 5.6 listed the bounded waits of the held specs and wrote their totals as 41 s and 45 s; the items add up to
+36 s and 40 s (`waitForURL` has no timeout under a config with no navigation timeout). judge_design passed it in
+round 3, the coder copied both figures into a comment, the tester's first report repeated them, and only the
+judge_code round 1 and the tester's re-check recomputed them. Separately, when judge_code round 1 dictated a test fix
+for "holds only the data part", I passed the judge's mutant list to the coder and tester as the full proof; none of
+them was the dropped `await`, so round 2 failed the same test again.
+Rule: Any number a design derives (a sum, a budget, a count) is recomputed by the tester from the code before it is
+copied into a comment, and the brief says so. When forwarding a fix for a test that guards an ordering or a wait,
+add the dropped-await or fire-and-forget mutant to the proof list myself, whatever the judge named.

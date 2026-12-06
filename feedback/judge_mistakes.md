@@ -1144,3 +1144,13 @@ design's I3 text instead of the ADR; `CapDrop: ALL` and `no-new-privileges` are 
 architect applied my wording in four places and round 4 had to raise it.
 Rule: A judge's dictated fix that cites an ADR item, file or line is checked against that target before it goes in
 the report, exactly as the design's own pointers are.
+
+### 2026-12-06: Round-1 dictated test fix checked that the hold starts, not that the read waits for it (#334, judge_code round 2, architecture)
+Round 1 failed "streams the shell at once and holds only the data part" for passing with the hold removed and dictated
+the fix: cookies called, `vi.getTimerCount()` 1 / 1 / 0 across the 3000 ms, then a bounded await of the data. The
+coder and tester followed it, and every mutant they ran removed or retimed the hold. Round 2 ran
+`await holdDashboardReadForE2e();` -> `holdDashboardReadForE2e();` (a dropped await; biome's preset is none, so lint
+does not catch it): the timer is still created, the course read runs at once, and the test passes 34/34. Adding
+`expect(fsCalls).toEqual([])` after 2999 ms turns it red.
+Rule: A dictated fix for a "holds X until T" test asserts the held effect itself (X has not happened before T, has
+after), not only the mechanism; run the dropped-await mutant on it before it goes in the report.
