@@ -1798,6 +1798,17 @@ Rule: For a design whose deliverable is a security guarantee, ask in the first a
 table (each premise held by a guard, a named condition or a measured run) and derive every ADR sentence from it.
 Dry-run every guard a design adds on each target shell before the judges, including its positive case.
 
+### 2026-12-06: Design sums passed three rounds unchecked, and I forwarded a judge's test fix without its likeliest mutant (#334)
+Design 5.6 listed the bounded waits of the held specs and wrote their totals as 41 s and 45 s; the items add up to
+36 s and 40 s (`waitForURL` has no timeout under a config with no navigation timeout). judge_design passed it in
+round 3, the coder copied both figures into a comment, the tester's first report repeated them, and only the
+judge_code round 1 and the tester's re-check recomputed them. Separately, when judge_code round 1 dictated a test fix
+for "holds only the data part", I passed the judge's mutant list to the coder and tester as the full proof; none of
+them was the dropped `await`, so round 2 failed the same test again.
+Rule: Any number a design derives (a sum, a budget, a count) is recomputed by the tester from the code before it is
+copied into a comment, and the brief says so. When forwarding a fix for a test that guards an ordering or a wait,
+add the dropped-await or fire-and-forget mutant to the proof list myself, whatever the judge named.
+
 ### 2026-12-06: Three design rounds on Node behaviour nobody had run (#330)
 judge_design passed 3/3 in round 3. The architect role has no shell, so the round-1 design rested on derived Node
 behaviour: a 417 that "closes at once" (it is keep-alive), a mutant (M5) that could not turn red under the 64 KiB
@@ -1881,6 +1892,19 @@ Rule: when a design hands out a stream from a library or daemon, the first archi
 end holds while it is open (locks, sockets), what each timeout does in every stream state (sending, sent but
 unread, ended), and the worst-case cost over every input the config accepts; the measuring step covers those rows
 before round 1, not only the sketch's own premises.
+
+### 2026-12-06: A design sized by reading came in 40% over, and the architect never ran a premise (#164)
+The #164 design estimated about 1175 changed lines after the #377 split (1405 after round 3); the coder measured 1639,
+1584 with every planned cut, so the PR needed the parent's approval at 1692. The overrun sat in test helpers and
+stream.ts, files with no precedent in the repo. The architect role has no shell, so every premise and mutant red was
+decided by reading; operations ran P2, P4, P7 and the stalled-pipe premise in round 1 and found the keepalive claim
+false, and judge_code round 1 still found two guards (SSE headers, keepalive clear) that no design round had asked
+to test. Design took three rounds, code two.
+Rule: when the architect's estimate is near the bound and the work adds a new kind of file (first streaming route,
+first test harness of its kind), ask the parent for the size bound before the coder starts, with the estimate's
+range raised by a third. Before judge_design, list the premises the design rests on and run the cheap ones (or ask
+the operations judge to); and brief the architect to give every resource that cleanup releases (timers, listeners,
+slots, headers that change behaviour) a test that goes red when it is removed.
 
 ### 2026-12-06: A clean rebase broke the build, and `pnpm typecheck` stayed green on a stale tsbuildinfo (#342)
 After judge_code round 1 I rebased #342 onto main with #379 merged. git reported no conflict, but #379 had made the

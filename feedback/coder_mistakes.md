@@ -488,6 +488,17 @@ Rule: A why-comment on a class or a function that handles several kinds states a
 handles; check each one (here each D7 case and the kinds `kindOf` names) against the claim before committing. A
 header that paraphrases an ADR rule keeps the ADR's verb.
 
+### 2026-12-06: "holds only the data part for the cookie's milliseconds" stays green with no hold at all (#334, judge_code round 1, architecture)
+`dashboard-page.test.tsx` "streams the shell at once and holds only the data part for the cookie's milliseconds"
+checks the hold by racing the data part against one `setImmediate` after `advanceTimersByTimeAsync(2999)`, and checks
+the release with an unbounded `await expect(data).resolves`. The data part reads the fixture through real fs calls,
+which take longer than one `setImmediate`, so the race reports "tick" whether the data part is held or not. With
+`await holdDashboardReadForE2e()` removed from `DashboardData` the test passed 5 of 5 runs. Design 6.2 asked for "not
+settled after 2999 ms and settled after 1 more ms", which that mutant breaks; the implementation cannot see it.
+Rule: A "not settled yet" assertion must be one that the unheld code fails: check a state only the hold creates (the
+pending timer, a flag set past every real I/O) rather than a race against one event-loop tick, and run the
+remove-the-guarded-thing mutant before calling the test a guard.
+
 ### 2026-12-06: Branch comments named one cause of a shared path, and a domain noun named a try's result (#348, judge_code round 1, architecture)
 `apps/web/lib/check-run/result.ts:75` says a `check_results_pkey` duplicate means "Another writer stored this check's row
 first". `tryCommit` serves both tries, and on the retry the design's F5 case (the first try's COMMIT applied, its answer

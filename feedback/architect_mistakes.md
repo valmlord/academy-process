@@ -5329,6 +5329,53 @@ which setuid files grant nothing. The decision is item 5 (Limits and hardening),
 Rule: Before writing "item N" as the ground of a security property, open item N and confirm it decides that
 property, not merely mentions it.
 
+### 2026-12-06: The nightly reporter comments on whatever open issue a title search returns (#334, judge_design round 1, security)
+Design 5.4.4 has the `issues: write` reporter run `gh issue list --state open --search "\"$title\" in:title"` and
+comment on the first number, else create the issue. The repository is public with issues enabled, so anyone can open
+an issue with that title (or one whose title contains its words) before a nightly fails. The reporter then never
+opens its own issue: it adds an authentic-looking bot comment under an outsider's issue body, which the orchestrator
+and its agents read as the nightly's report. Section 4 called the job input-free ("checks out no code ... nothing
+from the run's output") without counting the search result as input.
+Rule: In a job with a write token, every value read back from GitHub (issue search, labels, comments, PR fields) is
+untrusted input; a lookup that selects a write target is restricted to objects only the workflow itself can author
+(`--app github-actions` / `author:app/github-actions`), and the security section lists it among the job's inputs.
+
+### 2026-12-06: A design that moves an e2e onto a fixed-length hold and rewrites a module leaves the waits and comments it inherits unchecked (#334, judge_design round 1, architecture)
+Design 5.2 moved the #309 focus test from an explicit browser release to a 5000 ms server hold, but kept the content
+wait at Playwright's default 5 s expect timeout, started after F6: the content lands at about hold + 50 ms after the
+click, so the margin is a few hundred ms on a loaded runner (research saw 896 ms reveals under load), a flake designed
+into the main e2e job. Design 5.1 rewrote held-navigation.ts (deleted the browser hold, new header) but left the
+comments at :8 and :17-21, which after FIX describe a deleted hold and a loading boundary that no longer exists.
+Design 5.3/6.4 also dropped AC68's LD4 half "no loading frame comes after a content frame" without a word, and 6.4
+has no row for LD5's 1 s bound, so M13's "one mutant per check half" survives for that half.
+Rule: When a hold's length is fixed, size every later wait on it explicitly (hold + margin) and say so; when rewriting
+a module, read every surviving comment against the new code; map every AC check half to a check and a unit row, and
+justify in writing any half that is left out.
+
+### 2026-12-06: Red-run cleanup cannot run, and the nightly reporter misses a timed-out run (#334, judge_design round 1, operations)
+T6 overlays the tip's files on BASE with `git checkout <tip> -- <paths>` and reverts with `git checkout -- .`. The
+first form writes the index too, so the second restores nothing; run in a scratch repo, the tree still showed `M` and
+`A` lines and `git worktree remove` exited 128 ("contains modified or untracked files"). The fresh tree also gets no
+`pnpm install` before isolated-stack.sh, which installs nothing itself, and T1/T6 register worktrees in the shared
+repository with `git worktree add`/`remove`, the verbs orchestrator_mistakes 2026-11-16 (#148) keeps for Stepan.
+In 5.4.4 the reporter runs on `failure()` only; GitHub docs say a job over `timeout-minutes` is cancelled, so a
+nightly that hangs past 45 min opens no issue, the one failure path the reporter exists for.
+Rule: Dry-run every git step of a tester procedure in a scratch repo before handing it on, including its revert and
+cleanup, and give a fresh tree its install; a "notify on failure" job conditions on the needed job's `result`
+(`!= 'success'`) under `always()`, never on `failure()` alone.
+
+### 2026-12-06: The nightly reporter's lookup `gh issue list --app github-actions` never finds the issue it opened (#334, judge_design round 2, operations)
+Revision 3 restricted the reporter's lookup to `gh issue list --state open --app github-actions` and claimed in 4.1,
+the 5.4.4 job comment and section 10 that it finds the one open issue the workflow authored, so a nightly that keeps
+failing gets one issue and a comment per night. The source was `gh issue list --help` only. Run read-only with gh
+2.96.0, `--app github-actions` sends the GraphQL filter `createdBy: "app/github-actions"` and returned nothing on a
+public repository whose plain listing shows an open issue by author `app/github-actions`; `--author
+'github-actions[bot]'` and `--search 'author:app/github-actions'` both returned it. So every failed nightly opens a new
+issue, and no tester step would have shown it: residual 8 leaves the reporter's path unrun until a real failure.
+Rule: A dictated command that selects a write target, or whose result a design property rests on, is run read-only
+against data where the expected match exists (another public repository if this one has none) before the design
+claims the property; the help text of a flag is not evidence of what it matches.
+
 ### 2026-12-05: ADR entry scoped the pipelined-request cut to the 405 although D2 cuts after a 408 too (#330, judge_design round 1, security)
 Design D2 and F8 destroy the socket on any `request` event on an answered socket, which includes a full request a
 client sends after a `408` (the timeout leaves the parser usable). The dictated ADR text (8.1) still said "Whatever the
@@ -5756,6 +5803,57 @@ the buffer (7.6 s per 64 KiB push for key `\`).
 Rule: For a timeout decision, test every state the stream can be in when the timer fires (still sending, fully sent
 but unread, ended) and read what the library's timeout handler does to the response; for a complexity claim, measure
 the worst input the config accepts.
+
+### 2026-12-06: Residual stated by its mechanics only, not by what it does to grading; slot leak on a rejecting lookup (#164, judge_design round 1, security)
+Q1 and F10 describe the R34-18 window (restart/reset decides first, a queued start then runs) as "executes while the
+service stops or deletes the container". Under R34-19, a restart's own stop ends a started grader as
+`platform-stop: service-stop`, which is uncounted. ADR-0007 rule 3 calls that a free probe of grader material. The
+#343 hand-off asked to make a reset-caught run uncounted too, which would widen the same hole. Stepan accepted the
+residual without this sentence. Separately, step 3 of the stream handled a null `lookupTarget` but not a rejection,
+although `readCourseById` rethrows unexpected errors. That leaks the per-user slot, so "released on every non-200
+answer" was false.
+Rule: State every accepted race residual by what it lets the learner do to counting and attempt limits (cross-check
+rule 3 and R34-19), and never as an open question that would widen it. For a counted resource, list every await
+between acquire and release and say what each rejection does.
+
+### 2026-12-06: Stream tests raced the coalescing pump; a mutant row unobservable; log lines with no failing test (#164, judge_design round 1, architecture)
+The design made the SSE stream re-read the attempt on coalesced wakes, then wrote S1 as "start a, commit a, ... then
+assert the exact event order". The pump's read runs on its own pool connection concurrently with the next writer
+call, so `running a` is skipped whenever the commit lands before the snapshot, and the design never told #166 that a
+live stream can skip `running` (R34-8 lists it per check). S3's wrapper re-emitted `checkStarted` on every read, which
+loops the pump. MS2 ("leaked listener after a null read") claimed S2 red via a read count, but the design's own wake
+does not read before the stream exists, so the leak is invisible. And no test made a read reject, so L3/L4, the 503 and
+every `expectNoSecretInLog` over stream lines ran on empty input.
+Rule: For a test against a concurrent or coalescing mechanism, await each observable before the next act and pin the
+coalesced outcome as its own test; for each mutant row, trace through the design's own code path that the observed
+signal can actually occur under the mutant; and give every new log line a failing-input test before listing it.
+
+### 2026-12-06: Keepalive stated to find a dead client in one interval and free its slot (#164, judge_design round 1, operations)
+Q5 said "a write to a gone client fails within one interval, which ends the stream and frees its slot", and Q6 sized
+the per-user bound of 12 on it. `controller.enqueue` only queues and never sees the socket; Next cleans up only on the
+response's `close` event. A closed tab closes at once anyway; a silently dropped client closes only when the hop facing
+the browser gives up retransmitting (minutes; Linux default about 15). The sentence was headed for a code comment.
+Rule: Before claiming how fast a server notices a gone client, trace the write path to the socket (what the stream
+call actually observes) and give the detection time per kind of disconnect: closed, reset, silently dropped.
+
+### 2026-12-06: Slot release listed and tested for the error exits only, not for the normal ends (#164, judge_design round 2, security)
+Round 2 fixed the round-1 slot leak with an open guard and S8/S9 follow-up opens at `maxStreamsPerUser = 1`, and Q6
+says the slot is released "on every end of a 200 stream". But the Q5 not-live exit is written "close after the state",
+not "cleanup", and has no row in the lifetime table, and no test checks the release after `end` (sent in `start` or by
+the pump) or after that close. A mutant that closes without releasing survives, and a page that reconnects to a
+finished run every 2 s would lock its learner out with 429 after 12 connections.
+Rule: For a counted resource, the release table and its tests cover every exit, the normal ends first; each exit gets
+a follow-up acquire at bound 1 that fails when that one path skips the release.
+
+### 2026-12-06: Stream test plan pinned no SSE header and no keepalive clear (#164, judge_code round 1, operations)
+Design 4.x fixed `Cache-Control: no-cache, no-transform` and `text/event-stream`, and cleanup clears the keepalive
+interval, but the test plan (7.2) and the mutant table (9) asserted neither. Both mutants survive every unit and
+integration test: dropping `no-transform` lets Next's built-in compression (on by default, also in the custom server)
+gzip the stream and hold its frames until the body ends (measured: first decoded frame at 1510 ms instead of 9 ms for
+a stream that ends at 1500 ms), so live check updates never arrive; dropping `clearInterval` leaks one 15 s interval
+and its connection per ended live stream for the life of the process.
+Rule: Every header or timer a design calls load-bearing for operation gets an assertion in the test plan and a row in
+the mutant table, the same as a counted slot.
 
 ### 2026-12-06: I-dl-5 named the log absence check as the killer of an "error text in the record" mutant (#342, judge_design round 1, security)
 The test plan said the absence check over formatted lines goes red when the deadline puts error text in its
