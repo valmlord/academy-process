@@ -1804,3 +1804,16 @@ mutant step's `cd`, compared nothing; operations failed judge_design round 1 on 
 architect closed the class (own cwd per step, merge base with origin/main, fail-closed markers, trap restore).
 Rule: in a worktree session, every architect or tester brief that asks for a verification command names the base
 as origin/main (or the base SHA) and asks that each step set its own working directory and fail closed.
+
+### 2026-12-06: Design rounds grew with the tester plan, and nobody parsed the changed workflow (#359)
+judge_design took four rounds. The hook itself passed security from round 2; every later FAIL was in dictated
+text (false universals about where the switch comes from) or in tester machinery that the previous rework had
+added (an alarm that did not bound children, a trap restoring a stale backup, a kill by command-line match that
+could hit other sessions' calls). Round 4 passed only after the brief asked to remove machinery instead of adding
+it: mutants on copies under plans/, no kill outside the run's own process group. judge_code round 1 then failed on
+a dictated ci.yml step that was a plain YAML scalar with ": ", so the whole workflow would not load; the architect,
+three design rounds, the coder, the tester and two code judges had all passed it, because nobody parsed the file.
+Rule: from the second rework of a tester plan, the brief asks to remove mechanisms before adding any, and every
+kept mechanism names the check it makes that nothing simpler makes. Any task that changes a YAML or JSON file
+(workflow, compose, config) gets a parse of every changed file in the tester plan and in the operations judge
+brief, by the repo's own parser, with the base file shown parsing and a broken copy shown failing.

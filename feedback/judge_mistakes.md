@@ -1174,3 +1174,10 @@ check of `volumes.transcripts`) was never rendered with the no-socket file set, 
 the line fails `guard no-socket`. Revision 4 adopted both; round 3 had to raise them.
 Rule: A fix a judge proposes is measured against the design's own dictated edits and every file set or input the
 checked code runs on, not only against the planted bad case.
+
+### 2026-12-06: Architecture PASSed a ci.yml step that did not parse (#359, judge_code round 1, architecture)
+Round 1 read the new step "web runs with the e2e read hold on" for its command and its place in the job, and passed.
+Its `run:` was a plain scalar holding `': '` (`grep -F 'web: e2e read hold on'`), so the whole workflow failed to
+parse; operations caught it. A text review of YAML does not see that a plain scalar may not contain `: `.
+Rule: For every added or changed line in a workflow or compose YAML, check that a plain scalar holds no `: ` or ` #`
+and starts with no indicator character, or require the tester's parse of the file at the commit, before PASS.
