@@ -487,3 +487,56 @@ not differ; the ensure starts it (ADR-0002 item 5 as amended by #92: "starts it 
 Rule: A why-comment on a class or a function that handles several kinds states a reason that holds for every kind it
 handles; check each one (here each D7 case and the kinds `kindOf` names) against the claim before committing. A
 header that paraphrases an ADR rule keeps the ADR's verb.
+
+### 2026-12-06: Deploy hides why a build or compose up failed (#313, judge_code round 1, operations)
+`run.Runner` captures stdout and stderr of `compose build`, `build-workspace-image.sh` and `compose up --wait`, and
+`CommandFailedError` keeps only the first stderr line. For compose that line is progress (measured: ` Image <name>
+Building`, ` Image busybox:latest Pulling`), while the cause (`failed to solve: ...`, `container ... is unhealthy`)
+is on the last lines; the build log is dropped and nothing is printed for the ~25 min of a first build. The way out
+of 6.6 C1-C3 ("rerun") cannot work for a build that fails every time, and the operator cannot see why.
+Rule: For a long child command whose failure the operator must diagnose, stream or keep its output (a log file whose
+path the failure line prints) and quote its last error line, never its first stderr line; measure which line the
+real tool prints the cause on.
+
+### 2026-12-06: Runbook K10 dropped the check that ADR-0014 residual 14 cites (#313, judge_code round 1, operations)
+Design 13 K10 has two parts: the public Caddy answers 000/404 for the app name, and `grep -rnE ':3080|127\.0\.0\.1:<WEB_PORT>' <public caddy config dir>` finds nothing. The runbook kept only the first, while the same diff made
+residual 14 say "runbook K10 shows it does not serve web"; a host-networked public Caddy can proxy another name to
+web's port. K11 also lost its expected answer and K7 its second half, under a preamble that says every check has one.
+Rule: When a doc text cites a runbook check for a claim, open the check and confirm it tests that claim; carry every
+part of an accepted K item from the design into the runbook or say where it went.
+
+### 2026-12-06: deploy --restore-db re-implemented restore's dump check and lost its Docker-root floor (#313, judge_code round 1, architecture)
+`scripts/vps/academyvps/deploy.py:136-141` `_check_dump` copies the `pg_restore --list` half of
+`cli._check_dump_and_room` (cli.py:185-193) and drops the other half: the 2 GiB floor under DockerRootDir that #345
+added because `<db>__restore` sits beside `<db>` while it runs (ADR-0014 item 8). `phase_b` (deploy.py:123-126)
+checks Docker's root only when an image must be built, so `rollback --restore-db`, whose images are always kept, runs
+the same `replace_database` as `restore` with no floor on the filesystem the live database and the host's other
+services share. Separately, runbook part 2 step 6 says the refusal prints the `rollback --restore-db` command "for
+each" dump; `guard.advice` (guard.py:63-70) prints it for the newest only.
+Rule: When a new command runs an existing operation (here `restore_into`), reuse that operation's phase-B check
+whole instead of copying the part you noticed; diff the copy against the original before keeping it. A runbook
+sentence about printed output is checked against the function that prints it.
+
+### 2026-12-06: Round-1 fix guarded one half of the shared check and left deploy's copies of restore's steps (#313, judge_code round 2, architecture)
+`deploy.phase_c` runs `backup.check_dump_and_room` at C8 when db was not running in phase B (deploy.py:215-216): the
+fresh-host `deploy main --restore-db` path the runbook (part 2 step 8) and restore's own hint send the operator to.
+Deleting those two lines leaves the whole suite green, so the 2 GiB Docker-root floor that round 1 failed is again
+unguarded on that path; the same holds for logging `build-workspace-image.sh` (deploy.py:182, the 25-minute build).
+The C4 web stop (deploy.py:186-190) is a second copy of `cli._restore`'s stop loop (cli.py:195-202) writing the same
+`Progress` fields; `deploy._require` copies `backup._require_success`; the Docker-root "not measured" branch exists
+twice (backup.py:112-114, deploy.py:128-130). The failure line says "e.g. the last successful one: ... deploy main"
+when no deploy ever succeeded (cli.py:249-254, runbook step 7), and deploy.py:199 prints "found 1" for one stopped db.
+Rule: A fix that adds a branch ships a test that goes red when that branch is deleted, for every branch, not the one
+the original finding named; and when one copied step is found, list every step the new command shares with the old
+one and route each through one function before reporting the class closed.
+
+### 2026-12-06: Round-2 mutants covered the named branches; the failure-output and seed branches stayed unguarded (#313, judge_code round 3, architecture)
+The round-2 rule asked for a red test per branch. The 12 new mutants hit the lines round 2 named, but deleting any of
+these still leaves the whole suite green: the database-state line of a failed deploy (cli.py:240-241, design 6.5,
+runbook part 2 step 7), the guard's dump lines after a C8 refusal (deploy.py:209 or cli.py:239), the exit check of
+`build-workspace-image.sh` (deploy.py:176, the failure then names the label read instead of the build and its log),
+and both exit checks of the seed (seed.py:55, seed.py:75; without the second a failed seed exits 0 and prints
+nothing). The deploy's B2 proxy check (deploy.py:92) is also never exercised by a deploy test.
+Rule: Before reporting a mutant round done, list every `if`, `raise`, `require_success` and failure-line part in the
+changed modules, delete each once against the whole suite, and add a test for every survivor that is not provably
+equivalent; listing only the branches a judge named leaves the rest of the same class open.

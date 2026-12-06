@@ -1552,3 +1552,14 @@ Rule: when splitting a plan into commits, check every dictated comment and doc s
 its own commit, not the final tree; a fix and the switch that turns it on go in one commit when their comments
 describe each other. Before a tester stack run, check `pgrep -fl isolated-stack.sh` for a parallel run and wait
 it out when one is running.
+
+### 2026-12-06: Three code rounds each found new untested branches; the full sweep came only before round 4 (#313)
+judge_code rounds 1-3 on #313 each failed on branches that could be deleted with the suite green, a different set
+each time, because every fix brief named only the branches the judge had found. Only when the orchestrator of the
+parent session asked for a sweep of every added line (503 mutants by the coder, 647 by an independent tester run)
+did round 4 pass 3/3. The sweep also found a real bug (a directory in place of the state file crashed the tool) and
+a flaky same-second test.
+Rule: for a PROJECT whose safety rests on refusal and failure-output branches, the tester phase runs a mutation
+sweep over every added line (delete or invert each condition, raise, check call and printed line) before the first
+judge_code round, and the report lists every survivor with a test or an equivalence argument. Fix briefs after a
+judge FAIL ask for the class closed, not the named lines.
