@@ -5756,3 +5756,61 @@ the buffer (7.6 s per 64 KiB push for key `\`).
 Rule: For a timeout decision, test every state the stream can be in when the timer fires (still sending, fully sent
 but unread, ended) and read what the library's timeout handler does to the response; for a complexity claim, measure
 the worst input the config accepts.
+
+### 2026-12-06: I-dl-5 named the log absence check as the killer of an "error text in the record" mutant (#342, judge_design round 1, security)
+The test plan said the absence check over formatted lines goes red when the deadline puts error text in its
+`deadline-failed` record. The formatter prints only the six known fields and replaces any value outside its slug or
+closed set with `?` (`log.ts:138-162`), so no error text can reach a line and the check stays green under that
+mutant. The plan asserted only "one record", which sees neither an extra key nor a replaced id.
+Rule: Before naming the test that kills a log-content mutant, trace the mutant's value through the formatter to the
+asserted string; when a sanitising formatter sits in between, assert the records themselves with an exact `toEqual`.
+
+### 2026-12-06: The startup wiring check was one sentence, not an isolated recipe (#342, judge_design round 1, operations)
+Design 5.4 said only "the tester checks it on an isolated compose project (another project name and image tag)"
+for the issue's "a stale running attempt is swept at startup". It named no env file (the worktree has no `.env`
+and compose refuses without the two secrets, so the nearest file is the owner's root `.env`), no `WEB_PORT`,
+`WORKSPACE_SERVICE_IMAGE_TAG` or `WORKSPACE_INSTANCE` (a plain `up --build` retags
+`academy-workspace-service:local` and a second service reconciles `wks-local-*`), no service list, no way to seed a
+running attempt into an unpublished db, no log command, no teardown and no check that the owner's volume and images
+are unchanged. The wiring had no CI guard either, so "sweep call removed" or "sweep after recompute" stayed green.
+Rule: A manual compose check in a design is exact commands in the `plans/332-design.md` 8.1 form (vars file,
+`--project-name`, `--env-file`, every tag, port and instance explicit, only the services needed, seed through the
+project's own db container, teardown and an owner-state check), rehearsed once; and every wiring the issue's
+"Done" names also gets a CI step or test that a named mutant turns red.
+
+### 2026-12-06: The deadline's outcome contract contradicted itself (#342, judge_design round 1, architecture)
+`DeadlineOutcome` typed `failure` as the `ClassifiedFailure` object while D2, the failure table and I-dl-5/I-dl-6
+used `failure: "lock-timeout"`, a string; and the guarantee "`deadline-failed`: nothing committed" was false for the
+lost-COMMIT-answer case the same design lists in 3.2 and F7. The ADR amendment for the D1 skip was to be written only
+if Stepan accepted it, while the code would ship the skip either way.
+Rule: Before handing a design over, check every outcome shape against each place that names it (prose, tables,
+test assertions), check every "guarantee" bullet against the failure table row by row, and record an ADR deviation as
+a Proposed amendment in the same PR, never conditionally.
+
+### 2026-12-06: A red-set entry named a throw the code does not raise (#342, design fix round 2, self-found)
+Round 1's I-dl-1 said the mutant "aggregate over the rows read before T5" turns red because an empty tuple throws and
+the outcome becomes `deadline-failed`. `aggregateAttemptStatus` (`rules.ts:192-202`) has no runtime check: the
+non-empty tuple is a type only, and `[]` returns `passed`. The test still goes red (the end status is not `error`),
+but for a reason the design did not state, so a later edit of that assertion could have dropped the real killer.
+Rule: For each mutant in a red set, read the function the mutant reaches and name the observable value it changes;
+a type-level guarantee (a non-empty tuple, a branded id) is not a runtime throw.
+
+### 2026-12-06: A Proposed ADR sentence claimed a state is permanent without walking how it is reached (#342, judge_design round 2, architecture)
+The `unknown-stored-kind` decision was said to be reached when "a later web image ships fewer kinds" and to leave the
+attempt running "until its row is changed by hand", and the 1.8 amendment repeated it. A later image that drops a
+kind fails its own CHECK migration before the sweep runs; the reachable case is a rollback to an older image, and
+redeploying an image that knows the kind finishes the attempt. The amendment also named R34-14 but not R34-15, which
+the deadline's `attempt-unfinishable` departs from. Separately, the startup wiring in `runStartup` was left with no
+test or CI step, so a missing one-line call would leave the sweep dead with every test green.
+Rule: For each state a design calls permanent, trace how it is reached (migrations, deploys, rollbacks) and what
+clears it before writing it into an ADR, and name every ADR requirement the decision departs from. A function that
+exists only to be called from an untested entry point needs one CI step or test that fails when the call is missing.
+
+### 2026-12-06: A red-set symptom stopped at our own function and missed the library's runtime check (#342, judge_design round 2, architecture)
+After the round 1 self-found entry, I-dl-7 and I-sw-7 still said the mutant "aggregate an empty tuple" leaves the
+attempt `passed`. With the empty check removed the core first reaches T5, and drizzle-orm 0.45.4 throws a plain
+`Error` on `.values([])` (`pg-core/query-builders/insert.js:31-33`), so the outcome is `deadline-failed` `other` and
+the aggregate never runs. The tests still went red, for a reason the design did not state.
+Rule: When tracing a mutant to its symptom, follow it through every call it reaches on the way, library calls
+included (read the installed version's source), and when a mutant can take two shapes (stop before the library call,
+or not), name the symptom of each.

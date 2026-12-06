@@ -540,3 +540,11 @@ runs", but a stopped db container is refused with exit 1, timer or not (`cli._db
 Rule: Before writing a module-level claim about every function ("no function ...", "only X ..."), grep the module for
 `except`, `suppress` and `finally` and check each hit; a correction to an unpushed commit's own text is folded into
 that commit, not added as a fixup, and the commit message is checked against the code branch by branch.
+
+### 2026-12-06: A move commit left an import that only the moved function used (#342, judge_code round 1, architecture)
+Commit 19c7c32 moved `readyLesson()` and `tree()` out of `recompute.int.test.ts` and called the move unchanged, but
+kept `lessonWith` in the file's import from `@/test/progress-facts`; `readyLesson` was its only user, so the import
+is dead from that commit on. Biome runs with `preset: "none"` and tsconfig has no `noUnusedLocals`, so lint and
+typecheck stayed green and nobody saw it.
+Rule: After moving code out of a file, grep every name the file still imports and delete each one with no use left,
+in the same commit; do not rely on lint for unused imports in this repo.

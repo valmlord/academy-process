@@ -1881,3 +1881,13 @@ Rule: when a design hands out a stream from a library or daemon, the first archi
 end holds while it is open (locks, sockets), what each timeout does in every stream state (sending, sent but
 unread, ended), and the worst-case cost over every input the config accepts; the measuring step covers those rows
 before round 1, not only the sketch's own premises.
+
+### 2026-12-06: A clean rebase broke the build, and `pnpm typecheck` stayed green on a stale tsbuildinfo (#342)
+After judge_code round 1 I rebased #342 onto main with #379 merged. git reported no conflict, but #379 had made the
+`CheckRunRegistry` log a required constructor argument, and the branch's new deadline test still called it with none:
+4x TS2554. `pnpm typecheck` at HEAD exited 0 because tsc reused `apps/web/tsconfig.tsbuildinfo` from before the
+rebase; only `tsc --noEmit --incremental false` showed the error, so CI would have gone red. The same rebase left a
+doc comment false (#379 changed listener behaviour). The tester's rerun caught both before round 2.
+Rule: after any rebase or base change, the gate rerun deletes `apps/web/tsconfig.tsbuildinfo` (or runs tsc with
+`--incremental false`) at every commit, and the brief lists the files changed on both sides so the tester and the
+judges check each one's comments and callers against the new base, not only the textual merge.
