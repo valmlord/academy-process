@@ -1905,3 +1905,13 @@ first test harness of its kind), ask the parent for the size bound before the co
 range raised by a third. Before judge_design, list the premises the design rests on and run the cheap ones (or ask
 the operations judge to); and brief the architect to give every resource that cleanup releases (timers, listeners,
 slots, headers that change behaviour) a test that goes red when it is removed.
+
+### 2026-12-06: A clean rebase broke the build, and `pnpm typecheck` stayed green on a stale tsbuildinfo (#342)
+After judge_code round 1 I rebased #342 onto main with #379 merged. git reported no conflict, but #379 had made the
+`CheckRunRegistry` log a required constructor argument, and the branch's new deadline test still called it with none:
+4x TS2554. `pnpm typecheck` at HEAD exited 0 because tsc reused `apps/web/tsconfig.tsbuildinfo` from before the
+rebase; only `tsc --noEmit --incremental false` showed the error, so CI would have gone red. The same rebase left a
+doc comment false (#379 changed listener behaviour). The tester's rerun caught both before round 2.
+Rule: after any rebase or base change, the gate rerun deletes `apps/web/tsconfig.tsbuildinfo` (or runs tsc with
+`--incremental false`) at every commit, and the brief lists the files changed on both sides so the tester and the
+judges check each one's comments and callers against the new base, not only the textual merge.
