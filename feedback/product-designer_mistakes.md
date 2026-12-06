@@ -273,3 +273,113 @@ design issue. In every acceptance file each "from #n" names the dev issue that s
 work, so "(from #286)" reads as a pending release that does not exist.
 Rule: "from #n" in acceptance notes names the dev issue that ships the behaviour, never the design issue that
 records it; cite the design decision by its id (A286-1) instead.
+
+### 2026-12-06: A file-wide test convention and a case-level "none" contradicted the case they cover (#335, judge_ux round 1, accessibility)
+Lesson acceptance defines "Back is Alt+Left with focus in `main`" for all of AC104-AC112, but AC112 needs focus on
+"Продолжить работу", which lives in "Уведомления", outside `main`, at the Back: run as written, the test moves focus
+into `main` first and no longer samples NV6's fall to `body` from a notice of the page left, the case AC112 exists
+for (FU34 S9 case 10 presses Alt+Left with focus on the button). Catalog AC21 says "in AC20's other cases the page
+makes none", which includes AC20's Back to the catalog, whose entry is not pinned: when the catalog was opened by a
+module row, that entry is `/courses/<id>#<moduleId>`, and NV6 names, AC2 requires, the heading focus on that arrival.
+Rule: After writing a file-wide convention or a "none"/"only" clause, walk every case it covers, and pin any
+precondition (focus at the press, the entry's URL) that would change which rule applies.
+
+### 2026-12-06: A held-Back check presses a control its own earlier press hides, and a file-wide Back key needs a focus move no check names (#335, judge_ux round 1, consistency)
+Lesson AC106 opens a lesson in the text load error, whose "Повторить" lives in the Теория panel (`#state-text-error`),
+and during the held Back presses "a tab click, then the text error's "Повторить"" without naming the tab shown or the
+tab clicked: from Теория any tab click that selects something hides that panel, so the second press hits a hidden
+control, against the file's own sentence "every control a check presses ... is rendered by the page shown". The same
+file says "Back is Alt+Left with focus in `main`", while AC106 (second case), AC109, AC110 and AC111 press Back right
+after a link navigation that leaves focus on `body` (NV6), and AC112 after focusing "Продолжить работу" outside
+`main`; each then needs a focus move into `main` that the check does not name and the sampler's "no input but the
+presses the check names" forbids.
+Rule: For every check, write the starting view (tab, state) and walk each press in order against what the previous
+press leaves shown and focused; a file-wide key convention is checked against the focus each case leaves before the
+key, not against the common case.
+
+### 2026-12-06: Checks reuse AC68's checks across a learner's focus move, and drop the hydration precondition AC68 states (#335, judge_ux round 1, usability)
+Dashboard AC109 (a) presses the skip link in a handover's loading state and AC108 (first case) clicks "Главная" in
+a handover with no named activation, then each says "AC68's checks pass up to the content". AC68's LD5 check holds
+`document.activeElement` to the element recorded at the activation "in a repetition, which makes no focus move of
+its own"; after the skip link focus is the dashboard's `main` (LD5's learner-move clause, #309), so the check as
+cited fails on correct behaviour. Separately, AC68, dashboard AC105 and AC107 press only after hydration, but catalog
+AC20-AC23, lesson AC104-AC112 and not-found AC12 never say so: by the press table a `Link` pressed before hydration
+is a document load, and NV9 binds only once the page shown has hydrated, so a correct build fails those checks when
+the test presses early.
+Rule: When a check reuses another check's assertions, list each assertion whose premise the new case breaks and
+state its replacement; copy every precondition of the reused method (hydration, focus at the press) into each file.
+
+### 2026-12-06: The hydration precondition went into three files but not the dashboard's, and AC112 names no entry for its Back (#335, judge_ux round 2, consistency)
+After round 1, catalog, lesson and not-found each say "Every press, the first included, comes after the page shown has
+hydrated"; the dashboard's #335 paragraph does not. Dashboard AC105 binds hydration only to the Back ("after the page
+left has hydrated"), not to the link from `/` that builds the history; AC106's Card, AC108's block heading on `/` and
+AC109 (b)'s lesson link have none. A `Link` pressed before hydration is a document load, so the Back that follows
+crosses documents, fires no `popstate`, and AC105/AC106 fail on a correct build. Lesson AC112 ("a lesson with the idle
+warning shown ..., Back") names no entry before the lesson: opened by `page.goto`, its Back leaves the app; from `/` it
+is an NV4 traversal (LD5), from the catalog NV1/NV2, so the rule that applies is not fixed.
+Rule: When a precondition is added to one file's common paragraph, add it to every file of the task in the same
+round, and give every Back or Forward in a check the history entry it lands on.
+
+### 2026-12-06: Three more traversals name no way their entries were made (#335, judge_ux round 2, usability)
+Besides lesson AC112, dashboard AC105 "Forward to `/` after a Back from `/` to a lesson", dashboard AC108 "a held Back
+from `/` to a lesson" and lesson AC104 "Back to a lesson from `/` and from the catalog" never say how the later entry was
+reached from the earlier one. With `page.goto` for each, the two entries are in different documents: the Back or
+Forward is a document load or a back-forward cache restore, no `popstate` fires, the sampler never starts, and AC108's
+"within 1 s of `popstate`" has no time to count from, so a correct build fails. Catalog AC20/AC23, lesson AC106-AC111
+and not-found AC12 already pin it ("opened by one of its rows", "its course crumb").
+Rule: Every Back or Forward in a check names the press (after hydration) that made the entry it leaves and the entry it
+lands on, so both are entries of one document.
+
+### 2026-12-06: Checks press Back and Forward by a browser shortcut that Playwright cannot send (#335, judge_ux round 2, accessibility)
+Lesson acceptance (common paragraph, lines 2445-2446) says "Back is Alt+Left, Forward Alt+Right" for AC104-AC112,
+dashboard AC105 runs every case "by Alt+Left or Alt+Right" as well as `page.goBack()`, and dashboard AC109 runs its
+in-page traversals "by Alt+Left". Alt+Left is a browser accelerator, handled by the browser UI, not by the page.
+Playwright 1.64.1 (the repo's pin) `keyboard.press` sends it to the page only: on chromium_headless_shell-1248 (the
+shell CI installs with `--only-shell`), on the new headless and on headed Chromium, `Alt+ArrowLeft`, `Meta+BracketLeft`
+and `Meta+ArrowLeft` left `location.pathname` unchanged and fired no `popstate`, while `page.goBack()` fired it. So
+every keyboard-Back case waits for a `popstate` that never comes and fails on a correct build.
+Rule: Before naming a key or an input method in a check, confirm the test runner can produce its effect (run it once);
+a browser-UI shortcut (Back, Forward, reload, new tab) is driven by `page.goBack()`/`page.goForward()`/`page.reload()`.
+
+### 2026-12-06: The entry sweep named the wrong landing entry for lesson AC110's Back (#335, judge_ux round 3, usability)
+Round 3 added landing entries to every Back. Lesson AC110 (acceptance.md:2503-2505) now reads "a lesson by the Card from
+`/`, the skip link, "Задание", the course crumb ..., Back from the course crumb's entry to the Card's". The skip link adds
+an entry (`ia.md` fragment-link term; the same file's AC107 and AC109 count it as an entry), so one Back from the catalog
+lands on the skip link's entry `?tab=task#main`, the entry defect (ii) is about (`plans/335-followup-issue.md` case 17
+(a): "then Back to the `#main` entry"), not on the Card's. Read literally, a tester runs two Backs, lands on an entry
+the tab write never touched, and "Задание" shown is then the wrong expectation. Dashboard AC106, written in the same
+sweep, gets the same history right ("Back from the Card's entry to the skip link's").
+Rule: When naming the entry a Back lands on, list the check's history entries in order, the skip link's and module
+links' fragment entries included, and take the one directly before the current entry.
+
+### 2026-12-06: The entry sweep named the wrong target entry for a Back across a skip-link entry (#335, judge_ux round 3, accessibility)
+Lesson AC110 (acceptance.md:2503-2505) builds `/`, the Card, the skip link, "Задание", the course crumb, and the
+round-3 sweep wrote the Back as "from the course crumb's entry to the Card's". The skip link pushes its own entry
+(AC107 and AC109 say so), so one Back from the crumb's entry lands on the skip link's entry, the one "Задание"
+rewrote, which is known defect (ii) and the AC's own title. Read as written, the check asserts on the Card's entry,
+which today's app reaches by a client navigation, so the "expected to fail until FU34" check passes on the defect. The
+same rework added a dashboard "This covers the presses on `/` that build a check's history" list (acceptance.md:992)
+that leaves out AC105's links from `/` and AC109 (a)'s skip link.
+Rule: When naming the entry a Back or Forward reaches, write the history as a numbered list of entries, counting every
+fragment link (skip link, module link) as an entry and no tab selection as one, and step through it one entry per
+Back; and a list introduced by "this covers" is either complete, checked against every AC, or not written.
+
+### 2026-12-06: The dashboard "builds a check's history" list also names a press that builds none (#335, judge_ux round 3, consistency)
+Beyond the omissions in the entry above, dashboard acceptance.md:992-993 lists ""Главная" (AC108)" among "the presses
+on `/` that build a check's history". AC108's "Главная" on `/` is the measured NV5 press, which by NV5 adds no entry;
+AC108's "Главная" that does build history is pressed on the lesson, not on `/`. The list is wrong in both directions,
+while the sentence before it ("Every press, the first included") already binds every press.
+Rule: A sentence that classifies presses (builds history, measured, on which page) is checked press by press against
+the AC it cites; when the general rule already binds them all, drop the enumeration instead of adding one.
+
+### 2026-12-06: Lesson AC110 names defect (ii) only, while its walk is also defect (iii)'s (#335, judge_ux round 4, consistency)
+The defect-landing sweep kept lesson AC110 (acceptance.md:2503-2507) as "known defect (ii)". Its history is a tab
+selection ("Задание"), leaving by the course crumb and Back, which is defect (iii)'s walk word for word (`ia.md`
+nav-335-defects), and its pass condition "Задание shown" is (iii)'s symptom. The FU34 draft's case 17 (a), the same
+history, says today ends either in a reload (the entry still holds `{}`) or in a router restore after the commit gave
+it `__NA`, "then case 18's outcome can apply" (`plans/335-followup-issue.md` 172-180, table row 3). With the crumb
+pressed "at least 1 s later" the commit has run, so the source reading predicts the (iii) outcome: marker kept,
+"Теория" shown under `?tab=task#main`. The check fails today, but not for the reason it names, and a FU34 build that
+fixes (ii) alone would still fail it. AC109 in the same file names both defects its step walks.
+Rule: For each "expected to fail (known defect X)", walk the check's history against every defect in the list, not
+only the one its title is about, and name each defect the walk meets or exclude it in words (as AC105 does).
