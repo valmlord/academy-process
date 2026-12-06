@@ -5329,6 +5329,53 @@ which setuid files grant nothing. The decision is item 5 (Limits and hardening),
 Rule: Before writing "item N" as the ground of a security property, open item N and confirm it decides that
 property, not merely mentions it.
 
+### 2026-12-06: The nightly reporter comments on whatever open issue a title search returns (#334, judge_design round 1, security)
+Design 5.4.4 has the `issues: write` reporter run `gh issue list --state open --search "\"$title\" in:title"` and
+comment on the first number, else create the issue. The repository is public with issues enabled, so anyone can open
+an issue with that title (or one whose title contains its words) before a nightly fails. The reporter then never
+opens its own issue: it adds an authentic-looking bot comment under an outsider's issue body, which the orchestrator
+and its agents read as the nightly's report. Section 4 called the job input-free ("checks out no code ... nothing
+from the run's output") without counting the search result as input.
+Rule: In a job with a write token, every value read back from GitHub (issue search, labels, comments, PR fields) is
+untrusted input; a lookup that selects a write target is restricted to objects only the workflow itself can author
+(`--app github-actions` / `author:app/github-actions`), and the security section lists it among the job's inputs.
+
+### 2026-12-06: A design that moves an e2e onto a fixed-length hold and rewrites a module leaves the waits and comments it inherits unchecked (#334, judge_design round 1, architecture)
+Design 5.2 moved the #309 focus test from an explicit browser release to a 5000 ms server hold, but kept the content
+wait at Playwright's default 5 s expect timeout, started after F6: the content lands at about hold + 50 ms after the
+click, so the margin is a few hundred ms on a loaded runner (research saw 896 ms reveals under load), a flake designed
+into the main e2e job. Design 5.1 rewrote held-navigation.ts (deleted the browser hold, new header) but left the
+comments at :8 and :17-21, which after FIX describe a deleted hold and a loading boundary that no longer exists.
+Design 5.3/6.4 also dropped AC68's LD4 half "no loading frame comes after a content frame" without a word, and 6.4
+has no row for LD5's 1 s bound, so M13's "one mutant per check half" survives for that half.
+Rule: When a hold's length is fixed, size every later wait on it explicitly (hold + margin) and say so; when rewriting
+a module, read every surviving comment against the new code; map every AC check half to a check and a unit row, and
+justify in writing any half that is left out.
+
+### 2026-12-06: Red-run cleanup cannot run, and the nightly reporter misses a timed-out run (#334, judge_design round 1, operations)
+T6 overlays the tip's files on BASE with `git checkout <tip> -- <paths>` and reverts with `git checkout -- .`. The
+first form writes the index too, so the second restores nothing; run in a scratch repo, the tree still showed `M` and
+`A` lines and `git worktree remove` exited 128 ("contains modified or untracked files"). The fresh tree also gets no
+`pnpm install` before isolated-stack.sh, which installs nothing itself, and T1/T6 register worktrees in the shared
+repository with `git worktree add`/`remove`, the verbs orchestrator_mistakes 2026-11-16 (#148) keeps for Stepan.
+In 5.4.4 the reporter runs on `failure()` only; GitHub docs say a job over `timeout-minutes` is cancelled, so a
+nightly that hangs past 45 min opens no issue, the one failure path the reporter exists for.
+Rule: Dry-run every git step of a tester procedure in a scratch repo before handing it on, including its revert and
+cleanup, and give a fresh tree its install; a "notify on failure" job conditions on the needed job's `result`
+(`!= 'success'`) under `always()`, never on `failure()` alone.
+
+### 2026-12-06: The nightly reporter's lookup `gh issue list --app github-actions` never finds the issue it opened (#334, judge_design round 2, operations)
+Revision 3 restricted the reporter's lookup to `gh issue list --state open --app github-actions` and claimed in 4.1,
+the 5.4.4 job comment and section 10 that it finds the one open issue the workflow authored, so a nightly that keeps
+failing gets one issue and a comment per night. The source was `gh issue list --help` only. Run read-only with gh
+2.96.0, `--app github-actions` sends the GraphQL filter `createdBy: "app/github-actions"` and returned nothing on a
+public repository whose plain listing shows an open issue by author `app/github-actions`; `--author
+'github-actions[bot]'` and `--search 'author:app/github-actions'` both returned it. So every failed nightly opens a new
+issue, and no tester step would have shown it: residual 8 leaves the reporter's path unrun until a real failure.
+Rule: A dictated command that selects a write target, or whose result a design property rests on, is run read-only
+against data where the expected match exists (another public repository if this one has none) before the design
+claims the property; the help text of a flag is not evidence of what it matches.
+
 ### 2026-12-05: ADR entry scoped the pipelined-request cut to the 405 although D2 cuts after a 408 too (#330, judge_design round 1, security)
 Design D2 and F8 destroy the socket on any `request` event on an answered socket, which includes a full request a
 client sends after a `408` (the timeout leaves the parser usable). The dictated ADR text (8.1) still said "Whatever the
