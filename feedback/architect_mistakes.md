@@ -5756,3 +5756,54 @@ the buffer (7.6 s per 64 KiB push for key `\`).
 Rule: For a timeout decision, test every state the stream can be in when the timer fires (still sending, fully sent
 but unread, ended) and read what the library's timeout handler does to the response; for a complexity claim, measure
 the worst input the config accepts.
+
+### 2026-12-06: Residual stated by its mechanics only, not by what it does to grading; slot leak on a rejecting lookup (#164, judge_design round 1, security)
+Q1 and F10 describe the R34-18 window (restart/reset decides first, a queued start then runs) as "executes while the
+service stops or deletes the container". Under R34-19, a restart's own stop ends a started grader as
+`platform-stop: service-stop`, which is uncounted. ADR-0007 rule 3 calls that a free probe of grader material. The
+#343 hand-off asked to make a reset-caught run uncounted too, which would widen the same hole. Stepan accepted the
+residual without this sentence. Separately, step 3 of the stream handled a null `lookupTarget` but not a rejection,
+although `readCourseById` rethrows unexpected errors. That leaks the per-user slot, so "released on every non-200
+answer" was false.
+Rule: State every accepted race residual by what it lets the learner do to counting and attempt limits (cross-check
+rule 3 and R34-19), and never as an open question that would widen it. For a counted resource, list every await
+between acquire and release and say what each rejection does.
+
+### 2026-12-06: Stream tests raced the coalescing pump; a mutant row unobservable; log lines with no failing test (#164, judge_design round 1, architecture)
+The design made the SSE stream re-read the attempt on coalesced wakes, then wrote S1 as "start a, commit a, ... then
+assert the exact event order". The pump's read runs on its own pool connection concurrently with the next writer
+call, so `running a` is skipped whenever the commit lands before the snapshot, and the design never told #166 that a
+live stream can skip `running` (R34-8 lists it per check). S3's wrapper re-emitted `checkStarted` on every read, which
+loops the pump. MS2 ("leaked listener after a null read") claimed S2 red via a read count, but the design's own wake
+does not read before the stream exists, so the leak is invisible. And no test made a read reject, so L3/L4, the 503 and
+every `expectNoSecretInLog` over stream lines ran on empty input.
+Rule: For a test against a concurrent or coalescing mechanism, await each observable before the next act and pin the
+coalesced outcome as its own test; for each mutant row, trace through the design's own code path that the observed
+signal can actually occur under the mutant; and give every new log line a failing-input test before listing it.
+
+### 2026-12-06: Keepalive stated to find a dead client in one interval and free its slot (#164, judge_design round 1, operations)
+Q5 said "a write to a gone client fails within one interval, which ends the stream and frees its slot", and Q6 sized
+the per-user bound of 12 on it. `controller.enqueue` only queues and never sees the socket; Next cleans up only on the
+response's `close` event. A closed tab closes at once anyway; a silently dropped client closes only when the hop facing
+the browser gives up retransmitting (minutes; Linux default about 15). The sentence was headed for a code comment.
+Rule: Before claiming how fast a server notices a gone client, trace the write path to the socket (what the stream
+call actually observes) and give the detection time per kind of disconnect: closed, reset, silently dropped.
+
+### 2026-12-06: Slot release listed and tested for the error exits only, not for the normal ends (#164, judge_design round 2, security)
+Round 2 fixed the round-1 slot leak with an open guard and S8/S9 follow-up opens at `maxStreamsPerUser = 1`, and Q6
+says the slot is released "on every end of a 200 stream". But the Q5 not-live exit is written "close after the state",
+not "cleanup", and has no row in the lifetime table, and no test checks the release after `end` (sent in `start` or by
+the pump) or after that close. A mutant that closes without releasing survives, and a page that reconnects to a
+finished run every 2 s would lock its learner out with 429 after 12 connections.
+Rule: For a counted resource, the release table and its tests cover every exit, the normal ends first; each exit gets
+a follow-up acquire at bound 1 that fails when that one path skips the release.
+
+### 2026-12-06: Stream test plan pinned no SSE header and no keepalive clear (#164, judge_code round 1, operations)
+Design 4.x fixed `Cache-Control: no-cache, no-transform` and `text/event-stream`, and cleanup clears the keepalive
+interval, but the test plan (7.2) and the mutant table (9) asserted neither. Both mutants survive every unit and
+integration test: dropping `no-transform` lets Next's built-in compression (on by default, also in the custom server)
+gzip the stream and hold its frames until the body ends (measured: first decoded frame at 1510 ms instead of 9 ms for
+a stream that ends at 1500 ms), so live check updates never arrive; dropping `clearInterval` leaks one 15 s interval
+and its connection per ended live stream for the life of the process.
+Rule: Every header or timer a design calls load-bearing for operation gets an assertion in the test plan and a row in
+the mutant table, the same as a counted slot.
