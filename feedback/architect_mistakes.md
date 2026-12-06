@@ -5599,6 +5599,100 @@ order runs step 9 from there, where the repo-root path matches nothing and it ex
 Rule: A verification command names its base by SHA or `origin/main` and is run with `git -C "$W"`, never a bare
 local branch name or a repo-root path after a step that changed directory.
 
+### 2026-12-06: ADR residual listed the env switch's paths by example, missing shell exports and next start (#359, judge_design round 1, security)
+Design 3.7 dictates the ADR-0008 bullet "Where the variable can come from" and a residual whose parenthesis lists the
+hand-made paths as the overlay, `COMPOSE_FILE` in `.env`, and a `.env` line read by `pnpm dev`. Section 4 adds "turbo's
+strict env keeps a shell export out of `pnpm dev`". That holds only for root `pnpm dev`: `apps/web/package.json:6` is
+`next dev`, so `pnpm --filter @academy/web dev` (pnpm, not turbo) inherits a shell `ACADEMY_E2E_READ_HOLD=1`. Any
+`next start` or custom server run from a checkout also loads `next.config.ts`, which loads the root `.env`
+(`next.config.ts:15-19`). The ADR is the text Stepan accepts, so an enumeration that reads as complete and misses paths
+misinforms him.
+Rule: When an ADR states where a security switch can reach a process, state the effect first ("any web process whose
+own environment holds it") and give the paths as examples, after checking every launcher (turbo task, package script,
+direct binary, custom server) for which env it inherits.
+
+### 2026-12-06: Changed CI's job COMPOSE_FILE without the test fixture that mirrors it, and dictated an "only" header (#359, judge_design round 1, architecture)
+Design 3.9 adds `compose.e2e-hold.yaml` to the e2e job's `COMPOSE_FILE` (`ci.yml:159`). `apps/web/lib/disposable-stack.test.ts:61-74`
+is `CI_COURSE_UNREADABLE_ENV`, commented "What ci.yml gives the course-unreadable step: the workflow env, the job env, ...",
+and holds `COMPOSE_FILE: "docker-compose.yml:compose.db-port.yaml"`; the course-unreadable step (`ci.yml:435-443`) sets no
+`COMPOSE_FILE` of its own, so after #359 that fixture and its comment misstate CI. A repo-wide grep of the old value finds
+it; the design never ran one. Design 3.13 also dictates the compose.test.ts header "only the test-stack overlay turns the
+read hold on", an exclusivity claim that the design's own section 4 and ADR text contradict (`pnpm dev` through the root
+`.env`, a shell export into `next dev`, `docker compose run -e`).
+Rule: When a design changes a CI value, grep the old literal across the repo and update every file that mirrors it; and
+scope every dictated "only" comment to the set it was checked against (here: the compose files).
+
+### 2026-12-06: T7 named its project only through COMPOSE_PROJECT_NAME and snapshotted the owner by names (#359, judge_design round 1, operations)
+Tester step T7 passes the run's project to compose only as `COMPOSE_PROJECT_NAME` in an `env -i` list. docker-compose.yml
+has `name: academy`, so a lost or mistyped variable renders project `academy` and volume `academy_db-data` (measured with
+`docker compose config`): `up --build db web` recreates the owner's web and the trap's `down -v` deletes the owner's
+database volume. The owner snapshot compares container names and states, which a recreate keeps, so it cannot see the
+first effect and sees the second only after the data is gone. S4 ran `compose run web` against the run's reachable db, so
+the regression it tests would serve forever instead of failing. T6's shim did not say its log and docker paths must be
+literals, although every compose call of isolated-stack.sh arrives through `env -i` (measured: an exported variable is
+unset in all six compose calls).
+Rule: A tester step that runs compose next to the owner's stack passes `-p <unique>` on every call, asserts the rendered
+`name` before `up` and before any `down -v`, snapshots owner objects by ID across every kind, and bounds every run whose
+failure mode is "starts and keeps serving".
+
+### 2026-12-06: T7's outer alarm was taken to bound its children, and its trap restores a product file from a copy any earlier run left (#359, judge_design round 2, operations)
+Round 2 bounds T7 by `perl -e 'alarm shift; exec @ARGV' 2400 /bin/bash t7.sh` with `trap 'exit 143' ... ALRM` and says
+"the build itself by the script's outer alarm". Bash runs a trapped signal's handler only after the foreground child
+returns (measured: alarm 2 s over `sleep 8`, the trap ran at 8 s), so the alarm bounds nothing a child hangs in, S1's
+`up --build` included; and 2400 s in "one Bash call" exceeds the tool's 600 s foreground cap, whose kill may skip the
+trap. The trap also restores `check-image-migrations.sh` from `$S/cim.orig` "if that copy exists", a fixed path in a
+scratchpad that every agent of the session shares and nothing deletes: a re-test after a coder fix that exits before S5
+copies the previous run's file over the fix, and the `cmp` passes.
+Rule: Bound each foreground child of a test script itself (an outer alarm reaches only the shell) and say how a run
+longer than the tool cap is started; a trap restores only a backup the same run made, under a run-unique name, and
+removes it once restored.
+
+### 2026-12-06: The round-2 sweep reworded the page comment into a new false universal, "as test stacks are" (#359, judge_design round 2, architecture)
+Round 2's section 13 lists the page comment (3.1) as fixed ("names the condition, not the place"), but the new text
+reads "in a web started with ACADEMY_E2E_READ_HOLD=1, as test stacks are". Several test stacks run without the switch:
+CI's fixture-root web (`ci.yml:469-471`, H8 keeps the overlay out), `isolated-stack.sh` without `--e2e` (design 3.10
+adds the overlay only under `with_e2e`), and the image rows' `compose run` containers in isolated runs (`:553`,
+`COMPOSE_FILE=docker-compose.yml:$OVERRIDE`). A spec author who trusts the comment expects a hold on the fixture-root
+web and gets none. README (3.12) and `.env.example` (3.8) likewise say every `next dev`/`next start` from the checkout
+loads the root `.env`, while ADR text 3.7 correctly adds "unless `ACADEMY_SKIP_ROOT_ENV=1`".
+Rule: A sweep of "only" sentences also covers the universals the rework writes ("as X are", "every", "always"):
+check each new sentence against the counter-examples the design itself names (here H8 and the non-`--e2e` run).
+
+### 2026-12-06: The post-change sweep grep expects "nothing else" while the design's own new text matches it, and the change table claims an exception the README text lacks (#359, judge_design round 3, architecture)
+Round 3's T0 sweep, `rg -n --hidden ... 'COMPOSE_FILE|compose\.db-port\.yaml'` on the coder's tree, must print the 3.15
+lines "and nothing else; a new hit is reported". The design itself dictates seven new matching lines: the overlay header
+(`# COMPOSE_FILE) and isolated-stack.sh --e2e select it`), `.env.example` (`# job-level COMPOSE_FILE) ...`), the new
+ci.yml step comment (`# The job's COMPOSE_FILE names ...`), the I4 header (`whatever COMPOSE_FILE selects`), README
+(`selects the file in its job-level COMPOSE_FILE`) and two ADR lines. A faithful build therefore fails T0, and T0's rule
+sends it back as a design defect. Separately, the Round 3 table says README (3.12) now carries both root `.env`
+exceptions, while the dictated README text names only `ACADEMY_SKIP_ROOT_ENV=1`, and 13.1 waives the held key for it.
+Rule: The expected output of a check that runs on the changed tree is derived from the design's own dictated text, and
+every grep over it lists the new lines the design adds; a change table states what the dictated text says, never more.
+
+### 2026-12-06: Round 3 sweeps by command line and claims ownership; M24 mutates a product file with no restore; reboot "caught by the preflight" (#359, judge_design round 3, operations)
+The trap's orphan sweep sends TERM to every process whose command line holds `academy-t359-<R>`, "so it is this run's
+own". Measured: `pgrep -f` also matches another Bash tool call's `/bin/zsh -c` wrapper, whose argv is that call's whole
+command text, so any agent's concurrent command that mentions the project name is killed; T0 probe (c) has the same
+TERM. The preflight prints `pgrep -fl` matches, and a live run's `bounded` perl argv carries the `env -i`
+`BETTER_AUTH_SECRET=<hex>` assignments (measured), against the design's "never prints a generated secret". Mutant M24
+edits `isolated-stack.sh` but no step makes its backup, flag, restore, `cmp` or bound, and T6 stays "three Bash calls",
+while the round-3 table says every file a step restores is listed. The exit-path table says a SIGKILL or reboot is
+caught by the next preflight, but that preflight lists only the new run's label, instance and tag: an old run's
+containers, volumes, networks and image survive a reboot with no live process, so nothing catches them.
+Rule: A sweep that kills by match must match on something only the run's own processes carry (pid, process group,
+executable) and print pid and executable only; every mutant that edits a product file gets its own bounded call and the
+same backup, flag and restore rule; a "caught by the next run" claim is checked against what that run actually lists.
+
+### 2026-12-06: Dictated a CI step whose plain `run:` scalar holds `: `, so ci.yml no longer parses (#359)
+Design 3.9 dictated `run: docker compose logs --no-color web 2>&1 | grep -F 'web: e2e read hold on'` as a plain
+scalar; the coder copied it verbatim. In a plain YAML scalar `: ` (colon, space) starts a mapping, and the single quotes
+are not YAML quoting there, so the whole workflow is invalid: `yaml` 2.9.1 throws BLOCK_AS_IMPLICIT_KEY and Ruby Psych
+"mapping values are not allowed" at ci.yml:342, while 16d44fd's ci.yml parses. GitHub refuses an invalid workflow file,
+so every job of the PR, not only e2e, would fail. No local step parsed the file.
+Rule: Every dictated CI or compose literal is run through a YAML parser in place before the design is sent; a `run:`
+whose command holds `: ` or ` #` uses a block scalar (`run: |`), and the test plan includes parsing every changed
+workflow file.
+
 ### 2026-12-06: One SIGALRM bound around a row of subTests, and a new decision guarded only at its leaf (#345, judge_design round 1, architecture)
 Section 2.8/7.1 put one `time_bound(10)` (a `BaseException`-derived exception) around `HeldLockTest`, whose calls
 run in `subTest`s. unittest's `subTest` records any exception with a bare `except:`, `BaseException` included, and
