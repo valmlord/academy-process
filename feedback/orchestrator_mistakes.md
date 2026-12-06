@@ -1804,3 +1804,16 @@ mutant step's `cd`, compared nothing; operations failed judge_design round 1 on 
 architect closed the class (own cwd per step, merge base with origin/main, fail-closed markers, trap restore).
 Rule: in a worktree session, every architect or tester brief that asks for a verification command names the base
 as origin/main (or the base SHA) and asks that each step set its own working directory and fail closed.
+
+### 2026-12-06: My procedure rehearsal ran hand-joined copies, so a hard-wrapped design passed it (#345)
+Before judge_design round 1 I rehearsed section 8 from scratch files I had joined by hand, and recorded it in the
+design as a pass. The design's inline commands were wrapped over several source lines; run as written, zsh broke
+them (a lone redirection line ran as NULLCMD `cat`, so every mutant would have read "survived"). Operations failed
+round 2 on it. Round 3 passed once every shell call was its own fence and I extracted the fences by a script and ran
+the extracted files. Separately, the size estimate missed by about 18% (1,328 against 1,572): the refusal-branch
+sweep that coder_mistakes requires (a red row for every raise and refusal) was not in the estimate. The worktree's
+process clone was also still on a merged task branch; `git -C .claude switch --no-track -c <task branch> origin/main`
+(an allowed verb, nothing lost) let init proceed.
+Rule: rehearse a tester procedure only from text extracted mechanically from the design file, never from a copy I
+typed; ask the architect from round 1 for one fence per shell call. A size estimate for code with refusal branches
+counts one row per raise or refusal branch, at the measured density.

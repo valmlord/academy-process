@@ -5479,3 +5479,35 @@ fails. Step 6 `cd`s into `services/workspace` and nothing returns to `$W`, so a 
 order runs step 9 from there, where the repo-root path matches nothing and it exits 0 having compared nothing.
 Rule: A verification command names its base by SHA or `origin/main` and is run with `git -C "$W"`, never a bare
 local branch name or a repo-root path after a step that changed directory.
+
+### 2026-12-06: One SIGALRM bound around a row of subTests, and a new decision guarded only at its leaf (#345, judge_design round 1, architecture)
+Section 2.8/7.1 put one `time_bound(10)` (a `BaseException`-derived exception) around `HeldLockTest`, whose calls
+run in `subTest`s. unittest's `subTest` records any exception with a bare `except:`, `BaseException` included, and
+the loop goes on: under M-l1 the first subTest is stopped at 10 s, the second blocks in `flock` with no alarm left
+(measured on Python 3.12: the second subTest ran its full sleep after the first one's alarm). M-l1 hangs instead of
+going red. Separately, D35 (rotation keeps the dump being restored) got one row on `rotate(keep=)` only; dropping
+`restoring=dump_path` in `cli` or keeping `rotate(dir, kind)` in `dump` leaves every row green.
+Rule: A one-shot alarm bounds one blocking call, so it sits inside each subTest, never around a loop of them; a new
+decision gets a row and a mutant at each link of its wiring (caller to leaf), not only at the leaf function.
+
+### 2026-12-06: T-pg cleanup leaves the postgres image's anonymous volume, and the tree check skips the mutated core files (#345, judge_design round 1, operations)
+Section 8.4 starts `docker run -d --name t345pg-<R> postgres:17.6-alpine` and cleans up with `docker rm -f t345pg-<R>`.
+The postgres 17 image declares `VOLUME /var/lib/postgresql/data`, so every run creates an anonymous volume, and
+`docker rm` without `-v` keeps it; S8 step 9's leftover listing greps volume names for `academy-t345-`, so it can
+never see that hash-named volume and still prints the clean "nothing after leftovers:". The #332 T-pg runs and the
+8.6 rehearsal each already left one. Separately, 8.2 step 1 snapshots only `git diff --name-only 16d44fd` plus
+untracked files, but M-l1 and M-e1 b mutate `lock.py` and `run.py`, which #345 does not change, so the final
+`tree-unchanged` check cannot see a mutant left in either file.
+Rule: For every container a procedure starts, list the volumes its image declares and name them run-unique so the
+cleanup and the leftover listing both reach them; a tree-unchanged snapshot covers every file a mutant or guard edits,
+not only the task's diff.
+
+### 2026-12-06: Tester commands hard-wrapped inside inline code do not run as written (#345, judge_design round 2, operations)
+Section 8 says every block "runs as written", but the commands of 8.2, 8.3 and 8.4-8.5 are inline code wrapped over
+several source lines; only 8.1 is fenced. Run literally in zsh at 16d44fd: 8.2 step 1 is a parse error (newline after
+`>`), step 2 runs `exit 0` as a command, step 4 runs `scripts docs` as a command. 8.3 call 0/2 breaks before
+`> "${P}/mut/<id>.base.log"`: zsh runs that line as NULLCMD `cat`, the suite prints to the terminal, the log stays
+empty and `echo "exit $?"` prints cat's 0 for a suite that exited 1, so a baseline reads green and every mutant reads
+"survived". The rehearsal of 8.6 ran hand-joined copies, so it did not test the text.
+Rule: Every command a tester must run verbatim is a fenced block holding one physical line per shell call, and the
+rehearsal runs the text copied from the design file, not a retyped copy.
