@@ -1705,6 +1705,29 @@ plus `--reporter=json` read by a small script (never by grepping human output), 
 run, for every pass rule to be tried once on real output of the exact command, and for a mutant revert that runs as
 the next call on every outcome.
 
+### 2026-12-06: Handoff text to undesigned issues took four extra design rounds (#348)
+judge_design for #348 passed 3/3 only in round 6. The code design held from round 2 on; rounds 2 to 5 each failed on
+one sentence in the text the design hands to other issues (#342, #343, #164): a claim that a retry of the deadline is
+safe, that a missing row "fails the deadline every time", that #343 and #164 consume CheckRun. Each rework brief
+fixed the flagged sentence and the judges then found the next one of the same kind. The rule that closed it came
+from the parent only in round 5: a handoff states what this issue guarantees (backed by its design or main
+file:line) and what the target issue must decide, as a question, never the behaviour, plans, consumers or ownership
+of an undesigned issue as fact. judge_code then passed in round 2 (round 1 failed on comments that named one cause
+for a branch several cases reach).
+Rule: when a design writes text for other issues (handoff comments, follow-up issues, "is #N's" lines), the first
+architect brief carries that handoff rule and asks for a table classifying every such sentence as guarantee or
+question. A rework brief for any comment or handoff finding asks the role to sweep every sentence of that kind.
+
+### 2026-12-04: Size estimates missed by about 40% after sketches, and the task had to split (#332)
+The VPS host tool design was judged 3/3 with a measured size of ~1,580 against a 1,600 bound. The coder stopped at
+1,810 written with ~2,230 projected: sketched modules (backup, restore, harness rows) grew once every failure line and
+test row the design promised was written out. The orchestrator split the issue (#332 core, #345 backup/restore) with
+the parked code kept under plans/. judge_code then took four rounds, all on test strength (rows that could not go red,
+a hanging mutant), not on behaviour; the brief allowed four rounds, overriding the usual two.
+Rule: when a design lands within 5% of its size bound, the planner names the split line before the coder starts, so an
+overrun is a planned cut and not a stop. A test that guards a blocking call carries its own time bound, so a mutant
+fails by assertion and not by the CI timeout (an unbounded sibling test still hangs the suite first).
+
 ### 2026-12-04: My E0 premise run checked a lock query without the filter the design used (#165)
 I verified P3 (waits show in pg_locks) with an unfiltered query. The design's helper filters by `pg_locks.database`,
 which is NULL for a transactionid wait, so the unique-index test could never see its wait; two judges failed round 1
@@ -1785,3 +1808,87 @@ them was the dropped `await`, so round 2 failed the same test again.
 Rule: Any number a design derives (a sum, a budget, a count) is recomputed by the tester from the code before it is
 copied into a comment, and the brief says so. When forwarding a fix for a test that guards an ordering or a wait,
 add the dropped-await or fire-and-forget mutant to the proof list myself, whatever the judge named.
+
+### 2026-12-06: Three design rounds on Node behaviour nobody had run (#330)
+judge_design passed 3/3 in round 3. The architect role has no shell, so the round-1 design rested on derived Node
+behaviour: a 417 that "closes at once" (it is keep-alive), a mutant (M5) that could not turn red under the 64 KiB
+high-water mark, and a case (27) whose client closed before the reset. My dry run before round 1 covered only the
+four new shell commands, not the derived red and green expectations. Operations measured them by building the design
+literally in a scratch copy and found two of the three. Round 2 then dropped the `checkExpectation` listener on the
+417 finding, and security found that the same listener was what cut unknown-Expect requests on an answered
+connection, so it came back in round 3. judge_code passed 3/3 in round 1, and the committed server.ts was byte for
+byte the operations judge's round-3 build.
+Rule: when the architect cannot run things, every derived red, green and mutant expectation is listed in the design
+as DERIVED, and the operations judge of round 1 is briefed to build the design literally and measure each one. When
+a finding says a piece of code has a false rationale, the rework brief asks what else that piece does before
+removing it.
+
+### 2026-12-05: Copy decisions and state sets dictated by the architect cost one round in each judge phase (#308)
+judge_design round 1 failed 0/3 on a plural rule that tied the pronoun to the CLDR category (21 read "21 урок,
+поэтому он не входит"), on hand-computed contrast ratios copied from the research, and on one copy key written
+three ways. judge_ux round 1 failed on AC100 and a States note that named the hidden states by class ("the #222
+error states", "every from-#220 state") while ten #222 states were in the shown set. Both texts were dictated by
+the design note, so the product-designer copied the defect faithfully.
+Rule: an architect brief for new Russian copy with a number asks for the noun and the agreeing words to be
+chosen separately and checked at 1, 2, 5, 11, 21, 101. A contrast figure in any design text comes from the
+validator output passed to the judges, never from research. A rule about which states show an element names the
+computed set (a data-state list and its complement against the States table), never a class of states.
+
+### 2026-12-04: The size was decided on the architect's case-count guess, twice (#38)
+
+The first #38 design estimated about 1,680 lines; the orchestrator chose one PR on that number. judge_design round 1
+measured the repo's own test density (20-37 lines per case against the design's ~14) and put the PR near 2,300, so the
+one-PR decision was reversed, then the remaining part still did not fit and split again (A1 store and delete, #327
+capture, #324 reader). Two rework passes went to scope, not to findings. The A1 that shipped measured 789 lines
+against an estimate of 735, once the estimate was built from named comparable files.
+Rule: the first architect brief asks for the size as cases per test file times the density of a named comparable file
+in this repo, with code, tests and ADR text as separate subtotals, and the split decision waits for that number.
+Also: when a split moves the closing PR to a new issue, do not mark the new issue "blocked by" the issue it closes;
+that is a cycle under the "blockers closed before start" rule. Block it by the sibling issue instead.
+
+### 2026-12-06: My architect brief for a test-only task did not pin the diff base, and round 1 failed on it (#341)
+The #341 brief asked for a mutant step and a "no src change" check but did not say that a worktree's local `main`
+can be far behind origin/main (here 68 commits). The design's step 9 diffed against local `main` and, after the
+mutant step's `cd`, compared nothing; operations failed judge_design round 1 on it. Round 2 passed 3/3 after the
+architect closed the class (own cwd per step, merge base with origin/main, fail-closed markers, trap restore).
+Rule: in a worktree session, every architect or tester brief that asks for a verification command names the base
+as origin/main (or the base SHA) and asks that each step set its own working directory and fail closed.
+
+### 2026-12-06: Design rounds grew with the tester plan, and nobody parsed the changed workflow (#359)
+judge_design took four rounds. The hook itself passed security from round 2; every later FAIL was in dictated
+text (false universals about where the switch comes from) or in tester machinery that the previous rework had
+added (an alarm that did not bound children, a trap restoring a stale backup, a kill by command-line match that
+could hit other sessions' calls). Round 4 passed only after the brief asked to remove machinery instead of adding
+it: mutants on copies under plans/, no kill outside the run's own process group. judge_code round 1 then failed on
+a dictated ci.yml step that was a plain YAML scalar with ": ", so the whole workflow would not load; the architect,
+three design rounds, the coder, the tester and two code judges had all passed it, because nobody parsed the file.
+Rule: from the second rework of a tester plan, the brief asks to remove mechanisms before adding any, and every
+kept mechanism names the check it makes that nothing simpler makes. Any task that changes a YAML or JSON file
+(workflow, compose, config) gets a parse of every changed file in the tester plan and in the operations judge
+brief, by the repo's own parser, with the base file shown parsing and a broken copy shown failing.
+
+### 2026-12-06: My procedure rehearsal ran hand-joined copies, so a hard-wrapped design passed it (#345)
+Before judge_design round 1 I rehearsed section 8 from scratch files I had joined by hand, and recorded it in the
+design as a pass. The design's inline commands were wrapped over several source lines; run as written, zsh broke
+them (a lone redirection line ran as NULLCMD `cat`, so every mutant would have read "survived"). Operations failed
+round 2 on it. Round 3 passed once every shell call was its own fence and I extracted the fences by a script and ran
+the extracted files. Separately, the size estimate missed by about 18% (1,328 against 1,572): the refusal-branch
+sweep that coder_mistakes requires (a red row for every raise and refusal) was not in the estimate. The worktree's
+process clone was also still on a merged task branch; `git -C .claude switch --no-track -c <task branch> origin/main`
+(an allowed verb, nothing lost) let init proceed.
+Rule: rehearse a tester procedure only from text extracted mechanically from the design file, never from a copy I
+typed; ask the architect from round 1 for one fence per shell call. A size estimate for code with refusal branches
+counts one row per raise or refusal branch, at the measured density.
+
+### 2026-12-06: A stream design passed my measuring step and still failed round 1 on library internals (#327)
+#327 was split (research measured 1,800-1,950 lines): part 1 is the archive read and key redactor, the capture went
+to a follow-up issue. The researcher measured the architect's sketch before round 1 (gate, P1-P9, 13 mutants exact),
+and round 1 still failed 0/3 on four things nobody had asked about: Docker holds the container lock while an archive
+streams (moby source), docker-modem's timeout can end a fully sent but unread response cleanly with bytes missing,
+the two-form key search was quadratic, and the redaction marker can re-form some keys. Round 2 passed 3/3 after one
+rework plus a second measured run; judge_code passed 3/3 in round 1. A weekly API limit stopped the tester mid-run;
+the tree was checked against the tester's own pristine hashes and the phase was rerun from the start.
+Rule: when a design hands out a stream from a library or daemon, the first architect brief asks for what the other
+end holds while it is open (locks, sockets), what each timeout does in every stream state (sending, sent but
+unread, ended), and the worst-case cost over every input the config accepts; the measuring step covers those rows
+before round 1, not only the sketch's own premises.
