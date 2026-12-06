@@ -1892,3 +1892,16 @@ Rule: when a design hands out a stream from a library or daemon, the first archi
 end holds while it is open (locks, sockets), what each timeout does in every stream state (sending, sent but
 unread, ended), and the worst-case cost over every input the config accepts; the measuring step covers those rows
 before round 1, not only the sketch's own premises.
+
+### 2026-12-06: A design sized by reading came in 40% over, and the architect never ran a premise (#164)
+The #164 design estimated about 1175 changed lines after the #377 split (1405 after round 3); the coder measured 1639,
+1584 with every planned cut, so the PR needed the parent's approval at 1692. The overrun sat in test helpers and
+stream.ts, files with no precedent in the repo. The architect role has no shell, so every premise and mutant red was
+decided by reading; operations ran P2, P4, P7 and the stalled-pipe premise in round 1 and found the keepalive claim
+false, and judge_code round 1 still found two guards (SSE headers, keepalive clear) that no design round had asked
+to test. Design took three rounds, code two.
+Rule: when the architect's estimate is near the bound and the work adds a new kind of file (first streaming route,
+first test harness of its kind), ask the parent for the size bound before the coder starts, with the estimate's
+range raised by a third. Before judge_design, list the premises the design rests on and run the cheap ones (or ask
+the operations judge to); and brief the architect to give every resource that cleanup releases (timers, listeners,
+slots, headers that change behaviour) a test that goes red when it is removed.

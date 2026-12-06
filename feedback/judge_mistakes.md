@@ -1309,3 +1309,20 @@ Its `run:` was a plain scalar holding `': '` (`grep -F 'web: e2e read hold on'`)
 parse; operations caught it. A text review of YAML does not see that a plain scalar may not contain `: `.
 Rule: For every added or changed line in a workflow or compose YAML, check that a plain scalar holds no `: ` or ` #`
 and starts with no indicator character, or require the tester's parse of the file at the commit, before PASS.
+
+### 2026-12-06: Round-1 finding sized a dropped stream's slot by TCP detection only, missing the stream's own end (#164, judge_design round 2, operations)
+In round 1 I wrote that "a slot of a silently dropped stream stays held for minutes" (until the hop's retransmission
+timeout) and asked the design to size the per-user bound of 12 against that. The design's own T1 frees the slot when
+the run ends: the registry wakes the listener, the pump sends `end` and cleanup releases the slot, and none of that
+touches the socket (scratch run: `close()` after a stalled writer does not throw). So the hold time is the earlier of
+the run's end (bounded by #343's deadline) and TCP detection. Round 2 copied my premise into Q6 and F9, where it would
+have become a wrong comment above `CHECK_STREAMS_PER_USER`. That cost a round.
+Rule: When a finding states how long a resource is held, list every path in the design that releases it (its own
+exit table included) and give the earliest one as the bound, not only the slowest external one.
+
+### 2026-12-06: Three design rounds passed the stream test plan without a header or timer guard (#164, judge_design rounds 1-3, operations)
+The operations judge read the SSE headers and the keepalive cleanup in the design and passed them, but never checked
+that a test would go red without them. In judge_code both mutants (`no-transform` dropped, `clearInterval` dropped)
+survived all tests, and `no-transform` turned out load-bearing against Next's own gzip.
+Rule: For every operational contract in a design (headers, timers, slots), name the test that fails without it before
+passing the design.
