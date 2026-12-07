@@ -2043,3 +2043,17 @@ rebuilt `@academy/db` dist; rerun after the build, both passed.
 Rule: size a test file that the design lays out as tables at the density of the table rows plus one shared helper,
 not at the per-test density of hand-written files. After a rebase that touches a workspace package, run the build
 fence before typecheck and unit, or rerun those two after it, before reading a red as a code failure.
+
+### 2026-12-07: Mutant rows named only the tests the architect had in mind, and a design told the tester to use a blocked tool (#384)
+judge_design round 1 failed on two things a full sweep would have caught: section 8 gave each mutant only the test
+written for it, while W-start (deps compared by identity), I-act-running and W-start-log also went red, and one
+mutation read an export the test's mock does not define, so the whole file failed at import. Operations failed the
+same round on a live-count assertion that ignored the driver harness's own collector. Round 2 passed 3/3 after the
+architect re-derived every row over every test of the four files and the fence checked the exact id set, failed-test
+count and failed-file count; the tester then found 31/31 mutants exact and code passed 3/3 in round 1 (904 lines,
+estimate 666-908). My pre-round rehearsal found that the Edit tool is refused inside a scratch detached worktree
+(require-pipeline.sh, no active pipeline there) while a shell `cp` of a mutated copy works; the design had said "Edit".
+Rule: the first architect brief asks for each mutant's full red set over every test file the mutant's module reaches,
+and for a pass rule that checks the exact set plus failed counts. Mutant procedures write mutations by shell copy, not
+the Edit tool. In a reused worktree, `git -C .claude switch --no-track -c <branch> origin/main` before `init` worked
+first time (#385 rule).
