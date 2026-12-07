@@ -6027,6 +6027,33 @@ Rule: When tracing a mutant to its symptom, follow it through every call it reac
 included (read the installed version's source), and when a mutant can take two shapes (stop before the library call,
 or not), name the symptom of each.
 
+### 2026-12-07: A "wait until the session is active" helper matched every short statement, not the one to kill (#369, judge_design round 1, architecture)
+T5 starts `migrateDatabase` and at once polls `pg_stat_activity` for any other session of the database in state
+`active`, then terminates it. Before `pg_sleep` the migration session runs set_config, pg_advisory_lock, CREATE SCHEMA,
+CREATE TABLE and a select, each briefly `active`; a poll that lands on one kills the session at the connect or lock
+stage, so `error.stage` is not `apply` and (by the design's own lock-stage derivation) no line is logged. The test is
+flaky by construction. Separately, M4's red reason named the `waitUntil` timeout, but that error is thrown inside the
+transaction callback and drizzle replaces it with the failed rollback, so the test goes red on the call count instead.
+Rule: A helper that waits for a server state before acting names the exact statement or wait event it waits for
+(e.g. `wait_event = 'PgSleep'`), and a mutant's red reason is traced through the error-replacing layers it passes.
+
+### 2026-12-07: Mutant red reasons and the step-3 pass check assumed vitest output that the run never prints (#369, judge_design round 1, operations)
+M1 and M8 expected "vitest also prints Uncaught Exception and the run exits 1", but vitest 5.0.5 drops its own
+uncaught report whenever a second `uncaughtException` listener exists (init chunk `catchError`: "if there is another
+listener, assume that it's handled by user code"), and the design installs exactly that collector; measured: M1 run
+red only on the `escaped` assertion, 0 "Errors" lines. Tester step 3 asked to see T1, T2, T5, I8, I8b "listed as
+passed", which the default reporter does not do in a non-TTY run (measured: only "Tests 2 passed"); that needs
+`--reporter=verbose`.
+Rule: Every expected output a tester procedure names (a red reason, a listed test, a summary line) is produced once by
+the exact command and setup of the procedure before the design states it.
+
+### 2026-12-07: A mutant on a shared helper named only one red test (#369, judge_design round 2, architecture)
+M7 ("log `unknown` regardless of `code`") listed T1 as the only red test, but the design itself made the code
+extraction one function shared with the idle logger. Applied there, I8b also goes red, and the tester procedure treats
+any extra red test as a finding. The row named neither the mutation site nor the second red test.
+Rule: Each mutant row names the exact function or line it changes; if that code is shared, list every test that goes
+red through every caller.
+
 ### 2026-12-07: R1/R2 residuals built on a stop overtaken in the service's queue (#377, judge_design round 1, security)
 The #377 design and its ADR text said a stop or DELETE queued behind a slow `PUT W`, which web gave up on after
 120 s, can end a check started after the mark was dropped. The service's one `KeyedMutex` (`services/workspace/src/
