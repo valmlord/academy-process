@@ -632,6 +632,12 @@ Rule: a test that runs two operations concurrently and indexes a shared fake arr
 (wait for the first to reach the fake before starting the second), and the coder runs every such test 20 times alone
 before calling the commit done.
 
+### 2026-12-07: An edited comment line was left with the old line's tail appended (#387, judge_code round 1, architecture)
+client.ts:136 became a 138-character comment line: the edit replaced the middle of a three-line comment and joined
+the next line's text onto it instead of rewrapping. biome does not wrap comments, so lint passed.
+Rule: After editing a comment block, rewrap it to the 100-column width and run
+`awk 'length>100' <file>` on every changed file before handing back.
+
 ### 2026-12-07: New record fields made the module header's list of field kinds false (#396, judge_code round 1, architecture)
 `log.ts:6-10` says "every field is a closed string union, an id or a count". #396 added `hasStarted: boolean` and
 `httpStatus: number` (an HTTP status, not a count) to the union, so the sentence is now false for two of the nine
