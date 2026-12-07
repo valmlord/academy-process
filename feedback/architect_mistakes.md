@@ -6361,3 +6361,124 @@ unsubscribe, so built literally the test is red on correct code: measured 1 befo
 abort and 1 at the end. MB1's stated red value (1) was the green value.
 Rule: A count assertion carried from another test file lists every subscriber or holder the new file's own harness
 adds, and states the value before, during and after, not only the copied absolute.
+
+### 2026-12-07: Stream opener mapped session expiry to 401 only, missing the proxy's redirect (#166, judge_design round 1, security)
+The A1 design's opener (section 4.2 O1-O3) treats any 200 as an open stream and expects a lost session as a 401
+(C10, F5). apps/web/proxy.ts sends every non-public path without a session cookie, `/api/...` included, a 307 to
+`/sign-in`; `fetch` follows it by default and the opener gets 200 `text/html` with `response.redirected` true
+(measured with a node probe). An expired cookie the browser dropped thus becomes an "open" stream that ends at once,
+a failed try, and after N tries "Не удалось получить результат проверки" instead of the session expiry, and the
+sign-in page's HTML is fed to the SSE parser. The design also gave no row for a handler that throws inside the read
+loop, so the body reader's cancellation on that exit was unspecified.
+Rule: For a client of an authenticated route, read the proxy/middleware in front of it and list every response the
+unauthenticated request really gets (redirects followed by fetch included); and give the read loop one exit table
+where every exit other than `done` cancels the reader.
+
+### 2026-12-07: Reconnect table left a stale confirm timer, and mutant rows did not follow from the test spec (#166, judge_design round 1, architecture)
+Section 4.4 C6 (first connection after `#follow` closes before its confirm window) starts a cycle but does not clear
+the confirm timer C1 armed; C7 clears it, C6 does not, and the invariant names only {connection, retry timer}. The
+stale timer fires with a cycle open, so C3 emits `running`, ends the cycle and reads with no connection open, and
+the retry timer then finds no cycle: the machine sits in `following` with no stream. The mapping for #408 also
+claimed the end read's `latestFinishedAttempt` "is the ended run" without any id check (a later run of another tab
+can finish before the read answers). In section 10, GM2 (no gap) also makes U-gap-6 red (no text ever waits), MM3
+is only red if U-cb-R4 has a failed try before its confirming try (unstated), PM6 is called equivalent although a
+comment line with content becomes an event, and protocol.test.ts was sized at 13 lines per case against its named
+comparable lib/terminal/protocol.test.ts at 82/4 = 20.5.
+Rule: Give every timer its own clear in every row that ends its owner (and name it in the invariant); derive each
+mutant's red set from the test's written arrange, not from its title; size each test file with its own named
+comparable.
+
+### 2026-12-07: Size estimate 33 percent low and a mutant pass rule that fails on a correct build (#166, judge_design round 1, operations)
+The operations judge built the design literally in a scratch copy (copy, protocol, status gap, machine, harness, the
+77 ids; lint and tsc clean, all 77 green). Measured size 1944 (production 781, tests 1163) against the estimate 1464
+and the hard stop 1650; even with every blank line removed it is 1723. The density method budgeted 13 lines per case
+and left out the test-side fakes (fake fetch and body 70 lines, harness 198 against 135). Block M's pass rule compares
+the "failed files" column with vitest's `numFailedTestSuites`, which in vitest 5.0.5 counts every failed `describe`
+as well as the file (JsonReporter `getSuites`): a red test inside one `describe` gives 2, so all 31 rows read
+`IDS FAIL` on a correct build; RUN-1's probe had no `describe`, so P6 was "confirmed" on the one shape that hides it.
+Counting `testResults` with status failed, 30 of 31 rows matched exactly; GM2 gave U-gap-1 2 6, not 1 2 4.
+Rule: A premise run must use the shape the real files will have (describe blocks, it.each), and a size estimate
+must be checked against a measured build of at least one module with its test harness before it is set against a
+hard stop.
+
+### 2026-12-07: Closed the stale-timer class for the machine only, and dictated an unchecked "because" (#166 A1, judge_design round 2, architecture)
+Round 1's blocker was a timer whose firing finds a state it was not armed for. Round 2 built the timer table for
+CheckBarMachine and stated "the machine holds no gap timer, that is StatusTextGap's", so StatusTextGap kept the same
+class: T1 flushes when allowed without cancelling an armed timer (in a browser a timer can be due but not yet fired:
+throttled hidden tab, long task), T4 then arms a second one, and T5 flushes without re-checking "allowed". The stale
+timer sets the re-set text right after the "" of a B9 re-announce, so the #34 bullet "empty, then the text after
+CHECK_STATUS_TEXT_GAP_MS" breaks and both stated invariants (one timer, onText at least gapMs apart) are false. Same
+round: K16 says an out-of-phase start answer is "older than what is shown", but with P4 (actions answered in order)
+an answer that arrives after attach was computed after the 409 that caused the attach, so it is newer.
+Rule: When a finding names a class, apply its decision table to every timer of the change, each module included;
+and check each dictated "because" against the design's own premises (here P4) before writing it.
+
+### 2026-12-07: Re-checked the rewritten reasons against P4 only, not against every phase they claim to cover (#166 A1, judge_design round 3, architecture)
+Round 3 rewrote D7/K7, D10/K16 and K5 to be true under P4, but each new reason is still stated for every phase while
+holding in only some. K7 says only the newest read "was issued for the phase the machine is in now"; reads are issued
+in `following` (C3, `#follow`) and `ending` (C4), and C6, C8, C9 change the phase without a read, so after #follow,
+C6, C3, C6 both pending reads were issued in `following` and the machine is in `reconnecting`. K16/D10 say the
+start-table action "would set idle with the attached run's connection open", but an out-of-phase answer also arrives
+in `ending`, `stream-failed` and `stream-not-found` (S4a is one), where no connection is open. K5 says the end read
+reports the attach-named run "as running or finished", dropping the "or a run that finished after it" that round 1
+required for the same read. Separately, 4.4 Helpers and question 6 claim the token makes A1 tolerate a handler called
+inside the open call; the token is current then, so a synchronous `end` inside `#follow`'s open runs C4 (end read),
+then `#follow` emits `running` and issues an attach read that supersedes the end read: stuck in `ending`.
+Rule: For every dictated reason or tolerance claim, list each phase (or call site) it covers and walk the claim in
+each, including phases a row reaches without issuing a read and handlers fired re-entrantly inside the machine's own
+call.
+
+### 2026-12-07: Dispose and expiry guards tested on two public inputs, not the third (#166 A1, judge_design round 4, security)
+Round 4 (R4-5) found that `start()` and `reconnect()` acted after `dispose()` and added a guard, a test (X1f, X1e) and
+a mutant (MM26, MM25) for each. `attach()`, the third public input and the one #408 calls from another machine's
+async 409 answer (F11), got neither: the Attach table row "session-expired, disposed: nothing" is dictated, but no
+test calls `attach()` after `dispose()` or after `#expire()`, and no mutant drops either check. Del5 and T15 claim
+"nothing after dispose" with X1d-X1f as evidence. Without the guard, an attach after dispose opens a stream and
+reconnect timers on an unmounted page (a server stream slot of the user's 12, statuses to a dead page), and an
+attach after expiry opens a stream that is refused 401 and calls `onSessionExpired` a second time. Dispose changes no
+phase, so a phase switch alone does not catch it: the same omission the design itself made for `start()` and
+`reconnect()` in round 3.
+Rule: When a guard is added to one public input for a state (disposed, expired), list every public input of the
+class and give each the same guard, its test and its mutant in the same round.
+
+### 2026-12-07: "Nothing after dispose" checked per input, not inside a step that calls the caller back (#166 A1, judge_design round 5, security)
+Round 5's table "After dispose and after expiry, by public input" guards every public method and every continuation
+at its entry. It does not cover a dispose that arrives inside a step: C6 calls `onStatus(reconnecting)` and then
+arms the retry timer, C12 calls `onStatus(reconnecting)` and then opens a connection, and the end read row calls
+`onStatus(ended)` and then runs `#follow(Y)`, which opens a stream. If the page disposes the machine from inside
+that callback (an unmount flushed synchronously, e.g. through `flushSync`, which the lesson layout already uses),
+the rest of the step opens a stream or arms a timer on a disposed machine: a slot of the user's 12 held until the
+run ends, a cycle of tries no one can stop, and `onStatus` after `dispose()`. Del5, PF9 and the table claim the
+opposite; neither a guard nor a contract asked of #408 ("callbacks never call a machine method synchronously", as
+`environment-panel.tsx` defers its own with `queueMicrotask`) states why it cannot happen.
+Rule: For a "nothing after X" guarantee, walk every step that calls a callback and then still acts (opens, arms,
+emits), and either do the acting before the callback, re-check the guard after it, or state the no-reentry contract
+with the caller, with a test or the question that holds it.
+
+### 2026-12-07: Rejection arms left out of the dispose/expiry table, and MM10's set derived from a guessed timer rule (#166 A1, judge_design round 5, architecture)
+The round-5 table "After dispose and after expiry, by public input" has one row per continuation, but its start and
+read rows are tested only with a resolved answer (X1d, X1h, E1d, E1f). The design itself calls the start's rejection
+"the `.catch` path, which runs the same first condition", and the precedent `TerminalMachine.#call` repeats its guard
+in both `then` arms, so a coder following it writes a second guard site that no test reaches: a read or start that
+rejects after dispose (or a pending end read that rejects after a start answer expired the session in `ending`)
+emits `onView` / `onStatus(end-unreadable)` / `start-failed` on a dead or expired machine. Separately, MM10's red
+set (R1 R3 R10 R11a) rests on P16, left DERIVED "as I recall it". Measured (vitest 5.0.5): a 0 ms timer armed during
+an advance is due 1 ms later (fake-timers' duringTick rule), so it does not fire in the same 1 ms advance and R10 is
+green. And R11b is red under MM10 on the design's own premise: the 0 ms retry opens streams[1] 2 s early, so its
+outcome timer fails it inside "advance the answer time". The correct set is R1 R3 R11a R11b.
+Rule: A guard row covers every arm of a continuation (resolved and rejected) or dictates one function both arms
+enter; and a premise a mutant's red set rests on is measured in the round that introduces it, then the set is
+re-derived by replaying each test's arrange with the mutated timings, not by naming the step that "looks between".
+
+### 2026-12-07: A dictated comment fails the design's own language block, and MM10's row fails block M (#166 A1, judge_design round 5, operations)
+The operations judge built round 5 literally in a scratch clone at 43c07a4 (size 1703 against 1715 DERIVED; T, G
+with 60 ids, S, N on all three files green). Block L is red on the literal build: K21, new in round 5, dictates the
+comment `checks.md offers "Переподключиться" after a failed cycle, ...` above `RECONNECT_PHASES` in machine.ts,
+and block L rejects any Cyrillic in machine.ts (the global rule also makes a Russian comment a review blocker).
+With K21 reading "the reconnect action" instead, block L prints LANG OK. Block M for MM10 prints IDS FAIL
+(failed R1 R3 R11a R11b, expected R1 R3 R10 R11a): P16 is false (a 0 ms timer armed during an advance is due 1 ms
+later, measured), and R11a/R11b time their answer from a retry that MM10 moves 2 s earlier. 49 of 50 mutant rows
+matched exactly.
+Rule: Run every text a design dictates into a source file through the design's own checks (language, lint) before
+handing it over, and mark a mutant row DERIVED-unmeasured only when its premise run is listed as a blocker for the
+tester.

@@ -1368,3 +1368,11 @@ but did not grep ADR-0007 for other sentences about the deadline. Rule 3's fourt
 and R34-15's "only when web's runner itself failed" were already false under round 1's text; round 2 had to raise it.
 Rule: For an ADR amendment that adds behaviour, grep the ADR for the same subject and list each standing sentence the
 point makes false, in the first round.
+
+### 2026-12-07: Four rounds checked "nothing after dispose" per public input, never a dispose from inside a callback (#166 A1, judge_design rounds 1-4, security)
+I reviewed the machine's dispose guards input by input (round 4 FAILed on attach) and never asked what a step does
+after it calls `onStatus` / `onView`. C6 arms its retry timer, C12 opens its connection and the end read row runs
+`#follow` after the callback, so a page that disposes the machine from inside that callback gets a stream or timer on
+a disposed machine. Round 5 had to raise it, the last round without Stepan's word.
+Rule: For a lifecycle guarantee ("nothing after dispose"), list the steps that call out to the caller and then keep
+acting, in the first round, next to the per-input guards.

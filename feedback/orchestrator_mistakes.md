@@ -2057,3 +2057,14 @@ Rule: the first architect brief asks for each mutant's full red set over every t
 and for a pass rule that checks the exact set plus failed counts. Mutant procedures write mutations by shell copy, not
 the Edit tool. In a reused worktree, `git -C .claude switch --no-track -c <branch> origin/main` before `init` worked
 first time (#385 rule).
+
+## 2026-12-07: #166 A1 (check run state machine): six design rounds, and a size estimate taken from a judge's build
+Design took six rounds. Rounds 4 and 5 each failed on one more case of the same class: something acting after dispose
+or expiry, first per public input, then on a rejected answer, then from inside a callback. Round 6 passed only after the
+brief asked for a full audit of every place that calls a page callback and then acts, recorded in one table. The size
+gate was set from the operations judge's literal build (1776). The coder's build of the same design measured 1985,
+because the coder kept code-style's blank lines between arrange, act and assert and biome expanded the it.each rows.
+The parent raised the hard stop to 2050 rather than trade a style rule for a number. Rule: for a machine with a
+dispose method, the first architect brief asks for one table of every public input, every continuation (both arms)
+and every callback-then-act site against after-dispose and after-expiry. Before a size limit is set from a judge's
+literal build, add about 12 percent for test layout, or have the judge build to code-style's layout.
