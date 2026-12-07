@@ -2076,6 +2076,17 @@ and for a pass rule that checks the exact set plus failed counts. Mutant procedu
 the Edit tool. In a reused worktree, `git -C .claude switch --no-track -c <branch> origin/main` before `init` worked
 first time (#385 rule).
 
+### 2026-12-07: A wording-only design note took five judge_design rounds and two judge_ux rounds (#406)
+The design was sound from round 2; rounds 2 to 5 each failed on one copy of a decision that disagreed with another
+copy: a focus target present in section 1 but not in A8 or an AC, a rule named by label ("the B9 re-set") in one
+place and by cause in another, a range label ("B1-B26") widened in two of three places. judge_ux then failed on two
+more texts the edit list never named (a third "B1-B26", and a quiz.md table that lists every status-line state but
+not the new summary 8). In judge_ux the ux-researcher is gated out, so the product-designer made the fix.
+Rule: when a design adds a state, a summary number or an id range, the first architect brief asks for a grep of
+design/ for every exhaustive list of that kind (state lists, "B1-Bn" ranges, "summaries 1-n", tables keyed on the
+status line) and an edit for each hit or a reason to leave it; every rework brief asks for a decision x state table
+over every row, edit and AC that restates the decision, not only the line a judge cited.
+
 ### 2026-12-07: My rehearsal left a registered scratch worktree, and a design check used a tool macOS lacks (#411)
 Design passed in two rounds, code 3/3 in round 1 (960 lines, estimate 915-935 after round 1; 52 tests, 27 mutants, all
 exact). Before round 1 I rehearsed the design's blocks from extracted fences: P, W1 and RUN passed, but W1 made a
