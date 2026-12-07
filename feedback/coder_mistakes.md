@@ -631,3 +631,11 @@ for the first push (`vi.waitFor(() => expect(removals).toHaveLength(1))`) before
 Rule: a test that runs two operations concurrently and indexes a shared fake array forces the order it relies on
 (wait for the first to reach the fake before starting the second), and the coder runs every such test 20 times alone
 before calling the commit done.
+
+### 2026-12-07: New record fields made the module header's list of field kinds false (#396, judge_code round 1, architecture)
+`log.ts:6-10` says "every field is a closed string union, an id or a count". #396 added `hasStarted: boolean` and
+`httpStatus: number` (an HTTP status, not a count) to the union, so the sentence is now false for two of the nine
+fields. The design did not list the header among the changed or unchanged parts; the coder edited the union and FIELDS
+right below it and did not reread it.
+Rule: When a change adds a member to a set (fields, events, cases), grep the file's comments for every sentence that
+enumerates that set's kinds ("every field is", "only", "each") and update each in the same change.

@@ -6198,3 +6198,14 @@ attribution rule the tester would report that second reason as a finding. The co
 paths only, not from the test helpers' exits.
 Rule: When writing a mutant's expected failure output, walk every exit of every test helper the failing test calls
 (a throw after a checkout included) and what the `afterEach` then waits on, not only the code under test.
+
+### 2026-12-07: Closed-set log field tested only with non-slug junk, and the secret called "free text" (#396, judge_design round 1, security)
+Section 5 claimed `fault` prints only one of seven fixed strings, but every value the tests feed it outside the set
+(`Failed query: LOG-MARKER-Q7X`) has a space and upper case, and every in-set value is slug-shaped. So the mutant
+`["fault", "fault", isSlug]` (shape instead of membership) passes U-log-5, U-log-7 and U-log-9, and the closed set is
+unproven. The same section said the service secret is "free text" that fails the slug pattern unless slug-shaped,
+while the repo generates it with `openssl rand -hex 32` (.env.example:90, README.md:48): 64 lower-case hex characters,
+which always pass the id predicate. The real reason the secret cannot print is that the driver never holds it.
+Rule: For every closed-set predicate, include a negative value that passes the next-weaker predicate in the same file
+(here a slug-shaped non-member such as the attempt UUID) and list "set replaced by shape" as a mutant; before calling a
+secret "free text", read how the repo generates it and run that format through every shape predicate.

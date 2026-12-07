@@ -1996,3 +1996,10 @@ refused again ("tracks main"). Both were fixed with agent verbs: confirm the old
 merged process PR head, `switch -c <new> origin/main`, then `branch --unset-upstream <new>`.
 Rule: Before `init` in a reused worktree session, check `git -C .claude status -sb`; if it is on a merged task branch,
 cut the new process branch with `switch -c <branch> origin/main` and unset its upstream in the same step.
+
+### 2026-12-07: Neither brief asked for a sweep of existing comments that list the changed set (#396, judge_code round 1)
+The design reviewed only the comments it added, and my coder brief asked to re-read "every comment you added". The
+module header of log.ts listed the kinds of record fields ("a closed string union, an id or a count") and became false
+when the change added a boolean and an HTTP status. It cost a code round on a comment-only fix.
+Rule: When a change adds members to a union, a field table or an event list, the architect brief asks the design to
+list every existing comment that enumerates that set, and the coder brief asks to update each one in the same change.
