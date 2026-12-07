@@ -2297,3 +2297,112 @@ Design 7.1.4 dictated "every from-#220 state draws it", false for the ~17 from-#
 product-designer copied both verbatim.
 Rule: An AC's or note's negative set is the exact complement of its positive set (by state name or "every state not in
 the list"), never a class label; check every class label against the States table's own use of it before dictating.
+
+### 2026-12-07: B34 split from B14 dropped its focus rule, and B29 re-sets a summary 1 the line already holds (#406, judge_design round 1, accessibility)
+Design C11 moved "a try delivers the run's end, and its read fails" out of B14 into the new B34, whose rows are "as
+the stream left them (results received)", the same row update B14 makes. B14 keeps "'Подробности' in an open row whose
+result changed -> that row's button"; B34 (C12, section 1 row) says focus "-" / "not moved (nothing focused removed)",
+so focus on that "Подробности" is lost to body when the read fails. The rewritten B17 ("a try delivers the run's end")
+also lacks the rule, though a manual cycle now lasts up to about 60 s, long enough to Tab into an open row. Separately,
+B29 sets "summary 1 (as B8)", "announced: yes when a text is set", after the 409 attach (B5-B7) and after a held
+reconnect (B13), both of which B30 itself says already set summary 1; under checks.md:317's general equal-string
+re-set clause (kept by C8) that is a second "Идёт проверка" announcement for no change, while AC27 drops it.
+Rule: When a design splits a transition row by a new condition, carry every "removed control -> focus target" pair of
+the original row into each split row whose control update is the same; and every rule that sets a text names the
+case where the line already holds it (nothing set, or a re-set) explicitly.
+
+### 2026-12-07: Check-state error pairs the info "недоступен" wording with the destructive load-error Alert (#406, judge_design round 1, consistency)
+plans/406-design.md picks the composition of `#state-quiz-load-error` (destructive `.alert`, h3 `.alert-title`) for the
+check-state error but titles it "Результаты проверок недоступны", justified by "История попыток недоступна" and
+"Прогресс недоступен". Those two are `.icon-note` headings with the `info` icon (lesson prototype.html:2410, dashboard
+prototype.html:208, system/README.md:254-255); every destructive load-error Alert title in design/ reads "Не удалось
+загрузить ..." (text, quiz, course, courses). One state now mixes the two families. The same note also wrote B32 as
+"refused" in ia.md I1 and acceptance A8 while the server answers `start-failed` (start.ts:236) and its own B32 row says
+"answered", and wrote B31's nothing-to-run outcome as "summary 6" in A2 and AC114 but "6 or 5" everywhere else.
+Rule: Before naming a new error title, grep design/ for the composition it reuses and take the title pattern of that
+composition, not of a different one; and write each decision (status word, summary set) with the same words in every
+file of the edit list, checked against the server's answer kind.
+
+### 2026-12-07: The no-baseline state B28 was walked only at load, not through a run, and the quiz Q1 edit dropped the earlier-send read (#406, judge_design round 1, usability)
+plans/406-design.md defines B28 (check state unreadable on load, no baseline) and B29 (the first read that succeeds:
+"otherwise nothing set (as B11), unless the read follows the end of a run this page followed"). It never walked B28 ->
+"Проверить" (B4, no read after `started`) -> the stream gives up (B15) or the end read fails (B34) -> a visibility
+re-read that succeeds. B29 then sets nothing, so the tab stays in "Не удалось получить результат проверки" with
+"Проверить" `aria-disabled` "Результат проверки ещё не получен" while the rows B29 just rendered show the run's result.
+That contradicts the note's own B34 "Because" ("a later visibility re-read ... shows the end text (B9)", which needs a
+baseline) and checks.md:348-351 ("B11 cannot occur there"). The note also gives three answers for what Проверки shows
+during and after a run started in B28 (row 23 "no check rows", row 27 "rows from the stream", row 28 "rows as the
+stream left them"), so F13.3 is undefined there. Separately, quiz.md edit Q1 says an answer after B28 "compares with
+none", but quiz.md:176-177 counts the answer to an earlier send as a read, so a second send would carry the lesson line
+again and break "once in this page view".
+Rule: For every new "no baseline / not yet read" state, walk it through each transition that can follow (a run started
+from it, each way that run ends, the next background read) and check every row that cites the baseline; and before
+writing "compares with none", reread the full list of reads the rule being amended counts.
+
+### 2026-12-07: B31's open-row focus missing from A8, and a B28 sentence giving every failed read B30's "nothing" (#406, judge_design round 2, consistency)
+The round-2 sweep said every row that removes "Подробности" in an open row (B9, B14, B17, B31, B34) names that
+row's button. Section 1 and C12 B31 do, but A8's B31 row in the acceptance B-table says only "stays on
+"Проверить"" (the existing B10 row it mirrors names "the row's button"), and AC114 says "focus still on it" with
+no open-row case, while AC115 (c) gives B34 that case. In C13 the B28 bullet says the error "stays until a
+check-state read succeeds, whichever starts it ... a read that fails changes nothing (B30)", but C12 scopes B30
+to the visibility, 409 and held-reconnect reads; a failed read after a refused press sets summary 4 (B31), a
+failed read after a run's end sets summary 3 (B34), and a failed "Повторить" moves focus to the error h3 (R2).
+Rule: A sweep claim ("every row that ... names ...") is checked by grepping each listed B id in every table and
+AC that holds it (section 1, C12, A7/A8, AC), and a sentence that cites one B row for "a read that fails" names
+the other failing reads that state does not cover.
+
+### 2026-12-07: C8 limits the press re-set to "summary 4 or 8 again", leaving B31's equal "Урок пройден" unannounced (#406, judge_design round 2, accessibility)
+Round 2 narrowed the equal-string re-set (C8 `plans/406-design.md:200-206`, A5 `:591-593`) to B9 and "a press of
+"Проверить" answered with the text the line holds (summary 4 or 8 again, B31-B33)", and says every other equal
+text is not set again. B31 can also answer with summary 5: the line shows "Урок пройден" from a run's end with
+"Проверить" enabled (`checks.md:300`, S1 re-runs passed `command` checks), a deploy then leaves only passed checks
+that spend tokens (S12; C14 itself names "or a deploy"), the press is refused `no-check-in-next-run`, and the
+re-read sets "Урок пройден" again. By C8 as written nothing is set and nothing announced; "Проверить" turns
+`aria-disabled` "Проверки завершены" silently (R1 reasons are not live), so the press goes unanswered, against
+C8's own "because every press must be answered". AC114 tests only "a second press" with the same text.
+Rule: When a rule is narrowed to a list of summaries, walk every summary each listed B row can set against every
+text the line can hold at that moment, and state the case by its cause (any text a press's answer sets), not by
+the summaries one happened to think of.
+
+### 2026-12-07: B29's "as B8" focus case (a removed "Открыть результаты") missing from section 1, A8 and AC113 (#406, judge_design round 3, accessibility)
+C12 B29 (`plans/406-design.md:297`) ends its focus column with "otherwise as B8, B9 or B10", but section 1 B29
+(`:80`) and A8 B29 (`:667`) list only the Alert -> `#checks-heading` and a removed "Переподключиться" ->
+"Проверить", and AC113 (`:729`) says focus moves "only when focus was in the Alert". The B8 case is reachable after
+B28: a press answered B32 or B33 shows "Открыть результаты" and leaves the Alert; the learner Tabs to it, a run
+starts in another tab, a visibility re-read succeeds (B29, run going, as B8) and B8 removes "Открыть результаты",
+whose focus target "Проверить" the acceptance table and the AC never name, so a build that follows them drops focus
+to body (R2). B31's run-going case ("as B8", `:85`, `:299`, `:669`) has the same gap: no removal listed for it and
+A8 names B8's open-row trigger as "whose result changed" instead of "whose check the run includes".
+Rule: When a row's text column says "as B<n>", copy B<n>'s full removed-control -> focus pairs into that row's focus
+column in every table and AC that restates it (section 1, C12, A8, the AC), not only the pairs new to the row.
+
+### 2026-12-07: R4-1 left AC114's attach case without two of B8's pairs, and R4-2 named B10 in C8 but not in acc (#406, judge_design round 4, consistency)
+R4-1 says AC114's attach case "gets the same pairs", and the round 4 sweep (`plans/406-design.md:882-885`) says every
+"as B8" case names B8's removed controls, but AC114 (`:775-776`) names only "Открыть результаты" -> "Проверить" and
+the open-row pair; "К окружению" and "Переподключиться", listed in section 1 B31 (`:112`), C12 B31 (`:327`) and A8
+B31 (`:697`), are missing. R4-2 makes C8 (`:263-264`) re-set an equal text in "B9 or B10", and claims A5 and AC27
+(A16) name the re-set "by the same cause"; A5 (acc `:894`) does, but AC27 as edited by A16 (`:732-734`) names it by
+label, "except the B9 re-set", and acc's B10 row (`:938`) lacks B9's "(an equal one re-set after the gap)", so the
+binding AC drops the equal "Урок пройден" that C8 re-sets.
+Rule: After a sweep that claims a phrase is in N places, grep the phrase itself and count the hits; when an edit
+adds a state label to a rule, grep the acceptance notes for every place that names the rule by label and edit each.
+
+### 2026-12-07: New summary 8 left out of the quiz-send table that claims every status line state, and a stale "B1-B26" over the grown acc table (#406, judge_ux round 1, usability)
+The note added summary 8 and rows B28-B35, and its edit list was applied verbatim, but two neighbours it never listed
+stayed stale. `quiz.md:195` promises the check bar after a quiz send "for every state of its status line" and
+`:200-202` enumerates them as "empty, 1-3, 4, 5, 6, 7"; the table `:206-215` has no row for summary 8, so a quiz
+send while the line holds "Проверка не началась: окружение перезапускается" (reachable: B32 in this tab, then a send)
+has no rule for #36 (substance). acc `:936` still heads the background-changes table "`checks.md` B1-B26" and lists
+the focus targets as "Проверить", the row's button, the dialog and the quiz, while the table now holds B28-B35 and
+B29 moves focus to the Проверки heading (wording; AC6 and `ia.md:323` were moved to B1-B35 by A13 and I7).
+Rule: When a design adds a value to a closed set (a summary, a B row), grep every table and sentence keyed on that set
+("every state", "summaries 1-7", "B1-B26", the per-state tables of other flows) and list each as an edit item.
+
+### 2026-12-07: The note widened "B1-B26" to "B1-B35" in two places and missed the third, above the table it grows (#406, judge_ux round 1, consistency)
+I7 (`ia.md:320`) and A13 (AC6, acc `:1774`) change the range "B1-B26" to "B1-B35", and A8 inserts rows B28-B35
+into the acceptance binding table, but that table's own bullet heading, acc `:936` (`:936` on eff83a7 too),
+"**Background changes and focus (`checks.md` B1-B26, `ia.md` R2).**", is in no edit, so after the faithful apply
+the heading names B1-B26 over a table that holds B28-B35. The section 7 sweeps grepped the new ids, not the old
+range label. Wording defect; the product-designer applied the note exactly (byte-for-byte reconstruction).
+Rule: When an edit extends an id range ("B1-B26" -> "B1-B35"), grep `design/` for the old range string and list
+every hit in the edit list or say why it stays.
