@@ -6433,3 +6433,13 @@ unsubscribe, so built literally the test is red on correct code: measured 1 befo
 abort and 1 at the end. MB1's stated red value (1) was the green value.
 Rule: A count assertion carried from another test file lists every subscriber or holder the new file's own harness
 adds, and states the value before, during and after, not only the copied absolute.
+
+### 2026-12-07: Validator rules, a contract row and an acceptance detail with no test that goes red without them (#411, judge_design round 1, architecture)
+plans/411-design.md claimed I3 through "4.1 validation", but U-proto-2a..2j pin only status, isCounted, costUsd as a
+string, dates and the unknown type. Removing the checks on a non-empty checkId, on `result` being an object, on
+attemptId, isFormatError, isBudgetExhausted, details, rawError, a non-finite costUsd (`JSON.parse("1e999")` is
+Infinity) or the result's finishedAt keeps all 40 ids green. The O2 row "body null: onClose(ended)" (X13) had no
+case, so dropping that branch (getReader on null throws, network instead of ended) survives, and D2's lower-casing of
+the Content-Type had no case either.
+Rule: For every validation rule, every row of the interface's decision table and every acceptance detail a decision
+adds, name the test that goes red without it; a rule with no such test is either given one or removed.

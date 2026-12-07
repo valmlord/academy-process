@@ -2075,3 +2075,19 @@ Rule: the first architect brief asks for each mutant's full red set over every t
 and for a pass rule that checks the exact set plus failed counts. Mutant procedures write mutations by shell copy, not
 the Edit tool. In a reused worktree, `git -C .claude switch --no-track -c <branch> origin/main` before `init` worked
 first time (#385 rule).
+
+### 2026-12-07: My rehearsal left a registered scratch worktree, and a design check used a tool macOS lacks (#411)
+Design passed in two rounds, code 3/3 in round 1 (960 lines, estimate 915-935 after round 1; 52 tests, 27 mutants, all
+exact). Before round 1 I rehearsed the design's blocks from extracted fences: P, W1 and RUN passed, but W1 made a
+registered detached worktree under the scratchpad and the removal block (`git worktree remove --force`) was refused by
+the session's permission classifier, so the worktree is still registered and needs Stepan. The archive form
+(`git archive <sha> | tar -x`, offline install, package build) worked the same for the operations judge and the tester,
+and `rm -rf` removes it. Separately, block L used `grep -nP`; macOS BSD grep has no `-P`, so the tester's block failed
+closed and was replaced by `rg -n --no-unicode '[^\x00-\x7F]'`. A security judge had reported the grep working, which
+I did not check. Round 1's architecture FAIL was validator rules with no test (a mutant per rule had no red row), and
+the architecture code judge passed with a non-blocking note that a dictated catch comment (K9) over-claims for exits
+after close(); the phase order left no window to send it back to the coder without a FAIL.
+Rule: scratch copies for mutants and rehearsals are archive copies, never `git worktree add`. Run every check command of
+a design (rg, grep flags) on this machine before round 1. For a validator, the first architect brief asks for one
+negative test row and one mutant per rule. A dictated comment that lists exits is walked against every exit row of
+the table, close() included, before judge_design.
