@@ -1927,6 +1927,17 @@ Rule: after any rebase or base change, the gate rerun deletes `apps/web/tsconfig
 `--incremental false`) at every commit, and the brief lists the files changed on both sides so the tester and the
 judges check each one's comments and callers against the new base, not only the textual merge.
 
+### 2026-12-07: A test-only estimate missed by 40%, and I rehearsed blocks but not their pass rules (#325)
+The #325 design estimated 75-90 lines for one route case plus a test engine; the coder measured +118/-8. The code
+judges found no excess logic: the overrun was biome's wrapping of multi-line signatures and expect calls plus the
+doc comments the design dictated word for word. Separately, before judge_design round 1 I rehearsed T0, T1 and T7
+from mechanically extracted fences, but T14's pass rule (a per-file vitest line) could only be tested on a full
+run, and operations failed round 1 on it: vitest 5 in file mode prints per-file lines only for failed files.
+Rule: size a test-only design at the measured density of the file's own formatted code (count wrapped lines and
+dictated doc text), not at the logic's line count. Before round 1, run every pass rule (grep, summary line) against
+a real log of the same mode, even if the block itself is too costly to run; a saved green log from an earlier run
+is enough.
+
 ### 2026-12-07: A judge ran mutants in the shared worktree while the other judges read it (#369)
 In judge_code round 1 the operations judge applied mutant M4 to packages/db/src/client.ts in the task worktree;
 the architecture judge, running in parallel, saw the uncommitted mutant and had to review HEAD instead of the tree.

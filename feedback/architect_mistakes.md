@@ -6027,6 +6027,15 @@ Rule: When tracing a mutant to its symptom, follow it through every call it reac
 included (read the installed version's source), and when a mutant can take two shapes (stop before the library call,
 or not), name the symptom of each.
 
+### 2026-12-07: A tester pass rule grepped for a vitest line that a green local run never prints (#325)
+Design T14 ended with `grep -F 'checks-route.int.test.ts (12 tests)'` on the full workspace int suite log. With
+output redirected to a file, vitest 5.0.5 prints per-file lines only for files that failed; a green run prints only
+`Test Files  18 passed (18)` and `Tests  126 passed (126)`. The operations judge ran the block on the base: vitest
+rc 0, block rc 1. On the finished branch the block would go red on a green suite. The line came from the CI log,
+which is a different reporter environment.
+Rule: A pass rule's grep pattern is copied from a local run of the same command with the same redirection, never from
+a CI log or from memory; if no local run exists yet, the rule uses the summary totals (`Tests  N passed (N)`).
+
 ### 2026-12-07: A "wait until the session is active" helper matched every short statement, not the one to kill (#369, judge_design round 1, architecture)
 T5 starts `migrateDatabase` and at once polls `pg_stat_activity` for any other session of the database in state
 `active`, then terminates it. Before `pg_sleep` the migration session runs set_config, pg_advisory_lock, CREATE SCHEMA,
