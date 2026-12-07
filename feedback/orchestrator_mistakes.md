@@ -1926,3 +1926,12 @@ doc comment false (#379 changed listener behaviour). The tester's rerun caught b
 Rule: after any rebase or base change, the gate rerun deletes `apps/web/tsconfig.tsbuildinfo` (or runs tsc with
 `--incremental false`) at every commit, and the brief lists the files changed on both sides so the tester and the
 judges check each one's comments and callers against the new base, not only the textual merge.
+
+### 2026-12-07: A one-file classifier fix took four design rounds, all on prose about other issues (#368)
+The code list, comments' core facts and tests passed in round 1; rounds 2 to 4 failed on operator-facing prose: the
+doc comment lead, an "only" sentence and the PR paragraph, which described what #382, #383 and #384 will do once they
+wire the writers. Round 3 failed on a replacement sentence a judge had written in round 2 and I passed on verbatim.
+The orchestrator session then ruled that the PR need not describe other issues' future behaviour.
+Rule: For a small fix, the PR paragraph and comments describe only what this change does on today's code, and point
+to follow-up issues by number for the rest; brief the architect so from round 1. A judge's replacement text is
+checked against the design's own sweep before it goes into a rework brief, like any other claim.
