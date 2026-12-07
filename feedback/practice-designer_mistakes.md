@@ -304,6 +304,25 @@ Rule: when a check must tell honest work from a cheat, first look for a construc
 (separate process, balanced twins, values drawn per run) and attack it with a corpus of neighbours before the student
 does; list-based rules are the fallback, not the design.
 
+### 2026-12-02: Reader docstrings claimed parity with Path.is_file() for the cases the design lists as changed (#275, judge_content round 1, accuracy)
+verify_routing.py:53, verify_estimate.py:99 and verify_plan.py:139 say "A link or a non-regular file is refused; any
+other OS error propagates, as Path.is_file() raised it." Design D1 lists the cases where that is not so: a socket opens
+with ENXIO (open(2): "The file is a UNIX domain socket") and a FIFO or directory uid 2000 may not read opens with
+EACCES. `is_file()` only stat'ed those and reported "не найден" (exit 3 in 00/01 and 00/03); the new reader neither
+refuses them nor matches is_file(), it ends in a traceback, exit 1. The comment tells the next reader nothing changed.
+Rule: A comment that says "as before" or "as X did" is checked against every case the design lists as changed; name
+the exceptions or drop the comparison.
+
+### 2026-12-02: verify_memory took the root CLAUDE-type files from the fwalk snapshot only, so a search-only `.claude` hides a broken hookup (#275, judge_content round 1, assessment)
+Today's `check_hookup` found `.claude/CLAUDE.md` with `is_file()`, which needs only search permission on `.claude`.
+The new code takes `present` from `workspace.discovered` (verify_memory.py:390), filled by `os.fwalk` (:177), which
+opens `.claude` with O_RDONLY and silently skips a directory uid 2000 cannot list. Plant as uid 1000: no root
+`CLAUDE.md`, `.claude/CLAUDE.md` = "hello", `chmod 711 .claude`. Before: exit 1 with the hookup message. After: exit 0.
+The import walk got O_PATH for this reason (D12); the by-name reads the snapshot replaced did not. The design text
+asked for it ("ROOT_CLAUDE_FILES come from the snapshot"), so the design rounds share the miss.
+Rule: For every path the old grader read by name rather than by listing, plant a search-only (0711) parent and run it
+on before and after; a listing walk replaces a by-name read only where the old code also listed.
+
 ### 2026-12-02: New docstrings stated the common case of a branch and left out the exceptions in the code under them (#277, judge_content round 1, accuracy)
 The rule L reader comments describe the usual path and ignore the branch beside it. verify_reviewer.py:17-18 says a
 refused path "is printed with its reason", but `check_local_settings` deliberately prints no path for a refused
@@ -345,3 +364,15 @@ through sdd_seam.py and sdd_static.py". `sdd_accept.py` imports only `oracle_ans
 the stage 0 rule module that the `verify_*` graders import. The comment was not dictated by the design.
 Rule: Before a comment states which file uses or drives which, grep each named file's import lines and the call that
 does the driving, and name only the relations that grep shows.
+
+### 2026-12-04: Rule L rows copied from the design after the code split the functions they name (#278, judge_content round 1, accuracy)
+`grader-channels.md` L04-1 names `verify_spec_form.py :: read_learner_text, adr_names` and L04-4 names
+`verify_cases.py :: case_names, spec_requirement_ids`, verbatim from design D4. The code moved the `docs/adr` listing
+and the single ADR read into `read_single_adr` (`adr_names` only filters a listing it is given), and the
+`testdata`/`testdata/slots` refusal into `evaluate` (`open_listing`) and the case-file reads into `read_cases`, so the
+rows point at functions that neither refuse those links nor read those files. In the same change the
+`walk_build_path` docstring says its second value is "whether the walk reached its end", while a found link returns
+True without reaching it.
+Rule: After the code is written, grep every function a Rule L row names and confirm each refusal and read in the
+verdict happens in one of them; add any helper that does a learner read. A docstring that describes a returned flag
+states its value on every return path.
