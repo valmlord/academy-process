@@ -1326,3 +1326,13 @@ that a test would go red without them. In judge_code both mutants (`no-transform
 survived all tests, and `no-transform` turned out load-bearing against Next's own gzip.
 Rule: For every operational contract in a design (headers, timers, slots), name the test that fails without it before
 passing the design.
+
+### 2026-12-07: A judge's replacement text reintroduced the overclaim it was fixing (#368, judge_design round 3, operations text, architecture review)
+Round 2's operations judge supplied the last PR sentence "refreshes of open streams, and the check run writers once
+#383/#384 wire them, show connection-failure". The design's own section 0 sweep says #384's start action reads the
+session first (so its start writer is not reached during an outage, the same as the reads the sentence just excluded),
+#382, not #383/#384, wires finishRunAtDeadline, and connection-failure appears only when the connect, begin or a
+statement outside a transaction fails with a code. The architect applied the text verbatim as instructed and flagged
+the clash itself; it cost round 3.
+Rule: A judge who hands over replacement text checks every subject and condition in it against the design's caller
+sweep before handing it over, as strictly as the text it replaces.

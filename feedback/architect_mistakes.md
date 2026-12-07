@@ -6026,3 +6026,35 @@ the aggregate never runs. The tests still went red, for a reason the design did 
 Rule: When tracing a mutant to its symptom, follow it through every call it reaches on the way, library calls
 included (read the installed version's source), and when a mutant can take two shapes (stop before the library call,
 or not), name the symptom of each.
+
+### 2026-12-07: Follow-up for a documented limit fixed only the cases its own text expected to be coded (#368, judge_design round 1, operations)
+The design documented that a connection lost inside db.transaction logs failure=other and proposed a follow-up to keep
+the original error when Drizzle's rollback fails. The same follow-up text expects the original to be code-less for
+immediate shutdown, kill -9 and crash restart, so keeping it changes nothing there, and crash restart (a backend
+OOM-killed on the VPS) is the likeliest real outage. Nothing tracked that remainder, and the follow-up did not name #369,
+whose checked-out client listener is the only non-message signal of a lost connection. Separately, the planned comment
+said every database caller runs in a transaction; start.ts readRunningAttemptId is a plain db.select whose rejection
+reaches start-failed.
+Rule: A follow-up that owns a documented limit must cover every case the design lists under that limit, or name the
+cases it leaves and where they are tracked; and every "every caller" claim in a comment is checked by grep of the
+callers' own catch paths, not taken from the research.
+
+### 2026-12-07: Operator-facing text kept a general claim the design's own caller sweep contradicts (#368, judge_design round 2, operations)
+The round-2 sweep found that every wired route (check panel reads, check stream open) reads the session first and that
+SessionReadError keeps no code, and that a plain select in flight at terminate or fast shutdown keeps 57P01. The PR
+paragraph still said "during an outage new work can be told apart from a writer bug", although on today's routes a
+sustained outage fails the session read first and logs other; and the doc comment's lead said "work in flight when the
+connection is lost logs other", false for runningAttemptId in check-state.ts, which the claim check defended as scoped
+by a sentence about work that starts later.
+Rule: After a caller sweep, reread every operator-facing sentence (PR text, doc comment lead) against the sweep's
+table row by row for today's wired routes, and scope each general claim to the rows it is true for.
+
+### 2026-12-07: Claim check swept "every/never/always" but kept an exclusive "only" that is false (#368, judge_design round 2, architecture)
+The doc comment of classifyFailure says "Only the message or the query text "rollback" would tell these apart from a
+writer bug". Two cases it lists are not rollbacks (a begin on a dead pooled client carries query "begin"; a plain select
+in flight at a crash restart carries its own select), and the wrapper class is a third non-message signal: a code-less
+DrizzleQueryError differs from every writer bug class, which U-conn-3 and U-conn-4 themselves build. The design's claim
+check listed only "every", "never" and "always" as absolute words, so "only" passed unexamined after round 1 had already
+flagged the last comment sentence as too absolute.
+Rule: An absolute-word sweep covers "only", "all", "nothing", "no ... can" and unqualified generic subjects too; state
+what the function does not read ("its code and constraint do not tell these apart") instead of what nothing else could.
