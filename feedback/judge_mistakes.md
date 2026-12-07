@@ -1326,3 +1326,12 @@ that a test would go red without them. In judge_code both mutants (`no-transform
 survived all tests, and `no-transform` turned out load-bearing against Next's own gzip.
 Rule: For every operational contract in a design (headers, timers, slots), name the test that fails without it before
 passing the design.
+
+### 2026-12-07: Round-1 language check diffed against origin/main itself, after a fetch, and folded rg errors into a pass (#343, judge_design round 2, operations)
+My round-1 B1 replacement used `git diff --name-only origin/main`, and command 1 fetches first. I measured it only
+while origin/main still equalled the base. In round 2 the fetch moved origin/main to 869d1a5. A clean tree then showed
+another PR's 2910 deletions, and the check read every file main had modified. With main touching ADR-0007, which
+holds Russian UI copy, a correct change failed. Through `! ... | xargs rg`, an rg error (exit 2, e.g. a space in a
+name) became `LANG-OK`.
+Rule: A diff-based check a judge proposes uses the merge base (`git diff --merge-base`), is measured with origin/main
+moved past the base, and tests the tool's exit code directly, not through `xargs` and `!`.

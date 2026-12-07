@@ -559,3 +559,14 @@ is dead from that commit on. Biome runs with `preset: "none"` and tsconfig has n
 typecheck stayed green and nobody saw it.
 Rule: After moving code out of a file, grep every name the file still imports and delete each one with no use left,
 in the same commit; do not rely on lint for unused imports in this repo.
+
+### 2026-12-07: it.each names were design ids plus inputs, and a header "only" left out the normal end (#343, judge_code round 1, architecture)
+`check-run-client.test.ts` names its rows `"U-cr-<block> row $row"` with the row's input only. Under that scheme
+"U-cr-oversize row 2 64 bytes and LF" and "row 5 the worst legal line at the default cap" assert a parsed `end`, not an
+oversize; "U-cr-inactivity row 4 ... then an end line" asserts `end service-stop`, not inactivity; "U-cr-rst row 3 FIN
+after started" is no RST; "U-cr-end row 2 exit 1" and the U-cr-chunks rows name no outcome at all. A red row then does
+not say what was expected. The neighbour `client.test.ts` names every case by its answer. Separately, the module
+header (`check-run-client.ts:13-15`) says "only the inactivity timer below and the caller's signal end a check that runs
+for minutes", while such a check normally ends by its end line, and also by a reset, a cut or a bad line.
+Rule: A design id is a prefix, not a test name: every it.each template prints the behaviour asserted (outcome and
+condition), true for each row under it; and an "only X ends Y" comment is checked against every settle path of Y.

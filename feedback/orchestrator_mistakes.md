@@ -1915,3 +1915,18 @@ doc comment false (#379 changed listener behaviour). The tester's rerun caught b
 Rule: after any rebase or base change, the gate rerun deletes `apps/web/tsconfig.tsbuildinfo` (or runs tsc with
 `--incremental false`) at every commit, and the brief lists the files changed on both sides so the tester and the
 judges check each one's comments and callers against the new base, not only the textual merge.
+
+### 2026-12-07: The first architect brief scoped a whole feature, and the split took two passes (#343)
+The #343 brief asked the architect for the client, driver, entry point and end mapping together after research had
+already measured 1500-2250 lines. The design came in at 2210-2820, over the parent's 1700 stop, and the issue was
+split twice (deadline to #382 after research, then driver #383 and start action #384 after the design); the A-only
+design had to be cut out of the whole-feature design and re-sized. judge_design then took three rounds on the client
+alone, two of them on one gap: the `req` error listener's outcome after the 200, which only a run (a server
+`resetAndDestroy`) showed settles first. The tester found the refused-path socket release unguarded although the
+design called it equivalent; the coder and tester also measured that settles inside a `for await` body release the
+socket through the iterator's `return()`, so the design's C9 row list over-claimed. Code took two rounds (test titles
+printed inputs, not behaviour).
+Rule: when research measures the work above the bound, split before the architect starts, along the seams research
+names, and brief the architect for the first piece only. For a design that holds a socket, the operations judge's
+round 1 brief asks for a probe of each settle source (error listener, timer, abort, iterator end) in each stream phase,
+and "equivalent" mutant claims about a release are run, not reasoned.

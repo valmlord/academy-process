@@ -5912,3 +5912,69 @@ the aggregate never runs. The tests still went red, for a reason the design did 
 Rule: When tracing a mutant to its symptom, follow it through every call it reaches on the way, library calls
 included (read the installed version's source), and when a mutant can take two shapes (stop before the library call,
 or not), name the symptom of each.
+
+### 2026-12-07: "Logs nothing" with no absence guard, and no mutant for the grading-relevant `hasStarted` (#343, judge_design round 1, security)
+Design A section 1 and 6 say the NDJSON client "logs nothing" and that no outcome carries error text. The outcomes are
+pinned by `toEqual`, but nothing guards the log half: `lib/workspace/` has no `noConsole` override in biome.json (only
+`lib/check-run/**` has one), and no test spies on console. On the malformed-line path the error does carry the data:
+V8's `JSON.parse` SyntaxError quotes a slice of the line, i.e. grader stdout that ADR-0010 item 6 keeps out of logs.
+Separately, `hasStarted` decides counted vs uncounted (a fault before start is an uncounted `service-unreachable`, the
+free-probe rule), yet the 22-row mutant table has no "hasStarted stays false after `started`" row; tests that would
+catch it exist (U-cr-cut row 2, U-cr-reset), but no step watches them go red. Both are rules already recorded for
+#165 and #273.
+Rule: A client that "logs nothing" gets a console/stderr absence assertion on every test row plus a mutant that logs
+the caught error on the path where the error quotes untrusted data; every flag that grants an uncounted result gets an
+"always says go" mutant with a walked red set.
+
+### 2026-12-07: The language check and diff stat see only commits, and the tester runs before any commit (#343, judge_design round 1, operations)
+Design A section 10 fences `git diff --name-only --diff-filter=AM origin/main...HEAD | xargs rg -n '[а-яА-ЯёЁ]'`
+and says it passes when rg exits 1. Section 12 commits come after judge_code, so at tester time the new
+check-run-client.ts is untracked and the client.ts export uncommitted. Measured in a scratch clone: Cyrillic planted
+in both prints nothing and exits 0; with an empty list BSD xargs never runs rg, so exit 0 also means "nothing was
+checked". This is the #38 rule again.
+Rule: A file-list check covers `git diff --name-only origin/main` (working tree) plus `git ls-files -o
+--exclude-standard`, fails closed on an empty list, and is run once on a planted bad untracked file before it goes in.
+
+### 2026-12-07: A mutant claimed red on an ordering whose events arrive on a later tick (#343, judge_design round 1, operations)
+Design A 2.3 says settle "resolves before it destroys" so the destroy's `error` and `close` find the call settled, and
+C21 ("settle destroys before it resolves") claims red in U-cr-abort rows 2-3 and U-cr-inactivity rows 1-3. Node
+22.23.1 emits every event of `req.destroy()` (req `error` ECONNRESET before the response; res `aborted`, `error`
+"aborted", `close` after it) on a later tick, and a promise resolves once anyway. Measured: under the mutant the
+outcomes stay `aborted` and `inactivity`. C21 is equivalent and its stated reason would go into a code comment.
+Rule: Before a mutant row claims red through event order, run the mutant against the library call and record whether
+its events are synchronous; an equivalent mutant goes in the equivalent list with the measured reason.
+
+### 2026-12-07: Mutant rows asserted through a promise that already settled, and a "never rejects" with no catch placed (#343, judge_design round 1, architecture)
+Design A's C19 ("bytes after the end parsed") claims red in U-cr-after-end by the outcome. But a second line parsed
+after the first end only calls an idempotent `settle` on a resolved promise, so the outcome cannot change; only an
+`onStarted` call after a pre-start end can show the mutant. C17 ("request sent when unconfigured: the server saw a
+connection") can never go red, because an unconfigured config has no URL to connect to. Separately, the port contract
+says `runCheck` never rejects and an `onStarted` throw "lands in the client's catch". Yet 2.2 puts only `config()` in
+"the one try". It names no outcome for a synchronous throw from `new URL` or `http.request`: a secret with a newline
+passes the startup check, and Node refuses it as a header value. It also places no catch around the `data` callback,
+where `onStarted`, the decoder and `JSON.parse` run.
+Rule: For each mutant row, name the observable that changes after the first settle (a callback count, a
+listener, a socket), not the settled value. For a "never rejects" contract, name the structure that catches every
+synchronous call and every event callback, and give each one an outcome and a row.
+
+### 2026-12-07: A callback that lives for the whole call had its outcome named for one phase only (#343, judge_design round 2, architecture)
+Design A rev 2 attaches `req.on("error")` before `req.end()` and keeps it for the whole call, and 2.3 says it "only
+calls settle". The only outcome named for it is step 4's "a req error first settles `fault network`", the phase before
+the response. Node's client forwards a socket error to the request also after the response (`socketErrorListener`
+emits on `socket._httpMessage`; a reset mid-stream reaches `req` before the socket close destroys `res`). So after
+`started` the listener's outcome decides `hasStarted`, the grading-relevant flag, and its fault name contradicts F6 and
+the S1/S2 rows ("stream-cut or stream-error"). No row makes a `req` error after the 200: U-cr-reset uses a server
+`socket.destroy()`, a FIN, and P20 shows only the iterator throwing. A listener written as `fault network, hasStarted:
+false` passes every row.
+Rule: For every callback that stays attached across phases, name its outcome in each phase it can fire in, with a row
+that fires it in each phase and a mutant that hard-codes the first phase's outcome.
+
+### 2026-12-07: A TCP reset after the 200 settles `fault network`, which the design placed only before the response (#343, judge_design round 2, operations)
+Design A revision 2 says `network` comes "at once" and before the response (2.2 step 4, F1), and gives `stream-cut` or
+`stream-error` for any mid-stream failure (S1/S2 table, F6). Node emits a socket error on `req` (socketErrorListener),
+so a reset after the 200 reaches the req error listener first and settles `fault network`. Measured 3/3 before and
+after `started` with `res.socket.resetAndDestroy()`. The only reset row, U-cr-reset, destroys the socket. That sends a
+FIN and gives `stream-error`, so the req error path's `hasStarted` is never asserted. A mutant hardcoding it false
+survives, and a started run cut by a reset would read as uncounted.
+Rule: For each callback that can settle, list every state in which its event can fire (before and after the
+response), and give each pair a row that asserts the outcome and its counting flag. FIN and RST are separate rows.
