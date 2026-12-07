@@ -6209,3 +6209,26 @@ which always pass the id predicate. The real reason the secret cannot print is t
 Rule: For every closed-set predicate, include a negative value that passes the next-weaker predicate in the same file
 (here a slug-shaped non-member such as the attempt UUID) and list "set replaced by shape" as a mutant; before calling a
 secret "free text", read how the repo generates it and run that format through every shape predicate.
+
+### 2026-12-07: Claimed a compiler guarantee that strict does not give to a type with undefined (#386, judge_design round 1, architecture)
+The design for SessionReadError.code (`readonly code: string | undefined`) says in mutant M1 that deleting
+`this.code = code;` also fails `pnpm typecheck` with TS2564, and uses the same "strict checks that the constructor
+assigns it" as a reason for D2 and against the non-enumerable alternative. strictPropertyInitialization skips any
+property whose type includes `undefined`: the mutant compiles with rc 0 under the repo's tsconfig.base and tsc 7.0.2
+(the same class with `readonly code: string` does give TS2564). The section was labelled "all measured", so the
+reader had no cue to doubt it. The dictated class comment also said "a session read that fails with a connection code
+logs connection-failure", while only the two classifyFailure callers log anything; pages and workspace actions log
+nothing of ours.
+Rule: Before citing a compiler diagnostic as a guard, compile the mutant with the repo's config and paste the error
+line; a field typed `T | undefined` is never checked for assignment. A doc comment states what the class does, and
+what its callers do only with the caller named.
+
+### 2026-12-07: Language check dictated with literal dashes next to `git merge-base`, its rg rc read through xargs (#386, judge_design round 1, operations)
+Design 8.2's block contains `git merge-base` and an rg pattern with a literal em and en dash. The global
+human-text-guard hook matches `git\s+(commit|tag|merge)\b`, which `git merge-base` satisfies, and then refuses the
+whole Bash call for the dash characters: the block as dictated never runs (measured). Its pass rule also reads
+`xargs rg ...; echo "rg rc=$?"`: macOS xargs turns rg's error exit 2 into 1 (measured with a missing path), so an rg
+error passes as "no match", the defect already recorded for #343. The section was not marked measured.
+Rule: Run every dictated shell block once through the session's own Bash tool before handing it over; spell
+non-ASCII characters in a pattern as escapes (`\x{2014}`), and read rg's exit code from a direct call, never
+through xargs.
