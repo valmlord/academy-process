@@ -637,3 +637,11 @@ client.ts:136 became a 138-character comment line: the edit replaced the middle 
 the next line's text onto it instead of rewrapping. biome does not wrap comments, so lint passed.
 Rule: After editing a comment block, rewrap it to the 100-column width and run
 `awk 'length>100' <file>` on every changed file before handing back.
+
+### 2026-12-07: New record fields made the module header's list of field kinds false (#396, judge_code round 1, architecture)
+`log.ts:6-10` says "every field is a closed string union, an id or a count". #396 added `hasStarted: boolean` and
+`httpStatus: number` (an HTTP status, not a count) to the union, so the sentence is now false for two of the nine
+fields. The design did not list the header among the changed or unchanged parts; the coder edited the union and FIELDS
+right below it and did not reread it.
+Rule: When a change adds a member to a set (fields, events, cases), grep the file's comments for every sentence that
+enumerates that set's kinds ("every field is", "only", "each") and update each in the same change.

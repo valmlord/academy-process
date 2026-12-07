@@ -2008,3 +2008,24 @@ rejected `pool.connect()`); round 2 was a comment-only amend. Code took two roun
 Rule: when a rework narrows a condition, the rework brief asks for every mutant row to be re-derived against the new
 condition, not only the rows the finding named. Any comment the design dictates about another layer's behaviour
 (pg-pool, drizzle) cites the earlier research line or source line it rests on, and the first architect brief says so.
+
+### 2026-12-07: Neither brief asked for a sweep of existing comments that list the changed set (#396, judge_code round 1)
+The design reviewed only the comments it added, and my coder brief asked to re-read "every comment you added". The
+module header of log.ts listed the kinds of record fields ("a closed string union, an id or a count") and became false
+when the change added a boolean and an HTTP status. It cost a code round on a comment-only fix.
+Rule: When a change adds members to a union, a field table or an event list, the architect brief asks the design to
+list every existing comment that enumerates that set, and the coder brief asks to update each one in the same change.
+
+### 2026-12-07: A small fix's language check could not run, and nobody had run it before round 1 (#386)
+The #386 design passed security in round 1 and the code passed 3/3 in one round, but design round 1 failed on two
+things nobody had executed: the 8.2 language check put literal dashes in an rg pattern inside a Bash call that also
+held a git merge-base command, so the global human-text guard scanned it and refused the whole call, and its
+`xargs rg` hid rg's exit 2 (a missing path) as 1, a pass. Architecture also caught a "measured" claim that typecheck
+guards a field assignment, which strictPropertyInitialization skips for a type that includes `undefined`. About 160
+lines against an estimate of 152; design two rounds, code one. The same guard refused my own append to this file
+from a Bash heredoc that named the git verb, because it then scans every file the command names.
+Rule: the architect brief asks that every verification block is executed once as written through the session's own
+Bash tool (so the hooks see it) before round 1, that patterns name dashes and other guarded characters by escape
+(`\x{2014}`), and that rg or grep run on literal paths, never through xargs. A copied tree for mutants needs the
+workspace packages built (`turbo run build --filter=@academy/db`) before any integration run there. Append to
+feedback files with Edit, not a shell heredoc that mentions git commit, tag or merge.
