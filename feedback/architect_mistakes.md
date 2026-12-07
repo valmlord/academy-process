@@ -6102,3 +6102,24 @@ check listed only "every", "never" and "always" as absolute words, so "only" pas
 flagged the last comment sentence as too absolute.
 Rule: An absolute-word sweep covers "only", "all", "nothing", "no ... can" and unqualified generic subjects too; state
 what the function does not read ("its code and constraint do not tell these apart") instead of what nothing else could.
+
+### 2026-12-07: Mutant pass rule used the file's total Duration as the "no hook timeout" check (#385, judge_design round 1, operations)
+Section 7 asked the tester to prove that M1 and M6 never reach the 60 s hook timeout by checking that the run's
+`Duration` line is under 60 s. `Duration` is the wall time of the whole file, not of one hook. Under M1 the design's
+own rows put nine tests behind a 5 s `settleWithin` (I-tx-1 twice), about 50 s of bounded waits plus setup, so the
+check sits a few seconds from a false red while no hook timed out; and it would not name which wait hung. A second
+claim in the same design said outcome-writer's isolation guard would catch a dropped transaction config, but the
+server default is the read committed level the guard requires, so a dropped config passes it.
+Rule: Check "no unbounded wait" with the runner's own timeout text (`grep -c 'timed out in' <log>` prints 0 in vitest),
+never with a total duration; and before naming an existing guard as coverage, run the mutant in your head against
+the guard's actual condition and the server default.
+
+### 2026-12-07: Mutant reason line missed a test helper's own leak on its guard throw (#385, judge_design round 2, architecture)
+The round-2 "Reason line" column lists M2 (always plain release) as failing I-tx-1 only with `the pool handed out a
+client in transaction status E`, in a few seconds. That message comes from `poisonIdleClient`, which per 5.1 throws
+after `pool.connect()` without releasing the client, so the client stays checked out; the `afterEach` close then
+waits on it and adds `handle.close() in afterEach did not settle within 5000 ms` (P7) and 5 s. Under the design's own
+attribution rule the tester would report that second reason as a finding. The column was derived from the wrapper's
+paths only, not from the test helpers' exits.
+Rule: When writing a mutant's expected failure output, walk every exit of every test helper the failing test calls
+(a throw after a checkout included) and what the `afterEach` then waits on, not only the code under test.

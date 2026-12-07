@@ -1962,3 +1962,11 @@ The orchestrator session then ruled that the PR need not describe other issues' 
 Rule: For a small fix, the PR paragraph and comments describe only what this change does on today's code, and point
 to follow-up issues by number for the rest; brief the architect so from round 1. A judge's replacement text is
 checked against the design's own sweep before it goes into a rework brief, like any other claim.
+
+### 2026-12-07: Second task in a reused worktree session: init refused twice on the process branch (#385)
+The worktree session had already run #369, so its process worktree was still on the merged `fix/369-...` branch and
+`init` refused. `git -C .claude switch -c fix/385-... origin/main` then set `origin/main` as upstream, and `init`
+refused again ("tracks main"). Both were fixed with agent verbs: confirm the old branch head is an ancestor of the
+merged process PR head, `switch -c <new> origin/main`, then `branch --unset-upstream <new>`.
+Rule: Before `init` in a reused worktree session, check `git -C .claude status -sb`; if it is on a merged task branch,
+cut the new process branch with `switch -c <branch> origin/main` and unset its upstream in the same step.
