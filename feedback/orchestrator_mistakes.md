@@ -1996,3 +1996,15 @@ refused again ("tracks main"). Both were fixed with agent verbs: confirm the old
 merged process PR head, `switch -c <new> origin/main`, then `branch --unset-upstream <new>`.
 Rule: Before `init` in a reused worktree session, check `git -C .claude status -sb`; if it is on a merged task branch,
 cut the new process branch with `switch -c <branch> origin/main` and unset its upstream in the same step.
+
+### 2026-12-07: A test fix that narrowed a rule left another mutant with no red test, and a design premise passed three rounds (#387)
+judge_design took three rounds. Round 2 added a rule (the callback's own rejection is never wrapped) and moved
+I-lost-5 to a deferred COMMIT so M5 stayed red, but nobody re-walked the other mutants against the narrowed rule: M7
+(a notice code counts) survived every test until operations built the design literally again. Round 3 moved I-lost-4
+to a deferred COMMIT too. Separately, section 6 told the coder that an `error` event during a plain `pool.query`
+checkout would be unhandled; #369's research had already recorded that pg-pool's `query` adds its own `once('error')`.
+Three design rounds passed it, and judge_code round 1 failed on that comment (and on "drizzle's own error" for a
+rejected `pool.connect()`); round 2 was a comment-only amend. Code took two rounds, 438 lines against 375-510.
+Rule: when a rework narrows a condition, the rework brief asks for every mutant row to be re-derived against the new
+condition, not only the rows the finding named. Any comment the design dictates about another layer's behaviour
+(pg-pool, drizzle) cites the earlier research line or source line it rests on, and the first architect brief says so.

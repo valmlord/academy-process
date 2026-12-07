@@ -631,3 +631,9 @@ for the first push (`vi.waitFor(() => expect(removals).toHaveLength(1))`) before
 Rule: a test that runs two operations concurrently and indexes a shared fake array forces the order it relies on
 (wait for the first to reach the fake before starting the second), and the coder runs every such test 20 times alone
 before calling the commit done.
+
+### 2026-12-07: An edited comment line was left with the old line's tail appended (#387, judge_code round 1, architecture)
+client.ts:136 became a 138-character comment line: the edit replaced the middle of a three-line comment and joined
+the next line's text onto it instead of rewrapping. biome does not wrap comments, so lint passed.
+Rule: After editing a comment block, rewrap it to the 100-column width and run
+`awk 'length>100' <file>` on every changed file before handing back.

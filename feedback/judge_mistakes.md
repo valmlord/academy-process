@@ -1345,3 +1345,11 @@ statement outside a transaction fails with a code. The architect applied the tex
 the clash itself; it cost round 3.
 Rule: A judge who hands over replacement text checks every subject and condition in it against the design's caller
 sweep before handing it over, as strictly as the text it replaces.
+
+### 2026-12-07: Three design rounds passed a listener comment that #369's research contradicts (#387, judge_design rounds 1-3, architecture)
+Section 6's new `logCheckedOutClientErrors` text ("a plain query included" would be unhandled) rests on "a plain
+pool.query checkout still has only this one". pg-pool's `query` adds its own `once('error')` (index.js:464), which
+plans/369-research.md:25 states. I checked section 6's texts against A3 and F10/F16, never against the library's own
+listeners, and judge_code round 1 had to raise it.
+Rule: For every comment text a design dictates about who handles an event, list the library's own listeners on that
+path from its source (and from the earlier designs of the same component) before passing it.

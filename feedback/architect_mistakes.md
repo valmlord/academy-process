@@ -6198,3 +6198,56 @@ attribution rule the tester would report that second reason as a finding. The co
 paths only, not from the test helpers' exits.
 Rule: When writing a mutant's expected failure output, walk every exit of every test helper the failing test calls
 (a throw after a checkout included) and what the `afterEach` then waits on, not only the code under test.
+
+### 2026-12-07: Section 6 kept a doc sentence the change itself falsifies (#387, judge_design round 1, architecture)
+Section 6 tells the coder to "keep the first four sentences" of the `releasingTransaction` doc (client.ts:35-40) and
+replace only "Nothing is caught...". The block has four sentences in all, and the second one says "this wrapper goes
+away with that upgrade" (drizzle 1.0). After #387 the wrapper also turns a lost connection into
+TransactionConnectionLostError, which the upgrade does not provide (research 4.D: UNMEASURED whether 1.0 even keeps
+the original error, and for kill -9 or socket loss no code exists to keep). The kept sentence would be false on the
+day it merges. The design swept the sentences it rewrote, not the ones it kept beside them.
+Rule: For every doc block the change touches, reread each sentence that is kept, not only the replaced ones, against
+the new behaviour, and count the sentences you tell the coder to keep.
+
+### 2026-12-07: Tester pass rules not shaped to the output they read (#387, judge_design round 1, operations)
+Section 7's attribution rule reads the failing assertion with `grep -n -A12 'FAIL .*<id>'`. Built literally in a
+scratch clone, 19 of the 45 red entries across the red run and M1-M8 print their code frame 16 to 30 lines after the
+FAIL header (a `toEqual` diff or a long rejection dump comes first: I-fin-7 needs 19, I-lost-4 under M3/M7 needs 30),
+so the rule shows no assertion for them and the tester must report a false finding or improvise. Step 6's `as` rule
+allows only `as const` or "as" inside a comment, yet the design's own titles of U-conn-4 and I-fin-7 contain "as
+connection-failure" in a string literal, so the check prints two lines the rule calls findings on a correct change.
+Rule: Measure-free pass rules are still written against the real output shape: locate a code frame by its caret line,
+not by a fixed line count, and run every grep rule over the design's own dictated titles and comments before handing
+it over.
+
+### 2026-12-07: A narrowed condition left two doc texts stating the old one (#387, judge_design round 2, architecture)
+Round 2 added an exception to the wrap condition (a callback's own rejection is never wrapped, A8), rewrote the
+`releasingTransaction` doc for it, but left the TransactionConnectionLostError doc ("the rejection of db.transaction
+when its pool client emitted an error event while the transaction held it") and added a quoted createDb clause
+("rejects with TransactionConnectionLostError when the client's connection was lost while it held it") that both
+state the round 1 condition alone. Both are false in F16, the case the round was for: the event fires while held and
+the call rejects with the callback's 23505 (I-lost-7 asserts it). The classifyFailure draft's "a writer bug in the
+callback keeps its own code" had the same gap for a writer bug whose connection is then lost.
+Rule: When a revision changes a condition, grep the design for every text that restates that condition (doc
+comments, class docs, map comments, PR text) and rewrite each one, not only the doc next to the changed code.
+
+### 2026-12-07: A new exemption made the notice mutant survive; only the flag mutant's test was reworked (#387, judge_design round 2, operations)
+Round 2 added A8 (the callback's own rejection is never wrapped) and saw that it would cost M5 its red test, so it
+moved I-lost-5's healthy error to a deferred COMMIT. It did not apply the same check to M7: I-lost-4's healthy error is
+also the callback's own, so a notice-set flag can no longer wrap it. Built literally, M7 exits rc=0 with 20 passed,
+while the table claims I-lost-4 red at `rejects.toBe`. Also, `rejects.toBe(failure)` with `failure` assigned inside
+the callback compares against `undefined` and fails on correct code.
+Rule: When a change narrows the condition under test, re-walk every mutant row against every test it names, not only
+the row the change was made for, and say for each why its test still reaches the narrowed path.
+
+### 2026-12-07: Section 6 rewrote a listener comment on a premise #369's research had already disproved (#387, judge_code round 1, architecture)
+Section 6 changed the `logCheckedOutClientErrors` comment from "during a transaction" to "while a client is checked
+out (a plain query included) would be an unhandled `error` event", reasoning that "a plain `pool.query` checkout
+still has only this one". pg-pool's `query` adds its own `client.once('error', onError)` for the query (pg-pool
+3.14.0 index.js:464, documented in plans/369-research.md:25 and plans/369-design.md:121, :135), and `_release`
+re-adds the idle listener before anything else (:385). The offered alternative ("without this listener a plain
+query's checkout would see an unhandled error event") was false the same way. The same section's sentence 4 ("a
+rejection reaches the caller as drizzle's own error") also covers a rejected `pool.connect()`, which is pg-pool's.
+Rule: Before a comment claims which listener or which code path is the only one in play, grep the library source and
+the earlier designs of the same component for every listener the library itself adds, and check each claimed error
+source against every await of the function, the ones before the `try` included.
