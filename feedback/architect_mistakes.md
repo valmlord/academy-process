@@ -6407,3 +6407,29 @@ the 20th try. The crash text also leaves out "another writer finished it", which
 Rule: State a lost-commit exception by the fact that decides the row (a try's commit applied, or another writer
 finished it), not by what later tries observed; a qualifier about observers needs every path where an observer saw
 the row and the chain still did not end on it.
+
+### 2026-12-07: Mutant rows named one red test where the design's other tests assert the same value (#384, judge_design round 1, architecture)
+Section 8 named only I-act-one-deps for M11/M12, although W-start compares the start's deps with the launch's deps
+(`toBe`) and production startDeps returns a fresh literal per call; only I-act-started for M14-M16, although
+I-act-running asserts `launches` length 1 and `runningAttemptId: first.attemptId` and I-act-one-deps the answer's
+attemptId; only I-act-throw for M22-M24, although W-start-log asserts the same answer and line. M7's example
+(`createCheckRunClient(...)` in actions.ts) reads an export the test's mock factory omits, so the whole file, W1
+included, fails at import. 11.2 calls any unnamed red a finding, so each row sends the tester a false finding.
+Rule: For each mutant, walk every test in the design that asserts the mutated value (answer, deps identity, log line,
+launch count), across files and including the wiring tests, and name them all; check that the mutated code still loads
+under the test's mocks.
+
+### 2026-12-07: Dictated header comment gave the server-only reason for an injected dep that has none (#384, judge_design round 1, architecture)
+Section 6 had start-entry.ts say the database, service client, driver, course read and line log come from actions.ts
+"because they load server-only modules or need console". driver.ts loads neither (type-only client imports); it is
+injected so the test can keep handles and see the deps object (D4). Section 1 and D1 say the same.
+Rule: A "because" in a comment that covers a list must be true of each item; give a separate reason for any item
+injected for another cause.
+
+### 2026-12-07: I-drv-browser-leaves asserted a live count that ignored the harness's own subscriber (#384, judge_design round 1, operations)
+Section 7.4 asserted `liveAtDisconnect` 0 and `counting.live` 0 at the end, copied from S4. In the driver file
+`startRun` subscribes `collectEvents` on the same registry, and CountingRegistry drops a subscriber only on its own
+unsubscribe, so built literally the test is red on correct code: measured 1 before the stream, 2 open, 1 after
+abort and 1 at the end. MB1's stated red value (1) was the green value.
+Rule: A count assertion carried from another test file lists every subscriber or holder the new file's own harness
+adds, and states the value before, during and after, not only the copied absolute.

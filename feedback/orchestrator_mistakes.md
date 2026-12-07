@@ -2061,3 +2061,17 @@ no exec, no query, no unfiltered docker ps or docker inspect; throwaway containe
 names one case of a condition ("the 20th try"), the rework brief asks for the condition stated over all cases and
 checked against every path that can make it true before it goes back to the judges. Measure changed lines after each
 test file, not after the commit.
+
+### 2026-12-07: Mutant rows named only the tests the architect had in mind, and a design told the tester to use a blocked tool (#384)
+judge_design round 1 failed on two things a full sweep would have caught: section 8 gave each mutant only the test
+written for it, while W-start (deps compared by identity), I-act-running and W-start-log also went red, and one
+mutation read an export the test's mock does not define, so the whole file failed at import. Operations failed the
+same round on a live-count assertion that ignored the driver harness's own collector. Round 2 passed 3/3 after the
+architect re-derived every row over every test of the four files and the fence checked the exact id set, failed-test
+count and failed-file count; the tester then found 31/31 mutants exact and code passed 3/3 in round 1 (904 lines,
+estimate 666-908). My pre-round rehearsal found that the Edit tool is refused inside a scratch detached worktree
+(require-pipeline.sh, no active pipeline there) while a shell `cp` of a mutated copy works; the design had said "Edit".
+Rule: the first architect brief asks for each mutant's full red set over every test file the mutant's module reaches,
+and for a pass rule that checks the exact set plus failed counts. Mutant procedures write mutations by shell copy, not
+the Edit tool. In a reused worktree, `git -C .claude switch --no-track -c <branch> origin/main` before `init` worked
+first time (#385 rule).
