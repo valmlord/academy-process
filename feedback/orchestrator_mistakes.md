@@ -1996,3 +1996,17 @@ refused again ("tracks main"). Both were fixed with agent verbs: confirm the old
 merged process PR head, `switch -c <new> origin/main`, then `branch --unset-upstream <new>`.
 Rule: Before `init` in a reused worktree session, check `git -C .claude status -sb`; if it is on a merged task branch,
 cut the new process branch with `switch -c <branch> origin/main` and unset its upstream in the same step.
+
+### 2026-12-07: A small fix's language check could not run, and nobody had run it before round 1 (#386)
+The #386 design passed security in round 1 and the code passed 3/3 in one round, but design round 1 failed on two
+things nobody had executed: the 8.2 language check put literal dashes in an rg pattern inside a Bash call that also
+held a git merge-base command, so the global human-text guard scanned it and refused the whole call, and its
+`xargs rg` hid rg's exit 2 (a missing path) as 1, a pass. Architecture also caught a "measured" claim that typecheck
+guards a field assignment, which strictPropertyInitialization skips for a type that includes `undefined`. About 160
+lines against an estimate of 152; design two rounds, code one. The same guard refused my own append to this file
+from a Bash heredoc that named the git verb, because it then scans every file the command names.
+Rule: the architect brief asks that every verification block is executed once as written through the session's own
+Bash tool (so the hooks see it) before round 1, that patterns name dashes and other guarded characters by escape
+(`\x{2014}`), and that rg or grep run on literal paths, never through xargs. A copied tree for mutants needs the
+workspace packages built (`turbo run build --filter=@academy/db`) before any integration run there. Append to
+feedback files with Edit, not a shell heredoc that mentions git commit, tag or merge.
