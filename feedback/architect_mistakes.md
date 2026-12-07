@@ -6053,3 +6053,52 @@ extraction one function shared with the idle logger. Applied there, I8b also goe
 any extra red test as a finding. The row named neither the mutation site nor the second red test.
 Rule: Each mutant row names the exact function or line it changes; if that code is shared, list every test that goes
 red through every caller.
+
+### 2026-12-07: R1/R2 residuals built on a stop overtaken in the service's queue (#377, judge_design round 1, security)
+The #377 design and its ADR text said a stop or DELETE queued behind a slow `PUT W`, which web gave up on after
+120 s, can end a check started after the mark was dropped. The service's one `KeyedMutex` (`services/workspace/src/
+lock.ts`, shared at `main.ts:69,111`) runs a workspace's tasks in arrival order, so a queued stop runs before any
+later check's exec start, and that check ends `not-started`. The residual, the #343 hand-off and the rejected web
+mitigations all rested on an order the code does not allow.
+Rule: A residual that depends on two operations racing names the code that lets the later one overtake the earlier
+one; read the lock or queue both pass through before calling the order possible.
+
+### 2026-12-07: A repeat-run fence that exits 0 on a failed run and on zero matched tests (#377, judge_design round 1, operations)
+Section 9 step 5 repeated I-lock-3 ten times with `cmd || { echo ...; break; }`. `break` returns 0, so the fence
+exits 0 after a red run. The vitest call filters by `-t "I-lock-3"`, which exits 0 when no title matches, and the
+design never required the titles to carry the row id, so ten vacuous runs would also pass. Both run and confirmed.
+Rule: A fence meant to be run mechanically must exit non-zero on every failure it exists to catch: count failures
+and end with an explicit test, and when it filters tests by name, require the name in the test plan and assert the
+number of tests that passed.
+
+### 2026-12-07: Follow-up for a documented limit fixed only the cases its own text expected to be coded (#368, judge_design round 1, operations)
+The design documented that a connection lost inside db.transaction logs failure=other and proposed a follow-up to keep
+the original error when Drizzle's rollback fails. The same follow-up text expects the original to be code-less for
+immediate shutdown, kill -9 and crash restart, so keeping it changes nothing there, and crash restart (a backend
+OOM-killed on the VPS) is the likeliest real outage. Nothing tracked that remainder, and the follow-up did not name #369,
+whose checked-out client listener is the only non-message signal of a lost connection. Separately, the planned comment
+said every database caller runs in a transaction; start.ts readRunningAttemptId is a plain db.select whose rejection
+reaches start-failed.
+Rule: A follow-up that owns a documented limit must cover every case the design lists under that limit, or name the
+cases it leaves and where they are tracked; and every "every caller" claim in a comment is checked by grep of the
+callers' own catch paths, not taken from the research.
+
+### 2026-12-07: Operator-facing text kept a general claim the design's own caller sweep contradicts (#368, judge_design round 2, operations)
+The round-2 sweep found that every wired route (check panel reads, check stream open) reads the session first and that
+SessionReadError keeps no code, and that a plain select in flight at terminate or fast shutdown keeps 57P01. The PR
+paragraph still said "during an outage new work can be told apart from a writer bug", although on today's routes a
+sustained outage fails the session read first and logs other; and the doc comment's lead said "work in flight when the
+connection is lost logs other", false for runningAttemptId in check-state.ts, which the claim check defended as scoped
+by a sentence about work that starts later.
+Rule: After a caller sweep, reread every operator-facing sentence (PR text, doc comment lead) against the sweep's
+table row by row for today's wired routes, and scope each general claim to the rows it is true for.
+
+### 2026-12-07: Claim check swept "every/never/always" but kept an exclusive "only" that is false (#368, judge_design round 2, architecture)
+The doc comment of classifyFailure says "Only the message or the query text "rollback" would tell these apart from a
+writer bug". Two cases it lists are not rollbacks (a begin on a dead pooled client carries query "begin"; a plain select
+in flight at a crash restart carries its own select), and the wrapper class is a third non-message signal: a code-less
+DrizzleQueryError differs from every writer bug class, which U-conn-3 and U-conn-4 themselves build. The design's claim
+check listed only "every", "never" and "always" as absolute words, so "only" passed unexamined after round 1 had already
+flagged the last comment sentence as too absolute.
+Rule: An absolute-word sweep covers "only", "all", "nothing", "no ... can" and unqualified generic subjects too; state
+what the function does not read ("its code and constraint do not tell these apart") instead of what nothing else could.

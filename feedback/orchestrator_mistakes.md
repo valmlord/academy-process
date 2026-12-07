@@ -1938,3 +1938,27 @@ Rule: a judge or tester brief that runs mutants in a round where other judges ru
 temporary detached worktree under the scratchpad (removed afterwards), never in the task worktree; and the first
 architect brief asks for every wait in a test helper to match only the target statement (wait_event, query text),
 not a state an earlier statement also passes through.
+
+### 2026-12-07: Three judge votes went unrecorded because the hand-back did not end with the verdict line (#377)
+Design round 1 operations (FAIL), design round 2 architecture (PASS) and code round 1 security (PASS) each stated the
+verdict in the text but ended the hand-back with a closing sentence ("No feedback entry ...") after it. The handback hook
+logged `verdict-unknown` for all three, and `judge_code` refused to advance with `NOTVOTED:security`. Resuming the judge
+with "re-send the hand-back, last line exactly PASS" recorded the vote without a new review. The research also
+overturned a premise the issue body and the earlier design held (a reset under a started grader ends uncounted, not
+counted), and security round 1 then found the residual mechanism wrong until the service's FIFO lock was read; both
+were settled from service code, not web code. Design took two rounds, code one; 1252 lines against an estimate of
+860-1090.
+Rule: every judge brief ends with "the last line of your hand-back message, after everything else, is exactly PASS or
+FAIL"; after each judge returns, check `pipeline-advance.sh status` for its vote before reading the next one, and on a
+missing vote check `.git/pipeline-hooks.log` for `verdict-unknown` and resume that judge. When a residual depends on
+what another service does, the researcher brief asks for the other side's ordering primitives (locks, queues) with
+file:line, not only the caller's timeouts.
+
+### 2026-12-07: A one-file classifier fix took four design rounds, all on prose about other issues (#368)
+The code list, comments' core facts and tests passed in round 1; rounds 2 to 4 failed on operator-facing prose: the
+doc comment lead, an "only" sentence and the PR paragraph, which described what #382, #383 and #384 will do once they
+wire the writers. Round 3 failed on a replacement sentence a judge had written in round 2 and I passed on verbatim.
+The orchestrator session then ruled that the PR need not describe other issues' future behaviour.
+Rule: For a small fix, the PR paragraph and comments describe only what this change does on today's code, and point
+to follow-up issues by number for the rest; brief the architect so from round 1. A judge's replacement text is
+checked against the design's own sweep before it goes into a rework brief, like any other claim.

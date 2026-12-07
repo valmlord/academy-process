@@ -37,3 +37,11 @@ is allocated in `copy_process` before the child is attached and visible in `/pro
 read can yield a child the scan never lists. The architect built Rule D on the claim.
 Rule: An "it cannot be faked" claim about a kernel counter names the code path from the counter's update to the
 observable state, and says what happens in between.
+
+### 2026-12-07: Free-probe chain let a later check overtake a stop already queued on the same mutex (#377, judge_design round 1, security)
+Research 377 section 5 and 6 described a stop "queued on the service's workspace mutex behind an ensure" whose later
+check "takes the workspace mutex before the stop does". It did not read `KeyedMutex.run` (`services/workspace/src/
+lock.ts`), which chains each task on the key's tail, so a task queued first runs first. The architect carried the
+chain into the residuals and the ADR text.
+Rule: When a finding says one task gets a lock before another, read the lock's implementation and state its
+ordering guarantee with file:line.
