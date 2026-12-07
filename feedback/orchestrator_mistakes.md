@@ -1602,6 +1602,17 @@ its own commit, not the final tree; a fix and the switch that turns it on go in 
 describe each other. Before a tester stack run, check `pgrep -fl isolated-stack.sh` for a parallel run and wait
 it out when one is running.
 
+### 2026-12-06: Three code rounds each found new untested branches; the full sweep came only before round 4 (#313)
+judge_code rounds 1-3 on #313 each failed on branches that could be deleted with the suite green, a different set
+each time, because every fix brief named only the branches the judge had found. Only when the orchestrator of the
+parent session asked for a sweep of every added line (503 mutants by the coder, 647 by an independent tester run)
+did round 4 pass 3/3. The sweep also found a real bug (a directory in place of the state file crashed the tool) and
+a flaky same-second test.
+Rule: for a PROJECT whose safety rests on refusal and failure-output branches, the tester phase runs a mutation
+sweep over every added line (delete or invert each condition, raise, check call and printed line) before the first
+judge_code round, and the report lists every survivor with a test or an equivalence argument. Fix briefs after a
+judge FAIL ask for the class closed, not the named lines.
+
 ### 2026-12-04: Gaps the design missed surfaced in the coder and tester phases, not in judge_design (#293)
 judge_design passed 3/3 in round 3, yet the coder stopped on two existing tests the design never listed
 (smoke-flags Env mapping, spec-digest leaf count), and the tester stopped on a comment with apostrophes inside a
@@ -1930,3 +1941,50 @@ Rule: when research measures the work above the bound, split before the architec
 names, and brief the architect for the first piece only. For a design that holds a socket, the operations judge's
 round 1 brief asks for a probe of each settle source (error listener, timer, abort, iterator end) in each stream phase,
 and "equivalent" mutant claims about a release are run, not reasoned.
+
+### 2026-12-07: A test-only estimate missed by 40%, and I rehearsed blocks but not their pass rules (#325)
+The #325 design estimated 75-90 lines for one route case plus a test engine; the coder measured +118/-8. The code
+judges found no excess logic: the overrun was biome's wrapping of multi-line signatures and expect calls plus the
+doc comments the design dictated word for word. Separately, before judge_design round 1 I rehearsed T0, T1 and T7
+from mechanically extracted fences, but T14's pass rule (a per-file vitest line) could only be tested on a full
+run, and operations failed round 1 on it: vitest 5 in file mode prints per-file lines only for failed files.
+Rule: size a test-only design at the measured density of the file's own formatted code (count wrapped lines and
+dictated doc text), not at the logic's line count. Before round 1, run every pass rule (grep, summary line) against
+a real log of the same mode, even if the block itself is too costly to run; a saved green log from an earlier run
+is enough.
+
+### 2026-12-07: A judge ran mutants in the shared worktree while the other judges read it (#369)
+In judge_code round 1 the operations judge applied mutant M4 to packages/db/src/client.ts in the task worktree;
+the architecture judge, running in parallel, saw the uncommitted mutant and had to review HEAD instead of the tree.
+Nothing was lost (the copy was restored and cmp-checked), but a judge reading the working tree at that moment would
+have reviewed broken code, and a crash between mutate and restore would leave a mutant for `pr` to refuse. Design took
+three rounds: round 1 failed on a wait that matched any active statement (flaky T5) and on red reasons nobody had
+run; the operations judge measured them in round 1, which made round 2 and 3 short.
+Rule: a judge or tester brief that runs mutants in a round where other judges run in parallel asks for them in a
+temporary detached worktree under the scratchpad (removed afterwards), never in the task worktree; and the first
+architect brief asks for every wait in a test helper to match only the target statement (wait_event, query text),
+not a state an earlier statement also passes through.
+
+### 2026-12-07: Three judge votes went unrecorded because the hand-back did not end with the verdict line (#377)
+Design round 1 operations (FAIL), design round 2 architecture (PASS) and code round 1 security (PASS) each stated the
+verdict in the text but ended the hand-back with a closing sentence ("No feedback entry ...") after it. The handback hook
+logged `verdict-unknown` for all three, and `judge_code` refused to advance with `NOTVOTED:security`. Resuming the judge
+with "re-send the hand-back, last line exactly PASS" recorded the vote without a new review. The research also
+overturned a premise the issue body and the earlier design held (a reset under a started grader ends uncounted, not
+counted), and security round 1 then found the residual mechanism wrong until the service's FIFO lock was read; both
+were settled from service code, not web code. Design took two rounds, code one; 1252 lines against an estimate of
+860-1090.
+Rule: every judge brief ends with "the last line of your hand-back message, after everything else, is exactly PASS or
+FAIL"; after each judge returns, check `pipeline-advance.sh status` for its vote before reading the next one, and on a
+missing vote check `.git/pipeline-hooks.log` for `verdict-unknown` and resume that judge. When a residual depends on
+what another service does, the researcher brief asks for the other side's ordering primitives (locks, queues) with
+file:line, not only the caller's timeouts.
+
+### 2026-12-07: A one-file classifier fix took four design rounds, all on prose about other issues (#368)
+The code list, comments' core facts and tests passed in round 1; rounds 2 to 4 failed on operator-facing prose: the
+doc comment lead, an "only" sentence and the PR paragraph, which described what #382, #383 and #384 will do once they
+wire the writers. Round 3 failed on a replacement sentence a judge had written in round 2 and I passed on verbatim.
+The orchestrator session then ruled that the PR need not describe other issues' future behaviour.
+Rule: For a small fix, the PR paragraph and comments describe only what this change does on today's code, and point
+to follow-up issues by number for the rest; brief the architect so from round 1. A judge's replacement text is
+checked against the design's own sweep before it goes into a rework brief, like any other claim.
