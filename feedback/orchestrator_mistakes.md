@@ -2043,3 +2043,21 @@ rebuilt `@academy/db` dist; rerun after the build, both passed.
 Rule: size a test file that the design lays out as tables at the density of the table rows plus one shared helper,
 not at the per-test density of hand-written files. After a rebase that touches a workspace package, run the build
 fence before typecheck and unit, or rerun those two after it, before reading a red as a code failure.
+
+### 2026-12-07: Two agents touched the owner's compose stack, and the give-up wording took three rounds (#382)
+My briefs said "isolated stacks only" and "never touch compose project academy", but neither named read-only
+commands. In design round 3 the architect ran a read-only SELECT on pg_stat_activity inside the owner's database
+container to check an operator query; in the tester phase the tester ran an unfiltered `docker ps`, which listed the
+owner's containers. Nothing was written either time. The parent then ruled that no agent runs anything against that
+project or its containers, read-only included, and every later brief said so; the judges after that used a throwaway
+postgres container for the same check. Separately, design took four rounds (three approved past the cap), all on the
+ADR amendment's give-up sentence and one mutant row: round 2 fixed the case of "the 20th try" that a judge named,
+round 3 replaced it with a condition on later reads that a read cannot satisfy, and only round 4 stated it as "a try's
+commit applied with its answer lost, or another writer finished it". The code passed 3/3 in round 1. Coding landed
+at 1579 lines against an estimate of 885-1180 (two test files at about double), was compacted to 1445 without dropping
+a case, and #384 merged mid-task, which the coder rebased with one test-file conflict.
+Rule: every brief that mentions the owner's stack says "nothing against it or its containers, read-only included:
+no exec, no query, no unfiltered docker ps or docker inspect; throwaway containers only". When a judge's fix target
+names one case of a condition ("the 20th try"), the rework brief asks for the condition stated over all cases and
+checked against every path that can make it true before it goes back to the judges. Measure changed lines after each
+test file, not after the commit.
