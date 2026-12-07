@@ -1602,6 +1602,17 @@ its own commit, not the final tree; a fix and the switch that turns it on go in 
 describe each other. Before a tester stack run, check `pgrep -fl isolated-stack.sh` for a parallel run and wait
 it out when one is running.
 
+### 2026-12-06: Three code rounds each found new untested branches; the full sweep came only before round 4 (#313)
+judge_code rounds 1-3 on #313 each failed on branches that could be deleted with the suite green, a different set
+each time, because every fix brief named only the branches the judge had found. Only when the orchestrator of the
+parent session asked for a sweep of every added line (503 mutants by the coder, 647 by an independent tester run)
+did round 4 pass 3/3. The sweep also found a real bug (a directory in place of the state file crashed the tool) and
+a flaky same-second test.
+Rule: for a PROJECT whose safety rests on refusal and failure-output branches, the tester phase runs a mutation
+sweep over every added line (delete or invert each condition, raise, check call and printed line) before the first
+judge_code round, and the report lists every survivor with a test or an equivalence argument. Fix briefs after a
+judge FAIL ask for the class closed, not the named lines.
+
 ### 2026-12-04: Gaps the design missed surfaced in the coder and tester phases, not in judge_design (#293)
 judge_design passed 3/3 in round 3, yet the coder stopped on two existing tests the design never listed
 (smoke-flags Env mapping, spec-digest leaf count), and the tester stopped on a comment with apostrophes inside a
@@ -1930,3 +1941,12 @@ FAIL"; after each judge returns, check `pipeline-advance.sh status` for its vote
 missing vote check `.git/pipeline-hooks.log` for `verdict-unknown` and resume that judge. When a residual depends on
 what another service does, the researcher brief asks for the other side's ordering primitives (locks, queues) with
 file:line, not only the caller's timeouts.
+
+### 2026-12-07: A one-file classifier fix took four design rounds, all on prose about other issues (#368)
+The code list, comments' core facts and tests passed in round 1; rounds 2 to 4 failed on operator-facing prose: the
+doc comment lead, an "only" sentence and the PR paragraph, which described what #382, #383 and #384 will do once they
+wire the writers. Round 3 failed on a replacement sentence a judge had written in round 2 and I passed on verbatim.
+The orchestrator session then ruled that the PR need not describe other issues' future behaviour.
+Rule: For a small fix, the PR paragraph and comments describe only what this change does on today's code, and point
+to follow-up issues by number for the rest; brief the architect so from round 1. A judge's replacement text is
+checked against the design's own sweep before it goes into a rework brief, like any other claim.

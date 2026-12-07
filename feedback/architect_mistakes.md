@@ -4671,6 +4671,120 @@ Rule: Run every tester block once under its own shell options before handing it 
 captured with `|| true`, every output directory is created by the block, and a copy of the task into a clone works
 whether the new files are untracked, staged or committed.
 
+### 2026-12-04: Composed host procedures without walking each composed step's side effects (#313, judge_design round 1, operations)
+The #313 design reused `restore`'s steps inside `rollback --restore-db`, but those steps end with `docker start <web>`,
+which starts the release being undone on the restored database and re-runs its migrations before `compose up` switches
+to the target. The same pattern repeated: internal backups inside `deploy`/`restore` take the non-blocking lock their
+caller already holds (a second `fcntl.flock` in one process is refused, measured), pruning `academy-workspace:r-<old>`
+fails while stopped workspaces still use that Id (measured: `conflict ... must be forced`), and the `:dev` rebuild
+decision compared git trees with the recorded current release instead of the image actually tagged `:dev`.
+Rule: When a procedure calls another procedure or reuses its steps, list the callee's every side effect (starts,
+locks, tags, deletions) and check each one against the caller's state at that point; decide from the real object
+(image label, lock owner) rather than from recorded state.
+
+### 2026-12-04: Trust gates and trust claims resting on names and configs the design never pinned (#313, judge_design round 1, security)
+D22 ("deploy only commits contained in `origin/main`") resolved `origin/main` by its short name. A tag named
+`origin/main` shadows `refs/remotes/origin/main` (gitrevisions order; measured: `merge-base --is-ancestor <unreviewed>
+origin/main` exits 0 with only an "ambiguous" warning, and `rev-parse origin/main` returns the tag's commit), and
+`git fetch` auto-follows such a tag, so the gate and the operator's routine `deploy origin/main` both run unreviewed
+code. The same round found an ADR claim ("`X-Forwarded-For` cannot be forged from a client") that holds only if the
+operator's Caddy has no `trusted_proxies` covering its source, and an optional overlay that joins web to an external
+network whose members were never checked.
+Rule: Every security gate names refs, networks and paths in their fully qualified form (`refs/remotes/origin/main`,
+`--end-of-options`, `--no-tags`), and every protection claimed in an ADR names the setting it depends on and the check
+that verifies it.
+
+### 2026-12-04: State-machine and test-plan gaps in the #313 host tool and origin design (#313, judge_design round 1, architecture)
+Rollback sets `previous = undone`, so a second `rollback` moves forward, and D17 then demands `--restore-db` and
+restores the dump taken before the older release's original deploy: a forward move becomes a large data loss. The
+deploy dump is taken before a build of up to 25 min while web serves and workspaces can be restarted, so D17's "dump
+taken right before" is not the state right before the migration. Mutant M-r3 names a row whose Host is refused by
+the host check first, so the mutant cannot turn it red. The origin rules are implemented twice (TS and Python) with
+two hand-copied case tables. The ADR-0008 amendment names item 5 for the redirect (it is item 8) and states that the
+app reads no `X-Forwarded-*` header, while Next reads `X-Forwarded-Host` for server actions and Better Auth reads
+`X-Forwarded-For` for the limiter, which residual 9 itself relies on.
+Rule: Walk every state transition twice in a row (deploy, rollback, rollback again) and place each safety copy
+directly before the step it protects; for each mutant, trace the named input through every check that runs before
+the mutated line; a rule implemented in two languages shares one case-table file.
+
+### 2026-12-04: Variant N checks who reaches web, not where Caddy's upstream name resolves (#313, judge_design round 2, security)
+Round 2 closed S2 with a dedicated internal network and an exact member check, but Caddy's upstream is the DNS name
+`academy-web`, and Docker's embedded DNS resolves it over every network Caddy is on. Measured on the laptop (Engine
+29.9.2): a container with alias `academy-web` on Caddy's other network won 3 of 3 lookups against the real web on the
+dedicated network, so any member of the shared network the design itself calls untrusted receives the sign-in
+password and the session cookies. The member check reads `docker network inspect .Containers`, which lists running
+endpoints only: an exited or created container attached to the network passed unseen (measured; `docker ps -a
+--filter network=` also misses a created one). K13 and K14 are greps that miss a lower-case header name and a JSON
+`"admin"` key.
+Rule: When a topology fix restricts who can reach a service, also prove that the proxy's upstream name or address can
+only mean that service, list members from container configs rather than live endpoints, and verify a security-relevant
+setting by measuring its effect (a listening socket, a resolved address), not by grepping one config syntax.
+
+### 2026-12-04: Failed-operation states unmodelled and "zero Docker calls" rows against an order that calls Docker first (#313, judge_design round 2, architecture)
+Round 2 walked the 6.12 transitions for successful operations only. A `rollback --restore-db` from Y to X that fails
+after its `up` (step 12 timeout or step 13 smoke) leaves X's web running on the restored X-schema database while the
+state still says `current = Y`, and prints "web is stopped". `restore <pre-rollback ...-Y.dump>` then passes the
+restore guard (d = schema_sha = Y) and runs `docker start <web id>` on X's container: older code on a newer schema,
+the O1 class the design claimed closed. Separately, 6.5 step 1 runs the host checks (including "tool clone has no tag")
+before the 6.4 gate, so the S-ref tag-shadow row cannot get "is not on refs/remotes/origin/main" on correct code and
+M-t8 is masked by the earlier check (the A5 class again); the tag check exists in two places, so M-t9 is ambiguous;
+and every "refused, zero Docker calls" row (S-ref, S-deploy preconditions, S-rollback, S-restore) contradicts host
+checks that run `docker version`/`docker info` first.
+Rule: Walk every operation's failure exits, not only its success row: each failure leaves a state that every other
+command must either recognise or refuse. Before writing "zero calls" or "refused with <message>" in a row, read the
+step list from `cli.main` down and confirm nothing earlier makes a call or refuses first; each check lives in one place.
+
+### 2026-12-04: First-deploy fix-forward dead end and failure lines chosen by step index (#313, judge_design round 2, operations)
+Deploy precondition 3(a) refuses any sha other than an attempt that reached `up`, and rollback refuses when there is
+no `current`; so a first deploy that reached `up` and failed for a code reason can only be retried with the same
+broken commit, while the failure line tells the operator to "fix the cause and rerun deploy". Separately, the failure
+line is picked by the step number (k <= 14: "<c12> still runs, no rollback needed, no --restore-db"), but step 5 keeps
+`reached_up = true` on a retry, so a retry that fails before its own `up` stops and restarts the attempt's web and
+prints a line that is false; and `:dev` is retagged (step 13) before `reached_up` is written (step 14), so the
+"a failed deploy never moves `:dev`" claim fails on that write.
+Rule: For every refusal, name the command that gets the operator out of that state, and check it exists for the
+first run too; derive each failure line from the recorded state (`reached_up`), never from the step index alone.
+
+### 2026-12-04: Host-networked front made "loopback" mean every host process; schema guard reads the db without a fail-closed parse (#313, judge_design round 3, security)
+Round 3 dropped variant N because members of a shared network "would reach web directly with any `Host`, `Origin` and
+`X-Forwarded-For`" (ADR-0014 alternatives), then required a host-networked Caddy and an upstream `127.0.0.1:<WEB_PORT>`
+without saying that the same reach now belongs to every process on the host and every `network_mode: host` container
+of the other stacks (monitoring exporters often run so). Web trusts loopback hosts and http loopback origins
+(`LOOPBACK_HOST_PATTERNS`, relay `LOOPBACK_HOST`) and the limiter keys on a single-address `X-Forwarded-For`, so those
+callers bypass Caddy and the limiter; ADR-0008's residuals were accepted for "a loopback-only single-user stack", a
+premise that no longer holds on a shared host. Separately, the schema guard and the dump marker read
+`drizzle.__drizzle_migrations` through `psql -tAc` with no rule for a non-zero exit, an answer other than `t`/`f`, or a
+line that is not a bounded integer (`created_at` is a nullable bigint), so a failed or odd read can become `M = {}` and
+let older code start on a newer schema, and a DB value flows into a dump file name unchecked.
+Rule: When a design narrows a trust boundary to "loopback", list who shares that loopback on the target host and carry
+it into the ADR residuals with a K check; every read that feeds a safety decision or a path states its exact accepted
+output and refuses everything else, with a test row and a mutant.
+
+### 2026-12-04: Schema guard checked while a web that migrates on restart still ran; "no db container" read as "no database" (#313, judge_design round 3, architecture)
+Round 3 made the schema guard the one rule that keeps older code off a newer schema and stated "C8 runs only after the
+guard passed on the database C8 will meet". On the plain path the guard runs in phase B, before C4 stops web. After a
+failed deploy of Z the running web may be Z's: it exits 1 on a failed migration and `restart: unless-stopped` retries
+it, and a `compose up --wait-timeout 300` can give up while Z's migration transaction is still running. `deploy <current>`
+then reads `M` without Z's migration, Z's web commits it during C1-C3 (up to 25 min with a build), C4 stops web and C8
+starts the older release on Z's schema. Separately, B3 treats zero db containers as a first deploy and skips the
+guard and the dump, but `docker compose down` (no `-v`) or `docker rm` leaves the `db-data` volume with the newer
+schema, and the next `up` starts the older code on it.
+Rule: A guard that protects a start is evaluated after every process that can change its input is stopped (re-run it
+right before the action, with a row and a mutant on that order); a "nothing exists yet" skip is decided from the data
+itself (the volume or the database), never from the absence of a container.
+
+### 2026-12-04: Recovery text points at commands that cannot run in the state it names (#313, judge_design round 3, operations)
+Round 3 promised failure text "true at every step" and a way out for every failure, but did not run the way out from
+each state. After `dropdb --force` and before `createdb` (tool killed, ssh drop outside tmux, createdb error) the
+database does not exist: the guard select, the table count and `pg_dump` all exit non-zero (measured,
+`postgres:17.6-alpine`, a container restart does not bring it back), so `deploy`, `deploy --restore-db` and `restore`
+each fail before they replace anything and no tool path recovers. Separately, the failure line, `status` and
+`deployed` print 12-char shas while `deploy` accepts only `main` or a 40-hex sha, so `deploy <current>` from 6.6 and the
+A8 drill cannot be typed from anything the tool prints.
+Rule: For every row of a "what each failure leaves" table, run the printed recovery command against that exact state
+(including the state between two calls of a non-atomic step) and check that every value the text tells the operator
+to type is printed in the form the command accepts.
+
 ### 2026-12-04: "No host address on the bridge" and "resolves only the names on that network" claimed without a row that can see either (#293, judge_design round 1, security)
 The #293 design writes into ADR-0002 that with `gateway_mode_ipv4=isolated` "the bridge has no address on the Docker
 host" and that a workspace "resolves only the names on that network". Measured by the judge on Desktop 29.9.2: once a
@@ -5929,3 +6043,35 @@ design never required the titles to carry the row id, so ten vacuous runs would 
 Rule: A fence meant to be run mechanically must exit non-zero on every failure it exists to catch: count failures
 and end with an explicit test, and when it filters tests by name, require the name in the test plan and assert the
 number of tests that passed.
+
+### 2026-12-07: Follow-up for a documented limit fixed only the cases its own text expected to be coded (#368, judge_design round 1, operations)
+The design documented that a connection lost inside db.transaction logs failure=other and proposed a follow-up to keep
+the original error when Drizzle's rollback fails. The same follow-up text expects the original to be code-less for
+immediate shutdown, kill -9 and crash restart, so keeping it changes nothing there, and crash restart (a backend
+OOM-killed on the VPS) is the likeliest real outage. Nothing tracked that remainder, and the follow-up did not name #369,
+whose checked-out client listener is the only non-message signal of a lost connection. Separately, the planned comment
+said every database caller runs in a transaction; start.ts readRunningAttemptId is a plain db.select whose rejection
+reaches start-failed.
+Rule: A follow-up that owns a documented limit must cover every case the design lists under that limit, or name the
+cases it leaves and where they are tracked; and every "every caller" claim in a comment is checked by grep of the
+callers' own catch paths, not taken from the research.
+
+### 2026-12-07: Operator-facing text kept a general claim the design's own caller sweep contradicts (#368, judge_design round 2, operations)
+The round-2 sweep found that every wired route (check panel reads, check stream open) reads the session first and that
+SessionReadError keeps no code, and that a plain select in flight at terminate or fast shutdown keeps 57P01. The PR
+paragraph still said "during an outage new work can be told apart from a writer bug", although on today's routes a
+sustained outage fails the session read first and logs other; and the doc comment's lead said "work in flight when the
+connection is lost logs other", false for runningAttemptId in check-state.ts, which the claim check defended as scoped
+by a sentence about work that starts later.
+Rule: After a caller sweep, reread every operator-facing sentence (PR text, doc comment lead) against the sweep's
+table row by row for today's wired routes, and scope each general claim to the rows it is true for.
+
+### 2026-12-07: Claim check swept "every/never/always" but kept an exclusive "only" that is false (#368, judge_design round 2, architecture)
+The doc comment of classifyFailure says "Only the message or the query text "rollback" would tell these apart from a
+writer bug". Two cases it lists are not rollbacks (a begin on a dead pooled client carries query "begin"; a plain select
+in flight at a crash restart carries its own select), and the wrapper class is a third non-message signal: a code-less
+DrizzleQueryError differs from every writer bug class, which U-conn-3 and U-conn-4 themselves build. The design's claim
+check listed only "every", "never" and "always" as absolute words, so "only" passed unexamined after round 1 had already
+flagged the last comment sentence as too absolute.
+Rule: An absolute-word sweep covers "only", "all", "nothing", "no ... can" and unqualified generic subjects too; state
+what the function does not read ("its code and constraint do not tell these apart") instead of what nothing else could.
