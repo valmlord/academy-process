@@ -2029,3 +2029,17 @@ Bash tool (so the hooks see it) before round 1, that patterns name dashes and ot
 (`\x{2014}`), and that rg or grep run on literal paths, never through xargs. A copied tree for mutants needs the
 workspace packages built (`turbo run build --filter=@academy/db`) before any integration run there. Append to
 feedback files with Edit, not a shell heredoc that mentions git commit, tag or merge.
+
+### 2026-12-07: A design sized at 1276-1666 landed at 1206, and a rebase gate failed on a stale package build (#383)
+Research measured 1360-1855 and the design 1276-1666 for the run driver, so the log records went to #396 and two
+tests to #384 before coding. The coder landed 1206 changed lines: the integration test file came in at 703 against
+850-1130, because one shared single-check helper (`driveOne`) carried the end and fault tables. The splits were
+still right under the bound the parent set, but the per-test density of 40-58 lines taken from older files over-counted
+a table-driven file. Design took three rounds, all on the ADR amendment's text (the language check fence, then two
+Accepted sentences the amendment made false); code passed 3/3 in round 1 after one tester round on an inverted
+comment. After the last judge round main moved (#398 changed packages/db), and the design's gate order ran
+`tsc --noEmit --incremental false` before the turbo build, so tsc and the unit run failed on an export of the not yet
+rebuilt `@academy/db` dist; rerun after the build, both passed.
+Rule: size a test file that the design lays out as tables at the density of the table rows plus one shared helper,
+not at the per-test density of hand-written files. After a rebase that touches a workspace package, run the build
+fence before typecheck and unit, or rerun those two after it, before reading a red as a code failure.
