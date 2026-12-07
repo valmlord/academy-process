@@ -2044,6 +2044,24 @@ Rule: size a test file that the design lays out as tables at the density of the 
 not at the per-test density of hand-written files. After a rebase that touches a workspace package, run the build
 fence before typecheck and unit, or rerun those two after it, before reading a red as a code failure.
 
+### 2026-12-07: Two agents touched the owner's compose stack, and the give-up wording took three rounds (#382)
+My briefs said "isolated stacks only" and "never touch compose project academy", but neither named read-only
+commands. In design round 3 the architect ran a read-only SELECT on pg_stat_activity inside the owner's database
+container to check an operator query; in the tester phase the tester ran an unfiltered `docker ps`, which listed the
+owner's containers. Nothing was written either time. The parent then ruled that no agent runs anything against that
+project or its containers, read-only included, and every later brief said so; the judges after that used a throwaway
+postgres container for the same check. Separately, design took four rounds (three approved past the cap), all on the
+ADR amendment's give-up sentence and one mutant row: round 2 fixed the case of "the 20th try" that a judge named,
+round 3 replaced it with a condition on later reads that a read cannot satisfy, and only round 4 stated it as "a try's
+commit applied with its answer lost, or another writer finished it". The code passed 3/3 in round 1. Coding landed
+at 1579 lines against an estimate of 885-1180 (two test files at about double), was compacted to 1445 without dropping
+a case, and #384 merged mid-task, which the coder rebased with one test-file conflict.
+Rule: every brief that mentions the owner's stack says "nothing against it or its containers, read-only included:
+no exec, no query, no unfiltered docker ps or docker inspect; throwaway containers only". When a judge's fix target
+names one case of a condition ("the 20th try"), the rework brief asks for the condition stated over all cases and
+checked against every path that can make it true before it goes back to the judges. Measure changed lines after each
+test file, not after the commit.
+
 ### 2026-12-07: Mutant rows named only the tests the architect had in mind, and a design told the tester to use a blocked tool (#384)
 judge_design round 1 failed on two things a full sweep would have caught: section 8 gave each mutant only the test
 written for it, while W-start (deps compared by identity), I-act-running and W-start-log also went red, and one
@@ -2068,3 +2086,30 @@ The parent raised the hard stop to 2050 rather than trade a style rule for a num
 dispose method, the first architect brief asks for one table of every public input, every continuation (both arms)
 and every callback-then-act site against after-dispose and after-expiry. Before a size limit is set from a judge's
 literal build, add about 12 percent for test layout, or have the judge build to code-style's layout.
+
+### 2026-12-07: A wording-only design note took five judge_design rounds and two judge_ux rounds (#406)
+The design was sound from round 2; rounds 2 to 5 each failed on one copy of a decision that disagreed with another
+copy: a focus target present in section 1 but not in A8 or an AC, a rule named by label ("the B9 re-set") in one
+place and by cause in another, a range label ("B1-B26") widened in two of three places. judge_ux then failed on two
+more texts the edit list never named (a third "B1-B26", and a quiz.md table that lists every status-line state but
+not the new summary 8). In judge_ux the ux-researcher is gated out, so the product-designer made the fix.
+Rule: when a design adds a state, a summary number or an id range, the first architect brief asks for a grep of
+design/ for every exhaustive list of that kind (state lists, "B1-Bn" ranges, "summaries 1-n", tables keyed on the
+status line) and an edit for each hit or a reason to leave it; every rework brief asks for a decision x state table
+over every row, edit and AC that restates the decision, not only the line a judge cited.
+
+### 2026-12-07: My rehearsal left a registered scratch worktree, and a design check used a tool macOS lacks (#411)
+Design passed in two rounds, code 3/3 in round 1 (960 lines, estimate 915-935 after round 1; 52 tests, 27 mutants, all
+exact). Before round 1 I rehearsed the design's blocks from extracted fences: P, W1 and RUN passed, but W1 made a
+registered detached worktree under the scratchpad and the removal block (`git worktree remove --force`) was refused by
+the session's permission classifier, so the worktree is still registered and needs Stepan. The archive form
+(`git archive <sha> | tar -x`, offline install, package build) worked the same for the operations judge and the tester,
+and `rm -rf` removes it. Separately, block L used `grep -nP`; macOS BSD grep has no `-P`, so the tester's block failed
+closed and was replaced by `rg -n --no-unicode '[^\x00-\x7F]'`. A security judge had reported the grep working, which
+I did not check. Round 1's architecture FAIL was validator rules with no test (a mutant per rule had no red row), and
+the architecture code judge passed with a non-blocking note that a dictated catch comment (K9) over-claims for exits
+after close(); the phase order left no window to send it back to the coder without a FAIL.
+Rule: scratch copies for mutants and rehearsals are archive copies, never `git worktree add`. Run every check command of
+a design (rg, grep flags) on this machine before round 1. For a validator, the first architect brief asks for one
+negative test row and one mutant per rule. A dictated comment that lists exits is walked against every exit row of
+the table, close() included, before judge_design.

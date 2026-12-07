@@ -1376,3 +1376,17 @@ after it calls `onStatus` / `onView`. C6 arms its retry timer, C12 opens its con
 a disposed machine. Round 5 had to raise it, the last round without Stepan's word.
 Rule: For a lifecycle guarantee ("nothing after dispose"), list the steps that call out to the caller and then keep
 acting, in the first round, next to the per-input guards.
+
+### 2026-12-07: Round-1 give-up finding named only the 20th try's lost commit (#382, judge_design round 2, security)
+My round-1 finding 2 said the give-up sentence was false "when the 20th try's COMMIT applied with its answer lost".
+The architect fixed exactly that, and the text stays false when an earlier try committed with its answer lost and
+every later try failed before reading the attempt (the database stayed down), which is the likelier case.
+Rule: A finding about a lost commit answer in a retry loop names the case for any try whose answer was lost and that
+no later try read past, not one example try.
+
+### 2026-12-07: Round 2 did not test the crashed path's lost-commit wording against a try that read the end and then threw (#382, judge_design round 3, security)
+Round 2 named the earlier-try case for give-up, but did not walk the crashed path where a later try reads the stored
+end (already-finished) and rejects in closeAttempt when a listener and the sink both throw (deadline.ts:74-76,
+registry.ts:61-81). The architect's round 3 qualifier "no later try read the attempt" then stayed false there.
+Rule: For a state claim after a retry chain ends, walk each end (give-up, crash) with every answer a try can get after
+it read the row, including a throw or a lost COMMIT after that read.
