@@ -5912,3 +5912,20 @@ the aggregate never runs. The tests still went red, for a reason the design did 
 Rule: When tracing a mutant to its symptom, follow it through every call it reaches on the way, library calls
 included (read the installed version's source), and when a mutant can take two shapes (stop before the library call,
 or not), name the symptom of each.
+
+### 2026-12-07: R1/R2 residuals built on a stop overtaken in the service's queue (#377, judge_design round 1, security)
+The #377 design and its ADR text said a stop or DELETE queued behind a slow `PUT W`, which web gave up on after
+120 s, can end a check started after the mark was dropped. The service's one `KeyedMutex` (`services/workspace/src/
+lock.ts`, shared at `main.ts:69,111`) runs a workspace's tasks in arrival order, so a queued stop runs before any
+later check's exec start, and that check ends `not-started`. The residual, the #343 hand-off and the rejected web
+mitigations all rested on an order the code does not allow.
+Rule: A residual that depends on two operations racing names the code that lets the later one overtake the earlier
+one; read the lock or queue both pass through before calling the order possible.
+
+### 2026-12-07: A repeat-run fence that exits 0 on a failed run and on zero matched tests (#377, judge_design round 1, operations)
+Section 9 step 5 repeated I-lock-3 ten times with `cmd || { echo ...; break; }`. `break` returns 0, so the fence
+exits 0 after a red run. The vitest call filters by `-t "I-lock-3"`, which exits 0 when no title matches, and the
+design never required the titles to carry the row id, so ten vacuous runs would also pass. Both run and confirmed.
+Rule: A fence meant to be run mechanically must exit non-zero on every failure it exists to catch: count failures
+and end with an explicit test, and when it filters tests by name, require the name in the test plan and assert the
+number of tests that passed.

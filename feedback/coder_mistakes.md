@@ -559,3 +559,11 @@ is dead from that commit on. Biome runs with `preset: "none"` and tsconfig has n
 typecheck stayed green and nobody saw it.
 Rule: After moving code out of a file, grep every name the file still imports and delete each one with no use left,
 in the same commit; do not rely on lint for unused imports in this repo.
+
+### 2026-12-07: A concurrency test assumed which of two actions reaches a fake first (#377, tester round 1)
+E4 started two resets back to back and settled `removals[0]` as the first one's. Both await `readCourseById` (disk), so
+either can push first; the test timed out 3 of 20 runs alone and failed the full unit run at one commit. The fix waits
+for the first push (`vi.waitFor(() => expect(removals).toHaveLength(1))`) before starting the second.
+Rule: a test that runs two operations concurrently and indexes a shared fake array forces the order it relies on
+(wait for the first to reach the fake before starting the second), and the coder runs every such test 20 times alone
+before calling the commit done.
