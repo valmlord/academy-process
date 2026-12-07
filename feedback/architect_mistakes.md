@@ -6336,6 +6336,78 @@ R34-6, R34-19 and ADR-0010 item 14 but not these. A "gains" point does not win o
 Rule: Before an ADR point "gains" a behaviour, grep the ADR for every sentence about the same actor or event
 (`grep -n 'deadline' ...`) and replace each one the new text makes false, by quoting it in its own point.
 
+### 2026-12-07: #382 amendment's "only when" list and give-up sentence omitted the design's own exits (#382, judge_design round 1, security)
+Section 6 rewrote R34-15 to say the unique index blocks a learner until the next restart "only when no call can
+finish the attempt (#342) or the deadline gave up (#382)". Two bullets earlier the same amendment says "A write that
+never settles keeps the attempt `running` until the next web start", and the design's own F3 and F9 (`crashed`: no
+retry, entry kept) and a deadline try that never settles (no connection or statement bound, packages/db/src/client.ts:28)
+are further cases. The give-up sentence "the attempt stays `running` until ..." is false when the 20th try's COMMIT
+applied with its answer lost, the case D6 handles for every earlier try.
+Rule: When an amendment states an exhaustive list ("only when", "stays"), walk every row of the design's own failure
+table and state table (including the lost-commit answer on the last try) against it before handing over.
+
+### 2026-12-07: An unbounded wait was designed with no record, and its failure row named a symptom that does not exist (#382, judge_design round 1, operations)
+D4 makes the deadline wait for `done` with no bound, and F3 says the operator sees "the hang's own symptom; web
+restart". The driver's result and finish writers set no lock_timeout (result.ts, finish.ts: only start.ts,
+stale-finish.ts and recompute.ts call set_config('lock_timeout')), so the likely hang is a write waiting on a row lock
+held by another session (an idle-in-transaction psql or backend), and nothing in web logs anything while it waits:
+the pool logs only errors (packages/db/src/client.ts:106-130). The operator gets no line naming the lesson, and the
+row's recovery (restart web) skips the one that works without a restart: end the blocking session, after which the
+write completes and the deadline runs.
+Rule: Every wait a design leaves unbounded gets a one-time record after a stated delay that names the entity, and its
+failure row names the concrete causes (grep the writers for their lock and connection bounds) and the recovery for each.
+
+### 2026-12-07: #382 checked list missed R34-3's "which commits it", and the unit mutant reds rely on a 5 s wait under a 5 s test timeout (#382, judge_design round 1, architecture)
+Section 6 says every ADR sentence on the deadline was checked, but R34-3 (ADR-0007:431-434) still says a lost result
+"is left to the deadline (R34-15), which commits it as a counted `failed` (`no-result`)". After a give-up the deadline
+commits nothing and the next start's sweep labels that check `web-restart`, uncounted; the sentence is neither
+replaced nor listed as unchanged. The margin bullet's "requests and writes take under 10 s per check ... is finished
+by its driver before its deadline" leaves out the finish transaction, which runs after the last check. The sweep of
+enumerating comments skipped log.ts:6 ("the check run writers and the run driver may print") and driver.ts:13-15
+("writes only through those writers", "deps reaches both writers"), which launchCheckRun's new arm makes incomplete.
+And 8.1's `nextArm` waits 5_000 ms of real time while the unit config has no testTimeout (vitest 5 default 5_000 ms),
+so M11's U-rd-8 red is "Test timed out in 5000ms", contradicting 8.1 and section 10's "timed out in = 0" rule.
+Rule: grep the ADR for every sentence that promises what the changed actor does ("which commits it"), not only for
+the actor's name; and for every real-time wait in a test helper, compare its window with the testTimeout of the config
+that runs it before claiming a mutant shows as a value.
+
+### 2026-12-07: #382 give-up text fixed for the 20th try only, while any earlier try's lost commit leaves the same state (#382, judge_design round 2, security)
+Round 2 rewrote the give-up sentence to "stays `running` ... unless that last try's commit applied with its answer
+lost" (ADR point 3, section 3 note, D7, F2). A try whose COMMIT applied with its answer lost answers `deadline-failed`,
+and the next try reads the stored end only if it gets as far as reading the attempt row. When the database dies right
+after a commit (the likeliest way an answer is lost) and stays down, every later try fails at connect, the deadline
+gives up, and the attempt is finished by try k < 20: the text says `running`. The same holds for the crashed path's
+"unless that try committed". The round-1 fix target named the 20th try, and the design copied its scope.
+Rule: When a fix concerns a lost commit answer inside a retry loop, state the rule for every try of the loop (any try
+may have committed unless a later one read the row), not only the try the finding used as its example.
+
+### 2026-12-07: #382 round 2 ADR text says a log failure stops the deadline while the design swallows it, and M38's red cannot happen (#382, judge_design round 2, architecture)
+Section 6's new R34-15 point says "When the live process's log output fails during the deadline, the deadline stops
+there with no further try", and the "only while" list and the R34-3 point repeat "the log output failed". The
+design's own F9, section 3 (`didRunWithoutThrow` on the wait record) and U-rd-11 row 2 make a sink throw on
+`deadline-waiting` swallowed, and the deadline goes on to finish the attempt: the proposed contract contradicts a
+designed test. Separately, M38 ("stream wakes the pump on `dropped` before the read") is claimed red in S13, but the
+pump's loop runs only while `this.target !== undefined` (stream.ts:177), and target is set only in respond
+(stream.ts:236), after a non-null read; S13's read is null, so the mutant pump does nothing and the 404 stands. S12
+is unchanged too (dirty stays true, respond pumps as before). The tester would report a survivor.
+Rule: When an ADR sentence generalises a failure path ("when X fails, the deadline stops"), check it against every
+place the design swallows that failure; and for every stream mutant, walk the guard of the code path it wakes
+(here the pump's loop condition) before naming the test that turns red.
+
+### 2026-12-07: #382 round 3 qualified the lost-commit rule with "no later try read the attempt", which a later try can falsify (#382, judge_design round 3, security)
+Round 3 wrote that after a give-up or a crash the attempt is `running` "unless a try's commit applied with its answer
+lost and no later try read the attempt" (section 3 note, D7, ADR R34-15 retry point, F2, F9). A committed finish is
+not undone by a later read, so the qualifier only narrows the "finished" case and the text then claims `running` for a
+finished attempt in two reachable paths: (1) crash: try k's commit applied with its answer lost, try k+1 reads the
+attempt, finishRunAtDeadline calls closeAttempt (deadline.ts:74-76), a listener throws and the sink throws on
+listener-failed (registry.ts:61-81), the try rejects, the deadline ends `crashed`; (2) give-up: try k+1 reads the
+finished row inside the transaction (stale-finish.ts:212) and its COMMIT then loses the connection
+(TransactionConnectionLostError, 08006, log.ts:111), so it answers `deadline-failed` and the database stays down to
+the 20th try. The crash text also leaves out "another writer finished it", which the ADR names for the retry.
+Rule: State a lost-commit exception by the fact that decides the row (a try's commit applied, or another writer
+finished it), not by what later tries observed; a qualifier about observers needs every path where an observer saw
+the row and the chain still did not end on it.
+
 ### 2026-12-07: Mutant rows named one red test where the design's other tests assert the same value (#384, judge_design round 1, architecture)
 Section 8 named only I-act-one-deps for M11/M12, although W-start compares the start's deps with the launch's deps
 (`toBe`) and production startDeps returns a fresh literal per call; only I-act-started for M14-M16, although
