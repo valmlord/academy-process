@@ -1353,3 +1353,18 @@ plans/369-research.md:25 states. I checked section 6's texts against A3 and F10/
 listeners, and judge_code round 1 had to raise it.
 Rule: For every comment text a design dictates about who handles an event, list the library's own listeners on that
 path from its source (and from the earlier designs of the same component) before passing it.
+
+### 2026-12-07: Round 1 passed an amendment without grepping the ADR for the counting sentences it contradicts (#383, judge_design round 2, security)
+Round 1's R34-15 point already stated the deadline labelling and the stopped check in progress. I checked the point
+against the code and against the sentences it quoted, not against the rest of ADR-0007. Rule 3 fourth bullet ("it
+stops no grader", "Only an included check whose grader never started gets ... run-deadline") and R34-15's "only when
+web's runner itself failed" contradict it; round 2 had to raise it.
+Rule: For a contract amendment, grep the whole ADR for every term the new text changes (`run-deadline`, `started`,
+`stops`) and read each hit's absolutes against it before PASS.
+
+### 2026-12-07: Round 1 reviewed the R34-15 point's own clauses, not the ADR sentences it contradicts (#383, judge_design round 2, architecture)
+Round 1 checked the new R34-15 text clause by clause against the driver and found its actor and abort-rule faults,
+but did not grep ADR-0007 for other sentences about the deadline. Rule 3's fourth bullet ("it stops no grader")
+and R34-15's "only when web's runner itself failed" were already false under round 1's text; round 2 had to raise it.
+Rule: For an ADR amendment that adds behaviour, grep the ADR for the same subject and list each standing sentence the
+point makes false, in the first round.

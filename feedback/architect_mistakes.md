@@ -6285,3 +6285,53 @@ error passes as "no match", the defect already recorded for #343. The section wa
 Rule: Run every dictated shell block once through the session's own Bash tool before handing it over; spell
 non-ASCII characters in a pattern as escapes (`\x{2014}`), and read rg's exit code from a direct call, never
 through xargs.
+
+### 2026-12-07: Language check unrunnable in zsh and red on the design's own ADR-0007 edit (#383, judge_design round 1, architecture)
+Section 7.6's block is `files=$(...) && { rg -n '\p{Cyrillic}' $files; test $? -eq 1; }`. In zsh, the shell this
+project's sessions run, an unquoted `$files` is not split, so rg gets one argument "a.ts\nb.ts" and exits 2; measured
+on two clean files: the block exits 1. Even split, the list holds docs/adr/0007-progress-data-model.md, which the
+design itself amends and which already holds 11 lines of Russian UI copy, so rg exits 0 on a correct change. The list
+is also taken from `git diff origin/main`, not the merge base. All three were judge lessons of #38 and #343. The
+design rehearsed the empty list only.
+Rule: Rehearse a language check in zsh on two clean files, on the design's own edited files (an ADR that already holds
+Russian copy is checked on its added lines only) and with origin/main moved past the base, before putting it in 7.6.
+
+### 2026-12-07: ADR amendment said "web makes no further write" where the deadline, also web, writes next (#383, judge_design round 1, architecture)
+The R34-15 point reads "When web stops a check's stream itself for the run deadline, web makes no further write for
+the run, not even the row of an end it had read". The next sentence has the deadline label the check, which is web's
+own transaction. And an end web had read is not on a stream web stops: the client settles on the end and destroys
+the request itself, so that case (F17) is an abort between the port answer and the commit, which the sentence's
+condition does not cover. The other half of the abort rule (a writer call in flight completes, `done` waits for it)
+is not in the text, though section 11 says driver comments cite the amendment for the abort rule.
+Rule: In contract text name the actor (the run's driver, not "web") for every absolute, check each "no further X"
+against every other writer the same paragraph names, and state a rule in full where code comments will cite it.
+
+### 2026-12-07: Scripted port spec checks `signal.aborted` only before an await, then attaches the abort listener (#383, judge_design round 1, operations)
+Section 7.1 has the port check `signal.aborted` at entry, run `before`, call `onStarted`, then "await gate raced with
+the signal's abort event". An AbortSignal does not fire again for a listener added after the abort. Measured in node
+with the spec's shape: with one `await` between the entry check and the listener the abort still lands after it, with
+three it lands before, and the gated row returns `timed-out` on a correct driver. Whether I-drv-abort-gated goes red
+then depends on how many awaits the coder writes, not on the driver.
+Rule: A test double that races a wait with an AbortSignal re-checks `signal.aborted` in the same synchronous step that
+adds the listener, and the design says so.
+
+### 2026-12-07: Amendment adds deadline behaviour but leaves the sentences it falsifies unnamed (#383, judge_design round 2, security)
+The R34-15 point of the #383 amendment says the deadline's stop closes the check in progress and the service ends its
+grader, and that a check whose `started` line the service sent but web had not read is stored uncounted although its
+grader started. Two Accepted sentences say the opposite and the amendment neither replaces them nor lists them as
+checked: rule 3 fourth bullet (as amended by S199-4) "it stops no grader ... Only an included check whose grader never
+started gets `error` with `raw_error` `platform-stop: run-deadline`" (ADR-0007:345-348), and R34-15 "a started check
+reaches the deadline without a row only when web's runner itself failed" (:488-489). Rule 3 is the free-probe rule, so
+a reader of it is told an invariant the design knowingly breaks.
+Rule: For every residual or new behaviour an amendment states, grep the ADR for each sentence it contradicts (the
+counting rule and its "only"/"never" sentences first) and name each one as changed in the amendment's header and points.
+
+### 2026-12-07: Additive ADR point made two standing sentences false without replacing them (#383, judge_design round 2, architecture)
+The R34-15 point "gains" that stopping the run at the deadline ends the running check's grader, and its residuals
+say a deadline can fall inside a check's run. Two Accepted sentences stay in force and now contradict it: rule 3's
+fourth bullet as amended by S199-4 ("it stops no grader ..., so a started check it finds without a row has lost its
+result to a fault in web's runner", ADR-0007:345-347) and R34-15's "a started check reaches the deadline without a
+row only when web's runner itself failed" (:488-489). The amendment's "Checked and unchanged" list named R34-4,
+R34-6, R34-19 and ADR-0010 item 14 but not these. A "gains" point does not win over a sentence it contradicts.
+Rule: Before an ADR point "gains" a behaviour, grep the ADR for every sentence about the same actor or event
+(`grep -n 'deadline' ...`) and replace each one the new text makes false, by quoting it in its own point.
