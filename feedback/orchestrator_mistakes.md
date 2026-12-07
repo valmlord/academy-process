@@ -1926,3 +1926,15 @@ doc comment false (#379 changed listener behaviour). The tester's rerun caught b
 Rule: after any rebase or base change, the gate rerun deletes `apps/web/tsconfig.tsbuildinfo` (or runs tsc with
 `--incremental false`) at every commit, and the brief lists the files changed on both sides so the tester and the
 judges check each one's comments and callers against the new base, not only the textual merge.
+
+### 2026-12-07: A judge ran mutants in the shared worktree while the other judges read it (#369)
+In judge_code round 1 the operations judge applied mutant M4 to packages/db/src/client.ts in the task worktree;
+the architecture judge, running in parallel, saw the uncommitted mutant and had to review HEAD instead of the tree.
+Nothing was lost (the copy was restored and cmp-checked), but a judge reading the working tree at that moment would
+have reviewed broken code, and a crash between mutate and restore would leave a mutant for `pr` to refuse. Design took
+three rounds: round 1 failed on a wait that matched any active statement (flaky T5) and on red reasons nobody had
+run; the operations judge measured them in round 1, which made round 2 and 3 short.
+Rule: a judge or tester brief that runs mutants in a round where other judges run in parallel asks for them in a
+temporary detached worktree under the scratchpad (removed afterwards), never in the task worktree; and the first
+architect brief asks for every wait in a test helper to match only the target statement (wait_event, query text),
+not a state an earlier statement also passes through.
