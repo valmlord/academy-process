@@ -6336,6 +6336,33 @@ R34-6, R34-19 and ADR-0010 item 14 but not these. A "gains" point does not win o
 Rule: Before an ADR point "gains" a behaviour, grep the ADR for every sentence about the same actor or event
 (`grep -n 'deadline' ...`) and replace each one the new text makes false, by quoting it in its own point.
 
+### 2026-12-07: Boundary mutant's red set walked the new rows and G4, not R5 where the announcement frame is lateIndex (#400, judge_design round 1, architecture)
+6.3 M4 (LD5f `first > lateIndex` to `>=`) listed G6 as the only red row and checked G4 by hand. R5 ("the first loading
+frame at 1001 ms, announced in it") puts 20 previous frames at 0-950 ms and the first loading frame, which already
+holds "Главная", at index 20, t 1001; `lateIndex` (first t > 1000) is also 20. Base `20 > 20` is false, the mutant's
+`20 >= 20` is true, so R5 gets `["LD3a", "LD5f"]` where it expects `["LD3a"]`. M4 goes red on G6 and R5 (`failed=2`),
+and the tester's "no other failed line" rule would stop on a correct build.
+Rule: For a mutant that moves a comparison's boundary, compute both operands for every row of the table (not only the
+rows the design adds or names) and list each row where they are equal.
+
+### 2026-12-07: Stack procedure cleaned up only on its pass path, and its recovery deleted the coder's backup (#400, judge_design round 1, operations)
+7.3 swaps the base checks file into the tree at E8, keeps the coder's file only in DIR/checks.new.ts, and restores it
+at E9a. E3, E7 and any failed E4-E8a are a STOP with no teardown or restore stated, so the tester stops with the base
+checks and the throttled spec copy in the tree and the stack up. 7.0's recovery for a leftover DIR is "run E11-E12
+first", and E12 ends with `rm -rf DIR`: it deletes checks.new.ts (and a mutant's m.bak) without putting it back, so the
+coder's uncommitted change is lost and the tree keeps the base file or a mutant.
+Rule: Every step that moves a tracked file aside names its restore on every exit (pass, STOP, cut, and the next run's
+recovery), and a recovery that removes the run directory restores each backup in it first.
+
+### 2026-12-07: Repro sizing used the research's rate after the rehearsal measured a lower one, and the fallback run was left unwritten (#400, judge_design round 1, operations)
+F10 put the base run's LD5e rate at about 20% and P(0 of 40) at about 1e-4. The rehearsal of the same E8b command
+measured 2 of 40 (5%), where P(0 of 40) is 0.95^40, about 0.13: roughly one tester run in eight takes the fallback.
+That fallback ("rerun once with E2E_HANDOVER_REPETITIONS=10") has no command, no output names apart from base.json and
+pw-base, no place relative to E9a (it needs the base checks still swapped in) and no time budget against the 560 s alarm,
+in a design that says the tester never improvises.
+Rule: Size a repro from the rate the rehearsal of that exact command measured, and write out every fallback run as a
+command with its own outputs, its position and its time bound.
+
 ### 2026-12-07: #382 amendment's "only when" list and give-up sentence omitted the design's own exits (#382, judge_design round 1, security)
 Section 6 rewrote R34-15 to say the unique index blocks a learner until the next restart "only when no call can
 finish the attempt (#342) or the deadline gave up (#382)". Two bullets earlier the same amendment says "A write that

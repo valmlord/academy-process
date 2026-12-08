@@ -2030,6 +2030,20 @@ Bash tool (so the hooks see it) before round 1, that patterns name dashes and ot
 workspace packages built (`turbo run build --filter=@academy/db`) before any integration run there. Append to
 feedback files with Edit, not a shell heredoc that mentions git commit, tag or merge.
 
+### 2026-12-08: A 1-in-200 e2e flake was reproduced only under a CPU throttle, and the fix needed a design change first (#400)
+AC68 failed about once in 200 handovers on CI and never in plain local runs. A 4x CDP CPU throttle on an isolated
+stack reproduced it at 1-20% per call, and every failing record had the same shape: the announcer text landed two
+frames after the first loading frame, because React commits the tree, runs the announcer's passive effect and renders
+its text in three scheduler tasks. The check's frame bound (LD5e) was dictated by ADR-0006 item 6 text, so a dev task
+could not drop it alone: the fix waited for a separate DESIGN task (#402) and a rebase. Init first refused because the
+reused worktree's process checkout was still on a merged branch, until Stepan ran the section 7 sync. A Docker
+registry outage killed three timed rehearsals; the design's cleanup chain left nothing behind each time. Design took
+two rounds (a mutant's red set, cleanup on the pass path only, a wrong flake rate); code passed 3/3 in round 1.
+Rule: for a rare timing flake, ask the researcher for a throttled reproduction and the shape of every failing record
+before any design, and the tester for an A/B on the same throttle, since a green CI run at 1 in 200 proves little.
+When the bound under suspicion is written in a design document, check who owns that text before the architect round
+and split the design change out at once. Before init in a reused worktree, check the process branch is not a merged one.
+
 ### 2026-12-07: A design sized at 1276-1666 landed at 1206, and a rebase gate failed on a stale package build (#383)
 Research measured 1360-1855 and the design 1276-1666 for the run driver, so the log records went to #396 and two
 tests to #384 before coding. The coder landed 1206 changed lines: the integration test file came in at 703 against
