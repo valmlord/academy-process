@@ -2165,3 +2165,12 @@ asked for one identity assertion, so they went to the PR body as known residue r
 Rule: at session start in a worktree, check `git -C .claude status -sb` before `init`; a merged process branch
 there is moved with `switch --no-track -c` from a freshly fetched `origin/main`, never deleted or reset. Ask the
 architect for a byte-exact reference file of the dictated change so the coder and judges can `cmp` against it.
+
+### 2026-12-08: A design-round sweep made a comment true of pg in general but false for the holder it described (#395)
+judge_design round 1 failed on an "only" in a pg emit premise; my rework brief asked the architect to list every
+emit site and scope every absolute word. Round 2 passed, but the new StatementConnectionLostError doc then named
+causes (a server-ended session, an unexpected message) that cannot reach a client while pool.query holds it, because
+pg keeps the statement active and routes those to it. judge_code round 1 failed on that text and on a log.ts comment
+pairing the same causes with the wrong holder. The code and tests were right in every round.
+Rule: when a rework brief asks for a sweep of library premises, it also asks, for each claim, which holder or
+state the sentence is about and whether that state can reach the cited source line, not only whether the line exists.

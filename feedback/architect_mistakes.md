@@ -6676,3 +6676,24 @@ or a dropped useMemo ships green.
 Rule: When a change inserts an element into a focus or DOM order, re-read every existing test that starts from the
 element before the insertion point and check its assertion can still go red; and every new product module gets a test
 that goes red when it is wrong, or a written reason in the not-mutated list.
+
+### 2026-12-08: A dictated comment turned the #387 "pg emits error when ..." into "only when", which pg's source contradicts (#395, judge_design round 1, architecture)
+wrapLostStatementRejections' doc says pg emits `error` "only when the socket closes or fails or the server sends an
+error outside a query", and builds the identity argument on that "only". pg 8.23.1 client.js:445-529 also emits it
+(through `_handleErrorEvent`) for any unexpected backend message with no active query (rowDescription, dataRow,
+commandComplete, parseComplete, copyData, ...). The #387 sentence said "when", which is not exclusive; adding "only"
+made it false. The `as` comment likewise says "each overload's contract still holds" while the design's own C2 says
+pg-pool never honoured the Submittable overload.
+Rule: Before writing "only", "never" or "every" in a comment about a library, grep the library for every call site of
+the thing claimed (here every `_handleErrorEvent` / `emit('error')` in pg's client.js) and list them in the claim check.
+
+### 2026-12-08: StatementConnectionLostError's doc names causes that cannot reach a pool.query statement (#395, judge_code round 1, architecture)
+The errors.ts doc and the FAILURE_BY_CODE comment dictated by the design say the class covers a client that became
+unusable because "the server ended the session or sent a message pg did not expect", and pair 57P05/25P03 with the
+plain-statement holder. pg-pool's `query` adds `onError` and dispatches in one synchronous step, and pg keeps
+`_activeQuery` set until the statement's callback runs, so a server ErrorResponse or an unexpected message during the
+hold goes to the statement (client.js:426-441, the `activeQuery == null` guards :444-529); only a socket close or
+socket error is emitted there. I-stmt-2 (terminate stays 57P01) already showed it. F15, F21 and R2 rest on the same
+premise.
+Rule: For a comment that says which events reach a given holder, check each event against that holder's own window
+(is a query active for the whole hold?), not against the library's list of emit sites.
