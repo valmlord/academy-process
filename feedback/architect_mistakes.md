@@ -6664,3 +6664,15 @@ D15 moved `shown` and `lastSetAt` before `onText`, but failure row F1 still says
 "`shown`/`lastSetAt` not updated": after the reorder they are updated and the live region is what lags.
 Rule: After a fix, diff the dictated tests against the source spec assertion by assertion (a "same" carries every value
 of the clause before it), and re-read every table row (failure modes, comment walk) whose subject the fix touched.
+
+### 2026-12-08: A new region between the lesson pane and the handle emptied an existing e2e guard, and the binder had no red test (#416, judge_design round 1, architecture)
+The design put the check bar after the lesson pane in DOM order and fixed E-tooltip for it, but only renamed the helper
+in "E-layout cascade". That test focuses the lesson pane's last control at 375 px and asserts the next Tab lands neither
+on the separator nor in the hidden environment pane. With the bar in between, that Tab always lands on "Проверить", so the
+guard passes even if the hidden pane became reachable again. Separately, check-bar.tsx (the server actions and the
+stream opener bound to courseId and lessonId, memoised so the panel's effect does not re-mount the machine) had no test
+and was left out of the "Not mutated, with the reason" list; no e2e presses "Проверить" before #420, so a swapped argument
+or a dropped useMemo ships green.
+Rule: When a change inserts an element into a focus or DOM order, re-read every existing test that starts from the
+element before the insertion point and check its assertion can still go red; and every new product module gets a test
+that goes red when it is wrong, or a written reason in the not-mutated list.

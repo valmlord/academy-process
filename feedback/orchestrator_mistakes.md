@@ -2142,6 +2142,18 @@ reusing or deleting a dir it did not create. A design's dictated code is checked
 judge_design, not after the coder. Scratch blocks of a design are run once in the coder state (change uncommitted)
 before round 1.
 
+### 2026-12-08: Split before the architect worked; the tester skipped design conformance until asked (#416)
+Research sized #416 at 2090-3577 lines against a 1500 bound, so the parent split it three ways (#416, #419, #420)
+before any design work; part A then measured 1299 at design and 1301 built, inside the bound. Design took two rounds:
+round 1 failed on an e2e guard the new region made vacuous (Tab from the lesson pane now always landed in the bar) and
+on a binder file no test could turn red; both were missing from the mutant table's "not mutated" list. Code passed 3/3
+in round 1. The tester's first report left out the ADR-0006 Design conformance section because my brief did not ask
+for it; I asked before judge_code and it came back with per-AC verdicts and isolated-stack screenshots.
+Rule: when a change inserts an element into the focus or DOM order, the first architect brief asks for a sweep of
+every existing e2e that tabs or F6-cycles across the insertion point and a check that each still asserts what it
+names. Every file in a design is either reddened by a mutant or listed as not mutated with a reason. A tester brief
+for any change under a page with `design/pages/<slug>/` names the Design conformance section explicitly.
+
 ### 2026-12-08: A reused worktree folder still held a merged task's process branch (#414)
 The app started this session in a worktree folder whose `.claude/` process worktree was still on
 `feat/408-check-bar-ui`, merged as academy-process#144; `init` refused until the process worktree moved to a
