@@ -2030,6 +2030,20 @@ Bash tool (so the hooks see it) before round 1, that patterns name dashes and ot
 workspace packages built (`turbo run build --filter=@academy/db`) before any integration run there. Append to
 feedback files with Edit, not a shell heredoc that mentions git commit, tag or merge.
 
+### 2026-12-08: A 1-in-200 e2e flake was reproduced only under a CPU throttle, and the fix needed a design change first (#400)
+AC68 failed about once in 200 handovers on CI and never in plain local runs. A 4x CDP CPU throttle on an isolated
+stack reproduced it at 1-20% per call, and every failing record had the same shape: the announcer text landed two
+frames after the first loading frame, because React commits the tree, runs the announcer's passive effect and renders
+its text in three scheduler tasks. The check's frame bound (LD5e) was dictated by ADR-0006 item 6 text, so a dev task
+could not drop it alone: the fix waited for a separate DESIGN task (#402) and a rebase. Init first refused because the
+reused worktree's process checkout was still on a merged branch, until Stepan ran the section 7 sync. A Docker
+registry outage killed three timed rehearsals; the design's cleanup chain left nothing behind each time. Design took
+two rounds (a mutant's red set, cleanup on the pass path only, a wrong flake rate); code passed 3/3 in round 1.
+Rule: for a rare timing flake, ask the researcher for a throttled reproduction and the shape of every failing record
+before any design, and the tester for an A/B on the same throttle, since a green CI run at 1 in 200 proves little.
+When the bound under suspicion is written in a design document, check who owns that text before the architect round
+and split the design change out at once. Before init in a reused worktree, check the process branch is not a merged one.
+
 ### 2026-12-07: A design sized at 1276-1666 landed at 1206, and a rebase gate failed on a stale package build (#383)
 Research measured 1360-1855 and the design 1276-1666 for the run driver, so the log records went to #396 and two
 tests to #384 before coding. The coder landed 1206 changed lines: the integration test file came in at 703 against
@@ -2182,3 +2196,12 @@ architect has no shell, the orchestrator's literal build is a rehearsal only; mu
 operations judge in round 1. The first tester brief for a page with design/pages/<slug>/ asks for a conformance table
 that answers every AC id of acceptance.md (row or one-line reason) and pastes a mechanical id diff that comes out empty.
 A partial page shipped before its sibling issues is classified in the design (owner per AC), not left to the judges.
+
+### 2026-12-08: A design-round sweep made a comment true of pg in general but false for the holder it described (#395)
+judge_design round 1 failed on an "only" in a pg emit premise; my rework brief asked the architect to list every
+emit site and scope every absolute word. Round 2 passed, but the new StatementConnectionLostError doc then named
+causes (a server-ended session, an unexpected message) that cannot reach a client while pool.query holds it, because
+pg keeps the statement active and routes those to it. judge_code round 1 failed on that text and on a log.ts comment
+pairing the same causes with the wrong holder. The code and tests were right in every round.
+Rule: when a rework brief asks for a sweep of library premises, it also asks, for each claim, which holder or
+state the sentence is about and whether that state can reach the cited source line, not only whether the line exists.

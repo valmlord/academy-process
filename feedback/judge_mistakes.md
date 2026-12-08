@@ -1398,3 +1398,11 @@ its four new copy strings fall under AC15, but neither AC had a row; the tester 
 raise it.
 Rule: In judge_design, grep the reference files and hunks for every `AC<n>` and check each one has a row in the
 design's AC table and in the conformance block the tester will copy.
+
+### 2026-12-08: Design rounds listed pg's emit sites without checking which are reachable under pool.query (#395, judge_design rounds 1-2, architecture)
+My round-1 finding made the architect name every `_handleErrorEvent` site (unexpected messages included) and round 2
+passed the errors.ts doc "the server ended the session or sent a message pg did not expect" as matching them. Under
+pool.query a statement is active for the whole hold, so those sites never fire there; judge_code round 1 had to raise
+it. My own finding introduced the overclaim.
+Rule: When a finding asks a text to cover more library cases, check each added case against the caller's window
+(here: is an active query set for the whole hold) before handing it over.
