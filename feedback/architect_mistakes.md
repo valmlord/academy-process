@@ -6724,3 +6724,13 @@ socket error is emitted there. I-stmt-2 (terminate stays 57P01) already showed i
 premise.
 Rule: For a comment that says which events reach a given holder, check each event against that holder's own window
 (is a query active for the whole hold?), not against the library's list of emit sites.
+
+### 2026-12-08: A red-control prediction the stage script cannot print, and a locator rationale the matcher contradicts (#314, judge_design round 1, architecture)
+C1 predicted `design-shots stats: expected=19 unexpected=2 skipped=0` in the mutant log. isolated-stack.sh:414-416
+runs `playwright test ... && report_ran_every_test`, so when Playwright exits 1 the stats line is never printed; the
+prediction could not come true on any run. The design also rejected `page.locator("#next-lesson-heading")` because it
+"would pass while the fallback is shown" and dictated a comment saying the role locator is used "because the hidden
+S:0 copy is in the DOM". S:0 is `<div hidden>` (display:none), and `toBeVisible` already rejects it; the S:0 hazard is
+for presence and text checks (count, toBeAttached, textContent as in #270), not for a visibility wait.
+Rule: Before predicting a log line for a red run, read the script's control flow around it (`&&`, `||`, early exit)
+for the failing case; and state a locator's hazard together with the matcher it is paired with.
