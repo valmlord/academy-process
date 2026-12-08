@@ -1390,3 +1390,11 @@ end (already-finished) and rejects in closeAttempt when a listener and the sink 
 registry.ts:61-81). The architect's round 3 qualifier "no later try read the attempt" then stayed false there.
 Rule: For a state claim after a retry chain ends, walk each end (give-up, crash) with every answer a try can get after
 it read the row, including a throw or a lost COMMIT after that read.
+
+### 2026-12-08: Design rounds listed pg's emit sites without checking which are reachable under pool.query (#395, judge_design rounds 1-2, architecture)
+My round-1 finding made the architect name every `_handleErrorEvent` site (unexpected messages included) and round 2
+passed the errors.ts doc "the server ended the session or sent a message pg did not expect" as matching them. Under
+pool.query a statement is active for the whole hold, so those sites never fire there; judge_code round 1 had to raise
+it. My own finding introduced the overclaim.
+Rule: When a finding asks a text to cover more library cases, check each added case against the caller's window
+(here: is an active query set for the whole hold) before handing it over.
