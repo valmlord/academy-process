@@ -2114,6 +2114,18 @@ a design (rg, grep flags) on this machine before round 1. For a validator, the f
 negative test row and one mutant per rule. A dictated comment that lists exits is walked against every exit row of
 the table, close() included, before judge_design.
 
+### 2026-12-08: Hand-over texts went stale twice because I wrote them from issue bodies, not from main (#410)
+judge_design round 1 failed because the design handed the UI half to #408, which had been re-split into #408
+(logic) and #416 (UI) hours earlier; the researcher read the old #408 body. judge_code then failed twice on my own
+hand-over drafts: round 1 on a #416 body edit I wrote before the predicate addendum changed `reread`, round 2 because
+#408 merged as #417 without exporting `isNothingToRun`, and the drafts still said "#408's exported" rule. Separately,
+Stepan's answer to a design question arrived while the tester ran, so the tester was stopped and the addendum went
+through no design round; the code judges reviewed it as design instead.
+Rule: before any judge round, re-read the current body of every issue a hand-over text names and check each claim
+about a neighbour's code against main, not against its design; after a rebase onto a neighbour's merge, re-check the
+hand-over texts in the same step. Send design questions for Stepan to the parent as soon as the design names them, not
+after the coder starts.
+
 ### 2026-12-08: Parallel judges shared a scratch dir, and dictated code broke lineWidth (#408)
 Research sized #408 at about 2100 lines, so the parent split it before the architect: #408 kept the pure logic
 (status text gap, status line builder), #416 took the UI. Design took three rounds. Round 1 failed on a gap that wrote

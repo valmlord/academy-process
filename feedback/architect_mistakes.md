@@ -6565,6 +6565,66 @@ the Content-Type had no case either.
 Rule: For every validation rule, every row of the interface's decision table and every acceptance detail a decision
 adds, name the test that goes red without it; a rule with no such test is either given one or removed.
 
+### 2026-12-08: Handed the UI half of a split issue to a neighbour issue whose scope had already been re-split (#410, judge_design round 1, architecture)
+plans/410-design.md section 2 and plans/410-comment-408.md give the `visibilitychange` listener, the
+`status.isReannounce` to `StatusTextGap` mapping, the e2e "B9 on visibility" and the four #34 UI bullets (all in
+#410's own issue body) to "#408's component". At design time #408 was already "pure check bar logic (no React)" and
+#416 (created 2026-12-08 04:16Z, before the research) owned the component and page wiring, with "Not here: B9 on
+visibility and the re-announce baseline: #410" and "B31 ... on top of #410's re-read input". So the listener, the
+flag mapping and the four bullets had no owner, and #416 expected a B31 read input the design defers to a new issue
+while telling "#408" to map `no-check-in-next-run` without it. The design also claims "either merge order compiles"
+without saying that a #408 merged first cannot read `isReannounce` (TS2339 on the `ended` member), so the mapping
+lands in whichever issue comes second, which no issue body names.
+Rule: Before moving any scope out of the issue, re-read the current body and comments of every issue the moved
+scope lands on (`gh issue view <n>` at design time, plus a search for issues split from it); name the receiving issue
+by its current scope, and give each moved item one owner under every merge order.
+
+### 2026-12-08: Stale-answer and other-run rows of the visibility read had no test that goes red (#410, judge_design round 1, security)
+The design places the pending-flag reset before the `readSeq` and phase checks so that a superseded or phase-dropped
+visibility answer still frees `becameVisible()` ("cleared by the read's answer whatever it is"), but V10, V11 and V12
+never call `becameVisible()` again after the dropped answer. Moving the reset below `readSeq` or below the phase check
+(the natural place) keeps all 99 tests green while every later re-read of the page is lost. Table 4.4 also covers a
+run going only when it is the followed run (V5a-c); a read in SF/NF/EU that finds another run going (a2 started in
+another tab) has no row and no test, so following `this.#attemptId` instead of `state.runningAttemptId` (a stream and a
+`running` status for the wrong run) survives as well.
+Rule: For every placement a design chooses for a reason (before a drop, after a drop), add a mutant that moves it and a
+test that goes red; and split every "id Y" row of a decision table into Y equal to and Y different from the held id.
+
+### 2026-12-08: An addendum changed a contract and updated only some of the hand-over texts (#410, judge_code round 1, architecture)
+Section 13 of the #410 design added `RefusalReread.kind "nothing-to-run"` and made `{kind: "state"}` mean
+"summary 4", and its hand-over list (13.12) updated plans/410-comment-416.md and plans/410-comment-408.md only.
+plans/410-416-body-edit.md, the text the orchestrator posts into #416's Scope, still says "B31 from
+`start-refused.reread`: `state` -> summary 6/5 or 4 by #408's nothing-to-run rule, `failed` -> summary 4": it never
+names the `nothing-to-run` kind, tells #416 to run the rule a second time (which comment-416 item 4 forbids) and does
+not mention wiring the required `isNothingToRun` option. #416 would be specified by two texts that disagree.
+plans/410-body-edit.md likewise does not name the new required option.
+Rule: When an addendum changes a type or a decision, grep every plans/<issue>-*.md hand-over file (comments, body
+edits, follow-up issues) for the changed names and list each file in the addendum's hand-over section, updated or
+checked unchanged.
+
+### 2026-12-08: Section 13 placed the re-check before every effect of the refusal answer but no test pins the order (#410, judge_code round 1, security)
+N4 says the rule runs before this answer changes the phase or the baseline, and the re-check stops the answer after
+an attach or dispose made inside the rule. MM101-MM103 only remove the re-check or one disjunct. Moving
+`this.#phase = "idle"` between the rule call and the re-check keeps all 123 machine tests green (RF8 asserts on
+`h.view()`, the view the inner attach published, not on the machine), yet after an attach inside the rule the machine
+sits in `idle` with the a2 stream open and a later `start()` issues a second startCheck. Moving it above the rule (the
+round-2 shape) is also green and makes `start()` called inside the rule act, against N4's "only attach and dispose
+act". Moving the conditional baseline line above the re-check is green too. Same gap as this issue's design round 1
+lesson above.
+Rule: For a re-check placed "before this answer acts", add a mutant that moves each effect line (phase, baseline,
+publish) above the re-check and above the call, and assert the machine's behaviour after it (a press, the next read's
+view), not the last published view.
+
+### 2026-12-08: Hand-over still relies on a #408 export after #408 merged without it (#410, judge_code round 2, architecture)
+13.12 and O8 recorded the rebase onto main 9347334 (#417 = #408 merged) but did not re-check the premise the
+hand-over rests on: main's `apps/web/lib/check-bar/status-line.ts:112` keeps `isNothingToRun` module-private and
+exports no nothing-to-run summary text, yet plans/410-416-body-edit.md and plans/410-comment-416.md item 5 tell #416
+to "pass #408's exported isNothingToRun", and plans/410-comment-408.md asks a closed issue for the export. The doc on
+`statusLineChange` (status-line.ts:175-177, "a re-read the machine does not make (#410)"), which comment-408 itself
+flagged as going stale, is on main and becomes false the moment #410 merges; no text gives it an owner.
+Rule: After a rebase onto a merged dependency, re-check every hand-over sentence that names that dependency's code
+against main (`git grep` the export, the doc) and move each unmet ask to the issue that will now do it.
+
 ### 2026-12-08: A "shape only" change dropped a dispose guard that a callback-made dispose needs, and test claims overstated (#408, judge_design round 1, architecture)
 plans/408-design.md D15 dropped comment 1's T5 disjunct "disposed" as an equivalent mutant, arguing that T6 nulls
 `pending` and T1 refuses after dispose. That holds only for dispose called from outside. `onText` runs inside
