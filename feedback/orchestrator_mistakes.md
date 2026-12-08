@@ -2141,3 +2141,15 @@ Rule: every judge and role brief names its own new scratch dir (`mkdir "$X" || e
 reusing or deleting a dir it did not create. A design's dictated code is checked for line width in characters before
 judge_design, not after the coder. Scratch blocks of a design are run once in the coder state (change uncommitted)
 before round 1.
+
+### 2026-12-08: A reused worktree folder still held a merged task's process branch (#414)
+The app started this session in a worktree folder whose `.claude/` process worktree was still on
+`feat/408-check-bar-ui`, merged as academy-process#144; `init` refused until the process worktree moved to a
+new branch (`git -C .claude switch --no-track -c <task branch> origin/main` after a fetch, an allowed verb).
+Design and code each passed 3/3 in round 1: the architect ran every probe on a scratch copy and the judges
+compared the coder's file byte for byte against that reference, so no round was spent on drift. The security
+judge found two surviving mutants (J4/J5) that split a guarded branch by answer kind or read purpose; the issue
+asked for one identity assertion, so they went to the PR body as known residue rather than widening scope.
+Rule: at session start in a worktree, check `git -C .claude status -sb` before `init`; a merged process branch
+there is moved with `switch --no-track -c` from a freshly fetched `origin/main`, never deleted or reset. Ask the
+architect for a byte-exact reference file of the dictated change so the coder and judges can `cmp` against it.
