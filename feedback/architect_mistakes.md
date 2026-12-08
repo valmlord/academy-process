@@ -6624,3 +6624,43 @@ to "pass #408's exported isNothingToRun", and plans/410-comment-408.md asks a cl
 flagged as going stale, is on main and becomes false the moment #410 merges; no text gives it an owner.
 Rule: After a rebase onto a merged dependency, re-check every hand-over sentence that names that dependency's code
 against main (`git grep` the export, the doc) and move each unmet ask to the issue that will now do it.
+
+### 2026-12-08: A "shape only" change dropped a dispose guard that a callback-made dispose needs, and test claims overstated (#408, judge_design round 1, architecture)
+plans/408-design.md D15 dropped comment 1's T5 disjunct "disposed" as an equivalent mutant, arguing that T6 nulls
+`pending` and T1 refuses after dispose. That holds only for dispose called from outside. `onText` runs inside
+`#write`, and in T4 `#flush` sets `pending` and arms a timer after `#write("")` returns: an `onText` that disposes
+(an unmount flushed synchronously) leaves a live timer and a waiting text, and the timer later calls `onText` with
+the re-announced text after dispose. Measured on the literal build: texts `["A", "", "A-after-dispose"]`, one live
+timer after dispose. Comment 1's invariant "nothing after dispose()" breaks; the `onText` doc forbids only a throw.
+This is the same class as judge lesson 2026-12-07 (#166 A1, dispose from inside a callback). Also: the 20 display
+rows are titled by id only (`it.each(...)("$id", ...)`), against the rule that a test name says the behaviour;
+section 8.1 says U-gap-1..8 are "unchanged in arrange and expectations" while U-gap-1, 2, 7 and 8 drop
+intermediate assertions comment 1 lists; section 5.2 says the invariants are tested "over the whole input space"
+while the seeded property samples 927 of the 7776 inputs.
+Rule: Before calling a state-machine change behaviour-preserving, replay every callback the class makes with a
+re-entrant call of each public method (dispose first) and check every invariant after it; and every claim a
+design makes about its tests (unchanged from a source, whole space covered, names) is checked against the
+dictated test code before it is written.
+
+### 2026-12-08: Size, noConsole and mutant blocks read HEAD and the stale local `main` while the change is uncommitted (#408, judge_design round 1, operations)
+Section 11 block S is `git diff --numstat main...HEAD` in the task worktree, and section 12's coder stop line is keyed
+on it. The worktree's local `main` is c1dc240, behind origin/main 191bfac: measured now, before any code, it sums 72356
+lines over 572 files. It also counts only commits, and the commits come after judge_code, so at coder and tester time
+it would read the change as 0 even against the right base. Blocks N and M copy `git archive HEAD`, which at coder and
+tester time holds none of the change: measured on a scratch tree in that state, block N prints "No fixes applied",
+rc=0 (old biome.json, a probe-only status-line.ts), so the guard looks green without testing the widening, and block M's
+archive has no status-gap.ts, so the script stops at GM1 on FileNotFoundError. The design's own numbers came from a
+scratch build where the files were written directly, so none of this showed. This is the #258, #320, #341 and #343
+rule again.
+Rule: Every check the coder or tester runs takes the working tree (`git diff --shortstat --merge-base origin/main` with
+untracked files added via `git add -N` in a copy, or an archive of the base plus the changed and untracked files
+copied in), names its base by SHA or `origin/main`, and is run once in the coder state before it goes in the design.
+
+### 2026-12-08: Round 2 restored comment 1's assertions but still dropped one, and left a failure row the reorder made false (#408, judge_design round 2, architecture)
+Comment 1's U-gap-7 reads "`fireDue()` at 200: still `[A, ""]`, `liveTimers()` 1; at 349 `fireDue()`: same". The
+round-2 test asserts only the texts at 349 (`beforeGap`), while section 8.1 says the test holds "`[A, ""]` and 1 live
+timer after the stale `fireDue`, the same at 349". That is round 1's A3 again, after a stated line-by-line check. Also,
+D15 moved `shown` and `lastSetAt` before `onText`, but failure row F1 still says a throwing `onText` leaves
+"`shown`/`lastSetAt` not updated": after the reorder they are updated and the live region is what lags.
+Rule: After a fix, diff the dictated tests against the source spec assertion by assertion (a "same" carries every value
+of the clause before it), and re-read every table row (failure modes, comment walk) whose subject the fix touched.

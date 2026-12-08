@@ -2125,3 +2125,19 @@ Rule: before any judge round, re-read the current body of every issue a hand-ove
 about a neighbour's code against main, not against its design; after a rebase onto a neighbour's merge, re-check the
 hand-over texts in the same step. Send design questions for Stepan to the parent as soon as the design names them, not
 after the coder starts.
+
+### 2026-12-08: Parallel judges shared a scratch dir, and dictated code broke lineWidth (#408)
+Research sized #408 at about 2100 lines, so the parent split it before the architect: #408 kept the pure logic
+(status text gap, status line builder), #416 took the UI. Design took three rounds. Round 1 failed on a gap that wrote
+after a dispose() made inside onText, and on scratch blocks that read HEAD or a stale local main while the change is
+uncommitted until after judge_code. Round 2 failed on one comment-1 assertion still missing and a failure row the
+reorder made false; round 3 (wording, parent-approved) passed 3/3. In round 1 the architecture judge ran rm -rf on
+the scratch dir the operations judge was using for block M, which broke that run midway; in round 2 the operations
+judge's link step followed a copied node_modules link and made two links inside the task worktree's ignored
+node_modules (it removed them). After the coder copied the dictated code verbatim, 23 lines were over biome's
+lineWidth 100 (comments and titles; biome check does not fail on them). I stopped the tester; the parent had the coder
+rewrap, which took the size from 1442 to 1451. Code passed 3/3 in round 1.
+Rule: every judge and role brief names its own new scratch dir (`mkdir "$X" || exit 1`, unique name) and forbids
+reusing or deleting a dir it did not create. A design's dictated code is checked for line width in characters before
+judge_design, not after the coder. Scratch blocks of a design are run once in the coder state (change uncommitted)
+before round 1.
