@@ -2057,3 +2057,125 @@ rebuilt `@academy/db` dist; rerun after the build, both passed.
 Rule: size a test file that the design lays out as tables at the density of the table rows plus one shared helper,
 not at the per-test density of hand-written files. After a rebase that touches a workspace package, run the build
 fence before typecheck and unit, or rerun those two after it, before reading a red as a code failure.
+
+### 2026-12-07: Two agents touched the owner's compose stack, and the give-up wording took three rounds (#382)
+My briefs said "isolated stacks only" and "never touch compose project academy", but neither named read-only
+commands. In design round 3 the architect ran a read-only SELECT on pg_stat_activity inside the owner's database
+container to check an operator query; in the tester phase the tester ran an unfiltered `docker ps`, which listed the
+owner's containers. Nothing was written either time. The parent then ruled that no agent runs anything against that
+project or its containers, read-only included, and every later brief said so; the judges after that used a throwaway
+postgres container for the same check. Separately, design took four rounds (three approved past the cap), all on the
+ADR amendment's give-up sentence and one mutant row: round 2 fixed the case of "the 20th try" that a judge named,
+round 3 replaced it with a condition on later reads that a read cannot satisfy, and only round 4 stated it as "a try's
+commit applied with its answer lost, or another writer finished it". The code passed 3/3 in round 1. Coding landed
+at 1579 lines against an estimate of 885-1180 (two test files at about double), was compacted to 1445 without dropping
+a case, and #384 merged mid-task, which the coder rebased with one test-file conflict.
+Rule: every brief that mentions the owner's stack says "nothing against it or its containers, read-only included:
+no exec, no query, no unfiltered docker ps or docker inspect; throwaway containers only". When a judge's fix target
+names one case of a condition ("the 20th try"), the rework brief asks for the condition stated over all cases and
+checked against every path that can make it true before it goes back to the judges. Measure changed lines after each
+test file, not after the commit.
+
+### 2026-12-07: Mutant rows named only the tests the architect had in mind, and a design told the tester to use a blocked tool (#384)
+judge_design round 1 failed on two things a full sweep would have caught: section 8 gave each mutant only the test
+written for it, while W-start (deps compared by identity), I-act-running and W-start-log also went red, and one
+mutation read an export the test's mock does not define, so the whole file failed at import. Operations failed the
+same round on a live-count assertion that ignored the driver harness's own collector. Round 2 passed 3/3 after the
+architect re-derived every row over every test of the four files and the fence checked the exact id set, failed-test
+count and failed-file count; the tester then found 31/31 mutants exact and code passed 3/3 in round 1 (904 lines,
+estimate 666-908). My pre-round rehearsal found that the Edit tool is refused inside a scratch detached worktree
+(require-pipeline.sh, no active pipeline there) while a shell `cp` of a mutated copy works; the design had said "Edit".
+Rule: the first architect brief asks for each mutant's full red set over every test file the mutant's module reaches,
+and for a pass rule that checks the exact set plus failed counts. Mutant procedures write mutations by shell copy, not
+the Edit tool. In a reused worktree, `git -C .claude switch --no-track -c <branch> origin/main` before `init` worked
+first time (#385 rule).
+
+## 2026-12-07: #166 A1 (check run state machine): six design rounds, and a size estimate taken from a judge's build
+Design took six rounds. Rounds 4 and 5 each failed on one more case of the same class: something acting after dispose
+or expiry, first per public input, then on a rejected answer, then from inside a callback. Round 6 passed only after the
+brief asked for a full audit of every place that calls a page callback and then acts, recorded in one table. The size
+gate was set from the operations judge's literal build (1776). The coder's build of the same design measured 1985,
+because the coder kept code-style's blank lines between arrange, act and assert and biome expanded the it.each rows.
+The parent raised the hard stop to 2050 rather than trade a style rule for a number. Rule: for a machine with a
+dispose method, the first architect brief asks for one table of every public input, every continuation (both arms)
+and every callback-then-act site against after-dispose and after-expiry. Before a size limit is set from a judge's
+literal build, add about 12 percent for test layout, or have the judge build to code-style's layout.
+
+### 2026-12-07: A wording-only design note took five judge_design rounds and two judge_ux rounds (#406)
+The design was sound from round 2; rounds 2 to 5 each failed on one copy of a decision that disagreed with another
+copy: a focus target present in section 1 but not in A8 or an AC, a rule named by label ("the B9 re-set") in one
+place and by cause in another, a range label ("B1-B26") widened in two of three places. judge_ux then failed on two
+more texts the edit list never named (a third "B1-B26", and a quiz.md table that lists every status-line state but
+not the new summary 8). In judge_ux the ux-researcher is gated out, so the product-designer made the fix.
+Rule: when a design adds a state, a summary number or an id range, the first architect brief asks for a grep of
+design/ for every exhaustive list of that kind (state lists, "B1-Bn" ranges, "summaries 1-n", tables keyed on the
+status line) and an edit for each hit or a reason to leave it; every rework brief asks for a decision x state table
+over every row, edit and AC that restates the decision, not only the line a judge cited.
+
+### 2026-12-07: My rehearsal left a registered scratch worktree, and a design check used a tool macOS lacks (#411)
+Design passed in two rounds, code 3/3 in round 1 (960 lines, estimate 915-935 after round 1; 52 tests, 27 mutants, all
+exact). Before round 1 I rehearsed the design's blocks from extracted fences: P, W1 and RUN passed, but W1 made a
+registered detached worktree under the scratchpad and the removal block (`git worktree remove --force`) was refused by
+the session's permission classifier, so the worktree is still registered and needs Stepan. The archive form
+(`git archive <sha> | tar -x`, offline install, package build) worked the same for the operations judge and the tester,
+and `rm -rf` removes it. Separately, block L used `grep -nP`; macOS BSD grep has no `-P`, so the tester's block failed
+closed and was replaced by `rg -n --no-unicode '[^\x00-\x7F]'`. A security judge had reported the grep working, which
+I did not check. Round 1's architecture FAIL was validator rules with no test (a mutant per rule had no red row), and
+the architecture code judge passed with a non-blocking note that a dictated catch comment (K9) over-claims for exits
+after close(); the phase order left no window to send it back to the coder without a FAIL.
+Rule: scratch copies for mutants and rehearsals are archive copies, never `git worktree add`. Run every check command of
+a design (rg, grep flags) on this machine before round 1. For a validator, the first architect brief asks for one
+negative test row and one mutant per rule. A dictated comment that lists exits is walked against every exit row of
+the table, close() included, before judge_design.
+
+### 2026-12-08: Hand-over texts went stale twice because I wrote them from issue bodies, not from main (#410)
+judge_design round 1 failed because the design handed the UI half to #408, which had been re-split into #408
+(logic) and #416 (UI) hours earlier; the researcher read the old #408 body. judge_code then failed twice on my own
+hand-over drafts: round 1 on a #416 body edit I wrote before the predicate addendum changed `reread`, round 2 because
+#408 merged as #417 without exporting `isNothingToRun`, and the drafts still said "#408's exported" rule. Separately,
+Stepan's answer to a design question arrived while the tester ran, so the tester was stopped and the addendum went
+through no design round; the code judges reviewed it as design instead.
+Rule: before any judge round, re-read the current body of every issue a hand-over text names and check each claim
+about a neighbour's code against main, not against its design; after a rebase onto a neighbour's merge, re-check the
+hand-over texts in the same step. Send design questions for Stepan to the parent as soon as the design names them, not
+after the coder starts.
+
+### 2026-12-08: Parallel judges shared a scratch dir, and dictated code broke lineWidth (#408)
+Research sized #408 at about 2100 lines, so the parent split it before the architect: #408 kept the pure logic
+(status text gap, status line builder), #416 took the UI. Design took three rounds. Round 1 failed on a gap that wrote
+after a dispose() made inside onText, and on scratch blocks that read HEAD or a stale local main while the change is
+uncommitted until after judge_code. Round 2 failed on one comment-1 assertion still missing and a failure row the
+reorder made false; round 3 (wording, parent-approved) passed 3/3. In round 1 the architecture judge ran rm -rf on
+the scratch dir the operations judge was using for block M, which broke that run midway; in round 2 the operations
+judge's link step followed a copied node_modules link and made two links inside the task worktree's ignored
+node_modules (it removed them). After the coder copied the dictated code verbatim, 23 lines were over biome's
+lineWidth 100 (comments and titles; biome check does not fail on them). I stopped the tester; the parent had the coder
+rewrap, which took the size from 1442 to 1451. Code passed 3/3 in round 1.
+Rule: every judge and role brief names its own new scratch dir (`mkdir "$X" || exit 1`, unique name) and forbids
+reusing or deleting a dir it did not create. A design's dictated code is checked for line width in characters before
+judge_design, not after the coder. Scratch blocks of a design are run once in the coder state (change uncommitted)
+before round 1.
+
+### 2026-12-08: Split before the architect worked; the tester skipped design conformance until asked (#416)
+Research sized #416 at 2090-3577 lines against a 1500 bound, so the parent split it three ways (#416, #419, #420)
+before any design work; part A then measured 1299 at design and 1301 built, inside the bound. Design took two rounds:
+round 1 failed on an e2e guard the new region made vacuous (Tab from the lesson pane now always landed in the bar) and
+on a binder file no test could turn red; both were missing from the mutant table's "not mutated" list. Code passed 3/3
+in round 1. The tester's first report left out the ADR-0006 Design conformance section because my brief did not ask
+for it; I asked before judge_code and it came back with per-AC verdicts and isolated-stack screenshots.
+Rule: when a change inserts an element into the focus or DOM order, the first architect brief asks for a sweep of
+every existing e2e that tabs or F6-cycles across the insertion point and a check that each still asserts what it
+names. Every file in a design is either reddened by a mutant or listed as not mutated with a reason. A tester brief
+for any change under a page with `design/pages/<slug>/` names the Design conformance section explicitly.
+
+### 2026-12-08: A reused worktree folder still held a merged task's process branch (#414)
+The app started this session in a worktree folder whose `.claude/` process worktree was still on
+`feat/408-check-bar-ui`, merged as academy-process#144; `init` refused until the process worktree moved to a
+new branch (`git -C .claude switch --no-track -c <task branch> origin/main` after a fetch, an allowed verb).
+Design and code each passed 3/3 in round 1: the architect ran every probe on a scratch copy and the judges
+compared the coder's file byte for byte against that reference, so no round was spent on drift. The security
+judge found two surviving mutants (J4/J5) that split a guarded branch by answer kind or read purpose; the issue
+asked for one identity assertion, so they went to the PR body as known residue rather than widening scope.
+Rule: at session start in a worktree, check `git -C .claude status -sb` before `init`; a merged process branch
+there is moved with `switch --no-track -c` from a freshly fetched `origin/main`, never deleted or reset. Ask the
+architect for a byte-exact reference file of the dictated change so the coder and judges can `cmp` against it.
