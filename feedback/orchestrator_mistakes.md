@@ -2180,6 +2180,23 @@ Rule: at session start in a worktree, check `git -C .claude status -sb` before `
 there is moved with `switch --no-track -c` from a freshly fetched `origin/main`, never deleted or reset. Ask the
 architect for a byte-exact reference file of the dictated change so the coder and judges can `cmp` against it.
 
+### 2026-12-08: An architect with no shell, a lenient applier, and a conformance table judged three times (#409)
+Research sized #409 at 1580-2880 lines, so the parent split it into #409 (tab shell), #424 (rows) and #425 (error and
+"Повторить") before the architect, and moved the run e2e to #420. The architect role has no Bash, so its design came
+with byte-exact reference files and OLD/NEW hunks and no measured number. I built it literally before round 1 with a
+small applier script: typecheck, 2015 unit and biome passed after one import-format fix, 831 lines. Round 1 still
+failed 1/3: three mutant red sets were incomplete (the operations judge measured them), the stand-ins (heading-only
+panel, Spinner badge) were not classified under ADR-0006 item 5, and E8 was missing from my build because the hunk
+file put it in a free-text "append" step my applier skipped silently. Round 2 passed 3/3 with 24/24 mutants exact.
+Code then failed the architecture judge twice on the tester's Design conformance table alone: round 1 lacked AC2 and
+AC15, round 2 claimed a sweep of all 115 ACs while ten were unanswered. Round 3 (parent-approved) passed after the
+tester checked the table mechanically against `rg -o '^- AC[0-9]+'` of acceptance.md.
+Rule: an applier for dictated hunks fails on any text it does not apply (count fences against OLD/NEW pairs). When the
+architect has no shell, the orchestrator's literal build is a rehearsal only; mutant rows are measured by the
+operations judge in round 1. The first tester brief for a page with design/pages/<slug>/ asks for a conformance table
+that answers every AC id of acceptance.md (row or one-line reason) and pastes a mechanical id diff that comes out empty.
+A partial page shipped before its sibling issues is classified in the design (owner per AC), not left to the judges.
+
 ### 2026-12-08: A design-round sweep made a comment true of pg in general but false for the holder it described (#395)
 judge_design round 1 failed on an "only" in a pg emit premise; my rework brief asked the architect to list every
 emit site and scope every absolute word. Round 2 passed, but the new StatementConnectionLostError doc then named
