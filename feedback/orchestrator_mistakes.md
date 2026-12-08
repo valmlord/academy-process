@@ -2153,3 +2153,15 @@ Rule: when a change inserts an element into the focus or DOM order, the first ar
 every existing e2e that tabs or F6-cycles across the insertion point and a check that each still asserts what it
 names. Every file in a design is either reddened by a mutant or listed as not mutated with a reason. A tester brief
 for any change under a page with `design/pages/<slug>/` names the Design conformance section explicitly.
+
+### 2026-12-08: A reused worktree folder still held a merged task's process branch (#414)
+The app started this session in a worktree folder whose `.claude/` process worktree was still on
+`feat/408-check-bar-ui`, merged as academy-process#144; `init` refused until the process worktree moved to a
+new branch (`git -C .claude switch --no-track -c <task branch> origin/main` after a fetch, an allowed verb).
+Design and code each passed 3/3 in round 1: the architect ran every probe on a scratch copy and the judges
+compared the coder's file byte for byte against that reference, so no round was spent on drift. The security
+judge found two surviving mutants (J4/J5) that split a guarded branch by answer kind or read purpose; the issue
+asked for one identity assertion, so they went to the PR body as known residue rather than widening scope.
+Rule: at session start in a worktree, check `git -C .claude status -sb` before `init`; a merged process branch
+there is moved with `switch --no-track -c` from a freshly fetched `origin/main`, never deleted or reset. Ask the
+architect for a byte-exact reference file of the dictated change so the coder and judges can `cmp` against it.
