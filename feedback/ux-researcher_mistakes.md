@@ -2406,3 +2406,12 @@ the heading names B1-B26 over a table that holds B28-B35. The section 7 sweeps g
 range label. Wording defect; the product-designer applied the note exactly (byte-for-byte reconstruction).
 Rule: When an edit extends an id range ("B1-B26" -> "B1-B35"), grep `design/` for the old range string and list
 every hit in the edit list or say why it stays.
+
+### 2026-12-08: R6 said every lesson with no counted check is in its module's caption (#352, judge_design round 1, usability)
+The new R6 sentence (`ia.md:580-582`) reads "from #34 its module's row includes it in the module row caption" with no
+condition. The caption shows only on a row in the count form (C at least 1); a module with visible lessons and no
+counted lesson shows "Доступен" with no caption (`progress.md` "When it shows", AC99), which the same diff writes into
+the module status set at `ia.md:87` ("no count, no bar and no caption"). So R6, the one place that says what such a
+lesson shows, is false for #147 state 2 and contradicts a row edited in the same task.
+Rule: When a register sentence names where an element shows, carry over every condition of the flow's "When it shows"
+list (form, count, release) or point to it; check it against each state the flow excludes.
