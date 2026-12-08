@@ -6724,3 +6724,12 @@ socket error is emitted there. I-stmt-2 (terminate stays 57P01) already showed i
 premise.
 Rule: For a comment that says which events reach a given holder, check each event against that holder's own window
 (is a query active for the whole hold?), not against the library's list of emit sites.
+
+### 2026-12-08: A dictated failure message cited a rule to places that do not state it (#361, judge_design round 1, architecture)
+Design 1 dictated the U1 message "a kind once shipped is never removed (ADR-0007 rule 1 as amended by #101, see #307)"
+and justified it with "see #307 points at the issue that states the only-grows rule". Rule 1 on main (ADR-0007:309-313)
+says a check is counted iff its kind is in the set; it never says the set only grows. Issue #307's body and comments do
+not say it either: the sentence exists only as P307-4 in open PR #360. A developer who hits the red test and follows
+both citations finds no such rule.
+Rule: For every citation in a dictated message or comment, open the cited text and quote the sentence that carries the
+claim; if none exists at that place, cite what the place does say and name where the claim really lives.
