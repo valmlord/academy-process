@@ -1390,3 +1390,11 @@ end (already-finished) and rejects in closeAttempt when a listener and the sink 
 registry.ts:61-81). The architect's round 3 qualifier "no later try read the attempt" then stayed false there.
 Rule: For a state claim after a retry chain ends, walk each end (give-up, crash) with every answer a try can get after
 it read the row, including a throw or a lost COMMIT after that read.
+
+### 2026-12-08: Round 1 passed NV2's "no target page has a loading state" against the lesson's quiz loading state (#336, judge_design round 2, consistency)
+In round 1 I checked NV2's new wording against the catalog files only. The lesson acceptance names "the quiz loading
+state" (lines 432, 465-466) and `quiz.md` "Loading" draws one, so NV2 and catalog AC23 ("the lesson having no loading
+state") used "loading state" in a sense the lesson's own files contradict. Accessibility had to raise it, and AC23
+stayed through round 2.
+Rule: For a rule that names several target pages, grep each target page's acceptance for the term the rule negates
+("loading state", Skeleton, `aria-busy`) before passing it as one vocabulary.

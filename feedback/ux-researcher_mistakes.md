@@ -2406,3 +2406,35 @@ the heading names B1-B26 over a table that holds B28-B35. The section 7 sweeps g
 range label. Wording defect; the product-designer applied the note exactly (byte-for-byte reconstruction).
 Rule: When an edit extends an id range ("B1-B26" -> "B1-B35"), grep `design/` for the old range string and list
 every hit in the edit list or say why it stays.
+
+### 2026-12-08: NV2 rewritten from "the catalog has none" to "no target page of this rule has a loading state" (#336, judge_design round 1, accessibility)
+The #336 edit to `ia.md` NV2 dropped the arrival-frame option "or its own loading state where that page has one" and
+wrote "The arrival frame shows whatever the target page renders first: its content or its error state; no target page
+of this rule has a loading state". The decision was only about the catalog, but the sentence now asserts a fact
+about every NV2 target. The lesson, an NV2 target, renders part-level loading states with `aria-busy` in its first
+frame: the Квиз panel's Skeletons and `aria-busy` on a `?tab=quiz` arrival when #36 loads the quiz on the client
+(`quiz.md` "Loading"; lesson acceptance "from #36 the quiz loading state does"), the Терминал panel `aria-busy` until
+attached (`lesson-environment.md` F8.2) and "Загружаем редактор" with `aria-busy` (F12.2). A test author or dev who
+reads NV2 literally either treats those busy states as violations at arrival or drops them. Widening one page's
+decision into an all-pages statement put a wrong fact into a normative rule.
+Rule: When a design removes one page's state from a rule shared by several pages, change only that page's clause, and
+grep the other target pages for the same kind of state (`aria-busy`, Skeleton, "Загружаем") before writing "no page".
+
+### 2026-12-08: Round 2 qualified NV2 to "page-level" but left catalog AC23's "the lesson having no loading state" (#336, judge_design round 2, consistency)
+Round 2 fixed NV2 by saying the lesson has no page-level loading state and keeps the part-level ones of its quiz,
+terminal and editor panels. Catalog acceptance AC23 (`design/pages/catalog/acceptance.md:366`), in a file this task
+edits, still gives the hold window's premise as "the lesson having no loading state", which the lesson acceptance's
+own "the quiz loading state" (lines 432, 465-466) and NV2's new text contradict. The round-1 sweep row "left: lesson
+target, unaffected" was decided under the round-1 premise and not re-read after the premise changed.
+Rule: When a fix narrows a term (here "loading state" to "page-level loading state"), re-grep every sentence that uses
+the old term for any page the fix names, and re-decide each sweep row that was left under the old wording.
+
+### 2026-12-08: Round 2 said "page-level" reuses R2's sense without reading R2's rows (#336, judge_design round 2, usability)
+The round-2 note in `plans/336-catalog-loading-design.md` says "page-level loading state" reuses R2's "page-level
+retry table". That table's rows include retries of parts of the lesson (text load error, check state, attempt
+history, quiz load error, `ia.md:362-365`), so in R2 "page-level" means "a page's own retry, not a status-bar
+action", and the quiz Skeletons after its "Повторить" belong to a page-level retry. NV2 uses "page-level" for "the
+whole page, not a part", the sense of "page-level alert" (`lesson-environment.md:35`). NV2 names the parts itself, so
+nothing is built wrong, but the justification was false and the same sweep missed catalog AC23 (entry above).
+Rule: Before writing that a qualifier "reuses" an existing sense, read every row or sentence that carries that sense
+and check that your new boundary falls in the same place.

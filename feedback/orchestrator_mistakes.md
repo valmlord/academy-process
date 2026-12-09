@@ -2179,3 +2179,13 @@ asked for one identity assertion, so they went to the PR body as known residue r
 Rule: at session start in a worktree, check `git -C .claude status -sb` before `init`; a merged process branch
 there is moved with `switch --no-track -c` from a freshly fetched `origin/main`, never deleted or reset. Ask the
 architect for a byte-exact reference file of the dictated change so the coder and judges can `cmp` against it.
+
+### 2026-12-09: A decision about one page was written as a rule about every page (#336)
+#336 dropped the catalog's drawn loading state. Research, architect and judge_ux each took one pass; judge_design
+took three rounds. Round 1 failed because the architect rewrote NV2 from "the catalog has none" to "no target page
+of this rule has a loading state", which the lesson's quiz, terminal and editor busy panels make false. Round 2
+narrowed it to "page-level", but catalog AC23 kept "the lesson having no loading state": the architect's sweep row
+for it had been decided under round 1's wording and was not re-read. Round 3 needed the orchestrator's approval.
+Rule: when a design narrows a decision about one page, the first architect brief asks that every sentence it adds
+or changes name that page, never "every/no target"; when a rework narrows a term, the brief asks for a re-grep of
+the old term across design/ and a fresh decision on every sweep row, not only the lines the judge cited.
