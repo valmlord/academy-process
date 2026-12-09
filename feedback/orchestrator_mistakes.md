@@ -2188,3 +2188,19 @@ pg keeps the statement active and routes those to it. judge_code round 1 failed 
 pairing the same causes with the wrong holder. The code and tests were right in every round.
 Rule: when a rework brief asks for a sweep of library premises, it also asks, for each claim, which holder or
 state the sentence is about and whether that state can reach the cited source line, not only whether the line exists.
+
+### 2026-12-09: A reused worktree, a size bound passed twice, and a streamx window no design round asked about (#367)
+init refused because the folder's process worktree was still on #400's merged branch; I asked the parent for Stepan's
+sync instead of moving it with `git -C .claude switch --no-track -c <branch> origin/main` as the #385 and #414 rules
+say (I had read neither before init). Research measured 1,455-1,725 against a 1,500 bound, so #367 split (part B is
+#432); the design estimated 1,287-1,617 for part A and the build came in at 1,718, accepted by the parent, 1,771 after
+the fixes. Design took three rounds (r1: baseline build step, scoped pass rule, unconverted fs calls, two tests that
+could not fail; r2: log codes past log-fields, count-before-write untested). judge_code round 1 found a real bug no
+design round looked for: an entry destroyed while the capture awaited the staging open rejects its later iterator
+with streamx's STREAM_DESTROYED placeholder, so a Docker reset answered 502 instead of 503; the coder's "departure 1"
+(kind StreamError) was its visible symptom. Rounds 2 and 3 were one false "only" in a doc comment.
+Rule: at session start in a reused worktree, check `git -C .claude status -sb` and move a merged process branch with
+`switch --no-track -c` before init. When a coder reports an observed value that differs from the design (a kind, an
+error class), treat it as a premise failure and ask the architect why before the tester runs, not as a departure to
+note. For a stream design, the first architect brief also asks, for every await between receiving a stream object and
+attaching its consumer, what is lost if the stream fails in that gap.

@@ -1398,3 +1398,10 @@ pool.query a statement is active for the whole hold, so those sites never fire t
 it. My own finding introduced the overclaim.
 Rule: When a finding asks a text to cover more library cases, check each added case against the caller's window
 (here: is an active query set for the whole hold) before handing it over.
+
+### 2026-12-09: judge_code round 1 read every comment in capture.ts and passed a false "only" (#367, architecture)
+In round 1 the architecture judge listed the answerOf doc ("only an error that left the extract is read as Docker's")
+among the true comments; round 2 failed on it, because `archive.error()` read before extract() is also classified as
+Docker's and a test asserts it. The comment was checked against the main path, not against every caller input.
+Rule: for a doc comment that says which inputs a function treats a given way, enumerate every call site and every
+value the argument can hold there before marking the comment true.
