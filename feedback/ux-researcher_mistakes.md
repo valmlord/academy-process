@@ -2438,3 +2438,12 @@ whole page, not a part", the sense of "page-level alert" (`lesson-environment.md
 nothing is built wrong, but the justification was false and the same sweep missed catalog AC23 (entry above).
 Rule: Before writing that a qualifier "reuses" an existing sense, read every row or sentence that carries that sense
 and check that your new boundary falls in the same place.
+
+### 2026-12-08: R6 said every lesson with no counted check is in its module's caption (#352, judge_design round 1, usability)
+The new R6 sentence (`ia.md:580-582`) reads "from #34 its module's row includes it in the module row caption" with no
+condition. The caption shows only on a row in the count form (C at least 1); a module with visible lessons and no
+counted lesson shows "Доступен" with no caption (`progress.md` "When it shows", AC99), which the same diff writes into
+the module status set at `ia.md:87` ("no count, no bar and no caption"). So R6, the one place that says what such a
+lesson shows, is false for #147 state 2 and contradicts a row edited in the same task.
+Rule: When a register sentence names where an element shows, carry over every condition of the flow's "When it shows"
+list (form, count, release) or point to it; check it against each state the flow excludes.

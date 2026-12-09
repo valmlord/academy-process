@@ -2189,3 +2189,51 @@ for it had been decided under round 1's wording and was not re-read. Round 3 nee
 Rule: when a design narrows a decision about one page, the first architect brief asks that every sentence it adds
 or changes name that page, never "every/no target"; when a rework narrows a term, the brief asks for a re-grep of
 the old term across design/ and a fresh decision on every sweep row, not only the lines the judge cited.
+
+### 2026-12-08: An architect with no shell, a lenient applier, and a conformance table judged three times (#409)
+Research sized #409 at 1580-2880 lines, so the parent split it into #409 (tab shell), #424 (rows) and #425 (error and
+"Повторить") before the architect, and moved the run e2e to #420. The architect role has no Bash, so its design came
+with byte-exact reference files and OLD/NEW hunks and no measured number. I built it literally before round 1 with a
+small applier script: typecheck, 2015 unit and biome passed after one import-format fix, 831 lines. Round 1 still
+failed 1/3: three mutant red sets were incomplete (the operations judge measured them), the stand-ins (heading-only
+panel, Spinner badge) were not classified under ADR-0006 item 5, and E8 was missing from my build because the hunk
+file put it in a free-text "append" step my applier skipped silently. Round 2 passed 3/3 with 24/24 mutants exact.
+Code then failed the architecture judge twice on the tester's Design conformance table alone: round 1 lacked AC2 and
+AC15, round 2 claimed a sweep of all 115 ACs while ten were unanswered. Round 3 (parent-approved) passed after the
+tester checked the table mechanically against `rg -o '^- AC[0-9]+'` of acceptance.md.
+Rule: an applier for dictated hunks fails on any text it does not apply (count fences against OLD/NEW pairs). When the
+architect has no shell, the orchestrator's literal build is a rehearsal only; mutant rows are measured by the
+operations judge in round 1. The first tester brief for a page with design/pages/<slug>/ asks for a conformance table
+that answers every AC id of acceptance.md (row or one-line reason) and pastes a mechanical id diff that comes out empty.
+A partial page shipped before its sibling issues is classified in the design (owner per AC), not left to the judges.
+
+### 2026-12-08: A design-round sweep made a comment true of pg in general but false for the holder it described (#395)
+judge_design round 1 failed on an "only" in a pg emit premise; my rework brief asked the architect to list every
+emit site and scope every absolute word. Round 2 passed, but the new StatementConnectionLostError doc then named
+causes (a server-ended session, an unexpected message) that cannot reach a client while pool.query holds it, because
+pg keeps the statement active and routes those to it. judge_code round 1 failed on that text and on a log.ts comment
+pairing the same causes with the wrong holder. The code and tests were right in every round.
+Rule: when a rework brief asks for a sweep of library premises, it also asks, for each claim, which holder or
+state the sentence is about and whether that state can reach the cited source line, not only whether the line exists.
+
+### 2026-12-08: An operations judge passed a red-run log prediction the script cannot print (#314)
+judge_design round 1 failed 2/3 on architecture only. One finding was operational: C1 predicted the
+`design-shots stats:` line in the mutant log, but isolated-stack.sh prints it only behind `&&` after a green
+Playwright run. The operations judge confirmed the 19/2/0 counts and passed, because my brief asked it to check
+"counts like expected=21" rather than whether each predicted line is printed on that run's outcome. Round 2, with the
+brief asking every judge to trace each predicted line to the script line that prints it on a red and a green run,
+passed 3/3, and the real runs matched every row.
+Rule: when a test plan predicts log lines, exit codes or files for runs that are meant to fail, the design and
+operations briefs ask to trace each prediction through the script's control flow for that run's outcome
+(`&&`, `||`, early exits, traps), not only to check the values.
+
+### 2026-12-08: The issue's own red mutation was caught by a DB constraint, not by the new test (#361)
+Design 361 passed judge_design 3/3 with M3 (delete the sticky-completed block of nextStoredStatus, the mutation the issue
+names) expected to turn the new recompute tests red. All three judges traced it by reading the rules only. In the real
+run the writer's UPDATE to in-progress kept completed_at, Postgres refused it with lesson_progress_completed_check, the
+startup recompute caught and logged the row and rolled it back, so the row still read completed and the tests stayed
+green. The fix (assert the recompute logged no error first, plus an M3' that passes the constraint) cost a design
+amendment, a coder and a tester round after judge_design.
+Rule: when a guard's red proof runs through a writer that catches per-row errors, the design asserts that nothing was
+logged before asserting the row, and the red half of each mutation is dry-run against the real database (a throwaway
+test file in a scratch copy is enough) before judge_design.

@@ -57,3 +57,21 @@ loads, Skeletons stand for ...") pass with no qualification, and the Residual se
 this case.
 Rule: An AC verdict names every measured case in which the product does not meet the AC, from the design, its sweeps
 and the earlier runs' diagnoses, and each one goes into the Residual section as an open deviation for the PR body.
+
+### 2026-12-08: Conformance AC table copied from the design's AC table, leaving out ACs the diff itself cites (#409, judge_code round 1, architecture)
+The #409 Design conformance table marks AC4, AC6, AC7, AC17, AC18, AC103 and the ACs owned by #424/#425. It has no row
+for AC2 ("no Проверки tab in the M0 lesson"), which the diff implements and names in page.tsx, lesson-panels.ts,
+lesson-tabs.tsx, LT-4 and the e2e E8 title "(AC2, AC4)", nor for AC15 ("the Copy table equals the app strings"),
+which the four new copy.ts strings and U-copy-2a..2d implement. The evidence existed in the run; the rows did not,
+because the table was built from design section 6 instead of from the ACs the diff reaches.
+Rule: Build the AC rows by grepping the diff (code, test titles, comments) for every `AC<n>` and adding each one
+the diff cites or whose observable it changes; the design's AC table is a floor, not the list.
+
+### 2026-12-08: "The rest of that sweep is out of scope" list left ten ACs unanswered (#409, judge_code round 2, architecture)
+The round-2 report says the 115 ACs of design/pages/lesson/acceptance.md were swept and "the rest of that sweep is out
+of scope", then lists the rest. Rows plus that list leave out AC28, AC30, AC72, AC75, AC99, AC100, AC101, AC102, AC104
+and AC112, so they are neither rows nor reasons. All ten are plausibly out of scope (check rows #424, idle warning, quiz
+#36, code blocks, editor #40, passed-check-closed #36, #335 navigation), but the report claims a full sweep it did not
+write down, and ADR-0006 item 5 needs every AC answered.
+Rule: After writing the rows and the out-of-scope list, mechanically diff their AC numbers against
+`rg -o '^- AC\d+' acceptance.md` and add every missing number with its reason before claiming the sweep is complete.
