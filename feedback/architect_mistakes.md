@@ -6336,6 +6336,33 @@ R34-6, R34-19 and ADR-0010 item 14 but not these. A "gains" point does not win o
 Rule: Before an ADR point "gains" a behaviour, grep the ADR for every sentence about the same actor or event
 (`grep -n 'deadline' ...`) and replace each one the new text makes false, by quoting it in its own point.
 
+### 2026-12-07: Boundary mutant's red set walked the new rows and G4, not R5 where the announcement frame is lateIndex (#400, judge_design round 1, architecture)
+6.3 M4 (LD5f `first > lateIndex` to `>=`) listed G6 as the only red row and checked G4 by hand. R5 ("the first loading
+frame at 1001 ms, announced in it") puts 20 previous frames at 0-950 ms and the first loading frame, which already
+holds "Главная", at index 20, t 1001; `lateIndex` (first t > 1000) is also 20. Base `20 > 20` is false, the mutant's
+`20 >= 20` is true, so R5 gets `["LD3a", "LD5f"]` where it expects `["LD3a"]`. M4 goes red on G6 and R5 (`failed=2`),
+and the tester's "no other failed line" rule would stop on a correct build.
+Rule: For a mutant that moves a comparison's boundary, compute both operands for every row of the table (not only the
+rows the design adds or names) and list each row where they are equal.
+
+### 2026-12-07: Stack procedure cleaned up only on its pass path, and its recovery deleted the coder's backup (#400, judge_design round 1, operations)
+7.3 swaps the base checks file into the tree at E8, keeps the coder's file only in DIR/checks.new.ts, and restores it
+at E9a. E3, E7 and any failed E4-E8a are a STOP with no teardown or restore stated, so the tester stops with the base
+checks and the throttled spec copy in the tree and the stack up. 7.0's recovery for a leftover DIR is "run E11-E12
+first", and E12 ends with `rm -rf DIR`: it deletes checks.new.ts (and a mutant's m.bak) without putting it back, so the
+coder's uncommitted change is lost and the tree keeps the base file or a mutant.
+Rule: Every step that moves a tracked file aside names its restore on every exit (pass, STOP, cut, and the next run's
+recovery), and a recovery that removes the run directory restores each backup in it first.
+
+### 2026-12-07: Repro sizing used the research's rate after the rehearsal measured a lower one, and the fallback run was left unwritten (#400, judge_design round 1, operations)
+F10 put the base run's LD5e rate at about 20% and P(0 of 40) at about 1e-4. The rehearsal of the same E8b command
+measured 2 of 40 (5%), where P(0 of 40) is 0.95^40, about 0.13: roughly one tester run in eight takes the fallback.
+That fallback ("rerun once with E2E_HANDOVER_REPETITIONS=10") has no command, no output names apart from base.json and
+pw-base, no place relative to E9a (it needs the base checks still swapped in) and no time budget against the 560 s alarm,
+in a design that says the tester never improvises.
+Rule: Size a repro from the rate the rehearsal of that exact command measured, and write out every fallback run as a
+command with its own outputs, its position and its time bound.
+
 ### 2026-12-07: #382 amendment's "only when" list and give-up sentence omitted the design's own exits (#382, judge_design round 1, security)
 Section 6 rewrote R34-15 to say the unique index blocks a learner until the next restart "only when no call can
 finish the attempt (#342) or the deadline gave up (#382)". Two bullets earlier the same amendment says "A write that
@@ -6701,3 +6728,81 @@ right (the `running` status set the line), the sentence is not.
 Rule: An example step handed to another task is traced on main through every handler it fires, including where each
 one moves focus; an "every other case" sentence is checked against every read purpose the machine issues, not only
 the ones the table lists.
+
+### 2026-12-08: Interim stand-ins named as questions, not classified under ADR-0006; neighbour overlap listed by one file (#409, judge_design round 1, architecture)
+The design ships the Проверки tab badge as the app Spinner (Loader2Icon, size-4, currentColor) where the design system
+draws `status-icon` running (1.25rem ring, --info; components.html:265, proto.css:333-336), and a panel with only its
+heading, a state no prototype state draws. D7/D8 and Q2/Q3 ask Stepan "ship?" but never say whether each is a "Design
+deviation" for the PR body (ADR-0006 item 5 needs one listed with a follow-up DESIGN issue; #424 is a dev issue), nor how
+the tester marks the lesson ACs this PR leaves to #424/#425, so judge_code has no rule to check (the #150 entry again).
+The #419 hand-over said only check-bar-panel.tsx is shared, while #419's own design also edits status-line.ts and both
+test builders and rewrites the exact line H4 anchors on. The visible badge had no test: only the accessible name was
+asserted, so an always-shown spinner passes.
+Rule: Every interim stand-in for a drawn component or state is classified in the design as a Design deviation or not,
+with its follow-up issue and the per-AC tester marking; a neighbour overlap is listed from the neighbour's own design
+file list, file by file; a visible state signal gets its own assertion next to the accessible-name one.
+
+### 2026-12-08: Mutant red sets derived from the guarded test only; E8 declared base-red; an append the applier cannot do (#409, judge_design round 1, operations)
+Measured on a literal build: M5 (`>= 0`) also reds V-hcc-2 (an uncounted check is marked too), M12 (guard dropped) also
+reds CT-open-4 (the rerender re-registers the callback), M15 (always running) also reds CT-open-1, LT-5 and PG2 (they
+find the tab by its plain name). Each expected set listed the test written for the mutant, not every test whose
+assertion the mutated value reaches. Section 7 asked the tester to show E8 base-red, but on main `?tab=checks` already
+falls back to theory on an M0 lesson with no checks tab and no AC103 line: E8 passed 18/18 against a base image. H16
+put E8 in a free-text "Append at the end" step inside hunks.md, whose header promises only OLD/NEW pairs, so the
+orchestrator's literal build had no E8 and its typecheck, lint and size (831) did not cover it. Section 8 also justified
+leaving copy.ts unmutated with "a wrong string reds PG/E tests by name", but every unit and e2e test reads the same
+constant, so nothing pins the new copy.
+Rule: An expected red set lists every test that reads the mutated value (grep the value's readers, including tests that
+look a control up by name); a base-red claim is checked against main's behaviour for that exact URL and fixture; every
+reference edit is an OLD/NEW pair or a whole file; a "covered elsewhere" reason names the test that would fail.
+
+### 2026-12-08: A dictated comment turned the #387 "pg emits error when ..." into "only when", which pg's source contradicts (#395, judge_design round 1, architecture)
+wrapLostStatementRejections' doc says pg emits `error` "only when the socket closes or fails or the server sends an
+error outside a query", and builds the identity argument on that "only". pg 8.23.1 client.js:445-529 also emits it
+(through `_handleErrorEvent`) for any unexpected backend message with no active query (rowDescription, dataRow,
+commandComplete, parseComplete, copyData, ...). The #387 sentence said "when", which is not exclusive; adding "only"
+made it false. The `as` comment likewise says "each overload's contract still holds" while the design's own C2 says
+pg-pool never honoured the Submittable overload.
+Rule: Before writing "only", "never" or "every" in a comment about a library, grep the library for every call site of
+the thing claimed (here every `_handleErrorEvent` / `emit('error')` in pg's client.js) and list them in the claim check.
+
+### 2026-12-08: StatementConnectionLostError's doc names causes that cannot reach a pool.query statement (#395, judge_code round 1, architecture)
+The errors.ts doc and the FAILURE_BY_CODE comment dictated by the design say the class covers a client that became
+unusable because "the server ended the session or sent a message pg did not expect", and pair 57P05/25P03 with the
+plain-statement holder. pg-pool's `query` adds `onError` and dispatches in one synchronous step, and pg keeps
+`_activeQuery` set until the statement's callback runs, so a server ErrorResponse or an unexpected message during the
+hold goes to the statement (client.js:426-441, the `activeQuery == null` guards :444-529); only a socket close or
+socket error is emitted there. I-stmt-2 (terminate stays 57P01) already showed it. F15, F21 and R2 rest on the same
+premise.
+Rule: For a comment that says which events reach a given holder, check each event against that holder's own window
+(is a query active for the whole hold?), not against the library's list of emit sites.
+
+### 2026-12-08: The pool-exhausted class was derived from pg-pool's queue rule without the idle-client branch (#393, judge_design round 1, operations)
+The design split pg-pool's two timeouts into "every client was in use" (POOL_CHECKOUT_TIMEOUT, pool-exhausted) and
+"the database did not answer" (08001). pg-pool also takes the queue branch when an idle client exists (index.js:200),
+pulses once per call on the next tick, and hands a later waiter to `newClient` with its queue timer still armed
+(:164-166, :219-225), so that timer always fires before the connect timer. Measured on a paused Postgres: 1 idle
+client and 2 concurrent statements give 1 POOL_CHECKOUT_TIMEOUT with the pool at 1 of 10 and no 08001 line. The
+error doc, the log.ts comment and D3/F2 tell the operator the opposite of the cause. The prototype only measured a
+cold pool (U10) and a full pool (I-pool-1), never a warm pool against a silent server.
+Rule: For a log class that names a cause, measure each library path that can produce its error in the state the
+service runs in (a warm pool, not only empty or full) before writing what the class means.
+
+### 2026-12-08: A red-control prediction the stage script cannot print, and a locator rationale the matcher contradicts (#314, judge_design round 1, architecture)
+C1 predicted `design-shots stats: expected=19 unexpected=2 skipped=0` in the mutant log. isolated-stack.sh:414-416
+runs `playwright test ... && report_ran_every_test`, so when Playwright exits 1 the stats line is never printed; the
+prediction could not come true on any run. The design also rejected `page.locator("#next-lesson-heading")` because it
+"would pass while the fallback is shown" and dictated a comment saying the role locator is used "because the hidden
+S:0 copy is in the DOM". S:0 is `<div hidden>` (display:none), and `toBeVisible` already rejects it; the S:0 hazard is
+for presence and text checks (count, toBeAttached, textContent as in #270), not for a visibility wait.
+Rule: Before predicting a log line for a red run, read the script's control flow around it (`&&`, `||`, early exit)
+for the failing case; and state a locator's hazard together with the matcher it is paired with.
+
+### 2026-12-08: A dictated failure message cited a rule to places that do not state it (#361, judge_design round 1, architecture)
+Design 1 dictated the U1 message "a kind once shipped is never removed (ADR-0007 rule 1 as amended by #101, see #307)"
+and justified it with "see #307 points at the issue that states the only-grows rule". Rule 1 on main (ADR-0007:309-313)
+says a check is counted iff its kind is in the set; it never says the set only grows. Issue #307's body and comments do
+not say it either: the sentence exists only as P307-4 in open PR #360. A developer who hits the red test and follows
+both citations finds no such rule.
+Rule: For every citation in a dictated message or comment, open the cited text and quote the sentence that carries the
+claim; if none exists at that place, cite what the place does say and name where the claim really lives.
