@@ -1391,6 +1391,14 @@ registry.ts:61-81). The architect's round 3 qualifier "no later try read the att
 Rule: For a state claim after a retry chain ends, walk each end (give-up, crash) with every answer a try can get after
 it read the row, including a throw or a lost COMMIT after that read.
 
+### 2026-12-08: Design round 2 passed an AC table and conformance block without AC2 and AC15 (#409, judge_code round 1, architecture)
+I passed #409's design section 5 (conformance classification) and section 6 (AC / B table) without grepping the
+design's own code text for `AC<n>`. Its dictated page.tsx, lesson-panels.ts and lesson-tabs.tsx comments cite AC2, and
+its four new copy strings fall under AC15, but neither AC had a row; the tester copied the table and judge_code had to
+raise it.
+Rule: In judge_design, grep the reference files and hunks for every `AC<n>` and check each one has a row in the
+design's AC table and in the conformance block the tester will copy.
+
 ### 2026-12-08: Design rounds listed pg's emit sites without checking which are reachable under pool.query (#395, judge_design rounds 1-2, architecture)
 My round-1 finding made the architect name every `_handleErrorEvent` site (unexpected messages included) and round 2
 passed the errors.ts doc "the server ended the session or sent a message pg did not expect" as matching them. Under

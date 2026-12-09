@@ -6704,6 +6704,33 @@ Rule: When a change inserts an element into a focus or DOM order, re-read every 
 element before the insertion point and check its assertion can still go red; and every new product module gets a test
 that goes red when it is wrong, or a written reason in the not-mutated list.
 
+### 2026-12-08: Interim stand-ins named as questions, not classified under ADR-0006; neighbour overlap listed by one file (#409, judge_design round 1, architecture)
+The design ships the Проверки tab badge as the app Spinner (Loader2Icon, size-4, currentColor) where the design system
+draws `status-icon` running (1.25rem ring, --info; components.html:265, proto.css:333-336), and a panel with only its
+heading, a state no prototype state draws. D7/D8 and Q2/Q3 ask Stepan "ship?" but never say whether each is a "Design
+deviation" for the PR body (ADR-0006 item 5 needs one listed with a follow-up DESIGN issue; #424 is a dev issue), nor how
+the tester marks the lesson ACs this PR leaves to #424/#425, so judge_code has no rule to check (the #150 entry again).
+The #419 hand-over said only check-bar-panel.tsx is shared, while #419's own design also edits status-line.ts and both
+test builders and rewrites the exact line H4 anchors on. The visible badge had no test: only the accessible name was
+asserted, so an always-shown spinner passes.
+Rule: Every interim stand-in for a drawn component or state is classified in the design as a Design deviation or not,
+with its follow-up issue and the per-AC tester marking; a neighbour overlap is listed from the neighbour's own design
+file list, file by file; a visible state signal gets its own assertion next to the accessible-name one.
+
+### 2026-12-08: Mutant red sets derived from the guarded test only; E8 declared base-red; an append the applier cannot do (#409, judge_design round 1, operations)
+Measured on a literal build: M5 (`>= 0`) also reds V-hcc-2 (an uncounted check is marked too), M12 (guard dropped) also
+reds CT-open-4 (the rerender re-registers the callback), M15 (always running) also reds CT-open-1, LT-5 and PG2 (they
+find the tab by its plain name). Each expected set listed the test written for the mutant, not every test whose
+assertion the mutated value reaches. Section 7 asked the tester to show E8 base-red, but on main `?tab=checks` already
+falls back to theory on an M0 lesson with no checks tab and no AC103 line: E8 passed 18/18 against a base image. H16
+put E8 in a free-text "Append at the end" step inside hunks.md, whose header promises only OLD/NEW pairs, so the
+orchestrator's literal build had no E8 and its typecheck, lint and size (831) did not cover it. Section 8 also justified
+leaving copy.ts unmutated with "a wrong string reds PG/E tests by name", but every unit and e2e test reads the same
+constant, so nothing pins the new copy.
+Rule: An expected red set lists every test that reads the mutated value (grep the value's readers, including tests that
+look a control up by name); a base-red claim is checked against main's behaviour for that exact URL and fixture; every
+reference edit is an OLD/NEW pair or a whole file; a "covered elsewhere" reason names the test that would fail.
+
 ### 2026-12-08: A dictated comment turned the #387 "pg emits error when ..." into "only when", which pg's source contradicts (#395, judge_design round 1, architecture)
 wrapLostStatementRejections' doc says pg emits `error` "only when the socket closes or fails or the server sends an
 error outside a query", and builds the identity argument on that "only". pg 8.23.1 client.js:445-529 also emits it
@@ -6734,3 +6761,12 @@ S:0 copy is in the DOM". S:0 is `<div hidden>` (display:none), and `toBeVisible`
 for presence and text checks (count, toBeAttached, textContent as in #270), not for a visibility wait.
 Rule: Before predicting a log line for a red run, read the script's control flow around it (`&&`, `||`, early exit)
 for the failing case; and state a locator's hazard together with the matcher it is paired with.
+
+### 2026-12-08: A dictated failure message cited a rule to places that do not state it (#361, judge_design round 1, architecture)
+Design 1 dictated the U1 message "a kind once shipped is never removed (ADR-0007 rule 1 as amended by #101, see #307)"
+and justified it with "see #307 points at the issue that states the only-grows rule". Rule 1 on main (ADR-0007:309-313)
+says a check is counted iff its kind is in the set; it never says the set only grows. Issue #307's body and comments do
+not say it either: the sentence exists only as P307-4 in open PR #360. A developer who hits the red test and follows
+both citations finds no such rule.
+Rule: For every citation in a dictated message or comment, open the cited text and quote the sentence that carries the
+claim; if none exists at that place, cite what the place does say and name where the claim really lives.
