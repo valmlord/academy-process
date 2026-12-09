@@ -2206,6 +2206,17 @@ pairing the same causes with the wrong holder. The code and tests were right in 
 Rule: when a rework brief asks for a sweep of library premises, it also asks, for each claim, which holder or
 state the sentence is about and whether that state can reach the cited source line, not only whether the line exists.
 
+### 2026-12-08: An operations judge passed a red-run log prediction the script cannot print (#314)
+judge_design round 1 failed 2/3 on architecture only. One finding was operational: C1 predicted the
+`design-shots stats:` line in the mutant log, but isolated-stack.sh prints it only behind `&&` after a green
+Playwright run. The operations judge confirmed the 19/2/0 counts and passed, because my brief asked it to check
+"counts like expected=21" rather than whether each predicted line is printed on that run's outcome. Round 2, with the
+brief asking every judge to trace each predicted line to the script line that prints it on a red and a green run,
+passed 3/3, and the real runs matched every row.
+Rule: when a test plan predicts log lines, exit codes or files for runs that are meant to fail, the design and
+operations briefs ask to trace each prediction through the script's control flow for that run's outcome
+(`&&`, `||`, early exits, traps), not only to check the values.
+
 ### 2026-12-08: The issue's own red mutation was caught by a DB constraint, not by the new test (#361)
 Design 361 passed judge_design 3/3 with M3 (delete the sticky-completed block of nextStoredStatus, the mutation the issue
 names) expected to turn the new recompute tests red. All three judges traced it by reading the rules only. In the real
