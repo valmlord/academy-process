@@ -6676,3 +6676,28 @@ or a dropped useMemo ships green.
 Rule: When a change inserts an element into a focus or DOM order, re-read every existing test that starts from the
 element before the insertion point and check its assertion can still go red; and every new product module gets a test
 that goes red when it is wrong, or a written reason in the not-mutated list.
+
+### 2026-12-08: A React-internals claim cited the test runtime as the app's, and a status comment said "unannounced" for a case the design announces (#419, judge_design round 1, architecture)
+The focus fallback rests on "React detaches a host node's ref before removing it". The design and the keepFocusInBar
+comment cite node_modules react-dom 19.3.1 and say CB25a-d go red on a React upgrade. The App Router ships Next's
+vendored React (next/dist/compiled/react-dom, 19.3.0-canary in next 16.4.5; next docs index.md:44 "React canary
+releases built-in"); vitest resolves node_modules react-dom. The behaviour holds in both today, but a Next upgrade that
+changes the vendored React passes every unit test. Separately, the machine's `restored` member is commented
+"unannounced", while design section 7 and CB39b show the nothing-to-run case setting a new non-empty text in the live
+region, which is announced.
+Rule: A claim about framework internals names the copy the shipped app runs (for Next App Router: next/dist/compiled/
+react*) and the copy the tests run, and a guard is credited only for the copy it executes; a comment about announcing
+states every case the design's own table lists.
+
+### 2026-12-08: A hand-over's example step cannot exercise the mechanism, and a "every other case" comment missed a case (#419, judge_design round 2, architecture)
+plans/419-comment-420.md asks #420's e2e to "focus \"К окружению\", then start the environment" and assert focus on
+"Проверить". On main "К окружению" shows only while the environment is not running (status-line.ts:234, :250), and
+the tab starts it only through the environment's own status action, which takes focus (a click focuses the button;
+toEnvironment focuses `[data-status-action]`). So at the removal focus is no longer on "К окружению": the step either
+fails or tests nothing. Separately, `firstReadLine`'s doc and design section 1 say "every other first read reports a
+status that sets the line", but after B28 a press answered `started` follows with a null state and issues an attach
+read (machine.ts #follow); that first successful read publishes the view only, in phase following. The behaviour is
+right (the `running` status set the line), the sentence is not.
+Rule: An example step handed to another task is traced on main through every handler it fires, including where each
+one moves focus; an "every other case" sentence is checked against every read purpose the machine issues, not only
+the ones the table lists.

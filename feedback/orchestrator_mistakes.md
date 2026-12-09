@@ -2165,3 +2165,17 @@ asked for one identity assertion, so they went to the PR body as known residue r
 Rule: at session start in a worktree, check `git -C .claude status -sb` before `init`; a merged process branch
 there is moved with `switch --no-track -c` from a freshly fetched `origin/main`, never deleted or reset. Ask the
 architect for a byte-exact reference file of the dictated change so the coder and judges can `cmp` against it.
+
+### 2026-12-08: Two of three design rounds failed on comment text about a runtime the tests do not run (#419)
+Research sized #419 at 526-1157 lines; the design measured 787 and landed at 792 (11 files), so no split. Stepan's
+two questions (Back from the router cache, a focus target missing in B35) went to the parent right after research,
+and the architect designed the recommended answers with the alternatives as a switch, so his answer cost no extra
+round. Design took three rounds, all on text: round 1 a focus comment and a failure-mode row cited node_modules
+react-dom while the App Router runs Next's vendored canary copy (vitest never runs it), plus a "silent" comment false
+for one case; round 2 my draft hand-over for #420 named an e2e step that could not exercise the fallback, and a doc
+claim ("every other first read reports a status") was false for one path. Code passed 3/3 in round 1, byte-exact
+against the reference; every mutant was exact on the tester's first run.
+Rule: when a design cites a library's internal behaviour (React, Next), the first architect brief asks which copy
+the app runs in production and which copy the tests run, and the failure-mode table names what guards each. A doc
+comment that says "every other ..." gets a path-by-path table over all callers before judge_design, and a drafted
+e2e step for another issue is walked against main's code for focus and visibility before round 1.
