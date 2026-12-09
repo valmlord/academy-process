@@ -6900,3 +6900,62 @@ not say it either: the sentence exists only as P307-4 in open PR #360. A develop
 both citations finds no such rule.
 Rule: For every citation in a dictated message or comment, open the cited text and quote the sentence that carries the
 claim; if none exists at that place, cite what the place does say and name where the claim really lives.
+
+### 2026-12-09: A containment failure mode was mitigated by test rows that hold none of its inputs (#432, judge_design round 1, security)
+Design F1 named the attemptId path escape (`/`, `.`, `..` joined into the store path, capture.ts:313-315) and gave
+"rows a, b; mutant B5" as its mitigation. Row a is the uppercase UUID, row b one character short, row m `x`: no row
+holds `/` or `..`. Fastify decodes `%2F` into the param (measured: `<uuid>%2F..%2F..%2F..` joins to `/`), and a
+mutant that drops `^` or `$` from ATTEMPT_ID stays green on every row, so the only path guard of the capture had no
+test that could see its anchors go.
+Rule: For a failure mode the design names, at least one test row carries that failure's own input (here a decoded
+`/` and `..`, and a valid id with a prefix or suffix), and every anchor or bound of the guarding pattern has a
+mutant whose red set is that row.
+
+### 2026-12-09: Mutant red sets listed the row written for the mutant, not every row its input reaches (#432, judge_design round 1, architecture)
+B1 (the `existing` check off) listed U-route-capture-existing and U-cap-existing, but part A's own report
+(plans/367-test-report.md:975) had measured the same mutant red on U-cap-existing [directory, symlink, file] and
+U-cap-commit-error [user directory sync] (the retry streams again and the rename fails), and I-tr-capture's second POST
+also reds. B2 (round trip off) listed rows g, h only, while U-route-capture-400-no-source sends the same Feb 30 on a
+present root and turns 200 `captured`. The design stated the rule "every test the mutated value reaches" and did not
+apply it; the tester's exact-match rule would have reported both on correct code.
+Rule: For each mutant, grep every test (unit and integration, part A's included) for the input the mutant changes
+(the anchor's value and every fixture that sends it), copy an earlier measured red set when the mutant already ran,
+and fix every row's input that the mutants depend on (here each capture row's `since`).
+
+### 2026-12-09: Mutant pass rule, language check and a lock sentence copied without part A's measured corrections (#432, judge_design round 1, operations)
+Section 13 required `numFailedTestSuites` 0 for every mutant run, though part A measured 2 per red file (vitest counts
+a failed describe and its file) and its design carried the counting rule; every red mutant would have failed the rule.
+B12 and B13 have reds in both the unit and the integration scope but were assigned to one scope. The language check ran
+`rg` over whole changed files, and ADR-0010 and ADR-0007 already hold Russian UI copy, so a correct change fails. The new
+ADR-0010 item 8 sentence put "up to 11 s after the capture closed the stream" on every capture, but both measurements
+closed the stream early; a full read released the lock in 0.03-0.07 s (measured on Docker Desktop 29.9.2).
+Rule: Copy the test procedure from the last measured run of the same component (suite counts, scopes per mutant), check
+added lines only against the merge base, and scope every measured number to the condition it was measured under.
+
+### 2026-12-09: A judge's suggested wording adopted as a converse claim (#432, judge_design round 2, architecture)
+The new ADR-0010 item 8 text says the lock waited up to 11 s "after a client closed the stream before Docker sent the
+whole archive (as a capture does when it is refused or fails)". A capture whose commit or no-sessions `rm` fails has
+read the stream to its end (capture.ts:428-439), and one whose inspect or archive request fails has no stream, so the
+parenthetical is false for them; the design's own F8 states the right direction (early close only on a refusal or a
+failure, not every failure closes early).
+Rule: When a fix scopes a claim to a condition, check the direction: "X happens only when A" is not "A always does X";
+walk every failure path of A before writing an "as ... does when" clause.
+
+### 2026-12-09: Residual 11 kept "(not measured)" for a parent-link case the cited research had measured (#432, judge_design round 2, operations)
+Round 2 pinned the measured `projects` symlink case but wrote "A link at `~/.claude` ... can get another tree (not
+measured)" in ADR-0013 residual 11, D9 and Q5. plans/367-research.md:131-133, the lines cited for the other case, had
+measured a link at a parent of the archived path: Docker follows it and sends the target's tree with its owners
+(re-measured on Docker Desktop 29.9.2, running and stopped). The ADR presented a measured behaviour as hypothetical.
+Rule: Before labelling a case "not measured", read every line of the cited measurement for that case, and state a
+measured behaviour as measured, with its condition.
+
+### 2026-12-09: Residual 11's "no-sessions when the target has no projects" missed a link to a file (#432, judge_design round 3, security)
+Round 2 rewrote ADR-0013 residual 11 (and D9, Q5, the 9.8 row) to say that a link at `~/.claude` gives the target's
+`projects` tree "or answers `no-sessions` when the target has no `projects`". Docker answers 404 only when a component
+is missing (a dangling link, a directory without `projects`). A link to a regular file (`~/.claude -> /etc/hostname`)
+makes Docker answer 500 `lstat .../projects: not a directory`, on a running and a stopped container (measured, Docker
+Desktop 29.9.2), which `call()` classifies as `DockerApiError` 500 and the route answers 502 `docker-error`. The text
+came from a judge's suggested fix and was adopted without walking the target's kinds.
+Rule: When a doc sentence maps an input the learner controls to an answer, enumerate every kind that input can take
+(directory with and without the child, file, dangling link) and trace or measure each to its status before writing
+"when ...", including in text a judge suggested.
