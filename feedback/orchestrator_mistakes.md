@@ -2205,3 +2205,14 @@ pg keeps the statement active and routes those to it. judge_code round 1 failed 
 pairing the same causes with the wrong holder. The code and tests were right in every round.
 Rule: when a rework brief asks for a sweep of library premises, it also asks, for each claim, which holder or
 state the sentence is about and whether that state can reach the cited source line, not only whether the line exists.
+
+### 2026-12-08: The issue's own red mutation was caught by a DB constraint, not by the new test (#361)
+Design 361 passed judge_design 3/3 with M3 (delete the sticky-completed block of nextStoredStatus, the mutation the issue
+names) expected to turn the new recompute tests red. All three judges traced it by reading the rules only. In the real
+run the writer's UPDATE to in-progress kept completed_at, Postgres refused it with lesson_progress_completed_check, the
+startup recompute caught and logged the row and rolled it back, so the row still read completed and the tests stayed
+green. The fix (assert the recompute logged no error first, plus an M3' that passes the constraint) cost a design
+amendment, a coder and a tester round after judge_design.
+Rule: when a guard's red proof runs through a writer that catches per-row errors, the design asserts that nothing was
+logged before asserting the row, and the red half of each mutation is dry-run against the real database (a throwaway
+test file in a scratch copy is enough) before judge_design.
