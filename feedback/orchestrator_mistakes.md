@@ -2188,3 +2188,12 @@ pg keeps the statement active and routes those to it. judge_code round 1 failed 
 pairing the same causes with the wrong holder. The code and tests were right in every round.
 Rule: when a rework brief asks for a sweep of library premises, it also asks, for each claim, which holder or
 state the sentence is about and whether that state can reach the cited source line, not only whether the line exists.
+
+### 2026-12-09: A new process branch cut from origin/main tracked main, and init refused (#393)
+Moving the reused worktree's process checkout off a merged task branch, I ran
+`git -C .claude switch -c <branch> origin/main`. git set the new branch to track origin/main, and `init` refused
+("process branch ... tracks main") until `git -C .claude branch --unset-upstream <branch>`. Separately, the round 2
+architect was cut off twice by the machine sleeping and had to be resumed with SendMessage.
+Rule: cut a process branch with `git -C .claude switch --no-track -c <branch> origin/main`, after checking the old
+branch's process PR is MERGED at the local HEAD sha. When a long agent dies with "computer went to sleep", resume
+the same agent with SendMessage (it keeps its context) and ask it to save its file after each section.
