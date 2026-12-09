@@ -1391,6 +1391,22 @@ registry.ts:61-81). The architect's round 3 qualifier "no later try read the att
 Rule: For a state claim after a retry chain ends, walk each end (give-up, crash) with every answer a try can get after
 it read the row, including a throw or a lost COMMIT after that read.
 
+### 2026-12-08: Round 1 passed NV2's "no target page has a loading state" against the lesson's quiz loading state (#336, judge_design round 2, consistency)
+In round 1 I checked NV2's new wording against the catalog files only. The lesson acceptance names "the quiz loading
+state" (lines 432, 465-466) and `quiz.md` "Loading" draws one, so NV2 and catalog AC23 ("the lesson having no loading
+state") used "loading state" in a sense the lesson's own files contradict. Accessibility had to raise it, and AC23
+stayed through round 2.
+Rule: For a rule that names several target pages, grep each target page's acceptance for the term the rule negates
+("loading state", Skeleton, `aria-busy`) before passing it as one vocabulary.
+
+### 2026-12-08: Design round 2 passed an AC table and conformance block without AC2 and AC15 (#409, judge_code round 1, architecture)
+I passed #409's design section 5 (conformance classification) and section 6 (AC / B table) without grepping the
+design's own code text for `AC<n>`. Its dictated page.tsx, lesson-panels.ts and lesson-tabs.tsx comments cite AC2, and
+its four new copy strings fall under AC15, but neither AC had a row; the tester copied the table and judge_code had to
+raise it.
+Rule: In judge_design, grep the reference files and hunks for every `AC<n>` and check each one has a row in the
+design's AC table and in the conformance block the tester will copy.
+
 ### 2026-12-08: Design rounds listed pg's emit sites without checking which are reachable under pool.query (#395, judge_design rounds 1-2, architecture)
 My round-1 finding made the architect name every `_handleErrorEvent` site (unexpected messages included) and round 2
 passed the errors.ts doc "the server ended the session or sent a message pg did not expect" as matching them. Under
@@ -1405,3 +1421,11 @@ among the true comments; round 2 failed on it, because `archive.error()` read be
 Docker's and a test asserts it. The comment was checked against the main path, not against every caller input.
 Rule: for a doc comment that says which inputs a function treats a given way, enumerate every call site and every
 value the argument can hold there before marking the comment true.
+
+### 2026-12-09: Round 1 checked pg-pool's queue branch only for a full pool (#393, judge_design round 1, architecture)
+My round-1 PASS read index.js:200 (`this._isFull() || this._idle.length`) and still accepted "a call that times out
+there waited while every client was in use". I traced the queue timer for a full pool and the connect timer for a
+cold one, never the warm pool, where a queued call is handed a new connection whose timer is armed after its queue
+timer. The operations judge measured it with `docker pause` and FAILed the round.
+Rule: For a text about which library timer or branch a call ends in, walk every branch condition of the entry point
+(here: full, idle client present, empty) in a cold, warm and full state, and run the smallest script that shows each.
