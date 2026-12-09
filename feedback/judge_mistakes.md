@@ -1429,3 +1429,9 @@ cold one, never the warm pool, where a queued call is handed a new connection wh
 timer. The operations judge measured it with `docker pause` and FAILed the round.
 Rule: For a text about which library timer or branch a call ends in, walk every branch condition of the entry point
 (here: full, idle client present, empty) in a cold, warm and full state, and run the smallest script that shows each.
+
+### 2026-12-09: Round 1 note on a "not measured" claim named one case of the lines it cited (#432, judge_design round 2, operations)
+My round-1 note cited plans/367-research.md:130-134 to correct "not measured" for a link at `projects` and named only
+that case; the same lines measured a link at a parent of the path. The architect fixed the named case and kept "not
+measured" for the parent case, which cost round 2.
+Rule: When a finding corrects a "measured / not measured" claim, list every case the cited measurement covers.

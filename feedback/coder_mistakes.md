@@ -662,3 +662,12 @@ goes through the errno branch (:221-225) and is answered as Docker's 503 (CA3 ro
 the "only" is false on a tested path; round 1 missed it too.
 Rule: For every "only X" in a function's doc, list each call site's input to that function (here: each assignment to
 `failure`) and check the sentence against all of them, not only the path the change is about.
+
+### 2026-12-09: A test helper's comment gave a false reason for `async` (#432, judge_code round 1, architecture)
+route.test.ts:230-233 says "Async, so the inject starts here even when the caller does not await it yet." Fastify's
+`app.inject()` without a callback returns a light-my-request Chain that starts itself on the next tick (autoStart,
+light-my-request 6.8.0 index.js:108-112); a scratch script showed a plain (non-async) wrapper, not awaited, reaching
+the handler just as the async one does. The design dictated a plain `app.inject(...)`; the comment invented a cause,
+and a reader would think dropping `async` makes the lock test's POST lazy.
+Rule: A comment that explains why a keyword or construct is there states a cause you checked by removing it (or by
+the library source); if removing it changes nothing, drop the construct or the comment.
