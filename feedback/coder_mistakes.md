@@ -645,3 +645,20 @@ fields. The design did not list the header among the changed or unchanged parts;
 right below it and did not reread it.
 Rule: When a change adds a member to a set (fields, events, cases), grep the file's comments for every sentence that
 enumerates that set's kinds ("every field is", "only", "each") and update each in the same change.
+
+### 2026-12-09: A measured departure changed a pinned kind but not the comment naming it, and its cause was not traced (#367, judge_code round 1, architecture)
+Departure 1 found that a mid-entry cut logs `kind StreamError`, and the test pins it, but capture.ts:211-212 still says
+the kind tells "a cut archive (Error)". The test comment (capture.test.ts:852-853) gives the cause as "cut inside an
+entry"; the real cause is that the entry was destroyed while the capture awaited its `open`, before the entry's
+iterator (and its `error` listener) existed. Traced, the same window answers a Docker ECONNRESET as 502 tar instead of
+503, which the departure note did not raise.
+Rule: When a measurement departs from the design, grep every comment that states the old value and fix it, and trace
+the mechanism to the line before writing it down: ask which other inputs reach the same branch.
+
+### 2026-12-09: answerOf's doc says "only an error that left the extract is read as Docker's" (#367, judge_code round 2, architecture)
+capture.ts:213. answerOf has two callers' worth of input: the settle block, and the pre-pipeline check at :418-419,
+where `failure = archive.error()` is the archive stream's own error, read before `extract()` exists. An ECONNRESET there
+goes through the errno branch (:221-225) and is answered as Docker's 503 (CA3 row 1, pinned by early-error[reset]). So
+the "only" is false on a tested path; round 1 missed it too.
+Rule: For every "only X" in a function's doc, list each call site's input to that function (here: each assignment to
+`failure`) and check the sentence against all of them, not only the path the change is about.

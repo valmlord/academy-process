@@ -6777,6 +6777,52 @@ premise.
 Rule: For a comment that says which events reach a given holder, check each event against that holder's own window
 (is a query active for the whole hold?), not against the library's list of emit sites.
 
+### 2026-12-08: Mutant procedure written without a run: baseline cannot pass and the pass rule compares a scoped run to the full suite (#367, judge_design round 1, operations)
+Section 11 step 1 installs offline and runs the unit suite in a fresh `git archive` tree. Measured: 49 of 205 files
+fail to load (`@academy/lesson-schema/schema` has no dist), numTotalTests 290 instead of 1134, and numFailedTests is
+still 0. Step 5 compares each mutant's numTotalTests with "the baseline" (the whole suite) while capture mutants run
+capture.test.ts only, so every scoped mutant fails the rule on correct red sets. Separately, step 5.8 converts only
+the write through `storeStep`; the staging file's `open` and `close` are left raw, so under D5 an EACCES from the
+store reads as 503 `docker-unavailable` "reading", the misinform X1(b) exists to prevent.
+Rule: A procedure the tester runs names every build step a fresh tree needs, records one baseline per scope it runs,
+and checks numFailedTestSuites too; and every file system call inside a classified block is named as converted.
+
+### 2026-12-08: The sync-order guard reads readableEnded on a source that ends before the capture reads it (#367, judge_design round 1, architecture)
+X3 says the real risk is a sync while archive bytes are unread and that U-cap-sync-order catches it (M25) by recording
+`stream.readableEnded` at each sync. Item 24 hands the PassThrough the whole `tarOf` Buffer as one write and ends it.
+Node's `read()` schedules `end` once its buffer is empty and ended, whether or not the pipe paused for backpressure, so
+the source reports `readableEnded` a tick after the pipeline starts, while the extract still holds all of `<u2>`. Under
+M25 the syncs keep the same paths, order and flags, so the mutant survives and the guard cannot fail. In the same table
+M15 (one redactor per capture) is called equivalent "because end() empties the carry", but `redactions` is cumulative:
+with the per-file add-up of step 5.8, a hoisted redactor counts file 1's redactions again for file 2, and no test has
+two kept files with a key.
+Rule: Before naming a stream-state flag as a guard's signal, trace when the flag flips for the exact fixture input
+(one write or many, buffered where); before calling a mutant equivalent, check every value the mutated object feeds,
+counters included, not only the one property the argument is about.
+
+### 2026-12-09: Log lines dictated through a store helper, against log-fields.ts's own rule; count-before-write left unpinned (#367, judge_design round 2, architecture)
+Section 5 dictates L2's code as `errnoCode(failure)` (store.ts, a plain `Reflect.get` with no catch) and leaves L3's
+`code <CODE|->` to the coder. The failure is an extract error that is not one of our classes, and log-fields.ts:1-4
+says such a field reaches a log line only through its non-throwing functions; every other log site uses
+`errorCode(error) ?? "-"` (terminal/session.ts:149). The coder would ship a false header comment, the #121 case. The
+same revision's sweeps S1-S4 list every ordering guard except the one rule 9 and D4 are about: a chunk is counted and
+refused before it is written. Writing first and refusing after passes every test, while R8 hands "at most 128 MiB
+written" to ADR text.
+Rule: Read log-fields.ts's header before dictating any log field taken from a thrown value, and use its functions. For
+every "X before Y" a design states as a decision, name the test that fails when Y comes first, or list it as untested.
+
+### 2026-12-09: D6 "iteration preferred" assumed the entry iterator rejects with the source's error (#367, judge_code round 1, architecture)
+X2 and D6 say the error that left the iteration is "the same object as the source's first error" (P2), and prefer it
+over the pipeline's. P2 was measured only with the entry's iterator already running. streamx registers an iterator's
+`error` listener when the iterator is created (streamx index.js:914) and emits `error` once in afterDestroy (:572); an
+entry destroyed before `for await (const chunk of entry)` starts (while the capture awaits the staging `open`) rejects
+its iterator with the placeholder `StreamError` STREAM_DESTROYED (:953-954), not with the error tar-stream passed it
+(extract.js:312). The coder hit this as departure 1 (truncated mid-entry logs `kind StreamError`). The same window turns
+a Docker ECONNRESET or ArchiveInactiveError during a kept file's open into 502 `docker-response-invalid` with L4, while
+the pipeline's rejection, which D6 discards, holds the ECONNRESET (503 by OD1, the design's own timeout table).
+Rule: When a design prefers one of two rejections, list every value the preferred one can carry (library placeholders
+included), and say which await windows the measuring fixture covered; prefer the rejection that carries the cause.
+
 ### 2026-12-08: The pool-exhausted class was derived from pg-pool's queue rule without the idle-client branch (#393, judge_design round 1, operations)
 The design split pg-pool's two timeouts into "every client was in use" (POOL_CHECKOUT_TIMEOUT, pool-exhausted) and
 "the database did not answer" (08001). pg-pool also takes the queue branch when an idle client exists (index.js:200),
