@@ -2180,6 +2180,13 @@ Rule: at session start in a worktree, check `git -C .claude status -sb` before `
 there is moved with `switch --no-track -c` from a freshly fetched `origin/main`, never deleted or reset. Ask the
 architect for a byte-exact reference file of the dictated change so the coder and judges can `cmp` against it.
 
+### 2026-12-08: Rehearsal reported MU's BASE as green while its JSON held a failed file (#337, judge_design round 2)
+Section 14 says the unit suite "ran green as MU's BASE right after" block U's fragment-scan timeout. The rehearsal's
+own `BASE.json` has `numFailedTestSuites` 2 and `numPendingTests` 2 (fragment-scan.test.ts failed, its tests skipped),
+and so do U-M1..U-M4 and E-M2; mutants.py printed FILE-FAIL 0 because it ignores files with assertion results.
+Rule: A rehearsal claim of "green" is read from the runner's own totals (failed files, pending tests), not from a
+summary line a script under review prints.
+
 ### 2026-12-08: Two of three design rounds failed on comment text about a runtime the tests do not run (#419)
 Research sized #419 at 526-1157 lines; the design measured 787 and landed at 792 (11 files), so no split. Stepan's
 two questions (Back from the router cache, a focus target missing in B35) went to the parent right after research,

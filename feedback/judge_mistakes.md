@@ -1391,6 +1391,27 @@ registry.ts:61-81). The architect's round 3 qualifier "no later try read the att
 Rule: For a state claim after a retry chain ends, walk each end (give-up, crash) with every answer a try can get after
 it read the row, including a throw or a lost COMMIT after that read.
 
+### 2026-12-08: Round 1 passed mutants.py's FILE-FAIL rule and never walked the printed "rerun" path (#337, judge_design round 2, operations)
+Round 1 failed the pgrep skip and the missing deps build, but did not run mutants.py's FILE-FAIL rule against a file
+whose hook failed, nor run block E's "rerun" a second time. Both were in revision 1; round 2 measured a beforeAll
+timeout printing FILE-FAIL 0 and the re-clone failing with rc 128.
+Rule: For every summary counter a procedure script prints, plant the failure it must count (hook timeout, crash) in
+round 1; for every "rerun" a block prints, run the literal twice in the same dir.
+
+### 2026-12-08: Round 2 asked for markers between blocks but not for E to gate on U, nor for rerun conditions in code (#337, judge_design round 3, operations)
+Round 2 raised run M gating on a red base and fixed clone dirs, but did not say that block E must also gate on block
+U's green attempt and compare its files, nor that each prose "rerun only when ..." must be a check in the block. Round
+3 then added UR and MU's load rerun as prose only, and round 3 had to raise both.
+Rule: When a finding asks for gating between blocks, list every block pair in the order the procedure runs them and
+every prose rerun condition, and ask for each one as code in the same round.
+
+### 2026-12-08: Round 3 listed the rerun conditions of UR, MU, E and M, not the restart of block U (#337, judge_design round 4, operations)
+My round 3 finding asked for every prose rerun condition as code but named only the blocks that rerun on an attempt,
+and section 15 already showed "U attempt 2 (rerun)" on the same files. Round 4 then guarded MU, E and M per parent and
+left the parent's own restart (block U) as prose, so U plus MU can still be cycled until green; round 4 had to raise it.
+Rule: For a "no rerun" rule, also ask how a new parent attempt is created and require that entry point to check its
+own condition, in the same round.
+
 ### 2026-12-08: Round 1 passed NV2's "no target page has a loading state" against the lesson's quiz loading state (#336, judge_design round 2, consistency)
 In round 1 I checked NV2's new wording against the catalog files only. The lesson acceptance names "the quiz loading
 state" (lines 432, 465-466) and `quiz.md` "Loading" draws one, so NV2 and catalog AC23 ("the lesson having no loading
