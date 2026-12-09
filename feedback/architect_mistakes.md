@@ -6752,6 +6752,17 @@ premise.
 Rule: For a comment that says which events reach a given holder, check each event against that holder's own window
 (is a query active for the whole hold?), not against the library's list of emit sites.
 
+### 2026-12-08: The pool-exhausted class was derived from pg-pool's queue rule without the idle-client branch (#393, judge_design round 1, operations)
+The design split pg-pool's two timeouts into "every client was in use" (POOL_CHECKOUT_TIMEOUT, pool-exhausted) and
+"the database did not answer" (08001). pg-pool also takes the queue branch when an idle client exists (index.js:200),
+pulses once per call on the next tick, and hands a later waiter to `newClient` with its queue timer still armed
+(:164-166, :219-225), so that timer always fires before the connect timer. Measured on a paused Postgres: 1 idle
+client and 2 concurrent statements give 1 POOL_CHECKOUT_TIMEOUT with the pool at 1 of 10 and no 08001 line. The
+error doc, the log.ts comment and D3/F2 tell the operator the opposite of the cause. The prototype only measured a
+cold pool (U10) and a full pool (I-pool-1), never a warm pool against a silent server.
+Rule: For a log class that names a cause, measure each library path that can produce its error in the state the
+service runs in (a warm pool, not only empty or full) before writing what the class means.
+
 ### 2026-12-08: A red-control prediction the stage script cannot print, and a locator rationale the matcher contradicts (#314, judge_design round 1, architecture)
 C1 predicted `design-shots stats: expected=19 unexpected=2 skipped=0` in the mutant log. isolated-stack.sh:414-416
 runs `playwright test ... && report_ran_every_test`, so when Playwright exits 1 the stats line is never printed; the

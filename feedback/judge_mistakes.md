@@ -1414,3 +1414,11 @@ pool.query a statement is active for the whole hold, so those sites never fire t
 it. My own finding introduced the overclaim.
 Rule: When a finding asks a text to cover more library cases, check each added case against the caller's window
 (here: is an active query set for the whole hold) before handing it over.
+
+### 2026-12-09: Round 1 checked pg-pool's queue branch only for a full pool (#393, judge_design round 1, architecture)
+My round-1 PASS read index.js:200 (`this._isFull() || this._idle.length`) and still accepted "a call that times out
+there waited while every client was in use". I traced the queue timer for a full pool and the connect timer for a
+cold one, never the warm pool, where a queued call is handed a new connection whose timer is armed after its queue
+timer. The operations judge measured it with `docker pause` and FAILed the round.
+Rule: For a text about which library timer or branch a call ends in, walk every branch condition of the entry point
+(here: full, idle client present, empty) in a cold, warm and full state, and run the smallest script that shows each.
