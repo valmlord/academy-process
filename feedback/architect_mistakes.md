@@ -6676,3 +6676,51 @@ or a dropped useMemo ships green.
 Rule: When a change inserts an element into a focus or DOM order, re-read every existing test that starts from the
 element before the insertion point and check its assertion can still go red; and every new product module gets a test
 that goes red when it is wrong, or a written reason in the not-mutated list.
+
+### 2026-12-08: The announcer recorder's own property had no mutant, and its dictated comment claimed more than it samples (#337, judge_design round 1, architecture)
+K3 justified 13 lines of `recordAnnouncements` by "a wrong text that a later one replaces still fails the walk", and the
+dictated comment says it "keeps every text the announcer shows". No mutant in section 6 shows that property: E-M1, E-M2
+and E-M3 all leave a wrong or missing last value, so a last-value poll would go red on each of them as well. The
+comment is also an absolute that section 4 qualifies: the recorder samples once per frame, drops "" and merges equal
+consecutive texts.
+Rule: When a design buys a guard property with extra code, the mutant table holds one run where only that property is
+broken (here a transient wrong text between correct ones) and the simpler guard would stay green; every dictated
+comment states the property as sampled, not as "every".
+
+### 2026-12-08: A pgrep busy check that matches the shell running it (#337, judge_design round 1, operations)
+Block E and run M start with `pgrep -fl 'isolated-stack\.sh' | grep -w t32 && { echo "T32 BUSY ..."; exit 0; }`. Run
+as one Bash tool call, the shell's own argv holds the whole block, including the later `isolated-stack.sh t32 --e2e`
+line, so the check matches itself: measured, it printed "T32 BUSY: e2e skipped" and exited 0 with no other run. The
+e2e would never run and the step would report success. Block U also still lacked the workspace deps build that the
+orchestrator's rehearsal (section 13) found, so its typecheck exits 1 as written.
+Rule: A process-match guard in a procedure is anchored to the target's own argv (`^bash [^ ]*script t32( |$)`) and
+run once with no target running; a busy slot stops the step with a non-zero exit, never "skipped" with 0; a fix
+found in a rehearsal goes into the procedure literal, not only into a note beside it.
+
+### 2026-12-08: Rerun paths of blocks E and M reuse fixed clone dirs, and MU's FILE-FAIL hides a failed file (#337, judge_design round 2, operations)
+Round 2 told the tester to "rerun block E" after a T32 STOP or a BASE FAIL and to "rerun run M" after a STOP, but both
+blocks clone into the fixed `$X/e` and `$X/m`, so every rerun ends at `fatal: destination path ... already exists`
+(rc 128, measured). Run M's gate `[ -d "$X/e" ]` also passes after a stopped or red base. In block MU, mutants.py counts
+a failed file only when it holds no assertion result; a `beforeAll` timeout leaves its tests "skipped", so the file
+prints FILE-FAIL 0 (measured with vitest's JSON; the rehearsal's own BASE.json has fragment-scan.test.ts failed).
+Rule: Every "rerun" a procedure prints is walked once as a second run of the same literal, each attempt gets a new
+mktemp dir, a later block gates on a marker the earlier block writes only on success, and a "file failed" count reads
+the file status, never the absence of assertion results.
+
+### 2026-12-08: Rerun conditions of UR, MU, E and M stayed prose while the blocks claim every check is enforced (#337, judge_design round 3, operations)
+Round 3 added block UR "only when fragment-scan's hook timeout is the only failure", but UR never reads unit-1.log:
+with a fabricated log holding a failed #337 row it reran and wrote `u-green` (stubbed pnpm, rc 0), and three UR runs
+in a row on one attempt ended green on the third. Block U's own text allows "a rerun after any stop", UNIT FAIL
+included. MU's "once more, a second hit is not rerun" is unchecked too, and block E passes (`BASE GREEN`) with no
+`u-green` and on files that differ from the ones block U checked, the very chain the markers were added for.
+Rule: Every "rerun only when" and "do not rerun" a procedure states is a check in the block that reruns, read from the
+earlier attempt's own log, and every later block gates on the previous block's marker and compares its inputs.
+
+### 2026-12-08: The no-rerun rule moved up one level: block U itself restarts with no check (#337, judge_design round 4, operations)
+Round 4 nested MU, E and M under their parent attempt and made each refuse a second run there, but the only way to a
+new parent, block U, still runs on any call. Section 7's "a new attempt is made only after the coder changed F1 or
+F2, or on the orchestrator's instruction" is prose: after a BASE NOT GREEN (the fragment-scan load timeout section 16
+just hit) or a BASE FAIL, block U on the same files makes a new u-green and MU or E runs again, so U plus MU or U plus
+E can be cycled until green, the exact pattern option (b) was chosen to stop.
+Rule: When a design blocks reruns per parent, the block that creates the parent checks its own restart condition too
+(same input as an earlier attempt, refused unless an explicit instruction file is consumed).
