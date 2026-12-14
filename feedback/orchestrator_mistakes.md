@@ -2273,6 +2273,14 @@ Rule: when a test plan predicts log lines, exit codes or files for runs that are
 operations briefs ask to trace each prediction through the script's control flow for that run's outcome
 (`&&`, `||`, early exits, traps), not only to check the values.
 
+### 2026-12-14: A fix round repaired the sentences the judges named, and the next round failed on their siblings (#444)
+judge_design of #444 took three rounds (0/3, 2/3, 3/3). Round 1 found "a press" and "fails" claims that were false for one
+control or one row. Round 2 failed on "ignores every later press" and on an "until FU38" mark: the same kind of claim,
+in sentences round 1 had not quoted. Nobody checked the whole new text for that kind between the rounds.
+Rule: before a design is re-judged, have the role list every universal claim its diff adds ("every", "any", "never",
+"no request", "until FU<n>") with the controls or rows it covers, and tick each against the state table. Pass that list
+to the judges with the diff.
+
 ### 2026-12-08: The issue's own red mutation was caught by a DB constraint, not by the new test (#361)
 Design 361 passed judge_design 3/3 with M3 (delete the sticky-completed block of nextStoredStatus, the mutation the issue
 names) expected to turn the new recompute tests red. All three judges traced it by reading the rules only. In the real
