@@ -75,3 +75,12 @@ and AC112, so they are neither rows nor reasons. All ten are plausibly out of sc
 write down, and ADR-0006 item 5 needs every AC answered.
 Rule: After writing the rows and the out-of-scope list, mechanically diff their AC numbers against
 `rg -o '^- AC\d+' acceptance.md` and add every missing number with its reason before claiming the sweep is complete.
+
+### 2026-12-15: Conformance table again limited to the design's list: 8 of 115 ACs answered (#445, judge_code round 1, architecture)
+The #445 section answers AC1, AC9, AC22, AC25, AC26, AC27, AC28 and AC30, the list of design section 8, and says nothing
+about the other 107. Among them are ACs the diff cites or implements: AC21 (check-bar-slot.tsx comment, the read it
+describes moved to the page), AC113 (no row after an unreadable load, the Alert still open in #425), AC114 (rows unchanged
+after a refused or failed start) and AC115, whose text names "Once the check rows ... are drawn (#424, #425)". The brief
+asked for "each AC of design section 8"; the two #409 entries above already say that list is a floor.
+Rule: The section answers every id of acceptance.md (a row, or one reason for a group of ids) and pastes the empty id diff,
+also when the brief names a shorter list; a brief never narrows ADR-0006 item 5.
