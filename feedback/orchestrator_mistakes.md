@@ -2273,6 +2273,21 @@ Rule: when a test plan predicts log lines, exit codes or files for runs that are
 operations briefs ask to trace each prediction through the script's control flow for that run's outcome
 (`&&`, `||`, early exits, traps), not only to check the values.
 
+### 2026-12-14: Stepan was asked to decide on an explanation that named one of two causes (#424)
+The question about an uncounted failure told Stepan it happens only after an earlier pass (rules.ts:368-369). The branch
+above it (rules.ts:363-366, the check was renamed, removed or changed in kind during the run) gives the same fields. He
+answered twice before both causes were on the table, and judge_design needed a third and a fourth round, the last one for
+sentences about what the server records that the design did not need at all.
+Rule: before a question goes to Stepan, open the code it cites and list every branch that produces the state in question.
+In a design for the web app, delete a sentence about server behaviour that no decision rests on instead of repairing it.
+
+### 2026-12-14: An exact accessible name went into the issue although the design listed it as a known defect (#424)
+The #424 body said the running tab's name "stays exactly" the designed text. acceptance.md:577 names the stray space in it
+as follow-up #139, and jsdom does not show the space, so the unit tests were green and the tester's browser run failed on
+it. #139 covers only design files, so closing it would have left the app's defect without an issue.
+Rule: when an issue or design quotes an accessible name, grep the acceptance file and the open issues for that name first,
+and put the measured browser name in the text. When a gap is left to a DESIGN issue, check that a dev issue tracks the app.
+
 ### 2026-12-08: The issue's own red mutation was caught by a DB constraint, not by the new test (#361)
 Design 361 passed judge_design 3/3 with M3 (delete the sticky-completed block of nextStoredStatus, the mutation the issue
 names) expected to turn the new recompute tests red. All three judges traced it by reading the rules only. In the real

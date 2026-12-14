@@ -1450,3 +1450,10 @@ cold one, never the warm pool, where a queued call is handed a new connection wh
 timer. The operations judge measured it with `docker pause` and FAILed the round.
 Rule: For a text about which library timer or branch a call ends in, walk every branch condition of the entry point
 (here: full, idle client present, empty) in a cold, warm and full state, and run the smallest script that shows each.
+
+### 2026-12-14: Round 1 passed "uncounted only when the check has passed before" in Q1 (#424, judge_design round 2, security)
+The round-1 design's Q1 already cited rules.ts:368-369 with that "only", and D4 already took any streamed `passed`
+result. Security passed both; rules.ts:363-366 gives uncounted results of a check whose id or kind is not current. Q1
+went to Stepan with the false premise and the design then built a pass on it.
+Rule: In round 1, check the premise of every open question the design puts to Stepan against all code branches, because
+his answer turns it into a decision.
