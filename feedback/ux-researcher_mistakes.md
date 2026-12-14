@@ -2439,6 +2439,42 @@ nothing is built wrong, but the justification was false and the same sweep misse
 Rule: Before writing that a qualifier "reuses" an existing sense, read every row or sentence that carries that sense
 and check that your new boundary falls in the same place.
 
+### 2026-12-14: A press was "answered" by an R1 reason, which is never live (#444, judge_design round 1, accessibility)
+B35 and "Live regions" (`checks.md:338`, `:456`) say that a press of "Проверить" answered 401 while F2's alert already
+shows is answered by the new reason "Сначала войдите снова". R1 keeps reasons out of every live region and focus stays
+on the button, so a screen reader user presses and hears nothing: the only new text that reports the result of the press
+is a status message with no role (WCAG 4.1.3). The design found the case (Q1), rejected a re-set because it "would
+replace" the link "Войти снова", and did not look at `quiz.md:560-568`, which re-sets only the Alert's title for an equal text.
+Rule: For every "X answers the press", name the live container or the focus move that says it, also when the message is
+already on screen; a disabled reason is never the answer. Before accepting silence, grep the flows for an equal-text re-set.
+
+### 2026-12-14: A central 401 rule whose stated range leaves out a row it must override (#444, judge_design round 1, usability)
+B35 says that "fails" in B28-B34 never means a 401, but B13 (`checks.md:434`), outside that range, still says "if that read
+fails: B30, summary 1 stays". That is issue case 1, where B35 sets summary 3. The design's sweep marked B13 "still true:
+'fails' excludes a 401". The new Live regions sentence ("A press answered 401 sets no text of its own", `checks.md:338`) is
+also false for "Переподключиться", whose 401 sets summary 3. The planned AC115 (f) says that coming back to the tab "makes
+no request", although the idle watcher may read then (`apps/web/lib/environment/idle.ts:103-108`), so the check can go red
+on a correct bar.
+Rule: When one row overrides others by a range, check every row the sweep calls "covered" against that range. Name the
+control and the component in each new "a press" or "no request" sentence, and test it against every member of the case table.
+
+### 2026-12-14: Three of four sibling rows got the 401 pointer, the fourth kept the old outcome (#444, judge_design round 1, consistency)
+B14, B17 and B19 (`checks.md:435`, `:438`, `:440`) say "a 401: B35" beside their read. B13 (`:434`), the same kind of row,
+still says "if that read fails: B30, summary 1 stays", and B35's range "B28-B34" does not reach it. It is issue case 1.
+The design also keeps `acceptance.md:341` ("No state is drawn" for B28-B35) while its own items 8 and 11 draw B35's end state.
+Rule: When a pointer is added to one row of a group, add it to every row of the group that states an outcome for the same
+request; when a state becomes drawn, grep the page notes for "not drawn" and "No state is drawn" and edit every copy.
+
+### 2026-12-14: "Ignores every later press" in the cell that keeps an enabled button (#444, judge_design round 2, usability)
+B35 (`checks.md:456`) says the bar "ignores every later press ... until the page is loaded again", and the same cell says
+"Открыть результаты" stays if shown; R1 (`ia.md:187`) offers it as a way on, and the app's button still works after a 401
+(`check-bar-panel.tsx:182`, `:233-236`). Only the machine ignores its inputs, not the whole bar. The round-1 rule "name the
+control in each new 'a press' sentence" was applied to the sentences round 1 named, not to this one. The planned AC115 (f)
+also marks the "Повторить" clauses "expected to fail until FU38", while FU38 excludes "Повторить" (#424, #425), so the check
+stays red on a correct FU38 build; the same marker covers "a visibility re-read leaves the alert untouched", which holds today.
+Rule: For every "ignores", "every press" or "until FU<n>" a task adds, list the controls (or clauses) it covers and tick each
+against what stays enabled in the same row and against the follow-up's own scope and "Not here" list.
+
 ### 2026-12-08: R6 said every lesson with no counted check is in its module's caption (#352, judge_design round 1, usability)
 The new R6 sentence (`ia.md:580-582`) reads "from #34 its module's row includes it in the module row caption" with no
 condition. The caption shows only on a row in the count form (C at least 1); a module with visible lessons and no
@@ -2447,3 +2483,11 @@ the module status set at `ia.md:87` ("no count, no bar and no caption"). So R6, 
 lesson shows, is false for #147 state 2 and contradicts a row edited in the same task.
 Rule: When a register sentence names where an element shows, carry over every condition of the flow's "When it shows"
 list (form, count, release) or point to it; check it against each state the flow excludes.
+
+### 2026-12-14: AC68's restated hold does not say which prefetch of `/` is held (#350, judge_design round 1, usability)
+E1 drops "(the #270 spike method)" and keeps "prefetch of `/`". Next's `Link` sends two: the route tree (`/_tree`) and the
+full prefetch. The e2e ends or holds only the full one (`held-navigation.ts:27-37`); the design says so in its section 4,
+not in the text it edits. A test that holds both passes on the build before #334 (its research: `held`, 2/2 pass), so a
+developer building from AC68 alone can get a test that cannot catch the defect. Section 4 still says "Difference: none".
+Rule: When an acceptance check is restated to match a test, carry over the test's selector of the thing it acts on (which
+request, which element), and try each other reading against the build the check must fail on.
