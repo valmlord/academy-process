@@ -6859,6 +6859,42 @@ written" to ADR text.
 Rule: Read log-fields.ts's header before dictating any log field taken from a thrown value, and use its functions. For
 every "X before Y" a design states as a decision, name the test that fails when Y comes first, or list it as untested.
 
+### 2026-12-14: A condition on the check's state was written as a condition on the displayed word (#424, judge_design round 1, architecture)
+Section 4.3 shows "Осталась 1 попытка" when "not D3, not D4; attemptLimit - failedCount is 1" and cites checks.md:223.
+That line says "while M - N = 1 and the check is neither passed nor closed". D1/D2 (queued, running) match before D3/D4,
+so a check that failed 9 of 10, then passed, and is re-run (S1 re-runs passed command checks) would warn about a last
+attempt it can no longer spend. rules.ts `lastAttemptCount` has the `!hasPassed && !isClosed` test. The only test row of
+a passed check in a run (CR-5) had no limit, so no row and no mutant could show it.
+Rule: When a decision table is first-match-wins, write each item's condition in the source's own terms (the fact
+`hasPassed`, not "row D4 did not match"), and add a row where an earlier match hides that fact.
+
+### 2026-12-14: "Uncounted, so it passed before" was inferred from one of the branches that leave a result uncounted (#424, judge_design round 2, security)
+Section 4.2 fact 3 shows "Пройдено" for an uncounted `failed` result that is no format error, because "rules.ts:368-369
+leaves such a failure uncounted only when the check passed before it". The branch just above (rules.ts:363-366, ADR-0007
+rule 2(c)) also lists a result uncounted when its check id or kind is no longer the lesson's. The stream carries that
+result with the same fields, so after a course edit an old page claims a pass that never happened. Stepan was asked Q1
+with the same false "only".
+Rule: Before inferring a cause from a flag, list every assignment of that flag in the code and every clause of its ADR
+rule; if two causes give the same fields, the flag proves neither, and a question to Stepan names all of them.
+
+### 2026-12-14: A mutant that drops one of several OR-ed facts was given a killer row where another fact also holds (#424, judge_design round 2, operations)
+"The check has passed" is true by the read's `hasPassed`, by a `passed` result, or by an uncounted failure. M30 drops
+`hasPassed` from the last-attempt item and names CR-5 as the killer, but CR-5's latest result is the pass itself, so the
+second fact still hides the item: the build ran the mutant and all 65 tests stayed green. Every other row with
+`hasPassed` has no limit. The state of round 1's B1 (a passed check, 9 of 10, run again) stays untested when its latest
+result is a timeout, a format error or a runner error.
+Rule: For a mutant that removes one operand of an OR (or AND), write out every other operand's value in the killer row
+and check that the removed one alone decides the result there.
+
+### 2026-12-14: "The server ignores such a result" was read from the rule function, not from the lesson each caller passes it (#424, judge_design round 3, security)
+Section 10's accepted residual says nothing is recorded because "the server's progress and counters ignore such a result
+(rules.ts:363-366)". That holds for reads, which look the lesson up again. The run's writers evaluate with the lesson parsed
+at the start (start.ts:18-23, :151; result.ts:70; finish.ts:113), where the check is still current, so the same result can
+store the sticky `completed` or a `check_closures` row. Section 4.2 likewise says only a streamed result can mislead, but a
+read's `runningAttempt` carries the same uncounted results (check-state.ts:139-166) and the machine merges them into the rows.
+Rule: Before writing what "the server" does with a value, list every caller of the rule function and which version of its
+input each one passes; state the claim per caller (read, writer), and per field of a read, not for the function.
+
 ### 2026-12-09: D6 "iteration preferred" assumed the entry iterator rejects with the source's error (#367, judge_code round 1, architecture)
 X2 and D6 say the error that left the iteration is "the same object as the source's first error" (P2), and prefer it
 over the pipeline's. P2 was measured only with the entry's iterator already running. streamx registers an iterator's
@@ -7018,3 +7054,60 @@ The research listed those lengths, but only asked whether the rows stay green. T
 the value-character rule, but only because the message differs.
 Rule: When a rule gets stricter, check every existing test value of that key against the new rule and against what the
 table's comment promises, not only whether the row stays green; change the values in the same diff.
+
+### 2026-12-14: Dictated sentences contradicted by the design's own body-read path and ENOTDIR row (#324, judge_design round 1, architecture)
+Three sentences failed against the same design. (1) The read.ts header says "Every file system call after the root check
+runs inside one try", but section 2.2 says the body reads come after `readTranscript` returned and 2.5 leaves their
+errors to Fastify. (2) ADR-0013 item 9 (and F2) says a link answers not found "when the path does not exist through the
+link"; `user-u` linked to a regular file makes `realpath` fail ENOTDIR, which the design's own table answers 500
+`not-a-directory` (the #432 residual 11 lesson again: the target's kinds were not walked). (3) The design amends the
+ADR-0010 sentence on unlisted errors because Fastify logs a body read error raw, but did not list `log-fields.ts:2-4`
+("reaches a log line only through these functions"), which the same line makes false, and marked its twin
+`http/errors.ts:28-31` as staying true.
+Rule: When a design adds a path that leaves the common handler (a stream after the return), test every dictated "every /
+only / alone" against that path, and for each ADR sentence it amends grep `src/` for the comment that states the same
+rule. For a link, walk each target kind (directory with and without the rest, file, dangling, loop) to its status.
+
+### 2026-12-14: Log and error comments left absolute although the design's own body-read path breaks them (#324, judge_design round 1, security)
+The dictated read.ts header said failRead "alone decides what a file system error answers", while section 2.5 of the same
+design lets a body read error answer 500 `internal` or cut the response. The design listed http/errors.ts:28-31 ("logged
+by constructor name and code only") as "stays true" and did not list log-fields.ts:1-7 ("reaches a log line only through
+these functions"), while its ADR-0010 text amends the same rule because Fastify logs a mid-body error with message and stack.
+Rule: When a design adds an exception to an ADR sentence, grep the code comments that restate that sentence and amend
+them in the same design; test each dictated "every" or "alone" against the design's own failure table.
+
+### 2026-12-14: "No fix without side effects" rested on one unconditional form of the fix (#324, judge_design round 1, security)
+K6 left session UUIDs in the info lines of HEAD, POST and bad-escape requests, against acceptance criterion 3, because a
+request serializer "changes the lines of every route". Fastify merges a `logger.serializers.req` over its default
+(logger-factory.js:126), and such a function can rewrite the URL only when it is a transcript read's, so other routes' lines
+stay as they are. The false reason also reached the open point for Stepan.
+Rule: Before rejecting a fix for its side effects, try its conditional form; a residual against an acceptance criterion is
+put to the owner with the real cost of closing it.
+
+### 2026-12-14: A restart and a stalled client were described without running either (#324, judge_design round 1, operations)
+F11 said a restart mid-body cuts the connection. `app.close()` waits for an open response: with one client that stopped
+reading, the built service was still up 30 s after SIGTERM and ended by SIGKILL (exit 137; without the client, 0 within
+1 s). F8 priced that client at "one descriptor and one 64 KiB buffer" from the file stream's chunk size alone; the
+service's cgroup grew by about 0.57 MiB per client over a Docker bridge (100 clients, +57 MiB), socket buffers
+included. The design listed main.ts nowhere, though its header states what can hold the close.
+Rule: For a route that streams, trace SIGTERM through the shutdown code with a response open, and take the cost of a slow
+client from the process's cgroup over the network it really uses, never from one buffer's size.
+
+### 2026-12-14: The rewritten shutdown row added an unmeasured "exit 0" beside the measured 137 (#324, judge_design round 2, architecture)
+F11 revision 2 says "A body finished within the stop timeout lets the service exit 0", and the dictated main.ts line says a
+read "holds the close until its response ends". Only the stalled and the no-client cases were measured. `server.close()`
+waits for connections, not responses: it closes the ones idle at the call, and one that finishes its response later goes
+back to keep-alive (Node `resOnFinish`, no check of a closing server) for Fastify's 72 s, which web's pooled `fetch` honours.
+So a healthy reader at SIGTERM also outlasts the 10 s stop timeout (traced in Node 24.13.0 and 25.5.0, not run).
+Rule: When a failure row is rewritten from a measurement, mark each outcome in it as measured or traced, and trace the ones
+the measurement did not cover (here the healthy client on a keep-alive connection) to the event the code really waits for.
+
+### 2026-12-14: F11's healthy case and the check's exit code were written without a run (#324, judge_design round 2, operations)
+Round 2 rewrote F11 from a measurement of two cases (no client, stalled client) and added a third nobody had run: "A body
+finished within the stop timeout lets the service exit 0". Measured: a pooled `fetch` that finished its body 1 s after
+SIGTERM left its keep-alive connection open, `app.close()` kept waiting, and `docker stop -t 30` ended in SIGKILL after
+30.2 s (exit 137); with `Connection: close` 1.3 s and exit 0. The dictated main.ts comment repeats it ("until its response
+ends"). The same revision says the language check gives "2 on an error"; with no `origin/main` git fails and the pipe
+prints 1, which the design reads as clean.
+Rule: `server.close()` waits for connections, not responses: run shutdown with the client's real connection reuse. State
+an exit code of a pipeline only after making each stage fail once.

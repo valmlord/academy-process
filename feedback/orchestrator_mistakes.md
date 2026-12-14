@@ -2237,6 +2237,21 @@ pairing the same causes with the wrong holder. The code and tests were right in 
 Rule: when a rework brief asks for a sweep of library premises, it also asks, for each claim, which holder or
 state the sentence is about and whether that state can reach the cited source line, not only whether the line exists.
 
+### 2026-12-14: Stepan was asked to decide on an explanation that named one of two causes (#424)
+The question about an uncounted failure told Stepan it happens only after an earlier pass (rules.ts:368-369). The branch
+above it (rules.ts:363-366, the check was renamed, removed or changed in kind during the run) gives the same fields. He
+answered twice before both causes were on the table, and judge_design needed a third and a fourth round, the last one for
+sentences about what the server records that the design did not need at all.
+Rule: before a question goes to Stepan, open the code it cites and list every branch that produces the state in question.
+In a design for the web app, delete a sentence about server behaviour that no decision rests on instead of repairing it.
+
+### 2026-12-14: An exact accessible name went into the issue although the design listed it as a known defect (#424)
+The #424 body said the running tab's name "stays exactly" the designed text. acceptance.md:577 names the stray space in it
+as follow-up #139, and jsdom does not show the space, so the unit tests were green and the tester's browser run failed on
+it. #139 covers only design files, so closing it would have left the app's defect without an issue.
+Rule: when an issue or design quotes an accessible name, grep the acceptance file and the open issues for that name first,
+and put the measured browser name in the text. When a gap is left to a DESIGN issue, check that a dev issue tracks the app.
+
 ### 2026-12-09: A reused worktree, a size bound passed twice, and a streamx window no design round asked about (#367)
 init refused because the folder's process worktree was still on #400's merged branch; I asked the parent for Stepan's
 sync instead of moving it with `git -C .claude switch --no-track -c <branch> origin/main` as the #385 and #414 rules
@@ -2273,6 +2288,14 @@ Rule: when a test plan predicts log lines, exit codes or files for runs that are
 operations briefs ask to trace each prediction through the script's control flow for that run's outcome
 (`&&`, `||`, early exits, traps), not only to check the values.
 
+### 2026-12-14: A fix round repaired the sentences the judges named, and the next round failed on their siblings (#444)
+judge_design of #444 took three rounds (0/3, 2/3, 3/3). Round 1 found "a press" and "fails" claims that were false for one
+control or one row. Round 2 failed on "ignores every later press" and on an "until FU38" mark: the same kind of claim,
+in sentences round 1 had not quoted. Nobody checked the whole new text for that kind between the rounds.
+Rule: before a design is re-judged, have the role list every universal claim its diff adds ("every", "any", "never",
+"no request", "until FU<n>") with the controls or rows it covers, and tick each against the state table. Pass that list
+to the judges with the diff.
+
 ### 2026-12-08: The issue's own red mutation was caught by a DB constraint, not by the new test (#361)
 Design 361 passed judge_design 3/3 with M3 (delete the sticky-completed block of nextStoredStatus, the mutation the issue
 names) expected to turn the new recompute tests red. All three judges traced it by reading the rules only. In the real
@@ -2283,6 +2306,15 @@ amendment, a coder and a tester round after judge_design.
 Rule: when a guard's red proof runs through a writer that catches per-row errors, the design asserts that nothing was
 logged before asserting the row, and the red half of each mutation is dry-run against the real database (a throwaway
 test file in a scratch copy is enough) before judge_design.
+
+### 2026-12-14: Told the tester that mutation runs still applied after an amendment had changed the mutated tests (#420)
+I rehearsed the e2e mutants E1-E3, then had the architect amend the spec (a new `failRun`, more steps in E-check-gave-up) and
+ran only the new mutant E4. My tester brief said "no code line differs from what the rehearsal measured", which was true for
+E4 only; the tester compared the logs with the spec and found it. The same pass found that main had moved: #452 had fixed the
+very check (AC13) that our amendment copied into a shared helper in its old, flaky form.
+Rule: after any change to a test, list which recorded mutant runs used the old text and rerun those, or say in the brief that
+they are old. When a change moves or copies existing test code, fetch `origin/main` and diff that file right before the tester
+and right before judge_code.
 
 ### 2026-12-09: Four design rounds on ADR sentences, each fix adopting a judge's suggested wording untraced (#432)
 init refused again in the reused worktree (process checkout on #367's merged branch); I asked the parent for Stepan's
@@ -2308,3 +2340,31 @@ rejection, so nobody saw that web's log has no 25P03 there, and the half-open pr
 log the judges read.
 Rule: before a design rehearsal, list every observable the design's failure table names (rejection, web log line, db log
 line, duration) and have each probe print all of them. A script that applies a design replaces exact, counted matches.
+
+### 2026-12-14: Tester brief of three blocks left out Design conformance again, for a change that "only" moves titles (#426, judge_code round 1, architecture)
+#426 changes the page files of five routes that have `design/pages/<slug>/` (dashboard, catalog, lesson, not-found,
+sign-in). Plan 426's tester line named blocks U, R and G only, so the report says "Design conformance: Not done ... The
+task set three blocks only". ADR-0006 item 5 makes judge-architecture fail the change without that section, and the
+title is itself an acceptance item (not-found AC1). The product diff had no defect; the round was lost on the report.
+Rule: before spawning the tester, list the changed `page.tsx` / `not-found.tsx` files that have `design/pages/<slug>/`;
+if the list is not empty, the plan's tester line asks for the Design conformance section, whatever the change looks like.
+
+### 2026-12-14: A stack run with the fix had no AC68 result on main's code to compare with (#426)
+The design ran AC68 only with the fix and left it out of the red run on main's code to save 400 repetitions. The run with
+the fix had 3 of 400 repetitions red, all on time bounds, and nobody could say whether the change or the machine did it.
+The orchestrating session had to decide, and the task went on with the PR's CI as the judge.
+Rule: when a change touches a page AC68 reaches and the plan has a stack run on main's code anyway, that run takes
+`--handover` too, so a rare timing failure has a same-day, same-machine comparison. If it is left out for cost, the plan
+says in advance who decides on a timing red and by what.
+
+### 2026-12-14: Three design rounds on sentences about exits nobody had walked, while the code passed in one (#324)
+judge_design took three rounds (0/3, 1/3, 3/3), all on text; judge_code passed 3/3 in round 1 and all 19 mutants were
+red exactly as designed. Round 1 found absolutes that were false for a body read after the function had returned. My
+rework brief asked for a sweep over a fixed list of inputs, which closed that class, but the list held "client stalls"
+and "SIGTERM" and not a healthy keep-alive client during the shutdown, so the rewritten row got a new false claim. One
+measurement settled it, and the operations judge's prototype made that cheap. I ran the gate commands on a broken tree
+only after the parent session asked; the language check had read a git failure as clean until then.
+Rule: for a route that streams, the first architect brief lists the exits after the handler returned (read error before
+and after the first byte, client leaves, stalls, finishes and keeps the connection) and the shutdown with each of them,
+and every sentence about them is marked measured or traced. Before judge_design, run every check command of the design
+once on a clean tree and once with each of its stages made to fail.
