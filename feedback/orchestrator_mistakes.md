@@ -2356,3 +2356,15 @@ The orchestrating session had to decide, and the task went on with the PR's CI a
 Rule: when a change touches a page AC68 reaches and the plan has a stack run on main's code anyway, that run takes
 `--handover` too, so a rare timing failure has a same-day, same-machine comparison. If it is left out for cost, the plan
 says in advance who decides on a timing red and by what.
+
+### 2026-12-14: Three design rounds on sentences about exits nobody had walked, while the code passed in one (#324)
+judge_design took three rounds (0/3, 1/3, 3/3), all on text; judge_code passed 3/3 in round 1 and all 19 mutants were
+red exactly as designed. Round 1 found absolutes that were false for a body read after the function had returned. My
+rework brief asked for a sweep over a fixed list of inputs, which closed that class, but the list held "client stalls"
+and "SIGTERM" and not a healthy keep-alive client during the shutdown, so the rewritten row got a new false claim. One
+measurement settled it, and the operations judge's prototype made that cheap. I ran the gate commands on a broken tree
+only after the parent session asked; the language check had read a git failure as clean until then.
+Rule: for a route that streams, the first architect brief lists the exits after the handler returned (read error before
+and after the first byte, client leaves, stalls, finishes and keeps the connection) and the shutdown with each of them,
+and every sentence about them is marked measured or traced. Before judge_design, run every check command of the design
+once on a clean tree and once with each of its stages made to fail.
