@@ -2283,3 +2283,12 @@ amendment, a coder and a tester round after judge_design.
 Rule: when a guard's red proof runs through a writer that catches per-row errors, the design asserts that nothing was
 logged before asserting the row, and the red half of each mutation is dry-run against the real database (a throwaway
 test file in a scratch copy is enough) before judge_design.
+
+### 2026-12-14: Told the tester that mutation runs still applied after an amendment had changed the mutated tests (#420)
+I rehearsed the e2e mutants E1-E3, then had the architect amend the spec (a new `failRun`, more steps in E-check-gave-up) and
+ran only the new mutant E4. My tester brief said "no code line differs from what the rehearsal measured", which was true for
+E4 only; the tester compared the logs with the spec and found it. The same pass found that main had moved: #452 had fixed the
+very check (AC13) that our amendment copied into a shared helper in its old, flaky form.
+Rule: after any change to a test, list which recorded mutant runs used the old text and rerun those, or say in the brief that
+they are old. When a change moves or copies existing test code, fetch `origin/main` and diff that file right before the tester
+and right before judge_code.
