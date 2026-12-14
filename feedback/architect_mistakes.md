@@ -7018,6 +7018,43 @@ R2 rehearsed this path and looked at the statement's code and the rejection, not
 Rule: For every failure-mode row that says what the operator sees, capture the log of that row's own trigger, not of a
 neighbouring one, and name the log (web or db) that tells the cause in every variant.
 
+### 2026-12-14: ADR residual said a capture allocates the whole output; a "no output" grep hits a course page (#439, judge_design round 1, architecture)
+Residual 15 was dictated as "the output is at most 1.5 times the input, and a capture allocates it before the output
+bound of item 3 refuses it". "It" is the session file's output (up to 96 MiB at the 64 MiB input cap), but capture.ts
+redacts, counts and writes one chunk at a time, so only one chunk's output exists before the refusal. The design's own
+clause table said "the whole chunk's output"; the sentence lost the chunk. Section 9.5 also expects no output from
+`git grep -nE '1-1024|...' -- ':!plans'`, while `course/ai-for-developers/01-spec-driven-development/02-skills/theory.md:34`
+holds an unrelated "1-1024", so a correct change fails the step.
+Rule: In a sentence about memory, name the unit held at once (chunk, file, total) and resolve every "it" against the
+code; run every "no output" grep at base and account for each hit before dictating the expectation.
+
+### 2026-12-14: A caveat about parallel captures was shortened to "a capture's memory", which the data refutes (#439, judge_design round 2, architecture)
+The config.ts comment for `AGENT_API_KEY_MIN_LENGTH` was dictated as "That limits the copy's size, not a capture's
+memory". For one capture the minimum does lower the memory: peak growth 97-117 MiB at length 1 against 15-17 at 16 on
+macOS (host.jsonl:76-79, 102-105), 23-25 against 11-12 in the container (linux.jsonl:76-79, 102-105), because it caps
+the replacements per chunk. The evidence only supports the statement about captures in parallel, which sections 1, 2.7,
+8 and 10 of the same design make correctly; the comment lost the word "parallel".
+Rule: When a caveat is repeated in a shorter form (comment, commit body), keep the scope word that makes it true, and
+check the short form against the data row of exactly that scope (one capture, four captures).
+
+### 2026-12-14: The revised config.ts comment denies an effect on one capture's memory that the data shows (#439, judge_design round 2, operations)
+The revision dictated "That limits the copy's size, not a capture's memory" for AGENT_API_KEY_MIN_LENGTH. The same
+measurements show one capture's peak growth falling from length 1 to 16: 97-117 to 15-17 MiB on macOS, 23-25 to 11-12
+MiB in the 384 MiB container, and one 64 KiB push's output buffers from 1.56 to 0.16 MiB. What the minimum does not
+settle is the sum over parallel captures, which is what sections 1, 2.7 and 8 of the design say. Shortening "parallel
+captures" to "a capture" turned a true sentence into a false one, and it invites lowering the constant later.
+Rule: When a caveat is repeated in a shorter form (comment, commit, ADR), keep its scope word (one, parallel, total)
+and check each copy against the measured rows for that scope.
+
+### 2026-12-14: A new length rule made existing test rows break two clauses, against the table's own comment (#439, judge_code round 1, architecture)
+The design added a minimum of 16 to `WORKSPACE_AGENT_API_KEY` in `config.py` and dictated only the new rows of
+`test_config.py`. The table's comment says "Each row breaks one clause and passes every other one". Its six rows
+`key<char>value` are 9 characters long, so from this change they also break the new minimum and the comment is false.
+The research listed those lengths, but only asked whether the rows stay green. They do, and they still go red without
+the value-character rule, but only because the message differs.
+Rule: When a rule gets stricter, check every existing test value of that key against the new rule and against what the
+table's comment promises, not only whether the row stays green; change the values in the same diff.
+
 ### 2026-12-14: Dictated sentences contradicted by the design's own body-read path and ENOTDIR row (#324, judge_design round 1, architecture)
 Three sentences failed against the same design. (1) The read.ts header says "Every file system call after the root check
 runs inside one try", but section 2.2 says the body reads come after `readTranscript` returned and 2.5 leaves their
