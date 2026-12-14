@@ -2283,3 +2283,19 @@ amendment, a coder and a tester round after judge_design.
 Rule: when a guard's red proof runs through a writer that catches per-row errors, the design asserts that nothing was
 logged before asserting the row, and the red half of each mutation is dry-run against the real database (a throwaway
 test file in a scratch copy is enough) before judge_design.
+
+### 2026-12-14: Tester brief of three blocks left out Design conformance again, for a change that "only" moves titles (#426, judge_code round 1, architecture)
+#426 changes the page files of five routes that have `design/pages/<slug>/` (dashboard, catalog, lesson, not-found,
+sign-in). Plan 426's tester line named blocks U, R and G only, so the report says "Design conformance: Not done ... The
+task set three blocks only". ADR-0006 item 5 makes judge-architecture fail the change without that section, and the
+title is itself an acceptance item (not-found AC1). The product diff had no defect; the round was lost on the report.
+Rule: before spawning the tester, list the changed `page.tsx` / `not-found.tsx` files that have `design/pages/<slug>/`;
+if the list is not empty, the plan's tester line asks for the Design conformance section, whatever the change looks like.
+
+### 2026-12-14: A stack run with the fix had no AC68 result on main's code to compare with (#426)
+The design ran AC68 only with the fix and left it out of the red run on main's code to save 400 repetitions. The run with
+the fix had 3 of 400 repetitions red, all on time bounds, and nobody could say whether the change or the machine did it.
+The orchestrating session had to decide, and the task went on with the PR's CI as the judge.
+Rule: when a change touches a page AC68 reaches and the plan has a stack run on main's code anyway, that run takes
+`--handover` too, so a rare timing failure has a same-day, same-machine comparison. If it is left out for cost, the plan
+says in advance who decides on a timing red and by what.
