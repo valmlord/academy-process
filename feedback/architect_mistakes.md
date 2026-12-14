@@ -6959,3 +6959,25 @@ came from a judge's suggested fix and was adopted without walking the target's k
 Rule: When a doc sentence maps an input the learner controls to an answer, enumerate every kind that input can take
 (directory with and without the child, file, dangling link) and trace or measure each to its status before writing
 "when ...", including in text a judge suggested.
+
+### 2026-12-14: ADR text turned "still pending after 5 s" into "never settles" and stated the half-open outcome both ways (#376, judge_design round 1, architecture)
+Section 3.4 dictates that a driver write on a half-open connection "still never settles, so the attempt stays `running`
+until the next web start", one sentence after saying the statement is pending "until web's own TCP gives up, if it ever
+does". The probe waited 5 s only. Research section 4 has two cases: a statement sent after the drop is unacknowledged, so
+TCP gives up (tcp_retries2, minutes), the write rejects and the deadline goes on; only a statement the server had already
+acknowledged waits with no bound. The first bullet also says that for a paused, unreachable or silent client "in web the
+transaction rejects with TransactionConnectionLostError", which the half-open residual of the same amendment denies, and
+the createDb doc repeats it.
+Rule: A probe that stops at N s proves "pending at N s", never "never". For each outcome sentence in an ADR or a doc
+comment, walk every case the sentence names against the residual list of the same text before handing it over.
+
+### 2026-12-14: The operator's evidence for a false kill was named from the idle stall, not from the blocked event loop (#376, judge_design round 1, operations)
+Sections 2 and 6 (F1, F5, F6) say the kill shows in web's log as `checked-out pool client error (25P03)`. That holds only
+when no statement is in flight when the FATAL is read. When the event loop was blocked past the bound and then sends its
+next statement or COMMIT, pg gives the 25P03 to that statement and drizzle's failed rollback replaces it. Measured 10 of
+10 (5 statement, 5 COMMIT): web's only pool line is `(unknown): Connection terminated unexpectedly`, the rejection is 08006
+and its cause chain has no 25P03. That is F6's own case, and the one that would show the 10 s is too low on the 1 CPU VPS.
+R2 rehearsed this path and looked at the statement's code and the rejection, not at the log line. The db container's log has
+`FATAL:  terminating connection due to idle-in-transaction timeout`, and the design never mentions it.
+Rule: For every failure-mode row that says what the operator sees, capture the log of that row's own trigger, not of a
+neighbouring one, and name the log (web or db) that tells the cause in every variant.
