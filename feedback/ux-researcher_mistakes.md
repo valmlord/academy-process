@@ -2447,3 +2447,11 @@ the module status set at `ia.md:87` ("no count, no bar and no caption"). So R6, 
 lesson shows, is false for #147 state 2 and contradicts a row edited in the same task.
 Rule: When a register sentence names where an element shows, carry over every condition of the flow's "When it shows"
 list (form, count, release) or point to it; check it against each state the flow excludes.
+
+### 2026-12-14: AC68's restated hold does not say which prefetch of `/` is held (#350, judge_design round 1, usability)
+E1 drops "(the #270 spike method)" and keeps "prefetch of `/`". Next's `Link` sends two: the route tree (`/_tree`) and the
+full prefetch. The e2e ends or holds only the full one (`held-navigation.ts:27-37`); the design says so in its section 4,
+not in the text it edits. A test that holds both passes on the build before #334 (its research: `held`, 2/2 pass), so a
+developer building from AC68 alone can get a test that cannot catch the defect. Section 4 still says "Difference: none".
+Rule: When an acceptance check is restated to match a test, carry over the test's selector of the thing it acts on (which
+request, which element), and try each other reading against the build the check must fail on.
