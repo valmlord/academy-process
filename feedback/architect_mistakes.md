@@ -6959,3 +6959,60 @@ came from a judge's suggested fix and was adopted without walking the target's k
 Rule: When a doc sentence maps an input the learner controls to an answer, enumerate every kind that input can take
 (directory with and without the child, file, dangling link) and trace or measure each to its status before writing
 "when ...", including in text a judge suggested.
+
+### 2026-12-14: Dictated sentences contradicted by the design's own body-read path and ENOTDIR row (#324, judge_design round 1, architecture)
+Three sentences failed against the same design. (1) The read.ts header says "Every file system call after the root check
+runs inside one try", but section 2.2 says the body reads come after `readTranscript` returned and 2.5 leaves their
+errors to Fastify. (2) ADR-0013 item 9 (and F2) says a link answers not found "when the path does not exist through the
+link"; `user-u` linked to a regular file makes `realpath` fail ENOTDIR, which the design's own table answers 500
+`not-a-directory` (the #432 residual 11 lesson again: the target's kinds were not walked). (3) The design amends the
+ADR-0010 sentence on unlisted errors because Fastify logs a body read error raw, but did not list `log-fields.ts:2-4`
+("reaches a log line only through these functions"), which the same line makes false, and marked its twin
+`http/errors.ts:28-31` as staying true.
+Rule: When a design adds a path that leaves the common handler (a stream after the return), test every dictated "every /
+only / alone" against that path, and for each ADR sentence it amends grep `src/` for the comment that states the same
+rule. For a link, walk each target kind (directory with and without the rest, file, dangling, loop) to its status.
+
+### 2026-12-14: Log and error comments left absolute although the design's own body-read path breaks them (#324, judge_design round 1, security)
+The dictated read.ts header said failRead "alone decides what a file system error answers", while section 2.5 of the same
+design lets a body read error answer 500 `internal` or cut the response. The design listed http/errors.ts:28-31 ("logged
+by constructor name and code only") as "stays true" and did not list log-fields.ts:1-7 ("reaches a log line only through
+these functions"), while its ADR-0010 text amends the same rule because Fastify logs a mid-body error with message and stack.
+Rule: When a design adds an exception to an ADR sentence, grep the code comments that restate that sentence and amend
+them in the same design; test each dictated "every" or "alone" against the design's own failure table.
+
+### 2026-12-14: "No fix without side effects" rested on one unconditional form of the fix (#324, judge_design round 1, security)
+K6 left session UUIDs in the info lines of HEAD, POST and bad-escape requests, against acceptance criterion 3, because a
+request serializer "changes the lines of every route". Fastify merges a `logger.serializers.req` over its default
+(logger-factory.js:126), and such a function can rewrite the URL only when it is a transcript read's, so other routes' lines
+stay as they are. The false reason also reached the open point for Stepan.
+Rule: Before rejecting a fix for its side effects, try its conditional form; a residual against an acceptance criterion is
+put to the owner with the real cost of closing it.
+
+### 2026-12-14: A restart and a stalled client were described without running either (#324, judge_design round 1, operations)
+F11 said a restart mid-body cuts the connection. `app.close()` waits for an open response: with one client that stopped
+reading, the built service was still up 30 s after SIGTERM and ended by SIGKILL (exit 137; without the client, 0 within
+1 s). F8 priced that client at "one descriptor and one 64 KiB buffer" from the file stream's chunk size alone; the
+service's cgroup grew by about 0.57 MiB per client over a Docker bridge (100 clients, +57 MiB), socket buffers
+included. The design listed main.ts nowhere, though its header states what can hold the close.
+Rule: For a route that streams, trace SIGTERM through the shutdown code with a response open, and take the cost of a slow
+client from the process's cgroup over the network it really uses, never from one buffer's size.
+
+### 2026-12-14: The rewritten shutdown row added an unmeasured "exit 0" beside the measured 137 (#324, judge_design round 2, architecture)
+F11 revision 2 says "A body finished within the stop timeout lets the service exit 0", and the dictated main.ts line says a
+read "holds the close until its response ends". Only the stalled and the no-client cases were measured. `server.close()`
+waits for connections, not responses: it closes the ones idle at the call, and one that finishes its response later goes
+back to keep-alive (Node `resOnFinish`, no check of a closing server) for Fastify's 72 s, which web's pooled `fetch` honours.
+So a healthy reader at SIGTERM also outlasts the 10 s stop timeout (traced in Node 24.13.0 and 25.5.0, not run).
+Rule: When a failure row is rewritten from a measurement, mark each outcome in it as measured or traced, and trace the ones
+the measurement did not cover (here the healthy client on a keep-alive connection) to the event the code really waits for.
+
+### 2026-12-14: F11's healthy case and the check's exit code were written without a run (#324, judge_design round 2, operations)
+Round 2 rewrote F11 from a measurement of two cases (no client, stalled client) and added a third nobody had run: "A body
+finished within the stop timeout lets the service exit 0". Measured: a pooled `fetch` that finished its body 1 s after
+SIGTERM left its keep-alive connection open, `app.close()` kept waiting, and `docker stop -t 30` ended in SIGKILL after
+30.2 s (exit 137); with `Connection: close` 1.3 s and exit 0. The dictated main.ts comment repeats it ("until its response
+ends"). The same revision says the language check gives "2 on an error"; with no `origin/main` git fails and the pipe
+prints 1, which the design reads as clean.
+Rule: `server.close()` waits for connections, not responses: run shutdown with the client's real connection reuse. State
+an exit code of a pipeline only after making each stage fail once.
