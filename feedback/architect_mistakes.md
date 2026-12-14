@@ -6911,6 +6911,14 @@ Rule: For a failure mode the design names, at least one test row carries that fa
 `/` and `..`, and a valid id with a prefix or suffix), and every anchor or bound of the guarding pattern has a
 mutant whose red set is that row.
 
+### 2026-12-14: A size cap and a whole-call timeout were tested only with answers that a late cap and an idle timer also pass (#344, judge_design round 1, security)
+Section 4 says the capture answer's body is "collected up to the cap", then in "Per phase" judges the cap "after a
+complete 200", which lets web buffer an endless body for 120 s. The only cap row sends a body that ends, so a client that
+checks the size after the last byte passes it. Both timeout rows are silent servers, so a client with an inactivity
+timer instead of the whole-try signal passes them, and a service that drips bytes holds the call without end.
+Rule: For each size or time bound on an untrusted peer, add a row where the peer never finishes: an over-cap body left
+open (the fault must come before the timeout) and a drip faster than the timeout (the timeout must still come).
+
 ### 2026-12-09: Mutant red sets listed the row written for the mutant, not every row its input reaches (#432, judge_design round 1, architecture)
 B1 (the `existing` check off) listed U-route-capture-existing and U-cap-existing, but part A's own report
 (plans/367-test-report.md:975) had measured the same mutant red on U-cap-existing [directory, symlink, file] and
@@ -6959,3 +6967,59 @@ came from a judge's suggested fix and was adopted without walking the target's k
 Rule: When a doc sentence maps an input the learner controls to an answer, enumerate every kind that input can take
 (directory with and without the child, file, dangling link) and trace or measure each to its status before writing
 "when ...", including in text a judge suggested.
+
+### 2026-12-14: A lock residual named only the learner's next action, not the work the service itself still does (#344, judge_design round 1, architecture)
+F5 and the ADR-0007 residual say Docker's container lock during the archive read delays "the learner's next action".
+Web sends the capture right after the last check's end line, and at that line the service has only begun the check's
+cleanup (runner.ts `#finish` writes the line, then `#terminateOnce`): an exec create, start and poll, then the same for
+the observer, each Docker call bounded by 30 s. By ADR-0010 item 8 an exec create waits for that lock. A cleanup that is
+not `clean` marks the start untrusted and stops the container, which ends the learner's terminal session. No part of
+the design traced it.
+Rule: When a new call takes a lock or a shared resource right after an event, list everything the other process still
+runs after that event (cleanup, observer, idle sweep) and follow each one's timeout to its effect on the learner.
+
+### 2026-12-14: "Resolves exactly once" and closed ADR lists left out the path that never settles and the lost answer (#344, judge_design round 1, architecture)
+Section 2.4 says armRunDeadline "resolves exactly once"; run-deadline.ts:169-172 waits on the driver with no bound, and
+the #376 and #382 amendments name a write that never settles, whose COMMIT may have applied. The new ADR-0007 list of
+"no capture" cases omits it. The same texts say a failed UPDATE leaves NULL (false when it applied and its answer was
+lost) and that "no complete answer" is retried (false for a missing service configuration). The comment sweep missed
+driver.ts:2, "Both client modules", which a third client makes false.
+Rule: For each promise ask "can it stay pending?" and for each write "can it apply and still reject?"; give each yes a
+row in the path table, then check every ADR sentence against every row. Sweep the import comments of each file that
+gains an import.
+
+### 2026-12-14: A lock wait was compared only with the 30 s Docker bound, not with the shortest bound that waits on the lock (#344, judge_design round 2, architecture)
+Section 7.1 asks when the container-lock wait hurts and answers "30 s", so "no measured size reaches it". The runner
+also has a 5 s cap: after the grader's output ended, the check waits for an exec inspect and a container inspect
+(runner.ts:431-462, CHECK_DECIDE_CAP_MS), and ADR-0010 item 8 says an inspect waits for that lock. A capture that starts
+to stream while a later check of the lesson runs (it queued behind the user's other capture, or is web's second try)
+turns that check into `no-result`, which web stores as a counted `failed` although the grader exited 0. The design's own
+500 MB row (3.5 and 7.7 s) is past that cap. Neither the new residual nor the follow-up issue names it.
+Rule: For a wait on a shared lock, list every timer that runs while a caller waits for it, in every phase of every
+caller, and compare the measured wait with the shortest one; then follow that timer to what is stored.
+
+### 2026-12-14: A tester step read the stack's log after the script had removed the stack, in the owner's default project (#344, judge_design round 1, operations)
+Section 14 step 5 asks for `docker compose logs web` lines with `capture-`, "expected none", after isolated-stack.sh
+returned. By then web was recreated (fixture-root stage) and the teardown ran `down`. Typed in the clone without `-p`,
+the command means project `academy` (docker-compose.yml:8), the owner's stack, or fails on the missing secrets; each
+gives "none", so the check cannot fail. The one-off spec's name also puts it in Playwright's `chromium` project, in
+parallel with leak.spec.ts, which opens every lesson and can take its terminal session over; the design had only checked
+that no file names the lesson.
+Rule: For each step of a run procedure, write down which objects still exist at that moment and which compose project
+the literal command addresses; an "expected none" check needs a positive control in the same output. For a new e2e spec,
+name the Playwright project its file name selects and every spec that runs beside it, loops over all lessons included.
+
+### 2026-12-14: A placeholder's number was filled in everywhere, also in the gate that looks for the placeholder (#344, judge_design round 2, security)
+Section 13 says that before the PR `rg -n '#462' docs` finds nothing (rc 1). Sections 9.3 and 9.4 dictate `#462` in
+ADR-0007 and ADR-0010, so the gate is red on the correct tree and green only when the residual has lost its owner. The
+header line "`#462` stands for the follow-up issue drafted in ..." shows the same replacement (who ran it is not recorded).
+Rule: After a placeholder is replaced by its real value, reread every line the replacement touched; a "no placeholder
+left" check names the placeholder, and a check on the real value states the hits the dictated texts must give.
+
+### 2026-12-14: A placeholder replaced by the real issue number turned the leftover-placeholder gate into one that always fails (#344, judge_design round 2, operations)
+Section 13 says that before the PR `rg -n '#462' docs` finds nothing (rc 1), while the ADR texts of 9.3 and 9.4 in the
+same design each hold `#462` once. The issue was filed and its number was put everywhere, the gate included. Run on the
+9.3 and 9.4 text the command prints two lines and exits 0, so a correct change fails it, and the way to make it green is
+to delete the only pointer from the residual to its fix.
+Rule: After a placeholder is replaced, reread every command that searches for it, and run each "finds nothing" gate
+against the exact text the design orders to write.

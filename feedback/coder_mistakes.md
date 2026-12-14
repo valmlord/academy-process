@@ -671,3 +671,11 @@ the handler just as the async one does. The design dictated a plain `app.inject(
 and a reader would think dropping `async` makes the lock test's POST lazy.
 Rule: A comment that explains why a keyword or construct is there states a cause you checked by removing it (or by
 the library source); if removing it changes nothing, drop the construct or the comment.
+
+### 2026-12-14: A branch comment explained a null path by one of the two outcomes that give it (#344, judge_code round 1, architecture)
+transcript-capture.ts:103 says "Null: the workspace holds no session to keep". The client folds `no-sessions` and
+`no-container` into null, and `no-container` means that only the volume exists (runtime.ts:201): the sessions live on
+that volume, so the workspace can hold some that nobody read. The ADR and schema.ts of the same PR say that NULL does
+not prove this.
+Rule: A comment on a value that several outcomes fold into names each of them, or states only what holds for all; check
+it against the schema or switch that does the folding.
