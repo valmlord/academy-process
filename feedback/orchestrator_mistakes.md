@@ -2283,3 +2283,13 @@ amendment, a coder and a tester round after judge_design.
 Rule: when a guard's red proof runs through a writer that catches per-row errors, the design asserts that nothing was
 logged before asserting the row, and the red half of each mutation is dry-run against the real database (a throwaway
 test file in a scratch copy is enough) before judge_design.
+
+### 2026-12-14: My rehearsal of a blocked-loop path recorded the rejection and not the log line it was about (#376)
+Before judge_design round 1 I rehearsed the #376 design in a throwaway clone: base red, 20 green runs, all mutants. It
+caught a typecheck error and confirmed the mechanism, and code judging then passed in round 1. Design round 1 still failed
+twice on text: R2 (event loop blocked past the bound, then a statement) printed only the statement's code and the
+rejection, so nobody saw that web's log has no 25P03 there, and the half-open probe ended after 5 s while the text said
+"never settles". My apply script also changed a neighbouring class by a broad replace, which put 8 false failures into the
+log the judges read.
+Rule: before a design rehearsal, list every observable the design's failure table names (rejection, web log line, db log
+line, duration) and have each probe print all of them. A script that applies a design replaces exact, counted matches.
