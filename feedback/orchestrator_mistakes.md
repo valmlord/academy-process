@@ -2368,3 +2368,18 @@ Rule: for a route that streams, the first architect brief lists the exits after 
 and after the first byte, client leaves, stalls, finishes and keeps the connection) and the shutdown with each of them,
 and every sentence about them is marked measured or traced. Before judge_design, run every check command of the design
 once on a clean tree and once with each of its stages made to fail.
+
+### 2026-12-14: A global replacement of a placeholder broke the gate that searched for the placeholder (#344)
+After filing the follow-up issue I replaced `#NEW` with `#462` in the whole design with one sed. The last gate was "grep for
+`#NEW` finds nothing"; after the sed it said "grep for `#462` finds nothing", while the ADR texts of the same design write
+`#462`. It could never pass. Two judges of round 2 failed the design on it, so one of the two allowed rounds went to a command
+nobody had run.
+Rule: after a mechanical replacement, read every hit, and run every gate command of a design on a good tree and on a tree
+broken for that gate before judge_design. A stand-in tree in a scratch clone is enough.
+
+### 2026-12-14: A lock's effect was written down from one probe and one bound (#344)
+The design named the 30 s limit of a Docker call behind the container lock and missed the 5 s limit of the check's decision on the
+same lock, which is the one that can cost the learner an attempt. Then "both inspects wait" was written from the exec create
+measurement; a direct measurement showed that the exec inspect does not wait and the container inspect does.
+Rule: when a change makes calls wait on a shared lock, the brief asks the architect for a table of every timeout that can run while a
+call waits there, shortest first, with what the user loses at each, and each kind of call is measured before a text says it waits.
