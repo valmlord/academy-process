@@ -6859,6 +6859,42 @@ written" to ADR text.
 Rule: Read log-fields.ts's header before dictating any log field taken from a thrown value, and use its functions. For
 every "X before Y" a design states as a decision, name the test that fails when Y comes first, or list it as untested.
 
+### 2026-12-14: A condition on the check's state was written as a condition on the displayed word (#424, judge_design round 1, architecture)
+Section 4.3 shows "Осталась 1 попытка" when "not D3, not D4; attemptLimit - failedCount is 1" and cites checks.md:223.
+That line says "while M - N = 1 and the check is neither passed nor closed". D1/D2 (queued, running) match before D3/D4,
+so a check that failed 9 of 10, then passed, and is re-run (S1 re-runs passed command checks) would warn about a last
+attempt it can no longer spend. rules.ts `lastAttemptCount` has the `!hasPassed && !isClosed` test. The only test row of
+a passed check in a run (CR-5) had no limit, so no row and no mutant could show it.
+Rule: When a decision table is first-match-wins, write each item's condition in the source's own terms (the fact
+`hasPassed`, not "row D4 did not match"), and add a row where an earlier match hides that fact.
+
+### 2026-12-14: "Uncounted, so it passed before" was inferred from one of the branches that leave a result uncounted (#424, judge_design round 2, security)
+Section 4.2 fact 3 shows "Пройдено" for an uncounted `failed` result that is no format error, because "rules.ts:368-369
+leaves such a failure uncounted only when the check passed before it". The branch just above (rules.ts:363-366, ADR-0007
+rule 2(c)) also lists a result uncounted when its check id or kind is no longer the lesson's. The stream carries that
+result with the same fields, so after a course edit an old page claims a pass that never happened. Stepan was asked Q1
+with the same false "only".
+Rule: Before inferring a cause from a flag, list every assignment of that flag in the code and every clause of its ADR
+rule; if two causes give the same fields, the flag proves neither, and a question to Stepan names all of them.
+
+### 2026-12-14: A mutant that drops one of several OR-ed facts was given a killer row where another fact also holds (#424, judge_design round 2, operations)
+"The check has passed" is true by the read's `hasPassed`, by a `passed` result, or by an uncounted failure. M30 drops
+`hasPassed` from the last-attempt item and names CR-5 as the killer, but CR-5's latest result is the pass itself, so the
+second fact still hides the item: the build ran the mutant and all 65 tests stayed green. Every other row with
+`hasPassed` has no limit. The state of round 1's B1 (a passed check, 9 of 10, run again) stays untested when its latest
+result is a timeout, a format error or a runner error.
+Rule: For a mutant that removes one operand of an OR (or AND), write out every other operand's value in the killer row
+and check that the removed one alone decides the result there.
+
+### 2026-12-14: "The server ignores such a result" was read from the rule function, not from the lesson each caller passes it (#424, judge_design round 3, security)
+Section 10's accepted residual says nothing is recorded because "the server's progress and counters ignore such a result
+(rules.ts:363-366)". That holds for reads, which look the lesson up again. The run's writers evaluate with the lesson parsed
+at the start (start.ts:18-23, :151; result.ts:70; finish.ts:113), where the check is still current, so the same result can
+store the sticky `completed` or a `check_closures` row. Section 4.2 likewise says only a streamed result can mislead, but a
+read's `runningAttempt` carries the same uncounted results (check-state.ts:139-166) and the machine merges them into the rows.
+Rule: Before writing what "the server" does with a value, list every caller of the rule function and which version of its
+input each one passes; state the claim per caller (read, writer), and per field of a read, not for the function.
+
 ### 2026-12-09: D6 "iteration preferred" assumed the entry iterator rejects with the source's error (#367, judge_code round 1, architecture)
 X2 and D6 say the error that left the iteration is "the same object as the source's first error" (P2), and prefer it
 over the pipeline's. P2 was measured only with the entry's iterator already running. streamx registers an iterator's
