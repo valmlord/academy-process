@@ -2283,3 +2283,28 @@ amendment, a coder and a tester round after judge_design.
 Rule: when a guard's red proof runs through a writer that catches per-row errors, the design asserts that nothing was
 logged before asserting the row, and the red half of each mutation is dry-run against the real database (a throwaway
 test file in a scratch copy is enough) before judge_design.
+
+### 2026-12-09: Four design rounds on ADR sentences, each fix adopting a judge's suggested wording untraced (#432)
+init refused again in the reused worktree (process checkout on #367's merged branch); I asked the parent for Stepan's
+sync instead of reading my own #367 rule and moving it with `switch --no-track -c`. judge_design took four rounds, all
+on doc text, never on code: r1 0/3 (attemptId `^`/`$` mutants no row could catch, red sets, rows without `since`,
+whole-file language check, a lock-delay sentence true only for early closes); r2 1/3 (a parenthetical "refused or
+fails" true only while the archive streams; "not measured" for a measured case); r3 2/3 (the new residual 11 clause,
+"no-sessions when the target has no projects", false for a link to a file: Docker answers 500). In r2 and r3 the
+architect took a judge's suggested fix verbatim and the next round found it false on a path nobody traced. The code
+passed judge_code in two rounds (one false test comment); the design's B1 integration mutant did not compile, caught
+only by the tester.
+Rule: a rework brief that relays a judge's suggested wording also asks the architect to trace that sentence through
+every kind of input it covers (each target kind, each exit of the function) before adopting it, and to typecheck each
+mutant meant for a scope that builds through tsc. At session start in a reused worktree, check
+`git -C .claude status -sb` before init and apply the #367 rule.
+
+### 2026-12-14: My rehearsal of a blocked-loop path recorded the rejection and not the log line it was about (#376)
+Before judge_design round 1 I rehearsed the #376 design in a throwaway clone: base red, 20 green runs, all mutants. It
+caught a typecheck error and confirmed the mechanism, and code judging then passed in round 1. Design round 1 still failed
+twice on text: R2 (event loop blocked past the bound, then a statement) printed only the statement's code and the
+rejection, so nobody saw that web's log has no 25P03 there, and the half-open probe ended after 5 s while the text said
+"never settles". My apply script also changed a neighbouring class by a broad replace, which put 8 false failures into the
+log the judges read.
+Rule: before a design rehearsal, list every observable the design's failure table names (rejection, web log line, db log
+line, duration) and have each probe print all of them. A script that applies a design replaces exact, counted matches.
