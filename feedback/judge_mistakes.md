@@ -1420,6 +1420,13 @@ stayed through round 2.
 Rule: For a rule that names several target pages, grep each target page's acceptance for the term the rule negates
 ("loading state", Skeleton, `aria-busy`) before passing it as one vocabulary.
 
+### 2026-12-14: Round 1 passed "uncounted only when the check has passed before" in Q1 (#424, judge_design round 2, security)
+The round-1 design's Q1 already cited rules.ts:368-369 with that "only", and D4 already took any streamed `passed`
+result. Security passed both; rules.ts:363-366 gives uncounted results of a check whose id or kind is not current. Q1
+went to Stepan with the false premise and the design then built a pass on it.
+Rule: In round 1, check the premise of every open question the design puts to Stepan against all code branches, because
+his answer turns it into a decision.
+
 ### 2026-12-08: Design round 2 passed an AC table and conformance block without AC2 and AC15 (#409, judge_code round 1, architecture)
 I passed #409's design section 5 (conformance classification) and section 6 (AC / B table) without grepping the
 design's own code text for `AC<n>`. Its dictated page.tsx, lesson-panels.ts and lesson-tabs.tsx comments cite AC2, and
