@@ -1463,3 +1463,10 @@ My round-1 note cited plans/367-research.md:130-134 to correct "not measured" fo
 that case; the same lines measured a link at a parent of the path. The architect fixed the named case and kept "not
 measured" for the parent case, which cost round 2.
 Rule: When a finding corrects a "measured / not measured" claim, list every case the cited measurement covers.
+
+### 2026-12-15: judge_design passed a conformance list without AC21 and AC113 to AC115 (#445, judge_code round 1, architecture)
+Design section 8 listed eight ACs. The reference check-bar-slot.tsx cites AC21, and AC115 of acceptance.md names the check
+rows of #424 in its own text. The #409 rule above (grep the reference files for `AC<n>`) was not applied in either round,
+and the tester copied the short list.
+Rule: In judge_design, also grep acceptance.md for the issue number, its parent issues and the component's name, and
+require a row for each AC that comes up.
