@@ -2491,3 +2491,92 @@ not in the text it edits. A test that holds both passes on the build before #334
 developer building from AC68 alone can get a test that cannot catch the defect. Section 4 still says "Difference: none".
 Rule: When an acceptance check is restated to match a test, carry over the test's selector of the thing it acts on (which
 request, which element), and try each other reading against the build the check must fail on.
+
+### 2026-12-15: The new LD1 Why states a pre-#334 state as current and repeats #302's refuted source premise as fact (#450, judge_design round 1, usability)
+The task was to bring LD1's Why in line with main. The new cell says "since #309 that state is an empty `main`" with no end
+bound, but that state was measured on 1b301ec, the build before #334, and #334's shipped shape (V3) showed the loading state
+in the early case (7/7). So a sentence written to describe main describes the build before it. The same cell keeps "per the
+Next 16.4.3 source a prefetch entry expires after 5 min, only hover or touch renews it" as a source fact. #334 section 2 lists
+viewport entry and `pingVisibleLinks` (after a router state change and after a cache invalidation) as triggers too, and the
+cell's own next sentence says a "Повторить" starts a new prefetch. The research proposal had the safe form ("focus does not
+renew it") and an end bound; the design dropped both.
+Rule: In a "make it match main" edit, give every measured state the build it was seen on and its end ("until #334"), and
+when a sentence reports an earlier task's premise, word the premise so it stays true against the newer measurement.
+
+### 2026-12-15: The new LD1 Why names the early case by "a prefetch of `/`", not AC68's "page prefetch" (#450, judge_design round 1, consistency)
+The new cell says the early case is "a press while a prefetch of `/` is in flight" and "the link's prefetch of `/` is in
+flight". AC68 (dashboard acceptance:818-823) defines the "page prefetch" and says the route tree request is not held, and
+FU30 "Settled by #334" writes "the page prefetch of `/` (AC68 defines it)" for the same condition. #334 measured the
+difference (334R section 1): with every prefetch held, the `/_tree` one included, the loading state came (2/2), so only
+the full (page) prefetch in flight makes the early case. The #350 entry above is the same mistake in AC68. The cell also
+uses "trial build V1", a name no file in design/ defines, and cites "#334 research" with no section while its sibling
+cites carry one.
+Rule: When a "match main" edit copies the issue's summary, replace its terms with the ones design/ already defines for
+the same thing (grep the term in acceptance and the FU notes), and give every research cite its section.
+
+### 2026-12-15: #456 restored one-shot notes after a 401 and named the press's own request as a no-press 401 (judge_design round 1, usability)
+B37/B38 and A456-2 say the status bar returns to the pre-press text "notes included" and announce it as a status change.
+Before a restart or reset that text can carry "Рабочая папка сброшена" or the recreated note, which F11.4 and F10 keep only
+until the next status change and A108-9 ties to a reset that finished. After "Сбросить" answered 401 the learner hears
+"Рабочая папка сброшена" right after a press that reset nothing. Separately, R2's list of 401s that answer no press
+names "the terminal's ticket", while B38 gives the terminal ticket as the request of "Переподключиться", "Открыть здесь"
+and "Открыть новый сеанс" (machine.ts act() -> #openTerminal), so the rule excludes what its own row includes.
+Rule: When a design restores an earlier text, list each note that text can hold and check its own lifetime rule; and
+name a request that "answers no press" by its trigger (renewal, reconnect timer), never by an endpoint a press also uses.
+
+### 2026-12-15: #456 put a polite status change and an assertive alert in the same answer without saying which one is heard, and left the terminal's state during a pending restart undefined (judge_design round 1, accessibility)
+B37/B38 and A456-2 make one 401 produce two live messages: the status bar's change back to the pre-press text (the
+`role="status"` span in status-bar.tsx) and F2's alert, shown or emptied and set again one frame later (the
+`role="alert"` `aria-live="assertive"` container in notifications.tsx). The flows say the change "is announced" and the
+alert comes "after it", but no mechanism orders them, and an assertive message one frame after a polite one can cut it
+(VoiceOver, JAWS). Until #456 no flow set both at once: B35 lets the status line answer instead of the re-set. Separately,
+A456-3 keeps the terminal connection open while a restart or reset call is pending, where the old flow dropped it and
+F8.2 made the panel `aria-busy` with the cursor hidden and keys dropped; the flows do not say what the Терминал panel
+is (busy, cursor, keys sent or dropped) between the press and the answer, nor what it goes back to after the 401.
+Rule: When one event sets two live containers, state the order, the gap, and which text may be lost and why that is
+acceptable; and when a decision keeps something alive through a pending call, state its AT state (busy, cursor, input)
+for the pending window and after each answer.
+
+### 2026-12-15: One rule in R2, but its exclusions and exception read against its own rows (#456, judge_design round 1, consistency)
+The new R2 "A press answered 401" lists "the terminal's ticket" among 401s that answer no press, while its row B38 names
+the terminal ticket as the request of "Переподключиться", "Открыть здесь" and "Открыть новый сеанс" (FU38 and the plan
+say "own" / "on its own"; R2 dropped it). Its one exception is "a row that names another live text answering the press",
+and rows B37/B38 name such a text ("announced as a status change") without saying the alert is still set again, which
+only A456-2 says. B36-B38 continue checks.md's B1-B35 series in another file with no note in checks.md, and B38 restores
+the pre-press reason of "Проверить" without saying "К окружению" comes back, a check-bar control change that checks.md
+"Background changes and focus" claims to list in full. FU39 cites `#releaseConnection` at machine.ts:564; it is :562.
+Rule: After writing a rule with an exclusion list and an exception, read every row of its own table against both and
+use the same qualifier wherever the same request is named; an id series continued in another file gets a pointer where
+the series lives; a row that brings back an earlier reason also says what that reason's "Also offered" control does.
+
+### 2026-12-15: auth.md F2 pointer lists four presses while R2 binds the re-set for more (#456, judge_design round 2, consistency)
+The new auth.md F2 error-state bullet names the presses whose 401 announces the alert again as "Проверить", "Отправить
+ответы", a "Действия" item and a status bar action, with no "for example". ia.md R2 "A press answered 401" binds the
+re-set now also for "Повторить" of the check-state error (row B35), "Продолжить работу" (F10.2, which sits in
+"Уведомления" next to the alert and which lesson-environment.md F10 error states says is answered by the re-set), the
+quiz load "Повторить", the mentor controls and the history "Повторить". The bullet also says "the control shows what its
+row says", while "Продолжить работу" has no row and is gone at the press. Read alone, F2 gives a narrower rule than R2.
+Rule: A pointer to "the one rule" either lists every case that rule binds or says it gives examples ("for example ...;
+the full list: R2"); never a bare list shorter than the rule it points to.
+
+### 2026-12-15: The pointer summary in auth.md F2 dropped R2's B35 exception (#456, judge_design round 2, usability)
+Round 2 limited R2 "A press answered 401" to one exception (B35: a new check bar status text, summary 3 when a run
+is followed, answers the press instead of the alert's re-set), but the summary of the same rule in `auth.md` F2 error
+states and its keyboard path still says, with no qualifier, that a press of "Проверить" answered 401 while the alert
+shows announces the alert again, and that "a 401 that answers no press changes nothing" (B35's background reads
+still disable "Проверить", F9 still enters session expired). A dev reading F2 builds the re-set on top of summary 3,
+the two-live-texts cut A1 was about.
+Rule: When a rule gets an exception or a narrowed qualifier, grep every file that summarises it (`rg "A press
+answered 401"`) and carry the exception into each summary, or make the summary a bare pointer with no claim.
+
+### 2026-12-15: "Back to the state before the press" described for one pre-press state and two outcomes (#456, judge_design round 2, accessibility)
+A456-3 and FU39 item 2 send the Терминал panel and the status bar back to "the state it had before the press" on a
+401 and spell that state as "not aria-busy, the cursor shown, keys reach the shell". The "Действия" items are enabled
+whenever `isEnvironmentRunning` holds (state.ts:44-58): connecting (already busy), reconnecting, taken-over,
+shell-exited and reconnect-failed too, where none of that list is true. The design also keeps the connection open
+through the call, so it can attach, drop, be taken over or finish a reconnect while the call is pending, and the
+pre-press text announced after the alert would then be false. The new busy window was given exits for the 401 and
+for success only; the 409 refusal (machine.ts:566-571, B7) and a start failure leave it unspecified.
+Rule: When a design restores "the state before" a pending action, enumerate every state the action is enabled in and
+every event the kept resources can deliver during the wait, restore the current state, not a snapshot, and give a new
+busy state an exit for every outcome of the call.

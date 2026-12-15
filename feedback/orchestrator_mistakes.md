@@ -2406,3 +2406,68 @@ rollback), the first architect brief asks for the full state grid first: every s
 no answer, late answer, answer near the second bound, and a loss the kernel reports, each cell with the rejection, the
 client's fate and what was applied, traced to source lines. Every dictated sentence is then checked against that grid,
 not against the judges' phrase list.
+
+### 2026-12-15: Six design rounds on the wording of an issue comment, while the measurements and the code passed at once (#449)
+#449 was a measurement task with a one-comment code change. Two judges recomputed every figure from the raw data in round 1
+and the code passed judge_code 3/3 in round 1, but judge_design took six rounds, all on the draft comment for the issue:
+r1 copied research figures unchecked (announcer frame, run counts, a "1 of 18" that was 1 of 6) and left out load and
+method; r2 had two false summary sentences ("run 4 repeated item 2", "shipped as is"); r3 added an optional #426 sentence
+that was false; r4, r5 each re-scoped one "only record" claim and the next judge found it false one container further out
+(the method paragraphs, then the comment, then all four published texts). Rounds 3-6 each needed an approval from the
+orchestrator or Stepan. My rework briefs relayed each finding and asked for a sweep, but a sweep of the comment's own
+sentences, not of every absolute word across every text the plan publishes.
+Rule: when a design publishes text (an issue comment, a design issue, a commit message), the first architect brief asks
+for two tables before judge_design: one row per published sentence with its source, and one row per absolute word (only,
+all, every, no, none, nothing, both, each, again, as is) with the set it ranges over and its proof, where any claim about
+records, publication or the repo is checked against every published text and attachment. A clause that fails twice is
+dropped, not re-scoped. Optional sentences are not added in a rework.
+
+### 2026-12-15: The commit subject kept a claim the batch then refuted (#455, judge_code round 1, operations)
+Commit 869eece was written before the tester's batch with the subject "keep two unit tests inside the timeout under
+combined load". The batch then showed the walk guard timing out in 1 of 20 after runs (p15-after, 5490 ms), and the
+orchestrator accepted that residual, but the subject was left as it was. A squash merge carries it to main as the
+record, and the next person who sees the walk guard flake reads that it was fixed.
+Rule: when a verdict accepts a residual, reread the commit subject, the body and the PR title against the measured result
+and reword any claim the evidence does not support before `pr`.
+
+### 2026-12-15: judge_design took three rounds on the tester's commands and clone tweak, not on the fix (#473)
+The fix was two lines and its unit test was rehearsed red/green before round 1, but the design also carried a browser
+evidence procedure, a clone-only isolated-stack.sh tweak and CI commands that nobody had run: round 1 failed on a
+non-asserting evidence spec and a false queue-order claim, round 2 on a focused vitest command that needs the
+lesson-schema dist on a fresh install and on tweak prose that said `return` where the rehearsed diff exits. The
+product change itself never failed a design round.
+Rule: before judge_design, rehearse every command and every clone tweak the design hands to the tester on a fresh
+clone (`pnpm install --frozen-lockfile` included), and put the rehearsed diff in the design, not prose about it.
+
+### 2026-12-15: An unmeasured research claim and a missing conformance step cost #474 two extra design rounds (#474)
+judge_design passed 3/3 only in round 3 (the third round approved by the parent orchestrator). Round 1 failed 0/3: the
+unit test's named red guard (`getAllByRole("listitem", { hidden: true })`) is 3 on the old markup too, because the old
+separator `li` carries role="presentation"; the researcher stated it and the architect copied it, neither measured it.
+Security also failed the before/after browser measurement, which named no stack and could only run against the owner's
+`academy` stack. Round 2 failed on architecture: the run plan left no way to take the ADR-0006 app screenshots, though
+the change touches a page with design/pages/lesson/. My architect brief asked for an e2e and a measurement but never for
+the conformance step. The size also grew from the issue's TASK estimate to 4 files, 202+/18- (product +14/-14).
+Rule: an architect brief for a change to a page with design/pages/<slug>/ names `--design-shots` on the isolated runs
+and the conformance section of tester.md step 7 from the start. Any measurement the brief asks for names the stack,
+URL and credential source (an isolated-stack run, never the owner stack). A red guard copied from research is
+measured against the old code before the design goes to the judges.
+
+### 2026-12-15: My architect brief said "keep it compact" and the rewrite lost the bounds the research had (#450)
+The research proposal for LD1's Why bounded the empty `main` to the build #334 started from and worded #302's premise
+safely ("focus does not renew it"). My architect brief asked for a compact cell and listed only my own corrections, so
+the first rewrite dropped both, and judge_design round 1 went 1/3 on them plus AC68's "page prefetch" term, which the
+#350 entry already named.
+Rule: when a design phase rewrites a cell the research already drafted, the brief says which clauses of the draft are
+load-bearing (build and end bounds, attributions, defined terms) and must survive any shortening, and names every
+prior mistake entry about the same terms.
+
+### 2026-12-15: My default for a pending window said "as today" without reading today's code (#456)
+In judge_design round 1 I gave the architect a default for the Терминал panel while a restart or reset call is pending:
+"behaves as F8.2 does today (aria-busy, keys dropped)". On main that window is the "starting" view, not busy
+(status-view.ts:81-88). The default was a new state, it described the return for one pre-press state only and had no
+exit for the 409 or a start failure, and judge_design round 2 went 0/3 on it. Option B (no busy window) needed a round
+past the cap. In judge_ux the AC121 setup then took two more rounds: a "check-state push" that does not exist, then a
+second browser window that takes the terminal over.
+Rule: a default I write into a brief that changes what the learner sees is checked against main's code first and comes
+with every state it starts from and every outcome it ends in; a test setup in an AC is walked against the flows' one
+terminal session and "Which tabs re-read" before the judges see it.
