@@ -7227,6 +7227,143 @@ says leak.spec "expects exactly those rows", but Playwright's `toContainText(arr
 Rule: Each case of a design's case table gets a test id or the words "not tested"; when a shared value's meaning changes,
 grep every consumer's comments too; read an assertion's documented semantics before writing "exactly".
 
+### 2026-12-15: A client-side bound that frees the pool client left two server-side consequences unstated (#454, judge_design round 1, security)
+The design adds pg's `query_timeout`, after which pg-pool removes the client and opens a new connection while the
+server backend keeps running or waiting (section 1.3, R7). It did not state that such backends are no longer counted
+by the pool's `max`: on base a lock-waiting statement kept its client, so web's server sessions were capped by the
+pools; now each statement cut during a lock wait longer than 20 s leaves a backend outside every pool, and so does each
+half-open event, so they accumulate toward Postgres's `max_connections` (100 by default, shared with migrations at the
+next start). It also tabled the "COMMIT applied, answer lost" case (R11) only for the result writer, whose retry is
+idempotent through `check_results_pkey`; the start transaction has no retry and no driver after a start-failed, so a
+lost start COMMIT leaves a `running` attempt that no driver or run deadline finishes and that answers `check-running`
+until the next web start.
+Rule: When a change makes a client give up while the server may continue, list for every writer what is left on the
+server (sessions, locks, applied rows) and what bounds it, including the connection count against `max_connections`.
+
+### 2026-12-15: A per-statement client bound was written as a whole-transaction bound, and an ADR sentence it falsifies was missed (#454, judge_design round 1, architecture)
+pg arms `query_timeout` per `Client.query` call, so a db.transaction gives up at most twice the bound after its last
+statement was issued; the time of its earlier statements (a result writer's INSERT, then a row lock wait just under
+the bound) adds. The design still wrote "a transaction rejects after up to 40 s", "a transaction up to 5 s plus 2T",
+"a write rejects at the latest after the query timeout" and "now a wait of at most 40 s per write" into the constant's
+comment, createDb's doc, run-deadline.ts and the ADR, and the ADR said the timer runs from when a statement "was sent",
+which contradicts the queued rollback it relies on. The ADR #376 point "a statement on a connection whose server does
+not answer still has no bound set by this project" (0007:985-989), a hit of the design's own `no bound` grep, was in
+neither the replaced nor the checked list. The same round also dictated `QueryTimeoutError(cause: Error)` for a call
+site whose value is `unknown` with "no `as` added", left R9 with neither a test id nor "not tested", and ran web-side
+mutant reds (M2, M9) without rebuilding the `dist` web reads.
+Rule: State a library timer's bound for the unit it arms on (per call, from when it is issued) and derive any
+transaction or write bound from it with the other statements' time added; run the design's own ADR grep before handing
+over and put every hit in a list; type-check every dictated signature against its call sites; rebuild a package's
+`dist` after each mutant when a consumer reads it.
+
+### 2026-12-15: DERIVED mutant red sets and failure-table cells were contradicted by the first build (#454, judge_design round 1, operations)
+Built literally, M2 (`QUERY_TIMEOUT_MS = 1_000`) also turned I-idle-2 red, although section 1.4 of the same design says
+I-idle-2 relies on the 20 s bound, and turned 87 of 224 web integration tests red (the admin `DROP DATABASE ... WITH
+(FORCE)` of `apps/web/test/integration/db.ts` runs through createDb defaults; the 2 s lock_timeout tests G3, I-start-3,
+I-sw-6, I-dl-6 and recompute (e) logged query-timeout instead of lock-timeout), where the table said "at least I-rd-10".
+The failure table said "nothing logged" for R2 and R9 and "unchanged" pool counts for R13; the runs printed `LOG: could
+not receive data from client: Connection reset by peer` (R2, when the network returns), `LOG: unexpected EOF on client
+connection with an open transaction` (R9, when the lock is granted) and 0/0/0 for R13 (pg-pool drops the client after any
+pool.query error, base included). I-qt-4's base red was a TypeError, not the quoted "the transaction resolved".
+Rule: For a mutant that changes a shared default, list every caller of that default (test helpers included) and every
+test that relies on it per the design's own text before writing the red set; for each db log line or pool count cell,
+name the server event at both the timeout and the recovery, or mark the cell "not measured".
+
+### 2026-12-15: The COMMIT that times out and then succeeds was left out of a client-side bound's failure table (#454, judge_design round 2, security)
+Round 2 tabled a COMMIT whose answer is lost (R11, R11b: the queued rollback gives up too) and a callback statement that
+ends between T and 2T (R10: callback error, no code). It missed the COMMIT that ends between T and 2T, as on a network
+that recovers within 40 s or a slow commit: drizzle runs `rollback` after the commit's rejection
+(`drizzle/node-postgres/session.js:183-190`), it succeeds on the live connection, and drizzle rethrows the commit's own
+DrizzleQueryError, which is not a callback rejection, so releasingTransaction wraps it in QueryTimeoutError while the
+write is committed and the client is reused. The dictated texts then state the wrong outcome: the QueryTimeoutError doc
+names only the begin and the rollback as the cause, and the ADR and log.ts paragraphs say a transaction statement that
+ends between the two bounds "rejects with its own error and no code".
+Rule: For a per-statement client timeout inside a transaction, table each of begin, callback statement, COMMIT and
+rollback times out, and for each one both "answer never comes" and "answer comes before the next bound"; say per case
+whether the write applied, which error the caller sees and whether the connection is reused.
+
+### 2026-12-15: Dictated docs said every timed-out statement rejects with the new error and loses its client (#454, judge_design round 2, architecture)
+The round 2 design tabled R10 (a callback statement that ends between T and 2T: the call rejects with the callback's
+own code-less error and the same backend is reused, MEASURED 1/1/0 same pid) and I-qt-4 asserts "not
+QueryTimeoutError". Its dictated texts still said, with no scope: "a statement whose answer has not come back within
+it rejects, and pg-pool removes its client" (QUERY_TIMEOUT_MS comment), "before it rejects with QueryTimeoutError and
+its client is removed from the pool" (the queryTimeoutMs option doc), "A statement ... rejects with QueryTimeoutError,
+and pg-pool removes its client" (createDb doc), "the pool closes that connection" (ADR point and log.ts operator
+paragraph). Inside db.transaction a statement that gives up rejects to the callback with drizzle's error over pg's
+code-less error, never QueryTimeoutError; the client is discarded only when the rollback gives up too, and is reused in
+R10 and when a timed-out COMMIT ends before its rollback's bound. The design's own failure table contradicted its docs.
+Rule: After filling the failure table, reread every dictated sentence of the form "a statement ... rejects with X and
+its client is Y" against each table row, and scope it to the path (pool.query or db.transaction) and the rows where it
+holds.
+
+### 2026-12-15: M2's red set still left out I-rd-10, and the tester procedure skipped the workspace build (#454, judge_design round 2, operations)
+Round 1's O3 and A5 named the M2 red set as wrong and A5 named I-rd-10 as one of the tests that only looks survived
+without a dist rebuild. The round 2 design still listed M2's web integration reds as "87 of 224, CREATE/DROP DATABASE
+or one of G3, I-start-3, I-sw-6, I-dl-6, recompute (e)". The r1 build's own M2-webi.json has I-rd-10 red, and the
+round 2 build measured 6 of 224 red (those five plus I-rd-10) with no CREATE/DROP failure, so "about 87" was one
+loaded run, not a property of the mutant. The procedure also ran `pnpm --filter @academy/db typecheck` and `build` on
+$W and on fresh `git archive` trees, where packages/lesson-schema/dist does not exist: both print TS2307 and exit
+non-zero, because only turbo (CI) runs `^build` first.
+Rule: Copy a mutant's red set from the measured JSON (every failed title), mark counts that depend on load as such
+with both runs' numbers, and start every tester tree with the dependency build CI uses
+(`pnpm exec turbo run build --filter='@academy/db^...'` or `--filter='@academy/web^...'`).
+
+### 2026-12-15: #454 round 3, the accepted start residual named only the query-timeout path
+The ADR amendment (design 5.9) rescoped every "answer lost" sentence for R11c, but its two sentences about the
+start orphan describe only the half-open path. The "only while" point says the start's case is logged "as a
+start-failed record (query-timeout)", and the residual says "Before #454 the lost-answer case was left behind a start
+that never settled". A COMMIT that applied and whose loss the kernel then reports to the socket (a reset) makes
+releasingTransaction reject with TransactionConnectionLostError (08006, `client.ts:165-167`), which `log.ts`'s class 08
+rule logs connection-failure, and the start leaves the same running attempt, on base and after #454. Follow-up #485
+names that path in its first list. An operator who greps the records the ADR names misses those orphans, and the ADR
+and the issue it points to disagree on what the residual is.
+Rule: When a residual is stated for an outcome (here: a start whose COMMIT applied while it rejected), enumerate every
+rejection path that reaches the outcome (each error class and log class), on base and after the change, and check the
+text against the follow-up issue that will replace it.
+
+### 2026-12-15: #454 round 3 fixed "rejects with QueryTimeoutError" in errors.ts only, and gated comment-only files on added lines only (judge_design round 3, architecture)
+Design 5.2 rewrote the StatementConnectionLostError doc because "on the statement path QueryTimeoutError is the cause
+under drizzle's error, not the rejection itself", but the same sentence stayed in the queryTimeoutMs option doc, the
+createDb doc ("A statement outside db.transaction ... rejects with QueryTimeoutError", followed by "Inside
+db.transaction such a statement rejects with drizzle's error over ...", which tells the reader the outside case is not
+drizzle's error), the ADR's first New point and the F1 draft. db.execute rejects with DrizzleQueryError over
+QueryTimeoutError (I-qt-1 asserts it), so a caller who trusts the doc writes an instanceof check that never matches;
+the package's own docs (errors.ts StatementConnectionLostError, wrapStatementRejections) already say "drizzle wraps
+this error in DrizzleQueryError". Separately, the "comment lines only" gate of section 8 step 9 filters added lines
+only; a re-wrap that also deletes a code line (tried: removing `return { kind: "duplicate" };` from result.ts) passes
+it, and the gate has no positive control while every other gate there has one.
+Rule: When a round fixes a sentence for a reason, grep every sibling for the same reason (here: the outer rejection
+of a drizzle statement) and fix them all; a gate that claims "only X changed" checks removed lines as well as added
+ones and is watched going red once.
+
+### 2026-12-15: #454 round 4 adopted a new client-disposition sub-case without sweeping the sentences it contradicts (judge_design round 4, architecture)
+Round 4 added to note 6 the rollback sub-case: a COMMIT that answers just before 2T leaves the client's status `I`, so
+`client.ts:170-172` releases it as reusable with the rollback still in flight, although the call rejects with
+QueryTimeoutError at 2T. The round 4 sweep (5.11 e) re-ran only the outer-error and start-orphan patterns. The
+sentences about what happens to the client were not re-read, and four of them now contradict the note: the
+QUERY_TIMEOUT_MS comment (1.4, "its client is discarded unless that statement ended and the rollback succeeded within
+the second bound"), the createDb doc (5.1, "the call rejects with QueryTimeoutError up to twice that ... and its client
+is discarded. When the statement ends and the rollback succeeds ..., the client is reused"), the ADR's first New point
+(5.9, "the transaction rejects with QueryTimeoutError up to 40 s ... and the pool closes its connection") and the F1
+draft. The 4.3 operator paragraph already had the right rule ("except after a COMMIT that answered before its rollback
+gave up"). A reader of the shipped comment or ADR expects a fresh connection after such a rejection, while the next
+call's begin queues behind the old rollback on the same connection.
+Rule: When a round adopts a new case, sweep for every property the case states (here: error type, log class AND
+client disposition), not only for the property the finding was about; the sweep patterns of earlier rounds
+("discarded", "closes", "reused") are re-run on every round that adds a case.
+
+### 2026-12-15: Kept "until the next web start" in run-deadline.ts while the ADR amendment replaced the same sentence (#454, judge_code round 1, architecture)
+Design 5.7a dictated a rewritten run-deadline.ts comment ending "one that never settles keeps the attempt running
+until the next web start", and the 5.11 sweep marked it "checked unchanged" because R34-14 as amended by #342 scopes
+every such ADR sentence. But the same design's 5.9 R34-15 point replaced that exact ADR sentence ("A write that never
+settles keeps the attempt `running` until the next web start") with "until the startup sweep of a later web start at
+which its lesson is visible finishes it", and 5.7c fixed the identical phrase in start.ts as "not always true"
+(SEC-r3-1 b): the sweep skips an attempt of a lesson not visible at that start (stale-sweep.ts:123-130). A code
+comment is not scoped by an ADR amendment, so the shipped comment says the attempt stops running at the next web start
+in a state where it does not, and contradicts the ADR text of the same PR.
+Rule: When a design replaces a sentence in the ADR for a stated reason, grep the code comments it dictates or keeps for
+the same phrase and apply the same replacement; a sibling fixed in one file is fixed in all.
+
 ### 2026-12-15: Tester checks not run on the clean tree, and an issue comment that cannot be reproduced (#449, judge_design round 1, operations)
 Tester check 1 expects `git diff --stat` to show `9 ++++++---` (6 added, 3 removed), but the new comment keeps lines
 78-79 byte for byte, so git shows `5 ++++-` (4 added, 1 removed, line 80 only) and a correct change fails the check.

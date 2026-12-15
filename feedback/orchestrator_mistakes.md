@@ -2393,6 +2393,20 @@ ADR-0006 item 5 wants a DESIGN issue behind each one.
 Rule: the tester line for a page with design/pages/<slug>/ reads "answer every AC id of acceptance.md, row or reason, and
 paste the empty id diff", never "each AC of design section N"; the design issue is diffed against the PR's departures list.
 
+### 2026-12-15: Five design rounds on how a client-side timeout ends each transaction state (#454)
+#454 added pg's query_timeout. The runtime was measured green by the operations judge's literal build in round 1 and never
+changed, but judge_design took five rounds (0/3, 0/3, 1/3, 2/3, 3/3), all on sentences about what a rejection is and what
+happens to the client. Each round found one more state the texts had not split: inside vs outside db.transaction, the
+callback statement, a COMMIT that answers between T and 2T (applied while web reports a failure, which needed Stepan's
+decision), the 08006 loss that wins over the timer, a rollback cut at 2T after a late COMMIT. My rework briefs asked for a
+sweep of the phrases the judges named, so each round fixed those and the next found a sibling in a state nobody had
+listed. judge_code then failed once on one more sentence of the same family (run-deadline.ts, "until the next web start").
+Rule: when a change adds a timer to a library call that can fire inside a protocol sequence (begin, statement, commit,
+rollback), the first architect brief asks for the full state grid first: every step of the sequence crossed with
+no answer, late answer, answer near the second bound, and a loss the kernel reports, each cell with the rejection, the
+client's fate and what was applied, traced to source lines. Every dictated sentence is then checked against that grid,
+not against the judges' phrase list.
+
 ### 2026-12-15: Six design rounds on the wording of an issue comment, while the measurements and the code passed at once (#449)
 #449 was a measurement task with a one-comment code change. Two judges recomputed every figure from the raw data in round 1
 and the code passed judge_code 3/3 in round 1, but judge_design took six rounds, all on the draft comment for the issue:
