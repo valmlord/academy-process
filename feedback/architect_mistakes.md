@@ -7185,3 +7185,24 @@ consumer, `actionsDisabledReason` in status-line.ts, still says "null until the 
 says leak.spec "expects exactly those rows", but Playwright's `toContainText(array)` accepts a subset of the located rows.
 Rule: Each case of a design's case table gets a test id or the words "not tested"; when a shared value's meaning changes,
 grep every consumer's comments too; read an assertion's documented semantics before writing "exactly".
+
+### 2026-12-15: Dictated "why" comments carried numbers their own research contradicts (#455, judge_design round 1, architecture)
+Design 1.2 dictated "The guard makes 4,724 awaited fs calls; one at a time they cost up to 3.5 s ... while libuv's pool
+runs four at once". 3.5 s (3468 ms) is the whole test under load, YAML and zod included, and 257 of the 4,724 calls are
+readEveryCourse's, which stays sequential; the walks the change overlaps took 754-2199 ms (research 2, and design 1.2's
+own Times paragraph). Design 1.1 dictated "One `pack.entry` per entry cost 2-5 s of CPU"; research 2 measured 2151-5430 ms
+of wall time, and its CPU-vs-wall probe shows 1130 ms of CPU for 2692 ms of wall. The dictated summarizer also books a
+failure of the named test itself as "<file> (file failed to run)" in OTHER-AFTER.
+Rule: Before dictating a comment with a number, put the research line it comes from beside it and check that the number
+measures the same span (wall or CPU, which phase) the sentence says; prefer no count that grows with the course.
+
+### 2026-12-15: Load-proof summarizer counted a repeated pair as new evidence, and the batch had no disk stop (#455, judge_design round 1, operations)
+Design 8.7's read_log appends every `pair N complete` line to a list and uses its length as n, and the runner appends
+to progress.log and overwrites p<NN>-<arm>.json on a rerun. A progress.log with pair 1 logged complete 20 times over
+R0's one real pair printed `VERDICT A1=PASS A2=PASS A3=PASS` with exit 0. The design gives no procedure after exit 3 or
+a STOPPED batch, so rerunning `1 20` (the obvious move) double-counts every pair already done. The batch also had no
+free-space check although the clone, `.next` and turbo cache live on a 88 %-full disk, and 7.2 claimed the gate after a
+20 s cool-down "mostly measures other sessions" when the 1-minute average keeps about 72 % of our own run's load then
+(R0 pair 1: 20.63 at the end of the before run, 15.07 at the start of the after run).
+Rule: A summarizer that turns log lines into a sample size refuses duplicate ids (ERROR, exit 2), the design states how
+a partial batch resumes (new ids only, never a reused one), and every long batch has a free-space stop next to its load gate.
