@@ -2393,6 +2393,14 @@ ADR-0006 item 5 wants a DESIGN issue behind each one.
 Rule: the tester line for a page with design/pages/<slug>/ reads "answer every AC id of acceptance.md, row or reason, and
 paste the empty id diff", never "each AC of design section N"; the design issue is diffed against the PR's departures list.
 
+### 2026-12-15: The commit subject kept a claim the batch then refuted (#455, judge_code round 1, operations)
+Commit 869eece was written before the tester's batch with the subject "keep two unit tests inside the timeout under
+combined load". The batch then showed the walk guard timing out in 1 of 20 after runs (p15-after, 5490 ms), and the
+orchestrator accepted that residual, but the subject was left as it was. A squash merge carries it to main as the
+record, and the next person who sees the walk guard flake reads that it was fixed.
+Rule: when a verdict accepts a residual, reread the commit subject, the body and the PR title against the measured result
+and reword any claim the evidence does not support before `pr`.
+
 ### 2026-12-15: judge_design took three rounds on the tester's commands and clone tweak, not on the fix (#473)
 The fix was two lines and its unit test was rehearsed red/green before round 1, but the design also carried a browser
 evidence procedure, a clone-only isolated-stack.sh tweak and CI commands that nobody had run: round 1 failed on a
