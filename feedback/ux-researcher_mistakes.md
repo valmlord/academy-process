@@ -2580,3 +2580,12 @@ for success only; the 409 refusal (machine.ts:566-571, B7) and a start failure l
 Rule: When a design restores "the state before" a pending action, enumerate every state the action is enabled in and
 every event the kept resources can deliver during the wait, restore the current state, not a snapshot, and give a new
 busy state an exit for every outcome of the call.
+
+### 2026-12-15: Acceptance note restated the B29 baseline condition with the run as subject (#472, judge_ux round 1, consistency)
+The design table put one phrase at checks.md :365, B29 and acceptance.md :936: "the page follows a run whose end it
+has not shown". acceptance.md :936 instead says "a run this page follows has not shown its end", which makes the run
+the one that shows, reads as "the run has not ended" and contradicts the "does not find it going" right after it;
+the same sentence then says "every run whose end it shows" with the page as subject. AC115 (f) also said the one
+R2 rule two ways: "own request ... also when" for "Проверить", "own read ... also after" for "Повторить".
+Rule: When the design table lists one claim at several places, paste the exact phrase into each place and diff the
+added lines against it; one rule in one AC is written with one set of words (R2's "own request", "also when").
