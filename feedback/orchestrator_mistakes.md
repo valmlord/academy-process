@@ -2401,3 +2401,14 @@ the first rewrite dropped both, and judge_design round 1 went 1/3 on them plus A
 Rule: when a design phase rewrites a cell the research already drafted, the brief says which clauses of the draft are
 load-bearing (build and end bounds, attributions, defined terms) and must survive any shortening, and names every
 prior mistake entry about the same terms.
+
+### 2026-12-15: My default for a pending window said "as today" without reading today's code (#456)
+In judge_design round 1 I gave the architect a default for the Терминал panel while a restart or reset call is pending:
+"behaves as F8.2 does today (aria-busy, keys dropped)". On main that window is the "starting" view, not busy
+(status-view.ts:81-88). The default was a new state, it described the return for one pre-press state only and had no
+exit for the 409 or a start failure, and judge_design round 2 went 0/3 on it. Option B (no busy window) needed a round
+past the cap. In judge_ux the AC121 setup then took two more rounds: a "check-state push" that does not exist, then a
+second browser window that takes the terminal over.
+Rule: a default I write into a brief that changes what the learner sees is checked against main's code first and comes
+with every state it starts from and every outcome it ends in; a test setup in an AC is walked against the flows' one
+terminal session and "Which tabs re-read" before the judges see it.
