@@ -2488,3 +2488,10 @@ broke one cross-page link (account to a removed sign-in state) and needed a seco
 Rule: when the requester wants a minimal product, the first author brief names the state budget per page (for
 example default, busy, saved, field-error, server-error, one confirm) and says the rest are one line in the notes;
 after any cut, grep every prototype for `#state-` links into the cut page.
+
+### 2026-12-15: The diff came in at 1163 lines against an 800 budget the design estimated at 830 (#35)
+The architect estimated ~330 product and ~500 test lines; the coder landed ~500 and ~660, mostly view.test.ts (304
+against 170) and view.ts doc comments (146 against 70). The first planned cut removed the only test guarding the FB5
+focus line. The orchestrator accepted one PR in two commits.
+Rule: when a design's estimate is already within 5% of the budget, the architect brief asks for the split point up front
+(for example the read module and its tests as one PR), not for a cut list of tests to drop.

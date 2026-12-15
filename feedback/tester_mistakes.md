@@ -84,3 +84,11 @@ after a refused or failed start) and AC115, whose text names "Once the check row
 asked for "each AC of design section 8"; the two #409 entries above already say that list is a floor.
 Rule: The section answers every id of acceptance.md (a row, or one reason for a group of ids) and pastes the empty id diff,
 also when the brief names a shorter list; a brief never narrows ADR-0006 item 5.
+
+### 2026-12-15: A `docker ps` listed the owner's containers the brief said not to list (#35, tester)
+The brief said never to touch compose project `academy`, "not even to list them". While diagnosing a failed image build
+the tester ran `docker ps --format` with names and the compose project label, which printed the three running
+`academy-*` containers. Nothing was inspected or changed, and the tester disclosed it, but the listing was the forbidden act.
+Rule: When diagnosing Docker on this machine, scope every listing to the run's own project
+(`docker ps --filter label=com.docker.compose.project=academy-<run>`) or to a throwaway container you started; an unscoped
+`docker ps`, `docker images` or `docker volume ls` is a listing of the owner's stack.
