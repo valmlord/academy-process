@@ -2392,3 +2392,12 @@ had no defect. The design issue #472 also left out a visible departure the PR te
 ADR-0006 item 5 wants a DESIGN issue behind each one.
 Rule: the tester line for a page with design/pages/<slug>/ reads "answer every AC id of acceptance.md, row or reason, and
 paste the empty id diff", never "each AC of design section N"; the design issue is diffed against the PR's departures list.
+
+### 2026-12-15: A decision asked for a judge round the tier's gate cannot run (#425, judge_code round 2)
+After judge_code round 1 I put to Stepan that the checks.md/acceptance.md amendment ships as a docs commit in the dev PR
+and is reviewed by the three design judges. phase-gate.sh refuses design judges in tier PROJECT ("not a judge of tier
+PROJECT"), so the decision could not be carried out and went back to Stepan, holding the commit phase. ADR-0006 also wants
+design changes on main before dev implements them, which a docs commit inside the dev PR does not give.
+Rule: before offering Stepan an option that names a role or judge round, check `agent_gates` and the tier's judges in
+pipeline.json; a design/ text change found in a dev task is offered as its own DESIGN issue merged first, not as a commit
+in the dev PR.

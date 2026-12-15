@@ -1470,3 +1470,23 @@ rows of #424 in its own text. The #409 rule above (grep the reference files for 
 and the tester copied the short list.
 Rule: In judge_design, also grep acceptance.md for the issue number, its parent issues and the component's name, and
 require a row for each AC that comes up.
+
+### 2026-12-15: My round-1 finding on the #458 hand-over used "whose own pending read is answered 401" (#425, judge_design round 2, operations)
+Round 1 rightly failed the hand-over for putting the F2 re-set on a press after the 401, but my finding phrased the
+trigger as the press "whose own pending read is answered 401". checks.md says "whichever pending request brings the
+401", and AC115 (f) with #458's tests include a visibility read pending before the press. The architect copied my
+wording and round 2 had to fail the narrowing.
+Rule: When a finding restates a spec trigger, quote it verbatim from the spec, not in my own words.
+
+### 2026-12-15: My round-2 finding gave one example of "whichever pending request" (#425, judge_design round 3, operations)
+Round 2 quoted "whichever pending request brings the 401" but named only one case, a visibility read pending at the
+press. The architect added exactly that case; the start answer and the read after a refusal, which the "as above"
+clause of AC115 (f) names next to it, are still missing from section 13 and the live #458 comment.
+Rule: When a finding quotes a spec trigger, also list every case the spec's own enumeration names, not one example.
+
+### 2026-12-15: judge_design passed the retry's baseline write in non-visibility phases (#425, judge_code round 1, architecture)
+Five design rounds checked the retry's state table row by row but never followed a "view only" row (ending, reconnecting
+with the followed run already finished) into its failure branch. The retry sets the baseline to the followed run there, so
+a failed end read or a give-up leaves a visibility read with B11, against checks.md B34 and :373-378.
+Rule: In judge_design, for each state-table row that writes the baseline, trace the next failure of the pending end read
+or stream and check what a later visibility read announces.
