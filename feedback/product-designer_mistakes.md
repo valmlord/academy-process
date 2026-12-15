@@ -421,3 +421,13 @@ Usability reached the entry above on its own, through the reproducibility check:
 `apps/web/lib/terminal/machine.ts` close code `takenOver` sets state TO), so the AC fails on a correct build.
 Rule: Before handing over a setup, walk it once as the tester would, step by step, and write down the page state
 after each step; the expected end state must follow from that walk, not from the mechanism being fixed.
+
+### 2026-12-15: the account delete AlertDialog got its own markup and spacing (#223, judge_ux round 1, consistency)
+`design/pages/account/prototype.html:154-169` wraps the dialog content in `form.account-form` (a page class with
+`gap: var(--space-4)`) and the title and description in a `div`. `.alert-dialog-footer` keeps its own
+`margin-top: var(--space-6)`, so the buttons sit `space-4 + space-6` (2.5rem) below the field, while every other
+AlertDialog (lesson reset and budget, `components.html`) has `space-6` before the footer. The new variant (a password
+Field inside the dialog) was also not added to the AlertDialog "Variants in v1" cell of `design/system/README.md`,
+whose "Used on" cell was updated to name account.
+Rule: When a page needs a new form of an inventory component, keep the parts and spacing of its existing markup
+(no page layout class on the component's own children) and add the variant to the inventory row in the same change.

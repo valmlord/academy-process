@@ -2480,3 +2480,11 @@ second browser window that takes the terminal over.
 Rule: a default I write into a brief that changes what the learner sees is checked against main's code first and comes
 with every state it starts from and every outcome it ends in; a test setup in an AC is walked against the flows' one
 terminal session and "Which tabs re-read" before the judges see it.
+
+### 2026-12-15: #223 page prototypes drawn with 26 states, then cut to six on request
+The first author brief said "short acceptance notes" but set no limit on prototype states; the account page came back
+with 26 states and the auth pages with 9-12 each, and the parent session asked to cut them before judge_ux. The cut
+broke one cross-page link (account to a removed sign-in state) and needed a second fix pass.
+Rule: when the requester wants a minimal product, the first author brief names the state budget per page (for
+example default, busy, saved, field-error, server-error, one confirm) and says the rest are one line in the notes;
+after any cut, grep every prototype for `#state-` links into the cut page.
