@@ -7642,3 +7642,22 @@ FAIL) or take the shots on an app the design rules out.
 Rule: When the diff touches a page under `design/pages/`, the design names the conformance run (the isolated slot with
 `--design-shots=<absolute dir>`) and lists every AC that grep finds for the component, and its "only this run" wording
 includes that flag.
+
+### 2026-12-15: Walk procedure's only answer to a known Docker Hub outage was BLOCKED (#223, judge_design round 1, operations)
+Design 9.3 recorded that the daemon got EOF fetching `docker/dockerfile:1` and told the tester to report BLOCKED,
+with a half-sentence about a dev-server fallback beside it. The outage was still there at review time, so the walk
+(W2-W13) and 9.4's isolated-stack.sh could not run at all. Only the web Dockerfile carries the syntax directive; the
+workspace Dockerfile already builds with the daemon's built-in frontend, and a compose override pointing web's
+`build.dockerfile` at a scratch copy without line 1 built both images offline in 33 s.
+Rule: When a rehearsal hits an environment failure, find and rehearse a runnable fallback for the same evidence
+before handing over; BLOCKED is for failures with no workaround, not for the first one seen.
+
+### 2026-12-15: The form mapping names an error code the endpoint never sends (#223, judge_design round 1, architecture)
+Design 5 maps 400 `INVALID_EMAIL` to the malformed-email field error on sign-up and change-email. In BA 1.7.14 those
+bodies (and request-password-reset, send-verification-email) declare `z.email()`, so better-call rejects a malformed
+address before the handler with 400 `VALIDATION_ERROR` (better-call error.mjs:123-131); sign-up.mjs:151's
+`INVALID_EMAIL` is unreachable. The browser's `type=email` accepts `anna@localhost`, `a@b`, `a.@example.com`, which
+zod 4.6.7 refuses (probed), so those inputs pass the client check and land on a code no row maps. No design row
+said what an unmapped refused code shows either.
+Rule: Every error code a design maps is traced to the throw that sends it for that request path (body schema first),
+and every response mapping has a row for "any other refused code".

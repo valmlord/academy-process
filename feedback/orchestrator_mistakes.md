@@ -2488,3 +2488,13 @@ broke one cross-page link (account to a removed sign-in state) and needed a seco
 Rule: when the requester wants a minimal product, the first author brief names the state budget per page (for
 example default, busy, saved, field-error, server-error, one confirm) and says the rest are one line in the notes;
 after any cut, grep every prototype for `#state-` links into the cut page.
+
+### 2026-12-15: #223 design round 1 failed on an offline Docker build nobody had tried and on a body-validation code (#223)
+The architect could not build images (Docker Hub EOF from the daemon on the `# syntax=` frontend fetch) and left the
+tester a "report BLOCKED" fallback; operations failed it. Architecture failed the answer mapping: Better Auth bodies
+with `z.email()` answer 400 VALIDATION_ERROR before the handler, so the mapped INVALID_EMAIL never arrives. Round 2
+passed 3/3 after a full per-form answer table and a rehearsed offline build (Dockerfile copy without line 1, extra
+compose file, BUILDX_BAKE_ENTITLEMENTS_FS=0). Code passed 3/3 in round 1.
+Rule: for a form-heavy auth change, the first architect brief asks for one table per form of every status and code the
+endpoint can send, body validation included, measured on the running base. When the daemon cannot reach Docker Hub,
+the brief names the offline-build wrapper from the start and asks for it to be rehearsed before judge_design.
