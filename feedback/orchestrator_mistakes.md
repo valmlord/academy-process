@@ -2498,3 +2498,18 @@ compose file, BUILDX_BAKE_ENTITLEMENTS_FS=0). Code passed 3/3 in round 1.
 Rule: for a form-heavy auth change, the first architect brief asks for one table per form of every status and code the
 endpoint can send, body validation included, measured on the running base. When the daemon cannot reach Docker Hub,
 the brief names the offline-build wrapper from the start and asks for it to be rehearsed before judge_design.
+
+### 2026-12-15: The first design round failed on the host Python version I could have checked in one command (#75)
+The design ran a Python grader from vitest with a bare `python3`. My architect brief said "vitest tests that run the
+Python grader (python3 -I)" and I rehearsed only the `pnpm deploy` packaging before judge_design. On the owner Mac
+`python3` resolves to /usr/bin/python3 3.9.6, while CI and the lesson image are 3.12, so operations failed round 1 on
+a test row that relied on 3.12 behaviour. `which -a python3 python3.12` would have shown it before the round.
+Rule: when a design runs an interpreter or tool from the host (tests, scripts), the brief names the version the
+target runs and I check `which -a` and `--version` on this Mac before judge_design, and put the result in the design.
+
+### 2026-12-15: The diff came in at 1163 lines against an 800 budget the design estimated at 830 (#35)
+The architect estimated ~330 product and ~500 test lines; the coder landed ~500 and ~660, mostly view.test.ts (304
+against 170) and view.ts doc comments (146 against 70). The first planned cut removed the only test guarding the FB5
+focus line. The orchestrator accepted one PR in two commits.
+Rule: when a design's estimate is already within 5% of the budget, the architect brief asks for the split point up front
+(for example the read module and its tests as one PR), not for a cut list of tests to drop.

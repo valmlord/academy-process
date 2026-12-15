@@ -7661,3 +7661,21 @@ zod 4.6.7 refuses (probed), so those inputs pass the client check and land on a 
 said what an unmapped refused code shows either.
 Rule: Every error code a design maps is traced to the throw that sends it for that request path (body schema first),
 and every response mapping has a row for "any other refused code".
+
+### 2026-12-15: Grader tests spawn whatever `python3` the host has, and one row needs 3.11+ (#75, judge_design round 1, operations)
+Design section 11 spawns a bare `python3` with the caller's PATH and says the grader uses "the stdlib of Python 3.12".
+On the machine the tester runs on, `python3` is /usr/bin/python3 3.9.6: it has no int digit limit, so
+`json.loads` takes a 5000-digit number and the G11 row "integer over Python's digit limit" must go red in T2/T3,
+while CI (3.12) stays green. Any 3.10+ syntax in the grader would turn every G test red on that host too.
+Rule: A test that runs an external interpreter names its minimum version and either picks that interpreter or fails with a clear message, and no expected result may depend on a version-only behaviour of an unpinned interpreter.
+
+### 2026-12-15: Crash guard and moved e2e assertion that cannot go red (#75, judge_design round 1, architecture)
+F4 names P1 as the guard against a grader crash, and the P1 row says it is red on "a crash path". P1 asserts only
+the exit set {0,1,3}, empty stdout on exit 1 and the header on exit 3. An uncaught Python exception exits 1 with
+empty stdout and the traceback on stderr, so it passes P1. The harness never reads stderr. A crash on malformed input
+turns an uncounted format error (exit 3) into a counted attempt, and nothing would see it. PG3's new "no region named
+checkRegionHeading" is the E-ac103 line the e2e loses, but course-pages.test.tsx mocks both `CheckBarSlot`
+(returns null) and `readFirstCheckState` (resolves null) at :72-75, so no mutant of the gate can turn it red.
+Rule: For every test a design names as the guard of a failure mode, write down what the failure looks like on the
+channels the test reads (exit code, stdout, stderr, DOM with the mocks in place). If the failure and a correct outcome
+look the same there, change the assertion.
