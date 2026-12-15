@@ -2489,6 +2489,14 @@ Rule: when the requester wants a minimal product, the first author brief names t
 example default, busy, saved, field-error, server-error, one confirm) and says the rest are one line in the notes;
 after any cut, grep every prototype for `#state-` links into the cut page.
 
+### 2026-12-15: A seam promised to a parallel task was not checked when that task landed first (#37)
+
+The #37 design added a fail-closed kind dispatch in web (`endOfKind`) and said "#75 adds its bug-hunt case". #75 merged
+first and shipped no web dispatch, so after the rebase every bug-hunt exit end would have become `mentor: no-verdict`.
+The coder who resolved the conflict caught it only because the brief asked to look beyond the conflict markers.
+Rule: when a parallel task lands before yours, the rebase brief names every promise either design made to the other
+(seams, "they add X") and asks for each to be verified in the merged code, with a test that goes red without it.
+
 ### 2026-12-15: #223 design round 1 failed on an offline Docker build nobody had tried and on a body-validation code (#223)
 The architect could not build images (Docker Hub EOF from the daemon on the `# syntax=` frontend fetch) and left the
 tester a "report BLOCKED" fallback; operations failed it. Architecture failed the answer mapping: Better Auth bodies

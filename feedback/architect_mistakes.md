@@ -7643,6 +7643,56 @@ Rule: When the diff touches a page under `design/pages/`, the design names the c
 `--design-shots=<absolute dir>`) and lists every AC that grep finds for the component, and its "only this run" wording
 includes that flag.
 
+### 2026-12-15: The mentor's safety from learner config was argued by tool reachability, not by what the CLI starts (#37, judge_design round 1, security)
+Design D2, F17 and R7 accept that `enabledPlugins` / `extraKnownMarketplaces` (and skills, agents) from the learner's
+`--add-dir` work dir are loaded and call them "unreachable" because `--tools "Read,Glob,Grep"` has no Skill/Agent tool and
+`--disallowedTools "mcp__*"` blocks MCP calls. A plugin's MCP server (stdio command) is a process the CLI starts at session
+start to list its tools, whatever the permission rules say; it would run learner-chosen code as the slot uid with
+`ANTHROPIC_API_KEY` in its env, beside `$s/checks`, and with the CLI's stdout fd reachable, so it could print a forged
+passing result JSON. The facts file never says that `--bare` skips plugins or MCP servers (only "hooks, plugin sync"),
+the integration rows use a fake CLI, and D6 ("the mentor runs no learner code") rests on the unmeasured claim.
+Rule: When learner-controlled config reaches an agent CLI, list everything that config can make the CLI start (MCP and
+LSP servers, plugin binaries, helpers like apiKeyHelper, statusLine), not only what the model can call, and measure on
+the image with a planted marker that none of them runs.
+
+### 2026-12-15: The real agent CLI was measured as the image user, but runs as a slot uid with no passwd entry (#37, judge_design round 1, architecture)
+The facts file measured `/opt/claude/bin/claude -p ... --bare` with `docker run --rm --network none -e HOME=/tmp`, which
+runs as the image's `USER 1000:1000` (passwd entry `learner`) on a writable rootfs. The design runs it as slot uid
+2000-2003, which has no passwd entry (identity.ts:85-86), on a read-only rootfs, with cwd and HOME in the 0700 slot dir.
+Every planned test uses a fake CLI, the isolated e2e image has no CLI (D10) and the owner run is optional and after the
+deploy, so a CLI that crashes or prints a non-JSON line under those conditions makes every rubric run an uncounted
+`mentor: no-verdict` and nothing before the merge can show it.
+Rule: When a design runs a real binary under conditions its tests replace with a fake, measure the real binary once in
+the exact exec shape (uid, rootfs mode, env, cwd, generated argv) before relying on its output contract.
+
+### 2026-12-15: Mutant M5 "route skips redaction" was matched to a test that need not touch the route (#37, judge_design round 1, architecture)
+Design step 3 defines U-redact as "an end line holding the key and its JSON-escaped form leaves only the marker", which
+a test of the existing `AgentKeyRedactor` alone satisfies. Written that way, M5 (the route forgets to wrap the sink)
+leaves U-redact green, and U-route checks only `withAgentKey`.
+Rule: For each mutant, the red test named must call the code the mutant edits; say which entry point the test drives.
+
+### 2026-12-15: New service env vars dictated without reading the tests that pin compose, defaults and the VPS rules (#37, judge_design round 1, operations)
+Design D8/step 4 has compose pass `${WORKSPACE_MENTOR_MODEL:-}` with "empty = default", while U-compose
+(`services/workspace/test/unit/compose.test.ts:140-151`) requires every `${VAR:-x}` to equal `CONFIG_DEFAULTS[VAR]`
+and counts exactly 10 compared defaults, and pins the whole environment block. Step 3 adds the keys to config.ts and
+step 4 adds compose and .env.example, so step 3 is red on U-compose and U-env-example although the plan says each
+commit is green. The VPS rule grammar for the budget was left open, and `deploy.py` stops web before `compose up`, so a
+value the VPS accepts and the service refuses is an outage at deploy (the reason `config.py:24-26` repeats the key's
+length).
+Rule: For every new env var, grep the tests that read CONFIG_VARIABLES/CONFIG_DEFAULTS, compose and RULES, dictate the
+exact compose form and the shared value grammar, and put config, compose and .env.example in one commit.
+
+### 2026-12-15: The probe script's positive control has no bound, and its one measured run hung (#37, judge_design round 2, operations)
+Step 7 makes `mentor-cli-probe.sh learner-config` a merge gate and the F5 bump procedure: "run once with cwd = slot
+dir ..., once as the positive control; exits 0 only if the control left at least one marker". Measurement A, cited in
+the same design, records the control as "hung > 2 min (killed)", and the design gives the control run no time bound, so
+the script as designed never ends. A bound added on the host (`timeout docker run --rm ...`) is no fix either: the
+markers live in the container's `/tmp` and go with `--rm`, so the control would show none and the gate would always
+stop the work. Rehearsed: `timeout -s KILL 30` around the CLI inside the container gives exit 137 after 30 s and lists
+marker-apikeyhelper, marker-settings-hook and marker-top-mcp.
+Rule: For a script that repeats a measurement, read each measured row's outcome (hung, killed, exit code) and write the
+bound and where it runs (inside the container when the evidence lives there) into the design.
+
 ### 2026-12-15: Walk procedure's only answer to a known Docker Hub outage was BLOCKED (#223, judge_design round 1, operations)
 Design 9.3 recorded that the daemon got EOF fetching `docker/dockerfile:1` and told the tester to report BLOCKED,
 with a half-sentence about a dev-server fallback beside it. The outage was still there at review time, so the walk
