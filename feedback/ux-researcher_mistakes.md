@@ -2589,3 +2589,14 @@ the same sentence then says "every run whose end it shows" with the page as subj
 R2 rule two ways: "own request ... also when" for "Проверить", "own read ... also after" for "Повторить".
 Rule: When the design table lists one claim at several places, paste the exact phrase into each place and diff the
 added lines against it; one rule in one AC is written with one set of words (R2's "own request", "also when").
+
+### 2026-12-15: New pages added to ia.md lists, but not the lists in auth.md and the inventory's Flows column (#223, judge_design round 1, consistency)
+#223 changed the top-bar rule to "every page except sign-in, sign-up and reset-password" and added an account-page
+"Выйти", but auth.md F3 Entry still says "any page except sign-in" and names only the user menu. F26.1 happens in
+the user menu on every top-bar page, as F3 does, yet the inventory lists F3 for dashboard, catalog, lesson and
+not-found and F26 for none of them, against the column's own rule ("every flow whose Entry line or steps happen
+on the page"). auth.md also dropped the seed-hint empty state ("Empty states: none") while ia.md keeps the
+string "until the accounts build", so the string has no condition anywhere.
+Rule: When a task adds a page or an entry, grep every "except <page>" / "every page" sentence and every Flows cell
+of the inventory for the flow that already shares the entry (F3 for the user menu), and update them in one pass;
+a string kept "until" a release keeps its trigger in the flow file under the same release marker.
