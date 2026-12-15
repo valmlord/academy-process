@@ -2497,6 +2497,16 @@ The coder who resolved the conflict caught it only because the brief asked to lo
 Rule: when a parallel task lands before yours, the rebase brief names every promise either design made to the other
 (seams, "they add X") and asks for each to be verified in the merged code, with a test that goes red without it.
 
+### 2026-12-15: #223 design round 1 failed on an offline Docker build nobody had tried and on a body-validation code (#223)
+The architect could not build images (Docker Hub EOF from the daemon on the `# syntax=` frontend fetch) and left the
+tester a "report BLOCKED" fallback; operations failed it. Architecture failed the answer mapping: Better Auth bodies
+with `z.email()` answer 400 VALIDATION_ERROR before the handler, so the mapped INVALID_EMAIL never arrives. Round 2
+passed 3/3 after a full per-form answer table and a rehearsed offline build (Dockerfile copy without line 1, extra
+compose file, BUILDX_BAKE_ENTITLEMENTS_FS=0). Code passed 3/3 in round 1.
+Rule: for a form-heavy auth change, the first architect brief asks for one table per form of every status and code the
+endpoint can send, body validation included, measured on the running base. When the daemon cannot reach Docker Hub,
+the brief names the offline-build wrapper from the start and asks for it to be rehearsed before judge_design.
+
 ### 2026-12-15: The first design round failed on the host Python version I could have checked in one command (#75)
 The design ran a Python grader from vitest with a bare `python3`. My architect brief said "vitest tests that run the
 Python grader (python3 -I)" and I rehearsed only the `pnpm deploy` packaging before judge_design. On the owner Mac
