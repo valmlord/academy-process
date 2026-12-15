@@ -7175,3 +7175,44 @@ same design each hold `#462` once. The issue was filed and its number was put ev
 to delete the only pointer from the residual to its fix.
 Rule: After a placeholder is replaced, reread every command that searches for it, and run each "finds nothing" gate
 against the exact text the design orders to write.
+
+### 2026-12-14: The shutdown table had one row for upgraded sockets, the accepted terminal, and none for a refused upgrade (#466, judge_design round 1, security)
+Section 1 says an upgraded socket is ended by `terminals.closeAll()` and then `ws`, and the dictated main.ts header says the
+close ends "every HTTP connection left". An upgrade answered with 401 is neither. Node frees its parser at the upgrade, so
+`closeAllConnections()` does not see it; it emits no `request`, so it is not in the map; `ws` never owned it. The plugin
+destroys such a socket in `onResponse` only when its own `onRequest` hook set `request.ws`, and the root auth hook, added
+first, answers before that hook runs (@fastify/websocket index.js:145-159, app.ts:77). So a client without the secret can
+hold the close. Traced in source, not run; the existing 401 test reads only the status through `injectWS`.
+Rule: For every kind of socket a design hands to another owner, list each outcome of the handover (accepted, refused by
+each hook, bad URL, answered while closing) and name who destroys the socket in each, before writing "every" or "only".
+
+### 2026-12-14: The test rules take the result from `app.close()` and then assert the client's bytes (#466, judge_design round 1, operations)
+Section 7 says the result of each test is `Promise.race([closing, 2 s cap])` and T1, T2 and T4 then assert the whole answer
+at the client. Client and server share one process: `app.close()` resolves on the server's socket close, before the client
+socket's `data` event has run. Implemented as written, the three tests were red on the correct code in 7 of 7 runs (the last
+answer missing), the same three that M2 and M6 must turn red, so they could not tell the mutation from the fix. With a wait
+for the client socket's own `close` before the content asserts they were green in 44 of 44 runs.
+Rule: When a test asserts what a client received, its design names the client-side event to wait for; a server-side promise
+does not say that the client has read anything.
+
+### 2026-12-15: "Handed to the system" was taken for "the client gets it", but the container's exit drops the system's buffers (#466, judge_design round 2, operations)
+Revision 2 closes a kept-alive socket with `destroySoon()` at the response's `finish` and says "answered in full" and "adds no
+such cut". In a container the process is the last user of the network namespace: it exits right after `finish`, Docker
+removes the namespace, and the bytes still in the kernel's send buffer are gone, without a FIN or a reset. A pooled client
+reading a 40 MiB transcript at 7 MiB/s lost 0.5 to 3.5 MiB in 6 of 6 docker stop runs and then waited on an open socket. On
+the base the same client got the whole file, because the kept-alive socket held the process. With the namespace kept
+alive by another container the file was whole, which is why the host runs and `trunc2.mjs` (its client shares the process)
+did not show it.
+Rule: When a design makes a process exit sooner, follow the last byte past the process: state who still holds it at the exit
+(kernel buffer, network namespace, volume) and measure with a slow reader in another container under `docker stop`.
+
+### 2026-12-15: The dictated header ends connections "when none is left" of responses the rule does not track (#466, judge_design round 3, security)
+Revision 3's main.ts header says the close waits for the response of every request the service has begun to handle, and
+"When none is left, it ends the service's side of every connection still open, except a terminal's". Its own 6.1 table puts
+U5 (an upgrade request to an ordinary route, e.g. `PUT W` with upgrade headers) under the first sentence, and 1b says U5
+leaves the map in `preParsing`, before its handler runs. So with a U5 in progress and a silent connection open, the
+`preClose` immediate half-closes the silent connection while the U5 response is still being produced: the header's order is
+false, and so are 6.1's "A U5 still in progress is the sentence before" and section 1's "stays open while another answer is
+still being produced".
+Rule: When a dictated text names the condition on which code acts, state the condition over the set the code checks (the
+map), and walk every row the design moved out of that set against it.
