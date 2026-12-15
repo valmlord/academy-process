@@ -1273,3 +1273,60 @@ of the design's own steps (parent open, classify, recursion, read loop with ELOO
 Rule: In a permission sweep, list the kinds by the grader's own permission bits (none, x only, r only, r and x) on
 every listed directory, with the empty and the no-matching-name case, and state modes as the grader ("other")
 sees them. For a size estimate of a function copied N times, write the function once and count the diff.
+
+### 2026-12-15: Outcome clauses named skills no quiz item checks (#217, judge_design round 1, pedagogy)
+Module 01 of seven-twenty: O1 says the learner identifies an item's domain "и сценарий", but no L01 item asks for a
+scenario (Q4 is about which scenarios appear, not mapping an item). O3 lists routing and parallelization among the
+architectures the learner chooses, but no L03 item has either as its answer (Q2 is parallel Task calls by a
+coordinator, not the parallelization workflow). The L05 drill item on a subagent that fails silently tests a
+structured error with partial results from a subagent, which no earlier theory teaches, and the design left
+"exclude or keep" to the author.
+Rule: Before handing over the design, walk every noun and verb of each outcome to a named item whose answer is that
+choice; drop a clause no item checks. For every quiz item, name the lesson whose theory introduces its answer; an
+item whose answer is taught nowhere is either cut or its concept added to an earlier theory, decided in the design.
+
+### 2026-12-15: Command-check requirements copied without the content check, and random scenarios run once (#217, judge_design round 1, assessment)
+
+The L02 `agentic-loop` design listed five requirements adapted from course 1's `harness-behaviour`, but requirement 1
+checked only the structure of `tool_result` blocks, not that a successful result carries the handler's return value or
+that the handler got the exact input. A loop that sends empty content for every successful call passed all five as
+written, though course 1's grader checks exactly this. Each random scenario also ran once per attempt with unlimited
+attempts, so a hardcoded cap of 5 passed S6 in 1 of 4 runs, and S5's "random subset" could be empty.
+Rule: When adapting a grader, diff the new requirement list against every assertion of the old grader and keep or
+consciously drop each. For each attack on the list, state whether it fails on every run or only on some draws; every
+listed attack must fail deterministically (fixed minimum counts per draw, at least two instances where a single draw
+can coincide with a hardcoded value).
+
+### 2026-12-15: Exam language stated as sourced, and the 1.7 resume rule cut to "files changed -> fresh session" (#217, judge_design round 1, accuracy)
+
+plans/217-module-01.md line 81 said "the exam is in English per G1", while the exam guide v1.0 states no exam language
+anywhere and the research lists language as unconfirmed. Lines 260-261 taught "when tool results are stale (files
+changed) start a fresh session", but guide task 1.7 has two branches: resume when prior context is mostly valid and tell
+the session which files changed for targeted re-analysis, start fresh with a structured summary only when prior tool
+results are stale. The cut version trains a wrong answer on any item whose correct option is "resume and inform".
+Rule: Every exam fact in a design carries the source the research gave it, and a fact the research marks unconfirmed
+stays marked unconfirmed. When a lesson rule paraphrases a task statement, list every Knowledge and Skills bullet of
+that statement and check the rule against each, so a two-branch decision is not taught as one branch.
+
+### 2026-12-15: Attack list claimed req 1 on S5, whose check list omits it, and S5's random positions let grouped results pass (#217, judge_design round 2, assessment)
+
+plans/217-module-01.md section 4: the order attack says "S2/S5 have at least 2 blocks per response ... -> req 1", but S5
+lists "Checks 5, 2" and S4 "Checks 4 (and 2 ...)", so requirement 1 is never graded on a request that carries a denied
+or an error `tool_result`. A denied result sent in its own `user` message, or with a text block next to it, passes every
+run. Even with req 1 added to S5, "positions random" lets an implementation that puts all denied results first (or all
+allowed first) match block order whenever the draw is D..DA..A (or A..AD..D): 2 of 6 patterns for 3 blocks, 3 of 14
+for 4, about 27% per run, and attempts are unlimited.
+Rule: Cross-check every attack line against the "Checks" list of the scenario it names. Grade the structure
+requirement on every request of every scenario. For any rule about order across block kinds (denied, allowed, error),
+fix the draw so both kinds precede each other (e.g. A D A or D A D), not random positions.
+
+### 2026-12-15: L04 theory escalates a frustrated customer when "the frustration repeats", guide 5.2 says when the customer reiterates the preference for a human (#217, judge_design round 2, accuracy)
+
+plans/217-module-01.md section 2, L04 theory: "a frustrated customer who has not asked for a human gets the frustration
+acknowledged and a resolution offered, and is escalated if the frustration repeats". G1 5.2 Skills: "Acknowledging
+frustration while offering resolution when the issue is within the agent's capability, escalating only if the customer
+reiterates their preference". The trigger is the repeated request for a human, not repeated frustration; escalating on
+repeated frustration is sentiment-based escalation, which the same statement calls an unreliable proxy and which L04
+Q6 uses as a distractor.
+Rule: When a round adds a paraphrase of a guide bullet, quote the bullet next to it in the design and check that the
+condition (who does what, which signal triggers) is the bullet's, not a near synonym.

@@ -2488,3 +2488,12 @@ broke one cross-page link (account to a removed sign-in state) and needed a seco
 Rule: when the requester wants a minimal product, the first author brief names the state budget per page (for
 example default, busy, saved, field-error, server-error, one confirm) and says the rest are one line in the notes;
 after any cut, grep every prototype for `#state-` links into the cut page.
+
+## 2026-12-15 #217: a quiz with a "pick the longest option" pass found by the orchestrator, not by a role
+After the author phase, the correct option was the longest in 26 of 38 items (9 of 10 in L05), so a learner
+passed L02 and L05 by length alone. No brief asked for it and the practice-designer's own checks missed it; a
+ten-line count script caught it before the student phase. In judge_content an L01 theory example also solved a
+quiz item's exact case, found only in round 2.
+Rule: every practice-designer brief for quiz items asks for the longest/shortest/position counts per quiz and
+a grep of each quiz's prompt numbers against the lesson's theory, and the orchestrator runs both counts before
+the student phase.
