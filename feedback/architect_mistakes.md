@@ -7227,6 +7227,19 @@ says leak.spec "expects exactly those rows", but Playwright's `toContainText(arr
 Rule: Each case of a design's case table gets a test id or the words "not tested"; when a shared value's meaning changes,
 grep every consumer's comments too; read an assertion's documented semantics before writing "exactly".
 
+### 2026-12-15: E-nav holds every RSC GET "sent after the click" but releases only the ones seen so far (#451, judge_design round 1, architecture)
+Section 5.2 step 2 holds every GET with `rsc: 1` to the course path sent after the click, "prefetch or not", step 5
+waits for any one of them, and step 7 releases the list as it is then. Nothing turns the hold off, so a request that
+arrives after step 7 is held until the `finally`. A hover prefetch of the breadcrumb (Playwright's click hovers first)
+can satisfy step 5 before the navigation's own request; Next 16.4.5 sends that request separately (segment cache:
+`navigateToUnknownRoute` or `navigateUsingPrefetchedRouteTree`, `app-router-state.js:73-110`) and waits for an
+in-flight prefetch before committing (`e2e/held-navigation.ts` note on `render-tree.js:671-690`). If the navigation
+request lands after step 7, the fixed build never commits and the test goes red without a bug. The repo's own helpers
+(`held-navigation.ts`) already tell the navigation request (`rsc: 1`, no `next-router-prefetch`) from prefetches.
+Rule: A browser-side hold in an e2e names the exact request class it holds (by the headers the repo's helpers already
+use), says when the hold is armed and when it is disarmed, and the wait before a release waits for the request that
+release must free, not for any member of a wider class.
+
 ### 2026-12-15: The fix left RetryButton's `id` doc describing the bug, and the design had no AC73 row list (#473, judge_design round 1, architecture)
 The design moves lesson-text's error target from the button to the new h2 and keeps `id={retryId}` as an e2e hook, but
 `lesson-text.tsx` is the only caller that passes `id`, and its doc at `retry-button.tsx:120` says "for a composition whose
