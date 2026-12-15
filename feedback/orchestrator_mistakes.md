@@ -2393,6 +2393,15 @@ ADR-0006 item 5 wants a DESIGN issue behind each one.
 Rule: the tester line for a page with design/pages/<slug>/ reads "answer every AC id of acceptance.md, row or reason, and
 paste the empty id diff", never "each AC of design section N"; the design issue is diffed against the PR's departures list.
 
+### 2026-12-15: judge_design took three rounds on the tester's commands and clone tweak, not on the fix (#473)
+The fix was two lines and its unit test was rehearsed red/green before round 1, but the design also carried a browser
+evidence procedure, a clone-only isolated-stack.sh tweak and CI commands that nobody had run: round 1 failed on a
+non-asserting evidence spec and a false queue-order claim, round 2 on a focused vitest command that needs the
+lesson-schema dist on a fresh install and on tweak prose that said `return` where the rehearsed diff exits. The
+product change itself never failed a design round.
+Rule: before judge_design, rehearse every command and every clone tweak the design hands to the tester on a fresh
+clone (`pnpm install --frozen-lockfile` included), and put the rehearsed diff in the design, not prose about it.
+
 ### 2026-12-15: An unmeasured research claim and a missing conformance step cost #474 two extra design rounds (#474)
 judge_design passed 3/3 only in round 3 (the third round approved by the parent orchestrator). Round 1 failed 0/3: the
 unit test's named red guard (`getAllByRole("listitem", { hidden: true })`) is 3 on the old markup too, because the old
