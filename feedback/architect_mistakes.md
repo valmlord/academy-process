@@ -7185,3 +7185,38 @@ consumer, `actionsDisabledReason` in status-line.ts, still says "null until the 
 says leak.spec "expects exactly those rows", but Playwright's `toContainText(array)` accepts a subset of the located rows.
 Rule: Each case of a design's case table gets a test id or the words "not tested"; when a shared value's meaning changes,
 grep every consumer's comments too; read an assertion's documented semantics before writing "exactly".
+
+### 2026-12-15: The fix left RetryButton's `id` doc describing the bug, and the design had no AC73 row list (#473, judge_design round 1, architecture)
+The design moves lesson-text's error target from the button to the new h2 and keeps `id={retryId}` as an e2e hook, but
+`lesson-text.tsx` is the only caller that passes `id`, and its doc at `retry-button.tsx:120` says "for a composition whose
+error target is the button itself". After the fix no composition is, so the comment is false and still recommends the very
+pattern #473 removes; "retry-button.tsx is not touched" was taken to cover its comments too. The design also mapped no AC73
+sentence to a test: `<title>` unchanged is not mentioned at all, and the hidden-panel and Safari-press sentences are answered
+only in the research, so the tester's Design conformance block has nothing to copy. AC106 (a text error "Повторить" during a
+held Back, FU34) names the same control and gets no row either.
+Rule: When a fix changes what a prop is used for, grep every caller of that prop and reread the prop's doc; a frozen file can
+still need a doc line. Every design for a page with acceptance notes lists each AC sentence it touches with its test id or
+"not tested, because ...".
+
+### 2026-12-15: The browser-evidence step and the test commands were not runnable as written (#473, judge_design round 1, operations)
+Design 4.3 has the tester "re-run the research's scratch repro on the fixed tree", but the scratch spec's keyboard #2 step
+presses Enter wherever the last failure left focus and awaits the refresh; with the fix that is the h2, Enter starts no
+retry, and the test hangs to Playwright's 30 s timeout. The spec only logs, so on an unfixed tree it still reports
+"6 passed", and the scratch clone at 283d6e6 cannot get the coder's uncommitted fix by git, so nothing ensured the stack
+image was built from the fixed file. Section 5 said the answer may be queued "before or after the press"; refreshRetriedPage
+throws RetryAnswerNotQueuedError after it (measured). The typecheck command `exec tsc --noEmit` fails on a fresh tree
+without `next typegen` (PageProps/LayoutProps), the worktree has no node_modules, and lint was "whichever CI runs".
+Rule: Every command and evidence run a design hands the tester is either rehearsed as written or written as CI runs it
+(`pnpm lint`, `pnpm typecheck`, `pnpm test`, with install and preconditions named); an evidence run asserts the new
+behaviour so it goes red on the old tree, and names how the fixed source reaches the tree it builds.
+
+### 2026-12-15: The focused vitest command fails on a fresh install, and the clone tweak omits its exit (#473, judge_design round 2, operations)
+Revision 2 section 8 gives `pnpm install --frozen-lockfile` then `pnpm --filter @academy/web exec vitest run
+components/lesson/lesson-text.test.tsx`. On a fresh clone at 283d6e6 that run fails before any test with "Failed to
+resolve import @academy/lesson-schema/schema": the package exports only `dist/`, which is gitignored and built by turbo's
+`^build` dependency, which `pnpm test` gets and a direct `exec vitest` does not. The red-first order of section 5 uses the
+same command. Section 7 item 5 says the clone's `run_e2e_stages` "returns into the script's teardown", but a `return`
+resumes the main script into the probes and red runs; the rehearsed clone needed a second edit, `exit "$status"` after
+`run_e2e_stages`, which the design does not name.
+Rule: A focused command that bypasses turbo names the `^build` it skips (`pnpm --filter @academy/lesson-schema build`)
+and is run once on a fresh clone; a clone-only script tweak is given as the diff that was rehearsed, not as prose.
