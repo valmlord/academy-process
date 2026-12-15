@@ -2491,3 +2491,25 @@ not in the text it edits. A test that holds both passes on the build before #334
 developer building from AC68 alone can get a test that cannot catch the defect. Section 4 still says "Difference: none".
 Rule: When an acceptance check is restated to match a test, carry over the test's selector of the thing it acts on (which
 request, which element), and try each other reading against the build the check must fail on.
+
+### 2026-12-15: The new LD1 Why states a pre-#334 state as current and repeats #302's refuted source premise as fact (#450, judge_design round 1, usability)
+The task was to bring LD1's Why in line with main. The new cell says "since #309 that state is an empty `main`" with no end
+bound, but that state was measured on 1b301ec, the build before #334, and #334's shipped shape (V3) showed the loading state
+in the early case (7/7). So a sentence written to describe main describes the build before it. The same cell keeps "per the
+Next 16.4.3 source a prefetch entry expires after 5 min, only hover or touch renews it" as a source fact. #334 section 2 lists
+viewport entry and `pingVisibleLinks` (after a router state change and after a cache invalidation) as triggers too, and the
+cell's own next sentence says a "Повторить" starts a new prefetch. The research proposal had the safe form ("focus does not
+renew it") and an end bound; the design dropped both.
+Rule: In a "make it match main" edit, give every measured state the build it was seen on and its end ("until #334"), and
+when a sentence reports an earlier task's premise, word the premise so it stays true against the newer measurement.
+
+### 2026-12-15: The new LD1 Why names the early case by "a prefetch of `/`", not AC68's "page prefetch" (#450, judge_design round 1, consistency)
+The new cell says the early case is "a press while a prefetch of `/` is in flight" and "the link's prefetch of `/` is in
+flight". AC68 (dashboard acceptance:818-823) defines the "page prefetch" and says the route tree request is not held, and
+FU30 "Settled by #334" writes "the page prefetch of `/` (AC68 defines it)" for the same condition. #334 measured the
+difference (334R section 1): with every prefetch held, the `/_tree` one included, the loading state came (2/2), so only
+the full (page) prefetch in flight makes the early case. The #350 entry above is the same mistake in AC68. The cell also
+uses "trial build V1", a name no file in design/ defines, and cites "#334 research" with no section while its sibling
+cites carry one.
+Rule: When a "match main" edit copies the issue's summary, replace its terms with the ones design/ already defines for
+the same thing (grep the term in acceptance and the FU notes), and give every research cite its section.
