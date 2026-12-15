@@ -2392,3 +2392,18 @@ had no defect. The design issue #472 also left out a visible departure the PR te
 ADR-0006 item 5 wants a DESIGN issue behind each one.
 Rule: the tester line for a page with design/pages/<slug>/ reads "answer every AC id of acceptance.md, row or reason, and
 paste the empty id diff", never "each AC of design section N"; the design issue is diffed against the PR's departures list.
+
+### 2026-12-15: Six design rounds on the wording of an issue comment, while the measurements and the code passed at once (#449)
+#449 was a measurement task with a one-comment code change. Two judges recomputed every figure from the raw data in round 1
+and the code passed judge_code 3/3 in round 1, but judge_design took six rounds, all on the draft comment for the issue:
+r1 copied research figures unchecked (announcer frame, run counts, a "1 of 18" that was 1 of 6) and left out load and
+method; r2 had two false summary sentences ("run 4 repeated item 2", "shipped as is"); r3 added an optional #426 sentence
+that was false; r4, r5 each re-scoped one "only record" claim and the next judge found it false one container further out
+(the method paragraphs, then the comment, then all four published texts). Rounds 3-6 each needed an approval from the
+orchestrator or Stepan. My rework briefs relayed each finding and asked for a sweep, but a sweep of the comment's own
+sentences, not of every absolute word across every text the plan publishes.
+Rule: when a design publishes text (an issue comment, a design issue, a commit message), the first architect brief asks
+for two tables before judge_design: one row per published sentence with its source, and one row per absolute word (only,
+all, every, no, none, nothing, both, each, again, as is) with the set it ranges over and its proof, where any claim about
+records, publication or the repo is checked against every published text and attachment. A clause that fails twice is
+dropped, not re-scoped. Optional sentences are not added in a rework.

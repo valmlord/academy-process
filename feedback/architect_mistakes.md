@@ -7185,3 +7185,83 @@ consumer, `actionsDisabledReason` in status-line.ts, still says "null until the 
 says leak.spec "expects exactly those rows", but Playwright's `toContainText(array)` accepts a subset of the located rows.
 Rule: Each case of a design's case table gets a test id or the words "not tested"; when a shared value's meaning changes,
 grep every consumer's comments too; read an assertion's documented semantics before writing "exactly".
+
+### 2026-12-15: Tester checks not run on the clean tree, and an issue comment that cannot be reproduced (#449, judge_design round 1, operations)
+Tester check 1 expects `git diff --stat` to show `9 ++++++---` (6 added, 3 removed), but the new comment keeps lines
+78-79 byte for byte, so git shows `5 ++++-` (4 added, 1 removed, line 80 only) and a correct change fails the check.
+Check 5 says `pnpm --filter web typecheck` passes after `pnpm install --frozen-lockfile`; in the worktree it exits 1
+(TS2307 for `@academy/db` and `@academy/lesson-schema/schema`), because `--filter` skips turbo's `^build`, the #320
+lesson. The issue comment draft gives no load for item 3 and item 4 (research has them) or for the shipped request
+counts of item 2 (run 1, load 16-27), and does not say how the holds were made: the 1 s release timed from the page's
+click event (run 1 showed a Node-timed release moves first frames by up to about 400 ms), the 1.5 s session hold, which
+is a research-only patch outside the repo, the stack command and the probe, whose only copies sit in a session
+scratchpad.
+Rule: Apply the dictated change to a scratch copy and run every tester check literally in the task worktree before
+handing the design over; an issue comment with figures names the base sha, stack command, each hold's mechanism, the
+load per item, and carries any non-shipped patch inline.
+
+### 2026-12-15: Issue comment and design sentences copied from research without recomputing them from the JSONL (#449, judge_design round 1, architecture)
+Recomputed from the raw JSONL: the announcer changed in the first dashboard frame in 15 of 18 held1s runs, not 18 (3
+in the next frame, 1-12 ms later); after "Повторить" the shipped build sent only a full prefetch (2/2), not "a segment
+and a full prefetch"; the run-1 anomaly was 1 of 6 lesson-page runs (1 of 18 held1s runs), not "1 of 18 lesson-page
+runs". "What not to build" says the server actions posted to / were seen only at load 17-50 and are in the issue
+comment; runs 3 and 4 (load 2.5-16) have them in 6 of 24 m1 runs and 32 of 120 matrix runs, all from the lesson page,
+the probe records only requests whose path is /, so "none on the variant" is not evidence, and the issue comment never
+mentions them. The new code comment and the design issue give figures with no run count ("came by 102 ms", "median 31
+vs 32 ms"), and the design issue says a held prefetch "no longer delays" the dashboard where none was sent.
+Rule: Recompute every figure and every "N of M" in a draft from the raw data before handing it over, give each figure
+its run count, and check what the probe could record before writing "none seen".
+
+### 2026-12-15: Issue comment's method left out how item 2 and the variant matrix were driven (#449, judge_design round 2, operations)
+The r1 "Method" paragraph gives the stack, the hold of item 1 and the two diffs, but not what research "Prefetch
+states" and 2a record: on the variant the probe pressed 1500 ms after hydration because no prefetch exists for
+`isPrefetchReady` to wait for (the repo's handover.spec.ts would time out on the 24 document-load cases, so a reader
+cannot get the claimed 120/120 with it); "stale" was page.clock.install() plus clock.fastForward("06:00"); touch was
+hasTouch with CDP touchStart then touchCancel; "Повторить" needed theory.md made unreadable in the web container; and
+the request kinds and observation windows. plans/ is gitignored and the probe lives in the scratchpad, so the comment is
+the only durable record and these runs cannot be repeated from it.
+Rule: A method written for reproduction names every trigger and every deviation from the repo's own specs that a
+reported figure depends on; check it by asking, per table row, "could I get this row with only the repo and this text?"
+
+### 2026-12-15: New framing sentences in the r1 issue comment were checked against one item, not every case they cover (#449, judge_design round 2, architecture)
+Every figure in r1 recomputes from the JSONL, but two sentences added for O3/O4 are false for cases they cover. "Runs:
+... 4 shipped, items 2 and 4 again": run 4 repeated AC68's 120-run matrix (item 2b, and item 3's cost) and item 4, not
+item 2's per-case request table (load, hover, touch, "Повторить"), whose shipped control is run 1 only; run 4 is also
+item 3's source and is not named for it. "shipped as is, and a variant with only prefetch={false} added": both web
+images carried the research-only session-read hold in lib/session.ts, as the comment's own <details> says ("applied to
+both builds").
+Rule: For each summary sentence (run lists, build descriptions, "only", "as is"), list every item, table row and build
+it covers and check it against each; a summary added in a fix round gets the same trace as a figure.
+
+### 2026-12-15: The new #426 sentence in the r2 issue comment was checked against the aborted runs only (#449, judge_design round 3, architecture)
+r2 added "#426's failure (a full prefetch of / in flight at the press that then fails) was not reproduced either: the
+shipped "aborted" runs sent no full prefetch". By that parenthetical the path did occur on the shipped build: in run 3,
+17 of 18 item-1 runs with the 1 s release, and in run 4, 13 of 36 held document-load matrix runs, the full prefetch of
+/ was in flight at the press (atActivation inFlight 1) and ended net::ERR_ABORTED 9-24 ms after its release, with no
+empty title in any frame. The parenthetical also misstates #426: its four failing runs had the target's prefetch start
+after the click (56-304 ms) and aborted by the test, 0 of 105 with the prefetch started before the click, and the
+failure is an empty document.title. The sweep did not give the sentence a row because it was new.
+Rule: A sentence added in a fix round gets a sweep row like any other; check a comparison with another issue against
+that issue's own body, and check "not reproduced" against every mode of every run that could exercise the path.
+
+### 2026-12-15: The r3 fix of "this paragraph is the only record" still named too little (#449, judge_design round 4, architecture)
+r3 changed C15 to "so the method paragraphs here are the only record of what they did", because the method had grown
+to four paragraphs. The item leads of the same comment also record what the probe did and are not in those paragraphs:
+item 1's case mix ("Главная" by click 4 times and "Академия" by Enter twice per page, never released twice), item 2's
+"2 runs per case", the matrix's "40 cases x 3" and item 4's "5 arrivals x 2 per cell". So "only" was false again, for
+items 1, 2 and 4. The sweep row checked the new wording against the method's paragraph count, not against every part of
+the comment that describes the probe.
+Rule: When a fix narrows or widens what "the only record" (or any "only") points at, list every place in the text that
+holds the thing it counts, and prefer naming the whole container ("this comment") over a part of it.
+
+### 2026-12-15: "this comment is the only record" checked inside the comment only (#449, judge_design round 5, architecture)
+r4 widened C15 to "so this comment is the only record of what they did", and the sweep row said "none outside the
+comment is published". The design issue drafted in the same plan (section 3) is published too and records what the probe
+did: "2 runs per case", "120 of 120 runs (3 per case; ... the document-load cases ran without one)", "With item 1's hold
+routes installed", "18 runs, release at 1 s", "6 runs, never released", "read held 3 s". The commit message and the
+code comment, both in the repo, record "released 1 s after the click" and "18 of 18 runs". Round 4's rule (name the
+whole container) was applied to one container while the plan itself ships four texts. Three rounds went to one
+"only" clause that the sentence does not need.
+Rule: An "only record" or "nowhere else" claim is checked against every text the plan publishes (issue comment, design
+issue, commit message, code comment) and every attachment; if a clause keeps failing and carries no information the
+reader needs, drop it instead of re-scoping it.
