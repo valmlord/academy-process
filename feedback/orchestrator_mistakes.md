@@ -2392,3 +2392,15 @@ had no defect. The design issue #472 also left out a visible departure the PR te
 ADR-0006 item 5 wants a DESIGN issue behind each one.
 Rule: the tester line for a page with design/pages/<slug>/ reads "answer every AC id of acceptance.md, row or reason, and
 paste the empty id diff", never "each AC of design section N"; the design issue is diffed against the PR's departures list.
+
+### 2026-12-15: Four design rounds, and a line budget the code then passed by a quarter (#462)
+judge_design took four rounds (0/3, 0/3, 1/3, 3/3). Round 1 found a reset that the design made fail where the base
+succeeded, and timings taken from two runs where ADR-0010 already recorded a wider range. Rounds 2 and 3 found sentences
+about which call waits behind a read (an inspect, not the remove), a removal that leaked anonymous volumes for an image
+with VOLUME, and a test half nobody had watched go red. The design estimated 1,478 changed lines; the code came to
+1,843, all of the overage in tests (a stub daemon of 90 lines, longer fixtures). The coder also found that the design's
+"a capture after a reset answers no-container" was false: both objects are gone, so it answers 404 as on the base.
+Rule: when a design replaces one Docker object path with another, the first architect brief asks for the old path's
+recorded measurements (ADR amendments, earlier issues) to be quoted before new ones are taken, and for each claimed
+answer of a public call after a destructive call to be traced through the code, not inferred. A test estimate over 50%
+of a line budget gets 30% headroom, or the cut list is applied before judge_design rather than after the coder.

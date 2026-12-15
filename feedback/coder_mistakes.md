@@ -679,3 +679,12 @@ that volume, so the workspace can hold some that nobody read. The ADR and schema
 not prove this.
 Rule: A comment on a value that several outcomes fold into names each of them, or states only what holds for all; check
 it against the schema or switch that does the folding.
+
+### 2026-12-15: A cut ADR amendment stayed cited in code, and a timeout comment summed caps it did not add (#462, judge_code round 1, architecture)
+The coder cut the ADR-0002 amendment (design section 11's last cut) and moved its facts to ADR-0013 item 10, but
+runtime.ts `removeCaptureHelper` still says "GC primitive (ADR-0002 item 8 as amended by #462)": no such amendment
+exists, so the comment sends a reader to a text that is not there. In capture-vs-check.int.test.ts, SETTLE_CAP_MS's
+doc says a red run's worst case "(PUT, the entered wait, the held caps and this)" stays under the 60 s test timeout,
+while those caps add up to 30 + 15 + 1 + 5 + 20 = 71 s; it holds only for a PUT and an entered wait as measured.
+Rule: After cutting or moving an ADR text, grep src/ and test/ for every citation of it (`rg 'ADR-000N item M as
+amended by #<n>'`) and repoint each; a comment that claims a sum under a bound adds the actual constants.
