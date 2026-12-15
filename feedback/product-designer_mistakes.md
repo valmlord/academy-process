@@ -383,3 +383,41 @@ pressed "at least 1 s later" the commit has run, so the source reading predicts 
 fixes (ii) alone would still fail it. AC109 in the same file names both defects its step walks.
 Rule: For each "expected to fail (known defect X)", walk the check's history against every defect in the list, not
 only the one its title is about, and name each defect the walk meets or exclude it in words (as AC105 does).
+
+### 2026-12-15: AC121 set up a 409 with "a run started" and did not say where (#456, judge_ux round 1, usability)
+AC121 checks a restart or reset refused because a run is going: "a run started, then "Перезапустить окружение"".
+`lesson-environment.md` F11 error states and `ia.md` R1 give the 409 only for a run this page does not know of
+(started in another tab, #34 lock); a run this page started makes both items `aria-disabled` "Дождитесь окончания
+проверки", so the press does nothing and the check cannot be carried out. The AC's own "attaches as B7" only makes
+sense for such a run, but the setup step never says so, while AC117 next to it spells out every precondition.
+Rule: For an AC on a server refusal, name in the setup the precondition the flow gives for that refusal (here: the run
+started in another browser tab of the same lesson) and check that the control is enabled on this page under it.
+
+### 2026-12-15: AC121's fixture holds a "check-state push" the flows do not have (#456, judge_ux round 2, consistency)
+The round-2 setup of AC121 keeps this page unaware of the other tab's run with "the fixture holding the check-state
+push". No such push exists: `checks.md` "Which tabs re-read" says a tab with no live result stream learns of a run only
+by its own check-state reads, and the visibility re-read is the one that would attach (B8) and disable both "Действия"
+items before the press. The code has a per-run result stream only (`apps/web/lib/check-bar/machine.ts`). A tester
+looking for the push finds nothing to hold, and a tab switch to start the run would trigger the re-read that the AC
+needs not to happen.
+Rule: A setup that holds or injects a mechanism names it in the flows' own words and with the flow row that defines
+it; grep the flows for the term before writing it.
+
+### 2026-12-15: AC121's second window of the same lesson takes over this page's terminal (#456, judge_ux round 3, consistency)
+The round-3 setup starts the other run with "Проверить" in a second browser window of the same lesson. That window
+mounts its own environment panel, whose terminal machine connects on mount (`apps/web/components/environment/environment-panel.tsx`
+`machine.mount()`), and a lesson has one terminal session that the newest connection takes (`lesson-environment.md`
+F9 "Taken over", ADR-0011 items 5 and 6; close code `takenOver` 4001 in `apps/web/lib/terminal/protocol.ts`). So
+before the press this page is in "Терминал открыт в другой вкладке." with its socket closed, and the AC's own
+expectations ("the terminal attached", the WebSocket object the same before and after, the status bar on
+"Окружение работает" at the answer) cannot hold. AC120 (b) next to it uses exactly this takeover on purpose.
+Rule: A setup step that opens the same lesson elsewhere also opens its terminal; trace every side effect of the
+setup step (terminal, check bar, idle watcher, notifications) against the expected end state, not only the one
+mechanism the previous finding was about.
+
+### 2026-12-15: same AC121 takeover, found independently by usability (#456, judge_ux round 3, usability)
+Usability reached the entry above on its own, through the reproducibility check: a tester following AC121 sees
+"Терминал открыт в другой вкладке." before the press (F8.2 "the Терминал tab connects" on load of the second window;
+`apps/web/lib/terminal/machine.ts` close code `takenOver` sets state TO), so the AC fails on a correct build.
+Rule: Before handing over a setup, walk it once as the tester would, step by step, and write down the page state
+after each step; the expected end state must follow from that walk, not from the mechanism being fixed.
