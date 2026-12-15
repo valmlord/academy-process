@@ -92,3 +92,13 @@ the tester ran `docker ps --format` with names and the compose project label, wh
 Rule: When diagnosing Docker on this machine, scope every listing to the run's own project
 (`docker ps --filter label=com.docker.compose.project=academy-<run>`) or to a throwaway container you started; an unscoped
 `docker ps`, `docker images` or `docker volume ls` is a listing of the owner's stack.
+
+### 2026-12-15: Deferred the design shots to a CI stage that does not exist (#35, judge_code round 1, operations)
+The #35 catalog test report said the e2e and shot evidence would be "the PR's CI e2e job (chromium project +
+design-shots stage)". ci.yml has no design-shots stage: design-shots.spec.ts skips unless E2E_FIXTURE_COURSE_ROOT=1
+and E2E_DESIGN_SHOTS_DIR are set, and only isolated-stack.sh --design-shots sets the second. CI only loads the file,
+so the AC12 shots at 375/1280 light/dark and the "Не начат" catalog shot would never appear, and the PR body would
+promise evidence nobody can read.
+Rule: Before deferring any evidence to CI, grep .github/workflows for the spec file and the switch it needs, and name
+the exact CI step that produces it; if none does, say the evidence is missing and how to get it (a local run once
+Docker builds), not "CI".

@@ -7729,3 +7729,12 @@ checkRegionHeading" is the E-ac103 line the e2e loses, but course-pages.test.tsx
 Rule: For every test a design names as the guard of a failure mode, write down what the failure looks like on the
 channels the test reads (exit code, stdout, stderr, DOM with the mocks in place). If the failure and a correct outcome
 look the same there, change the assertion.
+
+### 2026-12-15: Conformance AC list left out the ACs of the hunks and tests the design edits (#35 catalog statuses, judge_design round 1, architecture)
+Section 6 lists AC3, AC5, AC7, AC9 and AC12. The page.tsx hunk the design rewrites sits under comments citing AC8
+and AC18, and its `Promise.all` now runs the progress read on the course-error branch too (AC15, AC16, AC18 from
+#220). The design edits course-retry-focus.test.tsx, which is the catalog AC18 guard (its header says so), and
+changes several-courses.spec.ts:169, the E3 test of AC11 and AC14, whose Tab order includes the prerequisite links
+that progress can now remove. None of these ACs has a row, so the tester would copy a short list again (#409, #445).
+Rule: Before handing over a conformance list, grep every file and test the design edits for `AC<n>` and give each
+AC found a row, even when the answer is "unchanged, guarded by <test>".

@@ -2521,3 +2521,10 @@ against 170) and view.ts doc comments (146 against 70). The first planned cut re
 focus line. The orchestrator accepted one PR in two commits.
 Rule: when a design's estimate is already within 5% of the budget, the architect brief asks for the split point up front
 (for example the read module and its tests as one PR), not for a cut list of tests to drop.
+
+### 2026-12-15: My brief named "the CI e2e job" as the fallback for design shots that CI never takes (#35 catalog follow-up)
+The architect brief said that if the local isolated stack cannot build, "the CI e2e job is the evidence (as PR #502)".
+The design and the test report copied it for the design shots too, but ci.yml never sets `E2E_DESIGN_SHOTS_DIR` and
+design-shots.spec.ts skips without it, so judge_code round 1 failed 2/3 on a promise no CI run could keep.
+Rule: a fallback for evidence names the exact CI step and the env it needs, checked in ci.yml before the brief goes
+out; design shots come only from `isolated-stack.sh --design-shots`, and when that cannot run they are an open gap.
