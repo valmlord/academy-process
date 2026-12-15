@@ -7227,6 +7227,94 @@ says leak.spec "expects exactly those rows", but Playwright's `toContainText(arr
 Rule: Each case of a design's case table gets a test id or the words "not tested"; when a shared value's meaning changes,
 grep every consumer's comments too; read an assertion's documented semantics before writing "exactly".
 
+### 2026-12-15: Recorded a reachable mutant as equivalent against the research (#425, judge_design round 1, architecture)
+Section 10 marked M52 (drop `view.state === null &&` from the Alert condition) equivalent with "isStateUnreadable is
+true only while state is null". The research (plans/425-research.md:145) and check-rows.tsx:35-36 say the opposite:
+any failed read after a good one (`#onReadAnswer` else branch) sets it with state kept, e.g. B34 end-unreadable. Under
+M52 the Alert shows in B34 and no test goes red; the term the AC needs was left untested, and U17 skipped the case.
+Rule: Before calling a mutant equivalent, find every writer of each field the argument names and check it against the
+research; a surviving mutant on a reachable path gets a test, not a note.
+
+### 2026-12-15: The #458 hand-over put the F2 re-set on the press of the aria-disabled button (#425, judge_design round 1, operations)
+Section 13 and the hand-over text told #458 to hook the F2 re-set into `retry()` "before that return", i.e. on a press of
+"Повторить" after the 401. checks.md "The 401 rule" (:462-467), B35 (:456) and AC115 (f) define the re-set for the press
+whose pending read brings the 401 while the alert already showed at the press; after the expiry later presses do
+nothing (B35, R1). Posted as written, the text sends #458 to break B35 and R1.
+Rule: Before writing a hand-over to a neighbour issue, quote the spec sentence that defines the behaviour handed over
+and name the code point that matches its trigger, not the nearest code point that mentions the same control.
+
+### 2026-12-15: Two tester gates claimed more than they check (#425, judge_design round 1, operations)
+G1 says "the change equals the reference files" but only cmp's the 14 reference paths: a change to any other file
+prints nothing (measured). G8 says "no Cyrillic in a comment" but matches only lines that start with a comment and
+skips the test files: `const x = 1; // <Cyrillic>` printed nothing (measured).
+Rule: For every gate, plant the failure its label names in a place the command does not look (another file, a
+trailing comment) and either widen the command or narrow the label.
+
+### 2026-12-15: A comment gave one cause's reason for an outcome with two causes (#425, judge_design round 2, architecture)
+The `dropped` outcome has two causes (`#takeRetryAnswer`: the session already expired, or another read left B28 first),
+and the `RetryReadOutcome` doc names both. The comment over `RETRY_TARGET_IDS` in check-state-error.tsx, and the design's
+1.3 focus row, justify `dropped: null` with the second cause only ("a read before it has already moved focus by B29").
+After a stream 401 with the retry pending (RT6a, RT6b, O7) no read left B28 and nothing moved focus; focus stays by B35.
+Rule: When a comment explains how an outcome is handled, list the outcome's producers and give the reason for each.
+
+### 2026-12-15: The #458 hand-over narrowed the 401 re-set to the press whose own read brings it (#425, judge_design round 2, operations)
+Design section 13 says the F2 re-set for "Повторить" is for "the press made before the 401 whose own read brings it" and
+calls a retry answer after the expiry "not the read that brought the 401". checks.md "The 401 rule" (:462-467) says
+"whichever pending request brings the 401", AC115 (f) applies "as above" to "Повторить", and the "as above" clause and
+#458's own test list name a visibility read pending before the press. In that case (dispatch order: the earlier
+visibility read is answered 401 first) the retry is `dropped`, and the hand-over tells #458 to react only to
+`"unauthenticated"`, so the re-set would be missed. The text followed my round-1 finding's own narrow wording.
+Rule: A hand-over that restates a spec rule quotes its trigger whole ("whichever pending request") and lists every
+request that can bring the event while the press is pending, not only the press's own.
+
+### 2026-12-15: The Q5 switch counted the #359 precedent as 149 lines; its commit changed 553 (#425, judge_design round 2, operations)
+Section 7 Q5 lists four #359 files (149 lines) and gives "about +300". `git show --numstat beeac2e` gives 541 + 12:
+e2e-read-hold.test.ts 130, startup.test.ts 84, startup.ts 27, the ADR 35, compose.test.ts 25, check-image-migrations.sh
+18, README 14, isolated-stack.sh 13, ci.yml 9 and more were left out; with a spec the switch is near +670, over 1500.
+Rule: Size a switch from the precedent commit's `--numstat`, not from the files named in its title.
+
+### 2026-12-15: The section 13 list of requests that can bring the 401 left out the start answer (#425, judge_design round 3, architecture)
+Round 3 rewrote section 13 as "the requests that can bring that 401" while a retry is pending: the retry read, a
+visibility or restore read, the stream, an end or attach read. B35 (checks.md:456) names three kinds: the stream, any
+check-state read, "or the start answer to "Проверить"". A press of "Повторить" while a start is pending is reachable
+(the Alert stays in starting; RT3d and RT9 press it there), and so is one while the refusal read is pending. The start
+or refusal read is answered 401 first, `onSessionExpired` fires, the retry ends `dropped`. The hand-over text and the
+replacement comment for #458 carry the same short list, so #458 would test one kind fewer than the spec names.
+Rule: Build such a list from the spec's own enumeration (B35's kinds) and every request the machine issues
+(`startCheck`, each `#read` purpose, `openStream`, `retryRead`), then check each against the phases where the press is
+possible.
+
+### 2026-12-15: The section 14 needs list still left out three #359 files present on main (#425, judge_design round 3, operations)
+Round 3 said the follow-up's needs list was completed "each checked against main". Of the 20 files in
+`git show --stat beeac2e` it still has no item for apps/web/lib/disposable-stack.test.ts (its `CI_E2E_ENV` and
+`CI_COURSE_UNREADABLE_ENV` are a hand mirror of the e2e job's `COMPOSE_FILE`, and ci.yml:170-172 on main says so next to
+the value the list tells the follow-up to change), apps/web/lib/startup-node.ts (passes the variable into
+`runStartup`, `readHoldEnv`), and the tests of the hook site (dashboard-page.test.tsx, dashboard-retry-focus.test.tsx).
+Rule: Map a precedent commit to a needs list file by file from its `--stat`, and give each file an item or a reason.
+
+### 2026-12-15: The #458 press record claims every refused press is one with its read pending (#425, judge_design round 4, architecture)
+Section 13.2 says "A press the machine refuses while not expired is a press while its read is pending (Q-8), whose record
+is already set", and the recipe (also in the live #458 comment) records every press "where check-bar-panel.tsx calls
+`retryRead()`, while not expired". `retryRead()` (ref machine.ts:319-328) also refuses when `#state !== null`, and the tab
+draws the Alert from the layout's `checkView`, which the bar copies in an effect (check-bar-panel.tsx:165-167) after its
+own render, so a press can reach the machine after a visibility, attach, end or retry read has left B28 and before the tab
+re-renders. That press issues no read, so no `onRetryOutcome` ever clears its record, and any later 401 of the bar (a
+stream opened by a run started minutes later) re-sets F2's alert, which "The 401 rule" forbids for a 401 that answers no
+press.
+Rule: Before stating which presses a guard refuses, list every term of the guard and check each against what the caller
+can see at the press, including a render that lags the machine.
+
+### 2026-12-15: The retry read marks the followed run's unseen end as seen (#425, judge_code round 1, architecture)
+`#takeRetryAnswer` sets `#baseline = knownBaseline(answer.state)` in every phase, also in following, reconnecting and
+ending, where it publishes the view only. When that read finds the followed run a1 already finished, the baseline becomes
+a1 although the page never showed a1's end. If the end read then fails (end-unreadable, B34) or the reconnect cycle gives
+up (stream-failed, B15), a later visibility read that finds a1 ended is B11 and announces nothing, so the page stays in
+summary 3 until "Переподключиться". checks.md B34 says a later successful read shows the end text, and checks.md:373-378
+says B11 cannot occur in summary 3. Measured in a scratch clone: the same sequence without the retry ends in `ended`.
+Section 2 rows "ending | any" and "reconnecting | ... the cycle decides" were checked only on the happy branch.
+Rule: For every field a new path writes, walk each later failure branch (end read fails, cycle gives up) and check the
+spec's promise for that branch still holds with the new value.
+
 ### 2026-12-15: A client-side bound that frees the pool client left two server-side consequences unstated (#454, judge_design round 1, security)
 The design adds pg's `query_timeout`, after which pg-pool removes the client and opens a new connection while the
 server backend keeps running or waiting (section 1.3, R7). It did not state that such backends are no longer counted
