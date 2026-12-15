@@ -2405,3 +2405,12 @@ Rule: an architect brief for a change to a page with design/pages/<slug>/ names 
 and the conformance section of tester.md step 7 from the start. Any measurement the brief asks for names the stack,
 URL and credential source (an isolated-stack run, never the owner stack). A red guard copied from research is
 measured against the old code before the design goes to the judges.
+
+### 2026-12-15: My architect brief said "keep it compact" and the rewrite lost the bounds the research had (#450)
+The research proposal for LD1's Why bounded the empty `main` to the build #334 started from and worded #302's premise
+safely ("focus does not renew it"). My architect brief asked for a compact cell and listed only my own corrections, so
+the first rewrite dropped both, and judge_design round 1 went 1/3 on them plus AC68's "page prefetch" term, which the
+#350 entry already named.
+Rule: when a design phase rewrites a cell the research already drafted, the brief says which clauses of the draft are
+load-bearing (build and end bounds, attributions, defined terms) and must survive any shortening, and names every
+prior mistake entry about the same terms.
