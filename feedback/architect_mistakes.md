@@ -7185,3 +7185,45 @@ consumer, `actionsDisabledReason` in status-line.ts, still says "null until the 
 says leak.spec "expects exactly those rows", but Playwright's `toContainText(array)` accepts a subset of the located rows.
 Rule: Each case of a design's case table gets a test id or the words "not tested"; when a shared value's meaning changes,
 grep every consumer's comments too; read an assertion's documented semantics before writing "exactly".
+
+### 2026-12-15: Section 8's real-browser measurement named no stack, URL or sign-in (#474, judge_design round 1, security)
+The design pinned E9 to `isolated-stack.sh t31|t32`, but its section 8 asks for a "before and after" Chromium
+measurement on the repo course's lesson page without saying which running app serves it or how the browser signs in.
+The isolated stack tears down at the end of its run and has no keep mode, so the only app with the repo course that is
+up "before the change" is the owner's `academy` stack, and signing in there or starting a local web needs the owner's
+credentials or the root `.env` (BETTER_AUTH_SECRET). A step that cannot run inside the given constraints invites a run
+outside them.
+Rule: Every measurement or test step in a design names the stack it runs on (an `isolated-stack.sh` slot, or a static
+HTML probe that needs no app), the URL source and the credential source (the stack's generated seed); a step that has
+none of these is rewritten or dropped.
+
+### 2026-12-15: The unit test's named red assertion cannot go red (#474, judge_design round 1, architecture)
+Design 5.1 makes `getAllByRole("listitem", { hidden: true })` length 3 the assertion that goes red on the old
+markup ("expected 3, received 5"). The old separator `li` carries `role="presentation"`, and Testing Library takes an
+explicit role over the implicit one, so that query returns 3 on the old markup too (measured: @testing-library/dom
+10.4.2 with jsdom 30.1.3 on the old 5-`li` markup, `hidden: true` 3, default 3, `li` elements 5). The test still goes
+red, but only at assertion 4, and the design's red evidence names a failure the coder will never see. The claim came
+from the research and was carried over unmeasured while every layout claim was measured.
+Rule: Every assertion a design names as the red guard is run against the old markup in a probe before the design
+cites it; an explicit `role` on an element changes what a role query counts.
+
+### 2026-12-15: The red-proof step dictates a failure output that the run cannot print (#474, judge_design round 1, operations)
+Operations measured the same defect as the architecture entry above, on its own: 3 list items with and without
+`hidden: true` on the old markup. The operational cost is in 5.1's procedure. The coder must "paste both outputs" and
+compare them with "fails at assertion 1 with expected length 3, received 5". The real red run fails at assertion 4,
+so either the coder reports a mismatch or a tester accepts a red run that does not match the plan. The e2e red proof
+in 5.2 was probed and matches: stub separator 2 at 54 of 56 widths, long-name course 0.
+Rule: A red-proof step that names the failing assertion and its message quotes a probe run on the old markup, the
+same way the e2e red proof does.
+
+### 2026-12-15: The run plan leaves no way to take the ADR-0006 app screenshots (#474, judge_design round 2, architecture)
+The diff changes the lesson page, which has `design/pages/lesson/`, so the tester owes a Design conformance section
+(ADR-0006 item 5: app and prototype at 375 and 1280, light and dark, every relevant AC marked). Revision 2 says
+"Run: only `isolated-stack.sh t31 --e2e`" and "No measurement runs against any app outside these two runs", and never
+mentions the conformance section, `--design-shots=<dir>` (isolated-stack.sh:7, :517-523, design-shots.spec.ts, which
+shoots the stub lesson at 375 and 1280 in both schemes) or the ACs the breadcrumb touches (lesson AC76, F22.1 at
+acceptance.md:308, the Components row at :423). Followed literally, the tester can either skip conformance (a judge_code
+FAIL) or take the shots on an app the design rules out.
+Rule: When the diff touches a page under `design/pages/`, the design names the conformance run (the isolated slot with
+`--design-shots=<absolute dir>`) and lists every AC that grep finds for the component, and its "only this run" wording
+includes that flag.
