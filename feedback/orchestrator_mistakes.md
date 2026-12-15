@@ -2383,3 +2383,21 @@ same lock, which is the one that can cost the learner an attempt. Then "both ins
 measurement; a direct measurement showed that the exec inspect does not wait and the container inspect does.
 Rule: when a change makes calls wait on a shared lock, the brief asks the architect for a table of every timeout that can run while a
 call waits there, shortest first, with what the user loses at each, and each kind of call is measured before a text says it waits.
+
+### 2026-12-15: The plan's tester line narrowed Design conformance to the design's own AC list (#445, judge_code round 1, architecture)
+Plan 445 tester item 6 asked for "each AC of design section 8 with evidence". That list has 8 of the 115 ACs of
+design/pages/lesson/acceptance.md, so the report left out AC21, AC113, AC114 and AC115, which the diff cites or implements.
+The #409 entry of 2026-12-08 says the brief asks for every AC id and an empty id diff; this plan did not. The product code
+had no defect. The design issue #472 also left out a visible departure the PR text lists (the 8rem title column), and
+ADR-0006 item 5 wants a DESIGN issue behind each one.
+Rule: the tester line for a page with design/pages/<slug>/ reads "answer every AC id of acceptance.md, row or reason, and
+paste the empty id diff", never "each AC of design section N"; the design issue is diffed against the PR's departures list.
+
+### 2026-12-15: My architect brief said "keep it compact" and the rewrite lost the bounds the research had (#450)
+The research proposal for LD1's Why bounded the empty `main` to the build #334 started from and worded #302's premise
+safely ("focus does not renew it"). My architect brief asked for a compact cell and listed only my own corrections, so
+the first rewrite dropped both, and judge_design round 1 went 1/3 on them plus AC68's "page prefetch" term, which the
+#350 entry already named.
+Rule: when a design phase rewrites a cell the research already drafted, the brief says which clauses of the draft are
+load-bearing (build and end bounds, attributions, defined terms) and must survive any shortening, and names every
+prior mistake entry about the same terms.

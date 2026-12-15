@@ -7216,3 +7216,13 @@ false, and so are 6.1's "A U5 still in progress is the sentence before" and sect
 still being produced".
 Rule: When a dictated text names the condition on which code acts, state the condition over the set the code checks (the
 map), and walk every row the design moved out of that set against it.
+
+### 2026-12-14: The seeded view's freeze and restore had no test, and a consumer's comment about null became false (#445, judge_design round 1, architecture)
+The issue names two properties as its design call: the first read is frozen, and the rows follow the machine after
+`restore()`. Section 1 answers both in its case table, but every CW test passes one stable `initial` and a fresh read id, so
+no test refreshes with a new read or mounts a restored page, and the design does not list this as untested. The same change
+makes `checkView` non-null before the bar publishes; the context comment was updated, while the comment of the other
+consumer, `actionsDisabledReason` in status-line.ts, still says "null until the check bar publishes one". Section 7 also
+says leak.spec "expects exactly those rows", but Playwright's `toContainText(array)` accepts a subset of the located rows.
+Rule: Each case of a design's case table gets a test id or the words "not tested"; when a shared value's meaning changes,
+grep every consumer's comments too; read an assertion's documented semantics before writing "exactly".
