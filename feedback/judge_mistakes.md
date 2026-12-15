@@ -1464,6 +1464,13 @@ that case; the same lines measured a link at a parent of the path. The architect
 measured" for the parent case, which cost round 2.
 Rule: When a finding corrects a "measured / not measured" claim, list every case the cited measurement covers.
 
+### 2026-12-15: Round 1 ran docker stop with a pooled, a silent and a stopped client, never with a slow reader (#466, judge_design round 2, operations)
+Round 1 confirmed exit codes and times for docker stop and took "whole answer" from host and one-process runs. Its pooled row
+had a 100-byte JSON answer. A reader that is behind by more than the socket buffer loses the tail when the container exits,
+with revision 1 as much as with revision 2; round 2 had to raise it.
+Rule: For a change that ends a process earlier, the first round's docker stop matrix has a slow reader of a large body in
+another container, compared by hash with the base.
+
 ### 2026-12-15: judge_design passed a conformance list without AC21 and AC113 to AC115 (#445, judge_code round 1, architecture)
 Design section 8 listed eight ACs. The reference check-bar-slot.tsx cites AC21, and AC115 of acceptance.md names the check
 rows of #424 in its own text. The #409 rule above (grep the reference files for `AC<n>`) was not applied in either round,
