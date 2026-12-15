@@ -2393,6 +2393,19 @@ ADR-0006 item 5 wants a DESIGN issue behind each one.
 Rule: the tester line for a page with design/pages/<slug>/ reads "answer every AC id of acceptance.md, row or reason, and
 paste the empty id diff", never "each AC of design section N"; the design issue is diffed against the PR's departures list.
 
+### 2026-12-15: An unmeasured research claim and a missing conformance step cost #474 two extra design rounds (#474)
+judge_design passed 3/3 only in round 3 (the third round approved by the parent orchestrator). Round 1 failed 0/3: the
+unit test's named red guard (`getAllByRole("listitem", { hidden: true })`) is 3 on the old markup too, because the old
+separator `li` carries role="presentation"; the researcher stated it and the architect copied it, neither measured it.
+Security also failed the before/after browser measurement, which named no stack and could only run against the owner's
+`academy` stack. Round 2 failed on architecture: the run plan left no way to take the ADR-0006 app screenshots, though
+the change touches a page with design/pages/lesson/. My architect brief asked for an e2e and a measurement but never for
+the conformance step. The size also grew from the issue's TASK estimate to 4 files, 202+/18- (product +14/-14).
+Rule: an architect brief for a change to a page with design/pages/<slug>/ names `--design-shots` on the isolated runs
+and the conformance section of tester.md step 7 from the start. Any measurement the brief asks for names the stack,
+URL and credential source (an isolated-stack run, never the owner stack). A red guard copied from research is
+measured against the old code before the design goes to the judges.
+
 ### 2026-12-15: My architect brief said "keep it compact" and the rewrite lost the bounds the research had (#450)
 The research proposal for LD1's Why bounded the empty `main` to the build #334 started from and worded #302's premise
 safely ("focus does not renew it"). My architect brief asked for a compact cell and listed only my own corrections, so
