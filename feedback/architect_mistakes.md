@@ -7176,6 +7176,47 @@ to delete the only pointer from the residual to its fix.
 Rule: After a placeholder is replaced, reread every command that searches for it, and run each "finds nothing" gate
 against the exact text the design orders to write.
 
+### 2026-12-14: The shutdown table had one row for upgraded sockets, the accepted terminal, and none for a refused upgrade (#466, judge_design round 1, security)
+Section 1 says an upgraded socket is ended by `terminals.closeAll()` and then `ws`, and the dictated main.ts header says the
+close ends "every HTTP connection left". An upgrade answered with 401 is neither. Node frees its parser at the upgrade, so
+`closeAllConnections()` does not see it; it emits no `request`, so it is not in the map; `ws` never owned it. The plugin
+destroys such a socket in `onResponse` only when its own `onRequest` hook set `request.ws`, and the root auth hook, added
+first, answers before that hook runs (@fastify/websocket index.js:145-159, app.ts:77). So a client without the secret can
+hold the close. Traced in source, not run; the existing 401 test reads only the status through `injectWS`.
+Rule: For every kind of socket a design hands to another owner, list each outcome of the handover (accepted, refused by
+each hook, bad URL, answered while closing) and name who destroys the socket in each, before writing "every" or "only".
+
+### 2026-12-14: The test rules take the result from `app.close()` and then assert the client's bytes (#466, judge_design round 1, operations)
+Section 7 says the result of each test is `Promise.race([closing, 2 s cap])` and T1, T2 and T4 then assert the whole answer
+at the client. Client and server share one process: `app.close()` resolves on the server's socket close, before the client
+socket's `data` event has run. Implemented as written, the three tests were red on the correct code in 7 of 7 runs (the last
+answer missing), the same three that M2 and M6 must turn red, so they could not tell the mutation from the fix. With a wait
+for the client socket's own `close` before the content asserts they were green in 44 of 44 runs.
+Rule: When a test asserts what a client received, its design names the client-side event to wait for; a server-side promise
+does not say that the client has read anything.
+
+### 2026-12-15: "Handed to the system" was taken for "the client gets it", but the container's exit drops the system's buffers (#466, judge_design round 2, operations)
+Revision 2 closes a kept-alive socket with `destroySoon()` at the response's `finish` and says "answered in full" and "adds no
+such cut". In a container the process is the last user of the network namespace: it exits right after `finish`, Docker
+removes the namespace, and the bytes still in the kernel's send buffer are gone, without a FIN or a reset. A pooled client
+reading a 40 MiB transcript at 7 MiB/s lost 0.5 to 3.5 MiB in 6 of 6 docker stop runs and then waited on an open socket. On
+the base the same client got the whole file, because the kept-alive socket held the process. With the namespace kept
+alive by another container the file was whole, which is why the host runs and `trunc2.mjs` (its client shares the process)
+did not show it.
+Rule: When a design makes a process exit sooner, follow the last byte past the process: state who still holds it at the exit
+(kernel buffer, network namespace, volume) and measure with a slow reader in another container under `docker stop`.
+
+### 2026-12-15: The dictated header ends connections "when none is left" of responses the rule does not track (#466, judge_design round 3, security)
+Revision 3's main.ts header says the close waits for the response of every request the service has begun to handle, and
+"When none is left, it ends the service's side of every connection still open, except a terminal's". Its own 6.1 table puts
+U5 (an upgrade request to an ordinary route, e.g. `PUT W` with upgrade headers) under the first sentence, and 1b says U5
+leaves the map in `preParsing`, before its handler runs. So with a U5 in progress and a silent connection open, the
+`preClose` immediate half-closes the silent connection while the U5 response is still being produced: the header's order is
+false, and so are 6.1's "A U5 still in progress is the sentence before" and section 1's "stays open while another answer is
+still being produced".
+Rule: When a dictated text names the condition on which code acts, state the condition over the set the code checks (the
+map), and walk every row the design moved out of that set against it.
+
 ### 2026-12-14: The seeded view's freeze and restore had no test, and a consumer's comment about null became false (#445, judge_design round 1, architecture)
 The issue names two properties as its design call: the first read is frozen, and the rows follow the machine after
 `restore()`. Section 1 answers both in its case table, but every CW test passes one stable `initial` and a fresh read id, so
@@ -7206,3 +7247,93 @@ free-space check although the clone, `.next` and turbo cache live on a 88 %-full
 (R0 pair 1: 20.63 at the end of the before run, 15.07 at the start of the after run).
 Rule: A summarizer that turns log lines into a sample size refuses duplicate ids (ERROR, exit 2), the design states how
 a partial batch resumes (new ids only, never a reused one), and every long batch has a free-space stop next to its load gate.
+
+### 2026-12-15: E-nav holds every RSC GET "sent after the click" but releases only the ones seen so far (#451, judge_design round 1, architecture)
+Section 5.2 step 2 holds every GET with `rsc: 1` to the course path sent after the click, "prefetch or not", step 5
+waits for any one of them, and step 7 releases the list as it is then. Nothing turns the hold off, so a request that
+arrives after step 7 is held until the `finally`. A hover prefetch of the breadcrumb (Playwright's click hovers first)
+can satisfy step 5 before the navigation's own request; Next 16.4.5 sends that request separately (segment cache:
+`navigateToUnknownRoute` or `navigateUsingPrefetchedRouteTree`, `app-router-state.js:73-110`) and waits for an
+in-flight prefetch before committing (`e2e/held-navigation.ts` note on `render-tree.js:671-690`). If the navigation
+request lands after step 7, the fixed build never commits and the test goes red without a bug. The repo's own helpers
+(`held-navigation.ts`) already tell the navigation request (`rsc: 1`, no `next-router-prefetch`) from prefetches.
+Rule: A browser-side hold in an e2e names the exact request class it holds (by the headers the repo's helpers already
+use), says when the hold is armed and when it is disarmed, and the wait before a release waits for the request that
+release must free, not for any member of a wider class.
+
+### 2026-12-15: The fix left RetryButton's `id` doc describing the bug, and the design had no AC73 row list (#473, judge_design round 1, architecture)
+The design moves lesson-text's error target from the button to the new h2 and keeps `id={retryId}` as an e2e hook, but
+`lesson-text.tsx` is the only caller that passes `id`, and its doc at `retry-button.tsx:120` says "for a composition whose
+error target is the button itself". After the fix no composition is, so the comment is false and still recommends the very
+pattern #473 removes; "retry-button.tsx is not touched" was taken to cover its comments too. The design also mapped no AC73
+sentence to a test: `<title>` unchanged is not mentioned at all, and the hidden-panel and Safari-press sentences are answered
+only in the research, so the tester's Design conformance block has nothing to copy. AC106 (a text error "Повторить" during a
+held Back, FU34) names the same control and gets no row either.
+Rule: When a fix changes what a prop is used for, grep every caller of that prop and reread the prop's doc; a frozen file can
+still need a doc line. Every design for a page with acceptance notes lists each AC sentence it touches with its test id or
+"not tested, because ...".
+
+### 2026-12-15: The browser-evidence step and the test commands were not runnable as written (#473, judge_design round 1, operations)
+Design 4.3 has the tester "re-run the research's scratch repro on the fixed tree", but the scratch spec's keyboard #2 step
+presses Enter wherever the last failure left focus and awaits the refresh; with the fix that is the h2, Enter starts no
+retry, and the test hangs to Playwright's 30 s timeout. The spec only logs, so on an unfixed tree it still reports
+"6 passed", and the scratch clone at 283d6e6 cannot get the coder's uncommitted fix by git, so nothing ensured the stack
+image was built from the fixed file. Section 5 said the answer may be queued "before or after the press"; refreshRetriedPage
+throws RetryAnswerNotQueuedError after it (measured). The typecheck command `exec tsc --noEmit` fails on a fresh tree
+without `next typegen` (PageProps/LayoutProps), the worktree has no node_modules, and lint was "whichever CI runs".
+Rule: Every command and evidence run a design hands the tester is either rehearsed as written or written as CI runs it
+(`pnpm lint`, `pnpm typecheck`, `pnpm test`, with install and preconditions named); an evidence run asserts the new
+behaviour so it goes red on the old tree, and names how the fixed source reaches the tree it builds.
+
+### 2026-12-15: The focused vitest command fails on a fresh install, and the clone tweak omits its exit (#473, judge_design round 2, operations)
+Revision 2 section 8 gives `pnpm install --frozen-lockfile` then `pnpm --filter @academy/web exec vitest run
+components/lesson/lesson-text.test.tsx`. On a fresh clone at 283d6e6 that run fails before any test with "Failed to
+resolve import @academy/lesson-schema/schema": the package exports only `dist/`, which is gitignored and built by turbo's
+`^build` dependency, which `pnpm test` gets and a direct `exec vitest` does not. The red-first order of section 5 uses the
+same command. Section 7 item 5 says the clone's `run_e2e_stages` "returns into the script's teardown", but a `return`
+resumes the main script into the probes and red runs; the rehearsed clone needed a second edit, `exit "$status"` after
+`run_e2e_stages`, which the design does not name.
+Rule: A focused command that bypasses turbo names the `^build` it skips (`pnpm --filter @academy/lesson-schema build`)
+and is run once on a fresh clone; a clone-only script tweak is given as the diff that was rehearsed, not as prose.
+
+### 2026-12-15: Section 8's real-browser measurement named no stack, URL or sign-in (#474, judge_design round 1, security)
+The design pinned E9 to `isolated-stack.sh t31|t32`, but its section 8 asks for a "before and after" Chromium
+measurement on the repo course's lesson page without saying which running app serves it or how the browser signs in.
+The isolated stack tears down at the end of its run and has no keep mode, so the only app with the repo course that is
+up "before the change" is the owner's `academy` stack, and signing in there or starting a local web needs the owner's
+credentials or the root `.env` (BETTER_AUTH_SECRET). A step that cannot run inside the given constraints invites a run
+outside them.
+Rule: Every measurement or test step in a design names the stack it runs on (an `isolated-stack.sh` slot, or a static
+HTML probe that needs no app), the URL source and the credential source (the stack's generated seed); a step that has
+none of these is rewritten or dropped.
+
+### 2026-12-15: The unit test's named red assertion cannot go red (#474, judge_design round 1, architecture)
+Design 5.1 makes `getAllByRole("listitem", { hidden: true })` length 3 the assertion that goes red on the old
+markup ("expected 3, received 5"). The old separator `li` carries `role="presentation"`, and Testing Library takes an
+explicit role over the implicit one, so that query returns 3 on the old markup too (measured: @testing-library/dom
+10.4.2 with jsdom 30.1.3 on the old 5-`li` markup, `hidden: true` 3, default 3, `li` elements 5). The test still goes
+red, but only at assertion 4, and the design's red evidence names a failure the coder will never see. The claim came
+from the research and was carried over unmeasured while every layout claim was measured.
+Rule: Every assertion a design names as the red guard is run against the old markup in a probe before the design
+cites it; an explicit `role` on an element changes what a role query counts.
+
+### 2026-12-15: The red-proof step dictates a failure output that the run cannot print (#474, judge_design round 1, operations)
+Operations measured the same defect as the architecture entry above, on its own: 3 list items with and without
+`hidden: true` on the old markup. The operational cost is in 5.1's procedure. The coder must "paste both outputs" and
+compare them with "fails at assertion 1 with expected length 3, received 5". The real red run fails at assertion 4,
+so either the coder reports a mismatch or a tester accepts a red run that does not match the plan. The e2e red proof
+in 5.2 was probed and matches: stub separator 2 at 54 of 56 widths, long-name course 0.
+Rule: A red-proof step that names the failing assertion and its message quotes a probe run on the old markup, the
+same way the e2e red proof does.
+
+### 2026-12-15: The run plan leaves no way to take the ADR-0006 app screenshots (#474, judge_design round 2, architecture)
+The diff changes the lesson page, which has `design/pages/lesson/`, so the tester owes a Design conformance section
+(ADR-0006 item 5: app and prototype at 375 and 1280, light and dark, every relevant AC marked). Revision 2 says
+"Run: only `isolated-stack.sh t31 --e2e`" and "No measurement runs against any app outside these two runs", and never
+mentions the conformance section, `--design-shots=<dir>` (isolated-stack.sh:7, :517-523, design-shots.spec.ts, which
+shoots the stub lesson at 375 and 1280 in both schemes) or the ACs the breadcrumb touches (lesson AC76, F22.1 at
+acceptance.md:308, the Components row at :423). Followed literally, the tester can either skip conformance (a judge_code
+FAIL) or take the shots on an app the design rules out.
+Rule: When the diff touches a page under `design/pages/`, the design names the conformance run (the isolated slot with
+`--design-shots=<absolute dir>`) and lists every AC that grep finds for the component, and its "only this run" wording
+includes that flag.
