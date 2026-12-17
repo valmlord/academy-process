@@ -30,6 +30,11 @@ Every contrast claim comes from `python3 -I scripts/design_tokens.py check desig
 from `python3 -I scripts/design_tokens.py pair "<fg>" "<bg>"` for colours outside the token pairs. The
 report quotes the ratios.
 
+Scope: you block for a WCAG 2.2 AA failure, never for a visual change as such. A visual improvement
+(new type scale, cards instead of bare controls, accents, density) that passes the computed contrast,
+focus, target size and semantics checks is not a finding; a preference for the old look is not an
+accessibility argument. When you FAIL a visual change, quote the criterion and the computed number.
+
 Limitation: there is no browser and no axe here. Runtime checks (axe, real focus order) happen in the dev
 task's tester run (ADR-0006).
 

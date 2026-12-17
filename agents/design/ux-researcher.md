@@ -37,7 +37,8 @@ The issue, the existing `design/` tree, and in `architect` also your own researc
   `design/`, prior art from other products with a source for every claim.
 - `architect` phase: `design/flows/<journey>.md` (one journey per file), `design/flows/ia.md` (sitemap,
   navigation model, page inventory, flow registry), and a short `plans/<issue>-<slug>-design.md` naming
-  the pages and system changes in scope and what is NOT designed in this task.
+  the pages and system changes in scope, what is NOT designed in this task, and for every screen in
+  scope its main job and two or three reference products with the same kind of screen.
 
 ## Checklist
 
@@ -50,6 +51,12 @@ The issue, the existing `design/` tree, and in `architect` also your own researc
 - [ ] The IA lists every page with slug, route, Russian page title, purpose and the flows that pass
   through it, plus the flow registry (id -> journey file -> title).
 - [ ] Every page is reachable from the catalog; the number of steps of each flow is stated.
+- [ ] Every screen in the IA names the one main job the learner does there (one sentence, a verb: "answer
+  the next question", "see what to study next") and how the screen makes that job fast: what is shown
+  first, what is one action away, what is hidden until needed. Everything else on the screen is
+  secondary to that job.
+- [ ] For every kind of screen in scope (quiz, lesson, dashboard, ...) two or three established
+  products that solve the same job, with a source, and the pattern each uses for it.
 - [ ] One vocabulary, taken from `course/` and `docs/learning-process.md` (a lesson is never also a
   "class").
 - [ ] A keyboard path is noted for every step that needs more than a click (terminal focus and the key
