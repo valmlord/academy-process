@@ -69,3 +69,12 @@ closes MCP", named only `--disallowedTools "mcp__*"`, `--bare` and `--strict-mcp
 the closed set of accepted closures and rejected `--safe-mode`, a documented form with the effect.
 Rule: When a finding enumerates the ways to get an effect, grep every CLI row for the effect's noun ("MCP", "hooks",
 "permissions") and cross-check it against your own tables in the same file. Say "complete list" only after that grep.
+
+### 2026-12-17: Exam code taken from a text extraction that dropped the hyphen (#217, judge_content round 1, accuracy)
+
+Research A1 stated the official code is "CCDVF" as printed in the guide header and table, and "CCDV-F" appears only on
+third-party pages. The Dec 7 guide prints "Exam code: CCDV-F" in both the header line and the section 4 table; the
+pypdf text the claim rested on lost the hyphen (a non-ASCII hyphen in the PDF). The lesson then taught the inverse:
+"CCDVF (often written CCDV-F)", and course.yaml, module.yaml and reference.md use CCDVF.
+Rule: A claim about how an official document spells a name, code or symbol is checked against the rendered page, not
+against extracted text. When extraction and a rendered view disagree, the rendered page wins; say which one you read.

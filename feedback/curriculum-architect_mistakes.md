@@ -1273,3 +1273,98 @@ of the design's own steps (parent open, classify, recursion, read loop with ELOO
 Rule: In a permission sweep, list the kinds by the grader's own permission bits (none, x only, r only, r and x) on
 every listed directory, with the empty and the no-matching-name case, and state modes as the grader ("other")
 sees them. For a size estimate of a function copied N times, write the function once and count the diff.
+
+### 2026-12-15: Outcome clauses named skills no quiz item checks (#217, judge_design round 1, pedagogy)
+Module 01 of seven-twenty: O1 says the learner identifies an item's domain "и сценарий", but no L01 item asks for a
+scenario (Q4 is about which scenarios appear, not mapping an item). O3 lists routing and parallelization among the
+architectures the learner chooses, but no L03 item has either as its answer (Q2 is parallel Task calls by a
+coordinator, not the parallelization workflow). The L05 drill item on a subagent that fails silently tests a
+structured error with partial results from a subagent, which no earlier theory teaches, and the design left
+"exclude or keep" to the author.
+Rule: Before handing over the design, walk every noun and verb of each outcome to a named item whose answer is that
+choice; drop a clause no item checks. For every quiz item, name the lesson whose theory introduces its answer; an
+item whose answer is taught nowhere is either cut or its concept added to an earlier theory, decided in the design.
+
+### 2026-12-15: Command-check requirements copied without the content check, and random scenarios run once (#217, judge_design round 1, assessment)
+
+The L02 `agentic-loop` design listed five requirements adapted from course 1's `harness-behaviour`, but requirement 1
+checked only the structure of `tool_result` blocks, not that a successful result carries the handler's return value or
+that the handler got the exact input. A loop that sends empty content for every successful call passed all five as
+written, though course 1's grader checks exactly this. Each random scenario also ran once per attempt with unlimited
+attempts, so a hardcoded cap of 5 passed S6 in 1 of 4 runs, and S5's "random subset" could be empty.
+Rule: When adapting a grader, diff the new requirement list against every assertion of the old grader and keep or
+consciously drop each. For each attack on the list, state whether it fails on every run or only on some draws; every
+listed attack must fail deterministically (fixed minimum counts per draw, at least two instances where a single draw
+can coincide with a hardcoded value).
+
+### 2026-12-15: Exam language stated as sourced, and the 1.7 resume rule cut to "files changed -> fresh session" (#217, judge_design round 1, accuracy)
+
+plans/217-module-01.md line 81 said "the exam is in English per G1", while the exam guide v1.0 states no exam language
+anywhere and the research lists language as unconfirmed. Lines 260-261 taught "when tool results are stale (files
+changed) start a fresh session", but guide task 1.7 has two branches: resume when prior context is mostly valid and tell
+the session which files changed for targeted re-analysis, start fresh with a structured summary only when prior tool
+results are stale. The cut version trains a wrong answer on any item whose correct option is "resume and inform".
+Rule: Every exam fact in a design carries the source the research gave it, and a fact the research marks unconfirmed
+stays marked unconfirmed. When a lesson rule paraphrases a task statement, list every Knowledge and Skills bullet of
+that statement and check the rule against each, so a two-branch decision is not taught as one branch.
+
+### 2026-12-15: Attack list claimed req 1 on S5, whose check list omits it, and S5's random positions let grouped results pass (#217, judge_design round 2, assessment)
+
+plans/217-module-01.md section 4: the order attack says "S2/S5 have at least 2 blocks per response ... -> req 1", but S5
+lists "Checks 5, 2" and S4 "Checks 4 (and 2 ...)", so requirement 1 is never graded on a request that carries a denied
+or an error `tool_result`. A denied result sent in its own `user` message, or with a text block next to it, passes every
+run. Even with req 1 added to S5, "positions random" lets an implementation that puts all denied results first (or all
+allowed first) match block order whenever the draw is D..DA..A (or A..AD..D): 2 of 6 patterns for 3 blocks, 3 of 14
+for 4, about 27% per run, and attempts are unlimited.
+Rule: Cross-check every attack line against the "Checks" list of the scenario it names. Grade the structure
+requirement on every request of every scenario. For any rule about order across block kinds (denied, allowed, error),
+fix the draw so both kinds precede each other (e.g. A D A or D A D), not random positions.
+
+### 2026-12-15: L04 theory escalates a frustrated customer when "the frustration repeats", guide 5.2 says when the customer reiterates the preference for a human (#217, judge_design round 2, accuracy)
+
+plans/217-module-01.md section 2, L04 theory: "a frustrated customer who has not asked for a human gets the frustration
+acknowledged and a resolution offered, and is escalated if the frustration repeats". G1 5.2 Skills: "Acknowledging
+frustration while offering resolution when the issue is within the agent's capability, escalating only if the customer
+reiterates their preference". The trigger is the repeated request for a human, not repeated frustration; escalating on
+repeated frustration is sentiment-based escalation, which the same statement calls an unreliable proxy and which L04
+Q6 uses as a distractor.
+Rule: When a round adds a paraphrase of a guide bullet, quote the bullet next to it in the design and check that the
+condition (who does what, which signal triggers) is the bullet's, not a near synonym.
+
+### 2026-12-17: O3 names error tolerance, no item is decided by it (#217, judge_design round 1 of the Developer pass, pedagogy)
+
+plans/217-dev-module-01.md section 1, O3: "Для набора требований (бизнес-требования, допустимость ошибок, аудит)
+выбирает workflow или агента"; D2 S-A names "error tolerance" as one of the three criteria. The O3 map assigns
+"workflow vs agent" to L03 Q1, Q2, and L05 Q7 is the transfer item, but Q1 and L05 Q7 are decided by audit and fixed
+steps, Q2 by unpredictable steps and environment feedback. Error tolerance appears only in L01 and L03 theory, so a
+learner who never weighs it passes O3. The design still says every outcome clause has a named item.
+Rule: For an outcome clause that lists criteria, name for each criterion one item whose stem makes that criterion
+the deciding constraint, before writing "walk of every outcome clause done".
+
+### 2026-12-17: L05 Q8 made a Managed Agents custom tool the reason to leave the cloud environment (#217, judge_design round 2, accuracy)
+Round 2 rewrote Q8 so that a new custom tool "served by the company's own worker" must reach a non-routable inventory
+service, with the key "switch to a self-hosted sandbox". In a cloud environment a custom tool is not run by Anthropic:
+"Claude does not run a custom tool itself. It emits a structured request, your code runs the operation" (managed-agents/tools).
+Your application can run inside your network and reach the service with no environment change, and a worker exists only
+in a self-hosted environment, so the stem contradicts itself and the key is not the necessary fix. The self-hosted reason
+in choosing-an-environment is the agent's bash and file tools running inside your network.
+Rule: Before keying a runtime choice on where a tool runs, check on the docs which side executes that tool type
+(built-in sandbox tool, custom tool, MCP) in each environment, and make the stem need the one that only the key provides.
+
+### 2026-12-17: Round 2 lengthened distractors but left a multiple whose two keys are its two longest options (#217, judge_design round 2, assessment)
+Round 2 lengthened the sketched distractors of L05 Q1, Q2, Q3, Q5, Q6 and Q9 but not Q4 (Select TWO): the keys "clear or
+prune old tool results so they stop filling the window" and "delegate the log reading to a subagent that returns only a
+summary" against "raise `max_tokens`" and "switch to a smaller, faster model". Picking the two longest passes the item,
+and with Q7 and Q10, whose keys are also the longest as sketched, the quiz breaks the at-most-2 rule.
+Rule: When a round fixes option length, walk every item of the quiz, multiples included; in a Select TWO item the two
+keys must not be the two longest options.
+
+### 2026-12-17: Round 3 kept four L05 keys uniquely longest as sketched (#217, judge_design round 3, assessment)
+Round 3 fixed Q4 and Q10 and wrote "Only Q7 (and at most one more) may keep a uniquely longest key", but the sketches
+still break it. Measured on the sketched text (characters, key first): Q1 111 vs 53/48/46, Q2 120 vs 77/71/70,
+Q7 119 vs 80/70/85, Q8 200 vs 114/111/68, the last right next to "The key is not the uniquely longest option".
+Q3 is 107 vs 109 only if "(that message is gone with the session)" stays in the option. The keys carry their reason
+("; the subagent does not see the parent's history", "(and any custom tools a worker serves) ... agent loop"), the
+same pattern the round moved out of L01 Q3 and L04 Q3.
+Rule: After a length fix, measure every sketched option of the quiz (a one-line script) and list the key/longest
+distractor lengths per item in the round notes; a key's reason goes to the explanation, never into the option.

@@ -181,3 +181,23 @@ below `.claude/rules` is skipped. The row was newly written while resolving a me
 the function it summarises.
 Rule: A table cell that summarises which cases a function refuses and which it skips is written from that function's
 code, every branch and every early `continue`, and read against the design's own list of cases, also during a merge.
+
+### 2026-12-15: L05 said /compact "does not re-read files" without checking what survives compaction (#217, judge_content, accuracy)
+
+seven-twenty L05 theory.md:52-53 says `/compact` summarises the old history "а не перечитывает файлы". The author marked
+it unverified and shipped it. Claude Code's "What survives compaction" table (code.claude.com/docs/en/context-window)
+says that after compaction Claude gets back up to five of the most recently modified files it read or edited, as text or
+as a path to read again, and that project-root CLAUDE.md is reloaded from disk. The lesson's point (compaction does not
+fix stale conclusions, it only shortens them) holds; the absolute "no files" clause does not.
+Rule: A claim about what a Claude Code mechanism does not do is checked against the page that lists what it does
+(for compaction: "What survives compaction") before it is written; a claim the author could not verify is cut or
+narrowed to what the cited source states, not shipped with a note.
+
+### 2026-12-15: L01 theory worked the exact numbers of the pace quiz item (#217, judge_content round 2, assessment)
+
+seven-twenty L01 theory.md:115-116 says that at minute 45 on item 16 you are about 6-7 items behind and should be near
+item 22. Quiz item `cca-pace-check` asks the same case (45 minutes, item 16), and its key d reads "About 6-7 items
+behind: at an even pace you would be near item 22". The learner matches the numbers to the option and never computes
+the pace, so the item checks recall of one sentence instead of the outcome "посчитать темп".
+Rule: A worked example in theory.md never uses the numbers or the scenario of a quiz item of the same lesson. Before
+handing over, grep quiz.yaml for every number and keyword of each new example; if they match, change the example.
