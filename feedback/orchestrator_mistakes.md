@@ -2497,3 +2497,52 @@ quiz item's exact case, found only in round 2.
 Rule: every practice-designer brief for quiz items asks for the longest/shortest/position counts per quiz and
 a grep of each quiz's prompt numbers against the lesson's theory, and the orchestrator runs both counts before
 the student phase.
+
+### 2026-12-15: A seam promised to a parallel task was not checked when that task landed first (#37)
+
+The #37 design added a fail-closed kind dispatch in web (`endOfKind`) and said "#75 adds its bug-hunt case". #75 merged
+first and shipped no web dispatch, so after the rebase every bug-hunt exit end would have become `mentor: no-verdict`.
+The coder who resolved the conflict caught it only because the brief asked to look beyond the conflict markers.
+Rule: when a parallel task lands before yours, the rebase brief names every promise either design made to the other
+(seams, "they add X") and asks for each to be verified in the merged code, with a test that goes red without it.
+
+### 2026-12-15: #223 design round 1 failed on an offline Docker build nobody had tried and on a body-validation code (#223)
+The architect could not build images (Docker Hub EOF from the daemon on the `# syntax=` frontend fetch) and left the
+tester a "report BLOCKED" fallback; operations failed it. Architecture failed the answer mapping: Better Auth bodies
+with `z.email()` answer 400 VALIDATION_ERROR before the handler, so the mapped INVALID_EMAIL never arrives. Round 2
+passed 3/3 after a full per-form answer table and a rehearsed offline build (Dockerfile copy without line 1, extra
+compose file, BUILDX_BAKE_ENTITLEMENTS_FS=0). Code passed 3/3 in round 1.
+Rule: for a form-heavy auth change, the first architect brief asks for one table per form of every status and code the
+endpoint can send, body validation included, measured on the running base. When the daemon cannot reach Docker Hub,
+the brief names the offline-build wrapper from the start and asks for it to be rehearsed before judge_design.
+
+### 2026-12-15: The first design round failed on the host Python version I could have checked in one command (#75)
+The design ran a Python grader from vitest with a bare `python3`. My architect brief said "vitest tests that run the
+Python grader (python3 -I)" and I rehearsed only the `pnpm deploy` packaging before judge_design. On the owner Mac
+`python3` resolves to /usr/bin/python3 3.9.6, while CI and the lesson image are 3.12, so operations failed round 1 on
+a test row that relied on 3.12 behaviour. `which -a python3 python3.12` would have shown it before the round.
+Rule: when a design runs an interpreter or tool from the host (tests, scripts), the brief names the version the
+target runs and I check `which -a` and `--version` on this Mac before judge_design, and put the result in the design.
+
+### 2026-12-15: The diff came in at 1163 lines against an 800 budget the design estimated at 830 (#35)
+The architect estimated ~330 product and ~500 test lines; the coder landed ~500 and ~660, mostly view.test.ts (304
+against 170) and view.ts doc comments (146 against 70). The first planned cut removed the only test guarding the FB5
+focus line. The orchestrator accepted one PR in two commits.
+Rule: when a design's estimate is already within 5% of the budget, the architect brief asks for the split point up front
+(for example the read module and its tests as one PR), not for a cut list of tests to drop.
+
+### 2026-12-15: My brief named "the CI e2e job" as the fallback for design shots that CI never takes (#35 catalog follow-up)
+The architect brief said that if the local isolated stack cannot build, "the CI e2e job is the evidence (as PR #502)".
+The design and the test report copied it for the design shots too, but ci.yml never sets `E2E_DESIGN_SHOTS_DIR` and
+design-shots.spec.ts skips without it, so judge_code round 1 failed 2/3 on a promise no CI run could keep.
+Rule: a fallback for evidence names the exact CI step and the env it needs, checked in ci.yml before the brief goes
+out; design shots come only from `isolated-stack.sh --design-shots`, and when that cannot run they are an open gap.
+
+### 2026-12-17: Four design rounds on an evidence plan I could have pinned before the brief (#217 multi-course e2e)
+The design itself (three test files, about 20 LOC) passed every round. Every FAIL came from the evidence plan: round 1
+promised "#503's CI re-run" (a re-run keeps the old GITHUB_SHA), round 2 read E1's result from reporters that record
+nothing on a green run, round 3 counted 28 tests where the chromium project adds auth.setup.ts for 29. Round 2 also
+carried a wrong line number (:87) that I forwarded from a judge without a grep.
+Rule: when CI is the only evidence, the architect brief already names, checked in ci.yml and playwright.config.ts: the
+event that produces the run (a new push or update-branch, never a re-run), the exact step and the line it prints on a
+green run, and the number from `--list` of that step's exact command. A line number I forward is one I grepped.

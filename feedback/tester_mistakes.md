@@ -84,3 +84,21 @@ after a refused or failed start) and AC115, whose text names "Once the check row
 asked for "each AC of design section 8"; the two #409 entries above already say that list is a floor.
 Rule: The section answers every id of acceptance.md (a row, or one reason for a group of ids) and pastes the empty id diff,
 also when the brief names a shorter list; a brief never narrows ADR-0006 item 5.
+
+### 2026-12-15: A `docker ps` listed the owner's containers the brief said not to list (#35, tester)
+The brief said never to touch compose project `academy`, "not even to list them". While diagnosing a failed image build
+the tester ran `docker ps --format` with names and the compose project label, which printed the three running
+`academy-*` containers. Nothing was inspected or changed, and the tester disclosed it, but the listing was the forbidden act.
+Rule: When diagnosing Docker on this machine, scope every listing to the run's own project
+(`docker ps --filter label=com.docker.compose.project=academy-<run>`) or to a throwaway container you started; an unscoped
+`docker ps`, `docker images` or `docker volume ls` is a listing of the owner's stack.
+
+### 2026-12-15: Deferred the design shots to a CI stage that does not exist (#35, judge_code round 1, operations)
+The #35 catalog test report said the e2e and shot evidence would be "the PR's CI e2e job (chromium project +
+design-shots stage)". ci.yml has no design-shots stage: design-shots.spec.ts skips unless E2E_FIXTURE_COURSE_ROOT=1
+and E2E_DESIGN_SHOTS_DIR are set, and only isolated-stack.sh --design-shots sets the second. CI only loads the file,
+so the AC12 shots at 375/1280 light/dark and the "Не начат" catalog shot would never appear, and the PR body would
+promise evidence nobody can read.
+Rule: Before deferring any evidence to CI, grep .github/workflows for the spec file and the switch it needs, and name
+the exact CI step that produces it; if none does, say the evidence is missing and how to get it (a local run once
+Docker builds), not "CI".

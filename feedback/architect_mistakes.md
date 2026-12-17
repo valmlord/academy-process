@@ -7642,3 +7642,124 @@ FAIL) or take the shots on an app the design rules out.
 Rule: When the diff touches a page under `design/pages/`, the design names the conformance run (the isolated slot with
 `--design-shots=<absolute dir>`) and lists every AC that grep finds for the component, and its "only this run" wording
 includes that flag.
+
+### 2026-12-15: The mentor's safety from learner config was argued by tool reachability, not by what the CLI starts (#37, judge_design round 1, security)
+Design D2, F17 and R7 accept that `enabledPlugins` / `extraKnownMarketplaces` (and skills, agents) from the learner's
+`--add-dir` work dir are loaded and call them "unreachable" because `--tools "Read,Glob,Grep"` has no Skill/Agent tool and
+`--disallowedTools "mcp__*"` blocks MCP calls. A plugin's MCP server (stdio command) is a process the CLI starts at session
+start to list its tools, whatever the permission rules say; it would run learner-chosen code as the slot uid with
+`ANTHROPIC_API_KEY` in its env, beside `$s/checks`, and with the CLI's stdout fd reachable, so it could print a forged
+passing result JSON. The facts file never says that `--bare` skips plugins or MCP servers (only "hooks, plugin sync"),
+the integration rows use a fake CLI, and D6 ("the mentor runs no learner code") rests on the unmeasured claim.
+Rule: When learner-controlled config reaches an agent CLI, list everything that config can make the CLI start (MCP and
+LSP servers, plugin binaries, helpers like apiKeyHelper, statusLine), not only what the model can call, and measure on
+the image with a planted marker that none of them runs.
+
+### 2026-12-15: The real agent CLI was measured as the image user, but runs as a slot uid with no passwd entry (#37, judge_design round 1, architecture)
+The facts file measured `/opt/claude/bin/claude -p ... --bare` with `docker run --rm --network none -e HOME=/tmp`, which
+runs as the image's `USER 1000:1000` (passwd entry `learner`) on a writable rootfs. The design runs it as slot uid
+2000-2003, which has no passwd entry (identity.ts:85-86), on a read-only rootfs, with cwd and HOME in the 0700 slot dir.
+Every planned test uses a fake CLI, the isolated e2e image has no CLI (D10) and the owner run is optional and after the
+deploy, so a CLI that crashes or prints a non-JSON line under those conditions makes every rubric run an uncounted
+`mentor: no-verdict` and nothing before the merge can show it.
+Rule: When a design runs a real binary under conditions its tests replace with a fake, measure the real binary once in
+the exact exec shape (uid, rootfs mode, env, cwd, generated argv) before relying on its output contract.
+
+### 2026-12-15: Mutant M5 "route skips redaction" was matched to a test that need not touch the route (#37, judge_design round 1, architecture)
+Design step 3 defines U-redact as "an end line holding the key and its JSON-escaped form leaves only the marker", which
+a test of the existing `AgentKeyRedactor` alone satisfies. Written that way, M5 (the route forgets to wrap the sink)
+leaves U-redact green, and U-route checks only `withAgentKey`.
+Rule: For each mutant, the red test named must call the code the mutant edits; say which entry point the test drives.
+
+### 2026-12-15: New service env vars dictated without reading the tests that pin compose, defaults and the VPS rules (#37, judge_design round 1, operations)
+Design D8/step 4 has compose pass `${WORKSPACE_MENTOR_MODEL:-}` with "empty = default", while U-compose
+(`services/workspace/test/unit/compose.test.ts:140-151`) requires every `${VAR:-x}` to equal `CONFIG_DEFAULTS[VAR]`
+and counts exactly 10 compared defaults, and pins the whole environment block. Step 3 adds the keys to config.ts and
+step 4 adds compose and .env.example, so step 3 is red on U-compose and U-env-example although the plan says each
+commit is green. The VPS rule grammar for the budget was left open, and `deploy.py` stops web before `compose up`, so a
+value the VPS accepts and the service refuses is an outage at deploy (the reason `config.py:24-26` repeats the key's
+length).
+Rule: For every new env var, grep the tests that read CONFIG_VARIABLES/CONFIG_DEFAULTS, compose and RULES, dictate the
+exact compose form and the shared value grammar, and put config, compose and .env.example in one commit.
+
+### 2026-12-15: The probe script's positive control has no bound, and its one measured run hung (#37, judge_design round 2, operations)
+Step 7 makes `mentor-cli-probe.sh learner-config` a merge gate and the F5 bump procedure: "run once with cwd = slot
+dir ..., once as the positive control; exits 0 only if the control left at least one marker". Measurement A, cited in
+the same design, records the control as "hung > 2 min (killed)", and the design gives the control run no time bound, so
+the script as designed never ends. A bound added on the host (`timeout docker run --rm ...`) is no fix either: the
+markers live in the container's `/tmp` and go with `--rm`, so the control would show none and the gate would always
+stop the work. Rehearsed: `timeout -s KILL 30` around the CLI inside the container gives exit 137 after 30 s and lists
+marker-apikeyhelper, marker-settings-hook and marker-top-mcp.
+Rule: For a script that repeats a measurement, read each measured row's outcome (hung, killed, exit code) and write the
+bound and where it runs (inside the container when the evidence lives there) into the design.
+
+### 2026-12-15: Walk procedure's only answer to a known Docker Hub outage was BLOCKED (#223, judge_design round 1, operations)
+Design 9.3 recorded that the daemon got EOF fetching `docker/dockerfile:1` and told the tester to report BLOCKED,
+with a half-sentence about a dev-server fallback beside it. The outage was still there at review time, so the walk
+(W2-W13) and 9.4's isolated-stack.sh could not run at all. Only the web Dockerfile carries the syntax directive; the
+workspace Dockerfile already builds with the daemon's built-in frontend, and a compose override pointing web's
+`build.dockerfile` at a scratch copy without line 1 built both images offline in 33 s.
+Rule: When a rehearsal hits an environment failure, find and rehearse a runnable fallback for the same evidence
+before handing over; BLOCKED is for failures with no workaround, not for the first one seen.
+
+### 2026-12-15: The form mapping names an error code the endpoint never sends (#223, judge_design round 1, architecture)
+Design 5 maps 400 `INVALID_EMAIL` to the malformed-email field error on sign-up and change-email. In BA 1.7.14 those
+bodies (and request-password-reset, send-verification-email) declare `z.email()`, so better-call rejects a malformed
+address before the handler with 400 `VALIDATION_ERROR` (better-call error.mjs:123-131); sign-up.mjs:151's
+`INVALID_EMAIL` is unreachable. The browser's `type=email` accepts `anna@localhost`, `a@b`, `a.@example.com`, which
+zod 4.6.7 refuses (probed), so those inputs pass the client check and land on a code no row maps. No design row
+said what an unmapped refused code shows either.
+Rule: Every error code a design maps is traced to the throw that sends it for that request path (body schema first),
+and every response mapping has a row for "any other refused code".
+
+### 2026-12-15: Grader tests spawn whatever `python3` the host has, and one row needs 3.11+ (#75, judge_design round 1, operations)
+Design section 11 spawns a bare `python3` with the caller's PATH and says the grader uses "the stdlib of Python 3.12".
+On the machine the tester runs on, `python3` is /usr/bin/python3 3.9.6: it has no int digit limit, so
+`json.loads` takes a 5000-digit number and the G11 row "integer over Python's digit limit" must go red in T2/T3,
+while CI (3.12) stays green. Any 3.10+ syntax in the grader would turn every G test red on that host too.
+Rule: A test that runs an external interpreter names its minimum version and either picks that interpreter or fails with a clear message, and no expected result may depend on a version-only behaviour of an unpinned interpreter.
+
+### 2026-12-15: Crash guard and moved e2e assertion that cannot go red (#75, judge_design round 1, architecture)
+F4 names P1 as the guard against a grader crash, and the P1 row says it is red on "a crash path". P1 asserts only
+the exit set {0,1,3}, empty stdout on exit 1 and the header on exit 3. An uncaught Python exception exits 1 with
+empty stdout and the traceback on stderr, so it passes P1. The harness never reads stderr. A crash on malformed input
+turns an uncounted format error (exit 3) into a counted attempt, and nothing would see it. PG3's new "no region named
+checkRegionHeading" is the E-ac103 line the e2e loses, but course-pages.test.tsx mocks both `CheckBarSlot`
+(returns null) and `readFirstCheckState` (resolves null) at :72-75, so no mutant of the gate can turn it red.
+Rule: For every test a design names as the guard of a failure mode, write down what the failure looks like on the
+channels the test reads (exit code, stdout, stderr, DOM with the mocks in place). If the failure and a correct outcome
+look the same there, change the assertion.
+
+### 2026-12-15: Conformance AC list left out the ACs of the hunks and tests the design edits (#35 catalog statuses, judge_design round 1, architecture)
+Section 6 lists AC3, AC5, AC7, AC9 and AC12. The page.tsx hunk the design rewrites sits under comments citing AC8
+and AC18, and its `Promise.all` now runs the progress read on the course-error branch too (AC15, AC16, AC18 from
+#220). The design edits course-retry-focus.test.tsx, which is the catalog AC18 guard (its header says so), and
+changes several-courses.spec.ts:169, the E3 test of AC11 and AC14, whose Tab order includes the prerequisite links
+that progress can now remove. None of these ACs has a row, so the tester would copy a short list again (#409, #445).
+Rule: Before handing over a conformance list, grep every file and test the design edits for `AC<n>` and give each
+AC found a row, even when the answer is "unchanged, guarded by <test>".
+
+### 2026-12-17: Evidence plan relied on a re-run of #503's CI to test code merged after it (#217, judge_design round 1, operations)
+The design's two-course proof was "#503's CI re-run after merge". A GitHub re-run reuses the GITHUB_SHA and
+GITHUB_REF of the original event, so a re-run of #503's pull_request run checks out the old merge commit of
+e1663ce into the old main, without D1, and E1 fails the same way. Only a new pull_request event (main merged into
+#503's branch, or a push to it) builds a merge commit that holds the fix.
+Rule: When evidence depends on another PR's CI seeing a change merged later, plan a new run on an updated head
+(update the branch, then read the new run's SHA), never a re-run of an existing run.
+
+### 2026-12-17: Evidence plan named reporter outputs that a green CI run does not keep (#217, judge_design round 2, operations)
+Section 4 (V1) and section 8 said to read "E1 ran and passed, expecting two ids" from the github annotations or
+`apps/web/test-results/course-unreadable.json`. The github reporter names no passed test (playwright.config.ts:114), the
+e2e-report artifact holding that JSON is uploaded only `if: failure()` (ci.yml:543-552), and no reporter records the
+expected array of a passing assertion. On the green run the plan needs, none of the named sources exists.
+Rule: For every evidence source an evidence plan names, check in ci.yml that it is printed or uploaded on a passing run,
+and say how each claimed value (count, ids) is read from it.
+
+### 2026-12-17: Green-run count criterion left out the setup project (#217, judge_design round 3, operations)
+Round 3 made E1's proof "course-unreadable report counts prints unexpected=0 skipped=0 with expected equal to the
+number of tests in course-unreadable.spec.ts plus course-states.spec.ts". Those files hold 15 + 13 = 28 tests, but the
+chromium project depends on setup (playwright.config.ts:129), so the run and its JSON stats also count
+auth.setup.ts: `--list` prints "Total: 29 tests in 3 files", and #503's red run had 28 passed + 1 failed. A green run
+prints expected=29, which the stated rule reads as a mismatch.
+Rule: When a count is the evidence, take the expected number from `playwright test --list` of the exact CI command,
+dependency projects included, and write that number into the plan.
