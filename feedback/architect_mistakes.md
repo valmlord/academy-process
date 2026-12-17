@@ -7738,3 +7738,74 @@ changes several-courses.spec.ts:169, the E3 test of AC11 and AC14, whose Tab ord
 that progress can now remove. None of these ACs has a row, so the tester would copy a short list again (#409, #445).
 Rule: Before handing over a conformance list, grep every file and test the design edits for `AC<n>` and give each
 AC found a row, even when the answer is "unchanged, guarded by <test>".
+
+### 2026-12-17: Quiz answer-key guard planned as a string canary in `correct` (#36, judge_design round 1, security)
+The design guarded "correct never reaches the browser before pass" with a CANARY string in the fixture's
+`correct` list. `correct` holds option ids, the QuizFile refinement requires every one to be an option id, and
+option ids are sent to the browser as the answer vocabulary. So the canary either appears in a correct view
+(the test fails on good code and gets dropped) or the fixture is not a valid QuizFile (the view is never built
+and the test passes vacuously). The 24-char e2e fragments cannot see short ids either, so the key leak had no
+guard that could fail.
+Rule: A leak guard for a value that is also public in another role (ids, indices, order) is structural or
+differential (views of two quizzes differing only in that value are equal), never a string canary.
+
+### 2026-12-17: "Shipping quiz only changes evaluations written from now on" with a startup recompute in place (#36, judge_design round 1, operations)
+Design section 2 D1 said there is no recompute and shipping the kind affects only new writes. The web start
+recomputes every lesson_progress row (lib/progress/recompute.ts, ADR-0007 rule 7 step b), and the research
+had noted it. With quiz counted, a stored not-passed lesson whose command check is closed and whose quiz is
+untouched derives in-progress, so the first start of the new image moves it from not-passed to in-progress
+with no learner action (probe: base derives not-passed, the section 4 rules derive in-progress). Only the
+completed case was pinned (I-q11). Separately, section 7's list of tests that change missed
+e2e/lesson.spec.ts:230-231 (exact tab list on the first lesson, which has a quiz) and
+course-pages.test.tsx PG3 (10.4 ran `vitest run lib components`, not app/).
+Rule: When a change alters what a rule counts, say what the startup recompute does to each stored status on
+the first start and pin each transition with a recompute integration test; measure the red-test list over
+the whole suite (`pnpm test` and the e2e specs that assert exact tab or count lists), not chosen folders.
+
+### 2026-12-17: Client state of the quiz panel placed in an unmounting Radix tab (#36, judge_design round 1, architecture)
+Section 6 puts the controlled QuizPanel (answers and the QuizView a send returns) inside a new TabsContent of
+lesson-tabs.tsx. Those TabsContent carry no forceMount, and Radix unmounts inactive tab content, so switching to
+Задание or Проверки and back (or "Пройти квиз") remounts the panel from the page-load QuizView: unsent answers are
+lost (quiz.md "Requirements for #36" item 9, AC54 last clause, not in the gap list) and after an answered send the
+panel shows the old attempt number, whose next send is refused as "квиз изменился в другой вкладке". Separately,
+5.3 b (insertLessonStarted) runs before the refused/invalid branches, so an invalid or crafted first send writes
+enrollment and an in-progress lesson_progress row against grid row 10 and the ADR-0007 #36 item 2 "writes nothing";
+and check-run-page.ts / check-run.spec.ts edits sit in commit 3 while quiz ships in commit 2.
+Rule: For every client component placed in a tab panel, say where its state lives across an unmount (Radix
+unmounts inactive TabsContent); write nothing (progress row included) before the last refuse/invalid branch; put
+every test a shipped-set change turns red into the commit that changes the set.
+
+### 2026-12-17: Commit-2 e2e red list missed the unscoped check row locator (#36, judge_design round 2, operations)
+Section 7.1 built the e2e list of commit 2 by grepping specs and helpers for counts, tab lists and status texts, not
+for locators that assume one counted check. check-run.spec.ts:91-100 `openCheckRow` uses
+`page.locator("[data-check-row]")` and `"[data-check-row] + div"` with toBeVisible and click. Counting the quiz gives
+intro-cost-economics two check rows (check-rows.tsx:45-46 renders counted checks only), and a Playwright probe with
+two rows fails "strict mode violation: locator('[data-check-row]') resolved to 2 elements". E-check-fail (:117) and
+E-check-pass (:234) go red in commit 2 and stay red after commit 3, which still shows the quiz row in Проверки.
+Rule: When a change adds counted checks to a lesson an e2e spec uses, grep every spec and helper for unscoped
+selectors of per-check elements (`[data-check-row]`, row panels) as well as for count texts, and put each edit in the
+commit that adds the check.
+### 2026-12-17: Evidence plan relied on a re-run of #503's CI to test code merged after it (#217, judge_design round 1, operations)
+The design's two-course proof was "#503's CI re-run after merge". A GitHub re-run reuses the GITHUB_SHA and
+GITHUB_REF of the original event, so a re-run of #503's pull_request run checks out the old merge commit of
+e1663ce into the old main, without D1, and E1 fails the same way. Only a new pull_request event (main merged into
+#503's branch, or a push to it) builds a merge commit that holds the fix.
+Rule: When evidence depends on another PR's CI seeing a change merged later, plan a new run on an updated head
+(update the branch, then read the new run's SHA), never a re-run of an existing run.
+
+### 2026-12-17: Evidence plan named reporter outputs that a green CI run does not keep (#217, judge_design round 2, operations)
+Section 4 (V1) and section 8 said to read "E1 ran and passed, expecting two ids" from the github annotations or
+`apps/web/test-results/course-unreadable.json`. The github reporter names no passed test (playwright.config.ts:114), the
+e2e-report artifact holding that JSON is uploaded only `if: failure()` (ci.yml:543-552), and no reporter records the
+expected array of a passing assertion. On the green run the plan needs, none of the named sources exists.
+Rule: For every evidence source an evidence plan names, check in ci.yml that it is printed or uploaded on a passing run,
+and say how each claimed value (count, ids) is read from it.
+
+### 2026-12-17: Green-run count criterion left out the setup project (#217, judge_design round 3, operations)
+Round 3 made E1's proof "course-unreadable report counts prints unexpected=0 skipped=0 with expected equal to the
+number of tests in course-unreadable.spec.ts plus course-states.spec.ts". Those files hold 15 + 13 = 28 tests, but the
+chromium project depends on setup (playwright.config.ts:129), so the run and its JSON stats also count
+auth.setup.ts: `--list` prints "Total: 29 tests in 3 files", and #503's red run had 28 passed + 1 failed. A green run
+prints expected=29, which the stated rule reads as a mismatch.
+Rule: When a count is the evidence, take the expected number from `playwright test --list` of the exact CI command,
+dependency projects included, and write that number into the plan.

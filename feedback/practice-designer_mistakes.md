@@ -377,6 +377,56 @@ Rule: After the code is written, grep every function a Rule L row names and conf
 verdict happens in one of them; add any helper that does a learner read. A docstring that describes a returned flag
 states its value on every return path.
 
+### 2026-12-17: A Select TWO explanation named an untaught tool that casts doubt on the other key (#217, judge_content round 1, pedagogy)
+07 L2 Q7 `ccd-no-shell` keys `disallowedTools: ["Bash"]` as enough on its own to stop every shell command. Its
+explanation, to justify key c, says "хук с matcher Bash видит и команды инструмента Monitor", so Monitor also runs shell
+commands. Neither the theory nor the explanation says whether removing Bash also stops Monitor, so the learner reading
+the feedback cannot tell whether key b meets the stem. The same explanation leans on "mod из плагина", which the theory
+no longer teaches (the mods line was removed after the student run).
+Rule: Every fact an explanation adds is read against each key of the item. If it names another path to the
+forbidden action (another tool, another mode), state from the source whether each key closes that path, or keep the
+fact out and narrow the stem so the path does not exist. An explanation teaches no concept the theory never introduced.
+
+### 2026-12-17: A rework near-miss whose refuting fact the theory does not state (#217, judge_content round 1, pedagogy)
+The post-student rework added 07 L3 Q2 option a, "a short-lived `org:admin` token instead". Only the explanation says
+such a token "тоже can't call Claude"; the theory introduces the token as a replacement for the standing Admin key
+(`03-api-keys/theory.md:31-32`) and never says what it cannot do. A learner who reads "вместо постоянного admin-ключа"
+as "the safer form of the same credential" has no taught fact to rule it out.
+Rule: When a rework turns a strawman into a near-miss, quote the theory line that refutes the new distractor before
+keeping it; if there is none, ask the lesson-author for the line in the same round.
+
+### 2026-12-17: Two Select TWO distractors whose stated reason fits a key as well (#217, judge_content round 1, assessment)
+07 L4 Q9 `ccd-redteam-eval`: the design's distractor was "measure only attack success". The post-student rework dropped
+the "only" to remove a surface marker, and c now reads "Score releases by the share of injection cases blocked, aiming
+at 100%". Nothing in c excludes d (benign documents), and c describes the same run as key a (a red-team set scored per
+release; the stem's sprints are the releases), so {c, d} is as defensible as {a, d}. The explanation's reason for c
+("доля заблокированных атак этого не покажет") applies to key a too. 07 L1 Q3 `ccd-email-layers` d ("Strip URLs and
+HTML tags"): the design gave two reasons, plain-text instructions survive and function degrades; the explanation kept
+only the first, which also holds for key a (JSON encoding does not remove a plain-text instruction either).
+Rule: For every distractor of a Select TWO item, write the reason it is wrong and check that the same sentence is false
+of each key. When a rework removes a marker word ("only", "never") from a distractor, re-check that the option still
+contradicts a key; if it no longer does, change what the option claims, not only its wording.
+
+### 2026-12-17: A rework distractor that the docs make correct for the tool the stem names (#217, judge_content round 1, accuracy)
+06 L3 Q8 `ccd-overtriggering` names `web_search`, the name of Anthropic's server tool. Its definition takes no
+`description` (web-search-tool: type, name, max_uses, domains, user_location), and the page says "Triggering is
+steerable through your system prompt". The rework added option b (eval cases plus a system prompt line saying when not
+to search), which is what the docs prescribe for that tool, while the key asks to edit a description that tool cannot
+have. 07 L3 Q7 `ccd-key-types` d ("A Workspace key is the key type that the exam guide calls a workspace-scoped key")
+is keyed false on an interpretation the guide never states, and a legacy Workspace key "works in the workspace it was
+created in", so it is scoped to one workspace in the docs' own sense.
+Rule: For every tool, key type or term a stem or option names, check whether the docs already define something by that
+exact name and read its page before keying; and never key a distractor false on what a source "means" when the source
+does not say it.
+### 2026-12-17: The reference solution shipped inside checks/ (#217, student phase)
+
+Found by the student cheater run on seven-twenty L02: the platform copies the whole lesson `checks/` dir into the
+container (services/workspace/src/course/checks.ts), and learner code finds it from the grader's command line
+(`ps` or /proc/<ppid>/cmdline), so a loop-less harness.py imported `checks/reference/harness.py` and passed. The
+2026-10-27 rule named this cheat, but the reference still sat in `checks/` and the earlier demonstration never ran it.
+Rule: Keep a reference solution outside `checks/` (lesson-root `solution/`), since the grader never needs it, and run
+the read-the-reference cheat against a copy of exactly what the platform ships before calling a command check done.
+
 ### 2026-12-17: The interleave fix was checked against one index-ignoring reader only (#217, judge_content round 1, assessment)
 After the student found an index-ignoring reader passing, `render_events` interleaves two blocks in S2a/S2b, and
 `check_limits` requires only that the follower's first delta precede the lead's last delta. The follower's first chunk
