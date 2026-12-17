@@ -455,3 +455,25 @@ container (services/workspace/src/course/checks.ts), and learner code finds it f
 2026-10-27 rule named this cheat, but the reference still sat in `checks/` and the earlier demonstration never ran it.
 Rule: Keep a reference solution outside `checks/` (lesson-root `solution/`), since the grader never needs it, and run
 the read-the-reference cheat against a copy of exactly what the platform ships before calling a command check done.
+
+### 2026-12-17: The interleave fix was checked against one index-ignoring reader only (#217, judge_content round 1, assessment)
+After the student found an index-ignoring reader passing, `render_events` interleaves two blocks in S2a/S2b, and
+`check_limits` requires only that the follower's first delta precede the lead's last delta. The follower's first chunk
+is the empty `partial_json` half the time, and the lead's remaining deltas can all land before or all after the
+follower's, so the "interleave" is often sequential or nested. A reader that routes `input_json_delta` to the last
+opened tool block (stops by index) passed 33 of 400 seeds, to the first open tool block 21 of 400, and a by-type LIFO
+reader 9 of 400; the real grader exits 0 on seeds 1003, 1004, 1005, 1015, 1037 and 1049. The fix was verified only
+against the student's "current block" reader, which crashes on S2a every time.
+Rule: When a stream is shaped to defeat a shortcut class, write every member of the class (last open, first open, last
+open of the delta's type; stops by position and by index) and run each over at least 400 seeds. The limit check
+asserts the effect, not the order of first and last events: while both blocks are open, a non-empty delta of each
+arrives.
+
+### 2026-12-17: A quiz stem was reworded away from the design and now selects the keys by form (#217, judge_content round 1, assessment)
+Design 13.0 gives 3.3 Q3 as "Which TWO responses may not match the schema, even with `output_config.format`?". The
+quiz says "which TWO responses have a `stop_reason` that warns the body might not match the schema?". The keys are the
+only two options written as `stop_reason: "..."`; "A cache-hit response" names no stop reason, and "an `end_turn`
+response" names the normal one, so the stem alone rules out both distractors. The change was not in the quiz stats or
+the plan.
+Rule: Stems are copied from the design. A stem change goes through the stem-alone sweep (read the new stem against each
+option) and is listed in the stats file with its reason.

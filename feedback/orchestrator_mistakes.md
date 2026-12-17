@@ -2597,3 +2597,11 @@ carried a wrong line number (:87) that I forwarded from a judge without a grep.
 Rule: when CI is the only evidence, the architect brief already names, checked in ci.yml and playwright.config.ts: the
 event that produces the run (a new push or update-branch, never a re-run), the exact step and the line it prints on a
 green run, and the number from `--list` of that step's exact command. A line number I forward is one I grepped.
+
+### 2026-12-17: judge_design for modules 02-03 of seven-twenty needed five rounds (#217)
+Round 1 and 2 went 0/3, round 3 and 4 went 2/3, mostly on quiz form: distractors ruled out by their own stem, the key
+being the longest option, and two forced content lines found only in round 4. The architect brief listed the quiz
+rules, but nobody ran a length and position scorer until the student phase, where picking the second-longest option
+still passed 5 of 8 quizzes.
+Rule: for a module with quizzes, the design phase includes the option table with lengths and key positions, and I
+run the quiz scorer on it before judge_design, so form problems are fixed before the judges spend a round on them.

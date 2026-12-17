@@ -1262,6 +1262,18 @@ for each promise in task.md, trace every early return in the grader before the r
 claim, point at the cap in the design; grep all copies of shared files for the function names the change stops
 calling.
 
+### 2026-12-17: Opening failures replayed as quiz item 1; an amendment dropped the only item for an outcome axis (#217, judge_design round 1, pedagogy)
+In the m02-03 design, six of the seven quiz lessons open with a failure that one of their own items repeats with
+the nouns changed (2.1 Q1, 2.3 Q1/Q4, 2.4 Q1/Q3/Q9, 3.1 Q1, 3.2 Q1, 3.4 Q1), so those items test recall of the theory's
+walkthrough, not transfer. The section 11 amendment replaced 3.4 Q5's caching key and left no item on the cost axis that
+P-O4 names, and the stem still has its cost cue. O1 and P-O2 kept "понимание" and "Знает". 3.3 Q8 keys the screen-refusal
+rule, which neither 3.2 nor 3.3 lists in its content. Section 7 says module 03 re-grades nothing from 01 L05, but 3.1 Q5
+keys the log-flood subagent case from `ccd-trace-log-flood`.
+Rule: For every quiz lesson, put the opening failure next to each item stem and change one of them if they share the
+symptom and the trigger. After any amendment that changes a key, re-run the outcome-to-item map for every axis the
+outcome text names. Grep every outcome for "понима" and "знает". Check every keyed fact against the content list of
+that lesson or of a prerequisite. Diff each overlap claim against the earlier module's quiz keys.
+
 ### 2026-12-04: Round 2 permission sweep left out "other may read, not search", and the copy_contract size was not sketched (#278, judge_design round 2, accuracy)
 The r2 D1.1 sweep used four kinds (unreadable file, dir 000, FIFO 200, socket) and then said "no cell turns a
 message or a skip into a traceback". A directory the grader may list but not search (other r without x, e.g. 0744)
@@ -1515,3 +1527,75 @@ Q3 is 107 vs 109 only if "(that message is gone with the session)" stays in the 
 same pattern the round moved out of L01 Q3 and L04 Q3.
 Rule: After a length fix, measure every sketched option of the quiz (a one-line script) and list the key/longest
 distractor lengths per item in the round notes; a key's reason goes to the explanation, never into the option.
+
+### 2026-12-17: Shortcut table claimed "every seed" for rows a random draw can skip (#217 modules 02-03, judge_design round 1, assessment)
+The stream-reader design drew S1's stop reason from {end_turn, stop_sequence} and S3's from {max_tokens,
+model_context_window_exceeded}, and let S1 have one text block. A mapping that forgets `stop_sequence` or
+`model_context_window_exceeded`, a reader that never fills `stop_sequence`, and a shared text buffer each pass about half
+the seeds. No stream drops after a `max_tokens` or `refusal` `message_delta`, so "truncated/refused need `message_stop`"
+(R1) is caught on no seed. Decoy positions around `message_start`/`message_stop` were left open. Quiz keys again carried
+their reasons ("because...", "; resending hits the same limit"), the round-4 failure of module 01, and one distractor
+carried its own verdict "(400 on 5.5)".
+Rule: For every value a requirement enumerates (each stop reason, each status, each non-complete path with and without
+the terminal event) name the stream that always carries it; a random draw between two values never counts as a catcher.
+Pin decoy positions in the spec. Before the judge round, strip reasons from quiz options into explanations and check the
+uniquely-longest and uniquely-shortest counts per quiz.
+
+### 2026-12-17: Distractors that the docs say work, a key the docs contradict, and D1 samples dropped from the ban (#217 modules 02-03, judge_design round 1, accuracy)
+The m02-03 design keyed 2.2 Q1 "input and cache token counts arrive in `message_start`" for a cost dashboard, but the
+streaming page's web-search example has `message_delta` usage with `input_tokens` 10682 against 2679 in `message_start`.
+Three distractors are documented fixes: 2.4 Q4 "raise the client timeout" (Python SDK: overriding `timeout` disables the
+pre-send `ValueError`), 3.4 Q9 "pin `anthropic-version: 2023-06-01`" (still a listed version, the 400 is 2026-10-21 only),
+3.4 Q6 "restate the TODOs in every user turn" (the same restating that 3.1 Q4 keys). 3.2 Q7 keys "run the regression set on
+every prompt change" with no doc sentence behind it, against the design's own rule 3. Rule 1 banned only D2's samples,
+though module 01's design also banned D1's (Batches for overnight jobs, prompt injection isolation), and 2.1 Q7/Q8 and
+3.2 Q4 sit on those.
+Rule: For every distractor, ask "does a doc page name this as a way to make it work?" and search the SDK and versioning
+pages before keeping it. For every key about where a value arrives, read every example payload on the page, not the
+summary sentence. Copy the sample-item ban from the previous module's design, both guide versions.
+
+### 2026-12-17: A new opening named no fix, and the fix it implies contradicts two items of the same quiz (#217 modules 02-03, judge_design round 2, pedagogy)
+Round 2 gave 3.1 a new opening: one customer-research agent reads 60 interview transcripts in its own context, and
+the synthesis misses facts from the early interviews (context rot). Then "the theory walks this, then shows context
+editing as a configuration". It never says what fixes the opening. Read the way it is written, the fix is context
+editing. But clearing deletes the old transcript results, and 3.1 Q7 keys exactly that: findings that live only in old
+tool results are lost. The new 3.1 Q5 distractor "a broad research question across many independent sources, so one
+agent reads them all one after another in its own context" is the shape the lesson's own worked case uses. A learner
+who followed the theory can defend that distractor.
+Rule: Every new opening names its fix in one line. Walk that fix against every key and every distractor of the same
+quiz. The fix must not be an option the quiz marks wrong, and it must not be the trigger of another item's failure.
+
+### 2026-12-17: Distractor fixes made items answerable from the stem (#217, judge_design round 2, assessment)
+The C3 fix for 3.4 Q9 added a stem constraint that rules out two of three distractors; the A8 fix for 2.4 Q4 kept a
+distractor that repeats the retry the stem already shows failing; the new 3.2 Q7 stem ("re-run its eval on every prompt
+change") contradicts a distractor, and both of its distractors are hand grading against two automated keys. The new
+"no reasons in options" rule was applied to keys only while new distractors added "so ...", "because ..." and "whose ...".
+Rule: After editing a stem or an option, reread each distractor against the stem alone and against the keys; none may be
+excluded by the stem's own words or by a theme split, and any option rule is grepped over every option line.
+
+### 2026-12-17: Reasons moved from options into explanations without checking them against the helper and the page (#217 modules 02-03, judge_design round 2, accuracy)
+Round 2 moved option reasons into explanations. Two came out wrong. 3.3 Q1's explanation says "`minimum` in the schema gives a
+400", but the stem's TS `jsonSchemaOutputFormat()` transforms the schema by default: it moves `minimum` into the description,
+sends no constraint and validates nothing, so there is no 400 unless the schema is sent with `{ transform: false }` or raw. The
+new 3.2 Q5 cites "Prompting best practices" for two quotes that are on Using the Messages API (Prefill, Alternatives to a
+prefill). The 2.4 Q4 explanation also took "streaming is required above `max_tokens` 21,333" from research without a quote.
+Rule: A reason moved into an explanation is a new claim. Check it against the exact helper or setting the stem names, with
+its defaults, and put the source page that holds the quoted sentence in the explanation, not the lesson's general source.
+
+### 2026-12-17: 13.2 claimed no lengthened distractor is ruled out by its stem (#217, judge_design round 3, assessment)
+13.2 says of every lengthened distractor "none is ruled out by its stem", and 13.8 lists only four items. 2.2 Q6 d1
+("Retry the same conversation ...") repeats what the stem shows failing, 3.4 Q4 d2 ("every week") contradicts "prices
+change hourly", and six more unchanged items have the same flaw (2.2 Q5, 2.3 Q5, 2.4 Q2, 2.4 Q5, 3.1 Q1, 3.2 Q4).
+Rule: Before writing "none is ruled out by its stem", read every option of every item with only its stem beside it and
+list each option that repeats an action the stem shows failing or breaks a constraint the stem states.
+
+### 2026-12-17: Forced content lines added for two new distractors, not for the other two that need one (#217 modules 02-03, judge_design round 4, pedagogy)
+Round 4 added forced content lines for the new 2.3 Q5 d3 (auto memory) and 3.1 Q1 d1 (`tool_uses` trigger), but not
+for two other changed items whose deciding fact no lesson teaches. 3.4 Q4: the stem was cut to name no window, and the
+explanation itself says the cache does not make prices stale, so d1 and d3 are wrong only because 2 million tokens exceed
+the current 1M-token windows. The 3.4 content says "size against the window" and gives no current size; no earlier
+lesson does either. 2.4 Q2 d2 ("Retry at the start of the next clock minute") is decided by the token bucket
+("continuously replenished ... rather than being reset at fixed intervals"), and the 2.4 content only lists `retry-after`.
+Rule: For every changed option, write down the sentence that decides it, then find that fact in the content bullets of
+the item's lesson or an earlier one. If it is only in the explanation, add a forced content line, for every item, not
+only for the ones a judge named.
