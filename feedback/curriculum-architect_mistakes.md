@@ -1330,3 +1330,41 @@ repeated frustration is sentiment-based escalation, which the same statement cal
 Q6 uses as a distractor.
 Rule: When a round adds a paraphrase of a guide bullet, quote the bullet next to it in the design and check that the
 condition (who does what, which signal triggers) is the bullet's, not a near synonym.
+
+### 2026-12-17: O3 names error tolerance, no item is decided by it (#217, judge_design round 1 of the Developer pass, pedagogy)
+
+plans/217-dev-module-01.md section 1, O3: "Для набора требований (бизнес-требования, допустимость ошибок, аудит)
+выбирает workflow или агента"; D2 S-A names "error tolerance" as one of the three criteria. The O3 map assigns
+"workflow vs agent" to L03 Q1, Q2, and L05 Q7 is the transfer item, but Q1 and L05 Q7 are decided by audit and fixed
+steps, Q2 by unpredictable steps and environment feedback. Error tolerance appears only in L01 and L03 theory, so a
+learner who never weighs it passes O3. The design still says every outcome clause has a named item.
+Rule: For an outcome clause that lists criteria, name for each criterion one item whose stem makes that criterion
+the deciding constraint, before writing "walk of every outcome clause done".
+
+### 2026-12-17: L05 Q8 made a Managed Agents custom tool the reason to leave the cloud environment (#217, judge_design round 2, accuracy)
+Round 2 rewrote Q8 so that a new custom tool "served by the company's own worker" must reach a non-routable inventory
+service, with the key "switch to a self-hosted sandbox". In a cloud environment a custom tool is not run by Anthropic:
+"Claude does not run a custom tool itself. It emits a structured request, your code runs the operation" (managed-agents/tools).
+Your application can run inside your network and reach the service with no environment change, and a worker exists only
+in a self-hosted environment, so the stem contradicts itself and the key is not the necessary fix. The self-hosted reason
+in choosing-an-environment is the agent's bash and file tools running inside your network.
+Rule: Before keying a runtime choice on where a tool runs, check on the docs which side executes that tool type
+(built-in sandbox tool, custom tool, MCP) in each environment, and make the stem need the one that only the key provides.
+
+### 2026-12-17: Round 2 lengthened distractors but left a multiple whose two keys are its two longest options (#217, judge_design round 2, assessment)
+Round 2 lengthened the sketched distractors of L05 Q1, Q2, Q3, Q5, Q6 and Q9 but not Q4 (Select TWO): the keys "clear or
+prune old tool results so they stop filling the window" and "delegate the log reading to a subagent that returns only a
+summary" against "raise `max_tokens`" and "switch to a smaller, faster model". Picking the two longest passes the item,
+and with Q7 and Q10, whose keys are also the longest as sketched, the quiz breaks the at-most-2 rule.
+Rule: When a round fixes option length, walk every item of the quiz, multiples included; in a Select TWO item the two
+keys must not be the two longest options.
+
+### 2026-12-17: Round 3 kept four L05 keys uniquely longest as sketched (#217, judge_design round 3, assessment)
+Round 3 fixed Q4 and Q10 and wrote "Only Q7 (and at most one more) may keep a uniquely longest key", but the sketches
+still break it. Measured on the sketched text (characters, key first): Q1 111 vs 53/48/46, Q2 120 vs 77/71/70,
+Q7 119 vs 80/70/85, Q8 200 vs 114/111/68, the last right next to "The key is not the uniquely longest option".
+Q3 is 107 vs 109 only if "(that message is gone with the session)" stays in the option. The keys carry their reason
+("; the subagent does not see the parent's history", "(and any custom tools a worker serves) ... agent loop"), the
+same pattern the round moved out of L01 Q3 and L04 Q3.
+Rule: After a length fix, measure every sketched option of the quiz (a one-line script) and list the key/longest
+distractor lengths per item in the round notes; a key's reason goes to the explanation, never into the option.
