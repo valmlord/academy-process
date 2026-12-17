@@ -182,6 +182,21 @@ the function it summarises.
 Rule: A table cell that summarises which cases a function refuses and which it skips is written from that function's
 code, every branch and every early `continue`, and read against the design's own list of cases, also during a merge.
 
+### 2026-12-17: The "Правила курса" list of 05/L02 task.md left out rules that are stricter than the MCP spec (#217, judge_content round 1, assessment)
+The list says it holds the rules of this course that are not MCP spec, but R1's "a server-written request or
+notification (any line with `method`) fails" is not in it, while the 2026-07-28 stdio page forbids only requests ("MUST
+NOT write JSON-RPC requests to stdout"). The 5 s per response and the 90 s total are course rules too. A learner reads
+the notification ban as MCP spec.
+Rule: Before publishing a "course rules, not spec" list, walk every failure condition of every requirement and put each
+one the cited spec does not say (MUST or SHOULD) into the list.
+
+### 2026-12-17: The "Правила курса" list of 05/L02 task.md calls a whitespace-only stdout line a course rule (#217, judge_content round 2, accuracy)
+The list opens with "Это правила этого курса, а не спецификации MCP 2026-07-28" and includes "пустая строка или строка из
+одних пробелов в stdout это провал". The 2026-07-28 stdio page already says "The server MUST NOT write anything to its
+stdout that is not a valid MCP message", and a line of spaces is such content. Round 1 asked for every rule the spec does
+not state; the fix overshot and also listed one the spec does state.
+Rule: For each entry of a "course rules, not spec" list, quote the closest MUST/SHOULD of the cited spec page next to it
+while drafting; if the spec sentence already covers the case, the entry leaves the list or says which part is the spec's.
 ### 2026-12-15: L05 said /compact "does not re-read files" without checking what survives compaction (#217, judge_content, accuracy)
 
 seven-twenty L05 theory.md:52-53 says `/compact` summarises the old history "а не перечитывает файлы". The author marked
@@ -201,3 +216,28 @@ behind: at an even pace you would be near item 22". The learner matches the numb
 the pace, so the item checks recall of one sentence instead of the outcome "посчитать темп".
 Rule: A worked example in theory.md never uses the numbers or the scenario of a quiz item of the same lesson. Before
 handing over, grep quiz.yaml for every number and keyword of each new example; if they match, change the example.
+
+### 2026-12-17: Cue sweep renamed a key's "thinking" to "extended thinking", a term the course defines as a 400 mode (#217, judge_content round 7, accuracy)
+
+The round-7 cue sweep changed ccd-mock2-judge-code-and-thinking key d from "Turn on thinking ..." to "Turn on extended
+thinking for the judge model that scores the tone" to drop a stem echo. The course uses "extended thinking" only for
+the `budget_tokens` mode, which returns 400 on 4.7 and newer (02/01 theory.md:69); 06/01 theory.md:62-66 and the
+develop-tests page say "thinking" ("Use a grader model with thinking on"). A learner who applies module 02 reads the key
+as a request that fails on current models, so the key's truth value became doubtful.
+Rule: A wording sweep never swaps a technical term for a near-synonym. Before replacing a term in an option, grep the
+course for the new term and keep it only if every lesson uses it in the same sense as the cited source.
+### 2026-12-17: Absolute "no hidden system prompt" in the API; an SDK-specific row taught as universal (#217, judge_content round 1, accuracy)
+
+2.3 theory.md:34 and quiz.yaml:18-19 say the API has no hidden system prompt at all ("есть только ваш"). The cited
+release notes say only that claude.ai's prompt updates "do not apply to the Claude API". The Tool use overview says the
+API "automatically includes a special system prompt" when `tools` is sent, and Structured outputs says Claude
+"automatically receives an additional system prompt" for the output format. The research (M4) had the injected prompt.
+2.2 theory.md:18-21 credits "No error event arrives" to Streaming messages (it is on Handle errors). It presents "Check
+that a `message_stop` event arrived" and "the iterator just ends" as general, but on the Claude API errors page they
+are the PHP SDK row; Python raises `httpx2.TransportError` there. The research said "PHP SDK note". theory.md:93 credits
+"The SDK doesn't retry an error in a stream." to Handle errors; it is on Claude API errors, which lesson.yaml does not
+list. 3.4 theory.md:39-41 and quiz Q3 present "convert the scan to text first" as the documented fix. Citations gives
+only the premise; the fix is the course's own inference.
+Rule: Before you widen a source sentence into "no X", "only Y" or "the docs advise", grep the API docs for the
+opposite. Keep the SDK or row qualifier that a quote carries, and name the page each quote really comes from. Label
+your own inferences as course inferences, not vendor guidance.

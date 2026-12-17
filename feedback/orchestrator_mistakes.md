@@ -2538,6 +2538,57 @@ design-shots.spec.ts skips without it, so judge_code round 1 failed 2/3 on a pro
 Rule: a fallback for evidence names the exact CI step and the env it needs, checked in ci.yml before the brief goes
 out; design shots come only from `isolated-stack.sh --design-shots`, and when that cannot run they are an open gap.
 
+### 2026-12-17: A practice grader needed three content rounds on one class: random draws that skip a branch (#217 m04-05)
+
+The module 05 MCP grader passed judge_design 3/3, but judge_content failed it twice on the same shape: a
+random choice decided which branch of a requirement got tested (the method of an R10 request, then a
+bad-_meta request whose missing `name` masked the missing _meta check), so a server that skipped one branch
+passed some seeds. The quiz side went the other way: setting the cheater scope for quizzes at the first
+student rerun (in-scope cue classes vs residuals such as elimination by stem facts) ended that loop in one
+more pass.
+Rule: in a practice-designer brief, require every randomized choice that selects a requirement branch to
+cover every branch on every run, every negative request to carry exactly one error, and one attacker per
+"skip branch X" with 20/20 runs, before the student phase. Fix the quiz cheater scope at the first cheater
+run that finds a cue, not after the rerun.
+### 2026-12-17: Quiz briefs asked for length and position balance only, so strawman distractors cost two extra passes (#217, modules 06-07)
+My practice-designer brief for the m06-07 quizzes named option-length caps and answer positions but not what a
+distractor must be. The student cheater then found hedge and absolute words only in distractors ("since" in 13
+distractors and 0 keys) and, in a judgement pass, 17 of 26 module 06 items with three options a generalist dismisses
+at a glance ("Delete the suite", "Leave it"). Two more quiz passes and a second student round followed, and the
+reworked near-misses then produced four of the six judge_content round 1 findings (a distractor made true by the
+rework, a reason that also hit the key).
+Rule: the first quiz brief asks for distractors that are near-misses wrong only by a fact the lesson teaches, with
+surface markers (hedges, absolutes, "since") spread over keys and distractors, and asks the student brief for a
+generalist judgement pass from round 1. After any distractor rework, the author re-reads each changed option against
+the key's own explanation: a reason that also holds for the key, or a dropped "only", is a new second key.
+### 2026-12-17: A resumed judge's verdict is a duplicate vote, so round 2 ran twice (#36)
+After judge_design round 1 failed 0/3 I sent round 2 to the same three judge agents with SendMessage. All three
+returned PASS, but judge-handback.sh logged each as `vote-dup` and the gate still read the round 1 FAILs, so I had to
+spawn three fresh judges for an official round 2 (which then failed 2/3 on a new finding the resumed operations judge
+had not looked for). The resumed round cost three agent runs and gave no countable vote.
+Rule: every judge round, a narrow one included, spawns fresh judges with the role file and the previous round's
+findings in a notes file; never resume a judge to re-vote. Spawn them with the session cwd in the worktree: from the
+notes folder phase-gate.sh refuses them ("needs an active pipeline").
+
+### 2026-12-17: The product size came in at about 1600 lines against a design estimate of 884 (#36)
+Commits 1 and 2 landed near their estimates, but commit 3 (the UI: panel, question, session hook, wrappers, load
+view) took about 1000 product lines against 444; the design sized each component by its happy path and the panel
+also carries the refused block, the blocked summary, focus handling and the result group the acceptance notes draw.
+The #35 entry already saw the same overrun in a page task. I accepted the size for the MVP rather than spend a trim
+round.
+Rule: for a UI commit, the architect brief asks for an estimate per drawn state and per AC the commit implements,
+not per component, and the coder brief sets a hard stop: report before writing past 1.3x the estimate.
+### 2026-12-17: My round-3 fix list contradicted itself, and three theory examples mirrored their items through judge_design (#217 module 08)
+The r2 findings I wrote for the architect said both "require no flag of any kind" and "keep the three allowed flags",
+so the architect had to pick one and say so. judge_design passed three theory examples that were a quiz item's own
+scenario with one noun changed (L2 `vendor/` vs Q6 `generated/`, L4 lint hook vs Q1, L1 cloud `env` vs Q8); the
+design even claimed "none of them matches a Q scenario". judge_content round 1 failed on them. Separately, the
+content-researcher and curriculum-architect have no Write tool, so every research and design pass came back as
+chat text that I had to save into plans/; one shell write by the researcher was blocked by the path-string guard.
+Rule: before a findings file goes to an author, read it for rules that conflict with each other and state the one
+that wins. In a design brief, ask the architect to put each theory example next to the stem of every item on the
+same mechanism and confirm a different decision is walked through. Expect plans/ outputs as chat text from roles
+without Write and save them verbatim with the BEGIN/END markers.
 ### 2026-12-17: Four design rounds on an evidence plan I could have pinned before the brief (#217 multi-course e2e)
 The design itself (three test files, about 20 LOC) passed every round. Every FAIL came from the evidence plan: round 1
 promised "#503's CI re-run" (a re-run keeps the old GITHUB_SHA), round 2 read E1's result from reporters that record
@@ -2562,3 +2613,21 @@ screenshots at 1440 and 375 in both themes, and the authors self-checked with th
 missing environment-less layout, the off-screen progress strip at 375 and two left edges.
 **How to apply:** for any page work, give authors and judges a screenshot script and a list of states, and state in the
 judge brief that "looks unfinished", "wall of text" and "unclear what to do next" may FAIL.
+### 2026-12-17: Eight content rounds on quiz option wording, two of them lost to a whole-file sweep (#217 module 09)
+The mock exams (70 items) passed design 3/3 and accuracy early, but judge_content took eight rounds, almost all on
+option-form cues: length ranks I had not asked to be measured beyond longest/shortest (3rd-longest key in 12/25),
+then word-count ranks, then key-only stem echoes and shared key-pair words. Each pedagogy round found two to six new
+cues. Round 7 told the fixer to sweep all 70 items against the judge's rule: 40 items were reworded, the round went
+0/3 with new echoes, broken word caps and an accuracy regression ("extended thinking"), and round 8 had to restore
+the round-6 wording rebuilt from the fixer's transcript, because nothing had been snapshotted.
+Rule: for quiz items, the first practice-designer brief already names every measurable cue with its cap (length rank
+in chars, chars without backticks and words, ties both ways; Select TWO rank pairs; key-only form, clause and stem
+echo by root; near-twin diffs) and the check scripts; before every fix round copy the quiz files to the scratchpad as
+that round's baseline and give judges the diff; fix rounds touch only the named items, never a whole-file sweep.
+### 2026-12-17: judge_design for modules 02-03 of seven-twenty needed five rounds (#217)
+Round 1 and 2 went 0/3, round 3 and 4 went 2/3, mostly on quiz form: distractors ruled out by their own stem, the key
+being the longest option, and two forced content lines found only in round 4. The architect brief listed the quiz
+rules, but nobody ran a length and position scorer until the student phase, where picking the second-longest option
+still passed 5 of 8 quizzes.
+Rule: for a module with quizzes, the design phase includes the option table with lengths and key positions, and I
+run the quiz scorer on it before judge_design, so form problems are fixed before the judges spend a round on them.
