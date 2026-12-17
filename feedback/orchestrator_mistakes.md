@@ -2528,3 +2528,12 @@ The design and the test report copied it for the design shots too, but ci.yml ne
 design-shots.spec.ts skips without it, so judge_code round 1 failed 2/3 on a promise no CI run could keep.
 Rule: a fallback for evidence names the exact CI step and the env it needs, checked in ci.yml before the brief goes
 out; design shots come only from `isolated-stack.sh --design-shots`, and when that cannot run they are an open gap.
+
+### 2026-12-17: Four design rounds on an evidence plan I could have pinned before the brief (#217 multi-course e2e)
+The design itself (three test files, about 20 LOC) passed every round. Every FAIL came from the evidence plan: round 1
+promised "#503's CI re-run" (a re-run keeps the old GITHUB_SHA), round 2 read E1's result from reporters that record
+nothing on a green run, round 3 counted 28 tests where the chromium project adds auth.setup.ts for 29. Round 2 also
+carried a wrong line number (:87) that I forwarded from a judge without a grep.
+Rule: when CI is the only evidence, the architect brief already names, checked in ci.yml and playwright.config.ts: the
+event that produces the run (a new push or update-branch, never a re-run), the exact step and the line it prints on a
+green run, and the number from `--list` of that step's exact command. A line number I forward is one I grepped.

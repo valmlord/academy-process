@@ -7738,3 +7738,28 @@ changes several-courses.spec.ts:169, the E3 test of AC11 and AC14, whose Tab ord
 that progress can now remove. None of these ACs has a row, so the tester would copy a short list again (#409, #445).
 Rule: Before handing over a conformance list, grep every file and test the design edits for `AC<n>` and give each
 AC found a row, even when the answer is "unchanged, guarded by <test>".
+
+### 2026-12-17: Evidence plan relied on a re-run of #503's CI to test code merged after it (#217, judge_design round 1, operations)
+The design's two-course proof was "#503's CI re-run after merge". A GitHub re-run reuses the GITHUB_SHA and
+GITHUB_REF of the original event, so a re-run of #503's pull_request run checks out the old merge commit of
+e1663ce into the old main, without D1, and E1 fails the same way. Only a new pull_request event (main merged into
+#503's branch, or a push to it) builds a merge commit that holds the fix.
+Rule: When evidence depends on another PR's CI seeing a change merged later, plan a new run on an updated head
+(update the branch, then read the new run's SHA), never a re-run of an existing run.
+
+### 2026-12-17: Evidence plan named reporter outputs that a green CI run does not keep (#217, judge_design round 2, operations)
+Section 4 (V1) and section 8 said to read "E1 ran and passed, expecting two ids" from the github annotations or
+`apps/web/test-results/course-unreadable.json`. The github reporter names no passed test (playwright.config.ts:114), the
+e2e-report artifact holding that JSON is uploaded only `if: failure()` (ci.yml:543-552), and no reporter records the
+expected array of a passing assertion. On the green run the plan needs, none of the named sources exists.
+Rule: For every evidence source an evidence plan names, check in ci.yml that it is printed or uploaded on a passing run,
+and say how each claimed value (count, ids) is read from it.
+
+### 2026-12-17: Green-run count criterion left out the setup project (#217, judge_design round 3, operations)
+Round 3 made E1's proof "course-unreadable report counts prints unexpected=0 skipped=0 with expected equal to the
+number of tests in course-unreadable.spec.ts plus course-states.spec.ts". Those files hold 15 + 13 = 28 tests, but the
+chromium project depends on setup (playwright.config.ts:129), so the run and its JSON stats also count
+auth.setup.ts: `--list` prints "Total: 29 tests in 3 files", and #503's red run had 28 passed + 1 failed. A green run
+prints expected=29, which the stated rule reads as a mismatch.
+Rule: When a count is the evidence, take the expected number from `playwright test --list` of the exact CI command,
+dependency projects included, and write that number into the plan.
