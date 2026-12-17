@@ -377,6 +377,35 @@ Rule: After the code is written, grep every function a Rule L row names and conf
 verdict happens in one of them; add any helper that does a learner read. A docstring that describes a returned flag
 states its value on every return path.
 
+### 2026-12-17: 04/L02 Q2 brought back the fast mode distractor that design round 1 had removed (#217, judge_content round 1, pedagogy)
+Design rule 1 says every concept in a stem, key or distractor is introduced in this lesson or an earlier one, and
+judge_design round 1 removed fast mode from 04/L02 Q2 for exactly that reason (fast mode is first taught in 04/L04).
+During the cheater rewrites option (a) became "Opus 5.5 with fast mode on, for up to 2.5x faster output". Neither
+04/L01 nor 04/L02 theory says what fast mode is or that it costs a premium, so on a latency-first stem a learner who
+read the page has no way to rule out a true speed claim. The explanation teaches it only after the attempt.
+Rule: After every distractor rewrite, grep each new term in the option (and in the stem) against this lesson's theory
+and earlier lessons in course order, and re-read the design's round-change list for terms a judge already removed
+before bringing one back.
+
+### 2026-12-17: The mcp-server grader drew the method of every R10 request at random, so a per-method gap passed (#217, judge_content round 1, assessment)
+`build_steps` picks the method of each of the four unsupported-version requests and each of the four missing-`_meta`
+requests with `rng.choice` over `server/discover`, `tools/list`, `tools/call`. A server that skips the version check for
+`server/discover` only (a plausible misreading: "discover is how a client learns the versions") passed 8 of 40 runs,
+about (2/3)^4; one that exempts `server/discover` from all `_meta` checks passed 3 of 40, about (2/3)^8. The attacker
+list covered "accept any version" and "check until the first success", both of which fail every run, but no attacker
+varied the check by method.
+Rule: When a requirement applies to every method (or every input class), the grader sends at least one case per method
+on every run (a shuffled cover, not independent draws), and the attacker list has one "skips it for method X" server
+per method, run on 20+ seeds.
+
+### 2026-12-17: The tools/call _meta cover counted cases that a second error masks (#217, judge_content round 2, assessment)
+The round-1 fix covers every method with a bad-`_meta` case, but `tools/call` without `params` or with `params: {}` also
+lacks `name`, so a server that never checks `_meta` on `tools/call` still answers -32602 from its name check. That server
+passed 7 of 20 seeds (101-120): every run where the cover gave `tools/call` only `no_params` or `empty_params`. It also
+broke task.md's own promise that R10 requests carry otherwise valid params. The round-2 attacker list had one "skips
+it for method X" server per method for the version check, but the `_meta` skip was only tried for `server/discover`.
+Rule: A case counts toward a cover only if the requirement under test is the sole error in it; run the per-method
+skip server for every method and every check the cover claims, not just the method round 1 named.
 ### 2026-12-17: A Select TWO explanation named an untaught tool that casts doubt on the other key (#217, judge_content round 1, pedagogy)
 07 L2 Q7 `ccd-no-shell` keys `disallowedTools: ["Bash"]` as enough on its own to stop every shell command. Its
 explanation, to justify key c, says "хук с matcher Bash видит и команды инструмента Monitor", so Monitor also runs shell

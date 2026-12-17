@@ -1274,6 +1274,40 @@ Rule: In a permission sweep, list the kinds by the grader's own permission bits 
 every listed directory, with the empty and the no-matching-name case, and state modes as the grader ("other")
 sees them. For a size estimate of a function copied N times, write the function once and count the diff.
 
+### 2026-12-17: Six bare fact stems and a batch key in the caching lesson before batch is taught (#217, judge_design round 1, pedagogy)
+
+The #217 m04-05 design set its own rule "each prompt opens with one or two sentences of its own situation", then gave
+six blueprints a bare recall stem with no decision in it: 04/L03 Q3 ("when is the 1-hour TTL worth it?"), 04/L04 Q3
+("what to expect from a submitted batch"), 05/L01 Q2 ("what does `strict: true` guarantee?"), 05/L02 Q6, 05/L03 Q3,
+05/L04 Q5 ("which TWO are true for Agent Skills?"). Both halves repeat earlier entries (2026-10-27, #15): 04/L03 Q3
+keys "batches can take longer than 5 minutes", but batch latency is introduced in 04/L04, and the concept table says so.
+Rule: After writing the quiz tables, walk every stem against the design's own scenario rule (a situation plus a choice
+the keyed fact decides) and every key and stem term against the concept-introduction list of earlier lessons.
+
+### 2026-12-17: R3 graded "whatever its method" with two `notifications/*` methods only; an auth key cited as MUST (#217, judge_design round 1, assessment)
+
+The #217 m04-05 practice requirement R3 says a message without `id` gets no response "whatever its method", but both
+graded notifications use a `notifications/` method, so a server that decides by `method.startswith("notifications/")`
+instead of by the missing `id` passes every run. Separately, 05/L03 Q3 keys "answer a tokenless request with 401 and a
+`WWW-Authenticate` header naming the resource metadata" under "Which TWO must", while MCP 2025-11-25 authorization says
+servers "MUST implement one of the following discovery mechanisms" (the header or a well-known URI), which breaks the
+design's own rule New 3 (facts true in both revisions).
+Rule: For each requirement that quantifies over inputs ("whatever", "any", "every"), list the attacker that keys on the
+one property all scenario inputs share and add a scenario without that property. For a "must" key, quote the MUST
+sentence from every revision the item claims to hold in.
+
+### 2026-12-17: task budget scoped "across all its turns"; an approval key resting on our own lesson; a "must" key that the spec lists as one option (#217, judge_design round 1, accuracy)
+
+04/L04 Q6 asks for a budget "across all its turns", but the Task budgets page says the budget "covers one agentic turn,
+also called an agentic loop" and a new user message without tool results starts a fresh one, so the stem teaches the
+wrong scope for the keyed feature. 05/L01 Q7 keys "a refusal goes back as a `tool_result` with `is_error: true`" on
+module 01 L02 rather than on a docs sentence; Handle tool calls has no sentence about a human denial. 05/L03 Q3 keys
+"401 with `WWW-Authenticate` naming the resource metadata" under "Which TWO must", while 2026-07-28
+authorization-server-discovery says servers "MUST implement one of the following discovery mechanisms" (the header or a
+well-known URI), the same as 2025-11-25.
+Rule: For every stem that names a scope or a unit (turn, request, loop, session), use the docs' own term and check it
+against the definition sentence on the keyed feature's page. A quiz key cites a primary-source sentence, never an
+earlier lesson of this course; when no sentence exists, take the fallback before the judge round.
 ### 2026-12-17: Theory openings that are an item's exact case; a drill item whose fact no theory teaches; a key that misses its stem (#217 m06-07, judge_design round 1, pedagogy)
 The design states "theory never solves an item's exact case" and then gives openings that do: 06 L2 recipe app (0
 errors, blank cards, HTTP 200 refusal) is Q2; 06 L3 "prompt B over A, 2 points, one run of 40 tasks" is Q1 (82 vs 84,

@@ -2538,6 +2538,18 @@ design-shots.spec.ts skips without it, so judge_code round 1 failed 2/3 on a pro
 Rule: a fallback for evidence names the exact CI step and the env it needs, checked in ci.yml before the brief goes
 out; design shots come only from `isolated-stack.sh --design-shots`, and when that cannot run they are an open gap.
 
+### 2026-12-17: A practice grader needed three content rounds on one class: random draws that skip a branch (#217 m04-05)
+
+The module 05 MCP grader passed judge_design 3/3, but judge_content failed it twice on the same shape: a
+random choice decided which branch of a requirement got tested (the method of an R10 request, then a
+bad-_meta request whose missing `name` masked the missing _meta check), so a server that skipped one branch
+passed some seeds. The quiz side went the other way: setting the cheater scope for quizzes at the first
+student rerun (in-scope cue classes vs residuals such as elimination by stem facts) ended that loop in one
+more pass.
+Rule: in a practice-designer brief, require every randomized choice that selects a requirement branch to
+cover every branch on every run, every negative request to carry exactly one error, and one attacker per
+"skip branch X" with 20/20 runs, before the student phase. Fix the quiz cheater scope at the first cheater
+run that finds a cue, not after the rerun.
 ### 2026-12-17: Quiz briefs asked for length and position balance only, so strawman distractors cost two extra passes (#217, modules 06-07)
 My practice-designer brief for the m06-07 quizzes named option-length caps and answer positions but not what a
 distractor must be. The student cheater then found hedge and absolute words only in distractors ("since" in 13
