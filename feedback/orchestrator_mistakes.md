@@ -2528,3 +2528,11 @@ The design and the test report copied it for the design shots too, but ci.yml ne
 design-shots.spec.ts skips without it, so judge_code round 1 failed 2/3 on a promise no CI run could keep.
 Rule: a fallback for evidence names the exact CI step and the env it needs, checked in ci.yml before the brief goes
 out; design shots come only from `isolated-stack.sh --design-shots`, and when that cannot run they are an open gap.
+
+### 2026-12-17: judge_design for modules 02-03 of seven-twenty needed five rounds (#217)
+Round 1 and 2 went 0/3, round 3 and 4 went 2/3, mostly on quiz form: distractors ruled out by their own stem, the key
+being the longest option, and two forced content lines found only in round 4. The architect brief listed the quiz
+rules, but nobody ran a length and position scorer until the student phase, where picking the second-longest option
+still passed 5 of 8 quizzes.
+Rule: for a module with quizzes, the design phase includes the option table with lengths and key positions, and I
+run the quiz scorer on it before judge_design, so form problems are fixed before the judges spend a round on them.

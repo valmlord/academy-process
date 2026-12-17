@@ -69,3 +69,22 @@ closes MCP", named only `--disallowedTools "mcp__*"`, `--bare` and `--strict-mcp
 the closed set of accepted closures and rejected `--safe-mode`, a documented form with the effect.
 Rule: When a finding enumerates the ways to get an effect, grep every CLI row for the effect's noun ("MCP", "hooks",
 "permissions") and cross-check it against your own tables in the same file. Say "complete list" only after that grep.
+
+### 2026-12-17: Streaming usage recorded from one summary sentence, not the example payloads (#217 modules 02-03, judge_design round 1, accuracy)
+
+M5 said cache usage fields "in streaming ... are in `message_start`" and M1 showed only `{"output_tokens": 15}` in
+`message_delta`. The streaming page's web-search example has `message_delta` usage with `input_tokens`,
+`cache_creation_input_tokens`, `cache_read_input_tokens` and `server_tool_use`, and its `input_tokens` (10682) differs from
+`message_start`'s (2679). The architect keyed "input and cache counts arrive in `message_start`" for a cost dashboard.
+Rule: For any "field X arrives in event Y" finding, read every example stream on the page and record each event that
+carries the field, with any example where the values differ.
+
+### 2026-12-17: A threshold cited to a page that no longer has it, stated as "required" (#217 modules 02-03, judge_design round 2, accuracy)
+
+M3 recorded "SDKs require streaming when `max_tokens` is greater than 21,333 (thinking page)" as verified. The current
+Extended thinking and Thinking pages have no 21,333 figure; it survives only in an older docs.anthropic.com copy. The
+current Python SDK page says the pre-send `ValueError` fires when a non-streaming request is expected to take longer than
+about 10 minutes and that overriding `timeout` disables it, so "required" is false as well. The architect copied the figure
+into the 2.4 theory and into the new 2.4 Q4 explanation.
+Rule: Every number recorded as verified carries a verbatim quote from the page named in its source line, fetched on the
+checkedAt date; a figure found only in search snippets or an old docs host is marked "not on the current page".

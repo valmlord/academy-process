@@ -181,3 +181,19 @@ below `.claude/rules` is skipped. The row was newly written while resolving a me
 the function it summarises.
 Rule: A table cell that summarises which cases a function refuses and which it skips is written from that function's
 code, every branch and every early `continue`, and read against the design's own list of cases, also during a merge.
+
+### 2026-12-17: Absolute "no hidden system prompt" in the API; an SDK-specific row taught as universal (#217, judge_content round 1, accuracy)
+
+2.3 theory.md:34 and quiz.yaml:18-19 say the API has no hidden system prompt at all ("есть только ваш"). The cited
+release notes say only that claude.ai's prompt updates "do not apply to the Claude API". The Tool use overview says the
+API "automatically includes a special system prompt" when `tools` is sent, and Structured outputs says Claude
+"automatically receives an additional system prompt" for the output format. The research (M4) had the injected prompt.
+2.2 theory.md:18-21 credits "No error event arrives" to Streaming messages (it is on Handle errors). It presents "Check
+that a `message_stop` event arrived" and "the iterator just ends" as general, but on the Claude API errors page they
+are the PHP SDK row; Python raises `httpx2.TransportError` there. The research said "PHP SDK note". theory.md:93 credits
+"The SDK doesn't retry an error in a stream." to Handle errors; it is on Claude API errors, which lesson.yaml does not
+list. 3.4 theory.md:39-41 and quiz Q3 present "convert the scan to text first" as the documented fix. Citations gives
+only the premise; the fix is the course's own inference.
+Rule: Before you widen a source sentence into "no X", "only Y" or "the docs advise", grep the API docs for the
+opposite. Keep the SDK or row qualifier that a quote carries, and name the page each quote really comes from. Label
+your own inferences as course inferences, not vendor guidance.
