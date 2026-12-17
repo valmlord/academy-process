@@ -181,3 +181,19 @@ below `.claude/rules` is skipped. The row was newly written while resolving a me
 the function it summarises.
 Rule: A table cell that summarises which cases a function refuses and which it skips is written from that function's
 code, every branch and every early `continue`, and read against the design's own list of cases, also during a merge.
+
+### 2026-12-17: The "Правила курса" list of 05/L02 task.md left out rules that are stricter than the MCP spec (#217, judge_content round 1, assessment)
+The list says it holds the rules of this course that are not MCP spec, but R1's "a server-written request or
+notification (any line with `method`) fails" is not in it, while the 2026-07-28 stdio page forbids only requests ("MUST
+NOT write JSON-RPC requests to stdout"). The 5 s per response and the 90 s total are course rules too. A learner reads
+the notification ban as MCP spec.
+Rule: Before publishing a "course rules, not spec" list, walk every failure condition of every requirement and put each
+one the cited spec does not say (MUST or SHOULD) into the list.
+
+### 2026-12-17: The "Правила курса" list of 05/L02 task.md calls a whitespace-only stdout line a course rule (#217, judge_content round 2, accuracy)
+The list opens with "Это правила этого курса, а не спецификации MCP 2026-07-28" and includes "пустая строка или строка из
+одних пробелов в stdout это провал". The 2026-07-28 stdio page already says "The server MUST NOT write anything to its
+stdout that is not a valid MCP message", and a line of spaces is such content. Round 1 asked for every rule the spec does
+not state; the fix overshot and also listed one the spec does state.
+Rule: For each entry of a "course rules, not spec" list, quote the closest MUST/SHOULD of the cited spec page next to it
+while drafting; if the spec sentence already covers the case, the entry leaves the list or says which part is the spec's.
