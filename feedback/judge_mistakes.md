@@ -1497,3 +1497,31 @@ with the followed run already finished) into its failure branch. The retry sets 
 a failed end read or a give-up leaves a visibility read with B11, against checks.md B34 and :373-378.
 Rule: In judge_design, for each state-table row that writes the baseline, trace the next failure of the pending end read
 or stream and check what a later visibility read announces.
+
+### 2026-12-17: My lens.py mis-measured and checked one direction only (#217, judge_design round 2, assessment)
+Round 1 handed over lens.py and a "key not the longest" rule. v1 cut a key at the first `**`, so a glob inside the key
+(`generated/**`, `packages/web/**`) truncated it (L2-Q6 read 39 instead of 70, L4-Q5 c 52 instead of 66), and it
+split distractors only on "Wrong:"/"Wrong.", so "Wrong order." was counted (L1-Q4 c 76 instead of 63). The
+orchestrator reported those false ratios. The script and my rule also never looked at the shortest option, and the
+redraft overshot into "key is the shortest" in L1.
+Rule: A measuring script handed to another role is tested on the edge cases of the text it reads (markup inside the
+measured span, variant separators) before it is cited, and a cue rule is stated and checked in both directions.
+
+### 2026-12-17: Three design rounds accepted "theory example is `vendor/`" without comparing it to the item's stem (#217, judge_content round 1, assessment)
+Design rounds 1-3 checked every "theory must not contain" note against the named scenario, but not against the
+decision the theory example walks. In L2, the `vendor/` problem plus its `Edit(vendor/**)` fix walks L2-Q6 with only
+the folder renamed. The L4 lint-on-save PostToolUse example does the same for L4-Q1, and the L1 `env` cloud example
+for L1-Q8. All three reached content.
+Rule: In judge_design, put each theory example next to the item it serves. Compare the stem's situation, the
+decision it asks for and the key. If only names differ, the example solves the item.
+### 2026-12-17: Round 1 asked for CI steps per evidence item but not whether their output survives a green run (#217, judge_design round 2, operations)
+Round 1 failed the re-run plan and asked the design to name the CI step for each item. It did not check that the named
+outputs are readable on a passing run: the github reporter names no passed test and the JSON report is uploaded only on
+failure, so round 2 had to raise it.
+Rule: When a finding asks for an evidence source, check in ci.yml that the source is printed or uploaded on success.
+
+### 2026-12-17: Round 1 "corrected" a right line number to a wrong one (#217, judge_design round 2, architecture)
+Round 1 told the architect that handover.spec's course heading line is :87, not :86. On main (1d84b84) and on the
+branch, `grep -n` puts `getByRole("heading", { level: 2, name: course.title })` at :86. The architect followed the
+note, so the design now cites a wrong line in section 1 D3 and the conformance table.
+Rule: Before a finding corrects a line number, run `grep -n` on the exact expression at the reviewed commit and quote its output.
