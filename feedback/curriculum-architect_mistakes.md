@@ -1274,6 +1274,47 @@ Rule: In a permission sweep, list the kinds by the grader's own permission bits 
 every listed directory, with the empty and the no-matching-name case, and state modes as the grader ("other")
 sees them. For a size estimate of a function copied N times, write the function once and count the diff.
 
+### 2026-12-17: Theory openings that are an item's exact case; a drill item whose fact no theory teaches; a key that misses its stem (#217 m06-07, judge_design round 1, pedagogy)
+The design states "theory never solves an item's exact case" and then gives openings that do: 06 L2 recipe app (0
+errors, blank cards, HTTP 200 refusal) is Q2; 06 L3 "prompt B over A, 2 points, one run of 40 tasks" is Q1 (82 vs 84,
+one run, 50 tasks); 07 L3 web demo key in the JS bundle is Q1 (SPA key in the bundle); 07 L4 container agent leaking a
+GitHub token from its env through an injected issue is Q1; 07 L2 section 3 names `/bin/rm`, which is Q2. The rule was
+checked against the per-section "Example:" lines only. Drill Q7 (0% at many trials means a broken task) rests on an
+E1 fact no theory section lists. Guardrails Q7's `disallowedTools` key cannot make an agent "only use Read and Grep",
+because unnamed tools stay available.
+Rule: Walk every item against the opening failure and every example and doc case each theory section names, not only
+the "Example:" line. For every key, point at the theory section line that teaches its fact. For a "Select TWO", check
+that each key alone achieves the stem's stated goal.
+
+### 2026-12-17: A stem that contradicts its key, odd-one-out option sets, and distractors that hold in an unstated mode (#217 m06-07, judge_design round 1, assessment)
+06 L1 Q8 says "users retry", which is the pass@k case, while the key is pass^k. 07 L4 Q10 asks "why a sandbox
+needs both" filesystem and network isolation, so the distractors "filesystem alone is enough" and "network alone is
+enough" are ruled out by the stem. 07 L1 Q7 has three "yes" options and one "no"; 07 L3 Q4 has three distractors that
+all re-enable the key: in both the key is the odd one out. 07 L2 Q2's distractor "an allow list of safe commands next
+to the deny" does stop `/bin/rm` under `dontAsk`, and the stem names no mode. 07 L2 Q6's "list `Write` twice" is not a
+plausible choice.
+Rule: Read every stem for a word that names or excludes the key (retry, both, only). Check each option set for a
+shared form that only the key breaks, and vary at least two distractors. For each distractor, name the setting (mode,
+scope, model) the stem fixes that makes it wrong; if the stem fixes none, fix one in the stem or replace the option.
+
+### 2026-12-17: Keyed `allowedTools` + `dontAsk` as "only Read and Grep" without reading the mode's run-anyway list (#217 m06-07, judge_design round 1, accuracy)
+07 L2 Q7 keys `allowedTools: [Read, Grep]` with `permissionMode: "dontAsk"` as making an agent "only use Read and Grep".
+C5 says that in this setup "Calls that need no approval in `default` mode run whether or not you list them", naming
+read-only Bash commands, `Agent` and file reads in the working directories, so Glob, Agent and `ls`/`cat` still run.
+The design's own source sentence ("pair `allowedTools` with `permissionMode: "dontAsk"`") was taken as an exact tool-set
+lock.
+Rule: Before keying a configuration as achieving an effect, read the doc's list of what still runs or is still
+allowed under it, and phrase the stem by the effect that list leaves true.
+
+### 2026-12-17: Design stated the guide's intent as fact and named a scenario tool after a server tool (#217 m06-07, judge_content round 1, accuracy)
+Design note 1 (`217-m06-07-design.md:498`) says "workspace-scoped key" in the guide "means a Developer API key scoped to
+one workspace"; the guide does not define the term, the research only recommended that teaching line, and a legacy
+Workspace key also works in one workspace only. The author copied it into `07/03-api-keys/theory.md:18` as a fact about
+the guide. Design item 06 L3 Q8 (`:313-314`) names the tool `web_search` and keys "state in the tool description when
+not to use the tool"; Anthropic's `web_search` server tool takes no description, and its page steers triggering through
+the system prompt.
+Rule: A design keys and teaches only what a source says; a recommended reading of the guide is labelled as the course's
+reading. Scenario tools get names that no Anthropic-defined tool uses, unless the item is about that tool's own page.
 ### 2026-12-17: A theory "Проблема" and a quiz scenario built on behaviour the research contradicts; a scenario word that collides with an earlier lesson's term (#217, judge_design round 1, pedagogy)
 The module 08 design opened L3 with "a nightly script hangs on a permission prompt", and L3-Q6 asked for calls to be
 "refused at once rather than wait for approval". The research the design cites (R5.5) quotes the docs: in `-p`, "Calls

@@ -2538,6 +2538,17 @@ design-shots.spec.ts skips without it, so judge_code round 1 failed 2/3 on a pro
 Rule: a fallback for evidence names the exact CI step and the env it needs, checked in ci.yml before the brief goes
 out; design shots come only from `isolated-stack.sh --design-shots`, and when that cannot run they are an open gap.
 
+### 2026-12-17: Quiz briefs asked for length and position balance only, so strawman distractors cost two extra passes (#217, modules 06-07)
+My practice-designer brief for the m06-07 quizzes named option-length caps and answer positions but not what a
+distractor must be. The student cheater then found hedge and absolute words only in distractors ("since" in 13
+distractors and 0 keys) and, in a judgement pass, 17 of 26 module 06 items with three options a generalist dismisses
+at a glance ("Delete the suite", "Leave it"). Two more quiz passes and a second student round followed, and the
+reworked near-misses then produced four of the six judge_content round 1 findings (a distractor made true by the
+rework, a reason that also hit the key).
+Rule: the first quiz brief asks for distractors that are near-misses wrong only by a fact the lesson teaches, with
+surface markers (hedges, absolutes, "since") spread over keys and distractors, and asks the student brief for a
+generalist judgement pass from round 1. After any distractor rework, the author re-reads each changed option against
+the key's own explanation: a reason that also holds for the key, or a dropped "only", is a new second key.
 ### 2026-12-17: A resumed judge's verdict is a duplicate vote, so round 2 ran twice (#36)
 After judge_design round 1 failed 0/3 I sent round 2 to the same three judge agents with SendMessage. All three
 returned PASS, but judge-handback.sh logged each as `vote-dup` and the gate still read the round 1 FAILs, so I had to

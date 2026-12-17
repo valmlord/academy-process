@@ -70,6 +70,14 @@ the closed set of accepted closures and rejected `--safe-mode`, a documented for
 Rule: When a finding enumerates the ways to get an effect, grep every CLI row for the effect's noun ("MCP", "hooks",
 "permissions") and cross-check it against your own tables in the same file. Say "complete list" only after that grep.
 
+### 2026-12-17: Keyless App Attest recorded from the overview card, without its beta status (#217, design round 1, accuracy)
+
+The #217 research recorded App Attest from the Authentication page only ("call Claude with no key inside the app") and
+marked it verified. Its own page (manage-claude/app-attest) says apps use it through the Claude for Foundation Models Swift
+package, "which is in beta: it requires the OS 27 betas", and that it needs a physical device. The design then made it the
+key of 07 L3 Q8 with no beta label, against its own rule that beta features are called beta in theory.
+Rule: For every feature a lesson will key, open the feature's own page (not only the overview or card that links to it)
+and record its status, platform and prerequisite limits next to the fact.
 ### 2026-12-17: Findings quoted the rule sentence and dropped the condition sentence next to it (#217, judge_design round 1, accuracy)
 Research 2.4 quoted "A file that only Bash commands changed isn't tracked" without the sentence before it ("Once Claude
 has edited a file with its file editing tools ..., `/rewind` undoes changes that Bash commands make to that file
