@@ -2538,6 +2538,23 @@ design-shots.spec.ts skips without it, so judge_code round 1 failed 2/3 on a pro
 Rule: a fallback for evidence names the exact CI step and the env it needs, checked in ci.yml before the brief goes
 out; design shots come only from `isolated-stack.sh --design-shots`, and when that cannot run they are an open gap.
 
+### 2026-12-17: A resumed judge's verdict is a duplicate vote, so round 2 ran twice (#36)
+After judge_design round 1 failed 0/3 I sent round 2 to the same three judge agents with SendMessage. All three
+returned PASS, but judge-handback.sh logged each as `vote-dup` and the gate still read the round 1 FAILs, so I had to
+spawn three fresh judges for an official round 2 (which then failed 2/3 on a new finding the resumed operations judge
+had not looked for). The resumed round cost three agent runs and gave no countable vote.
+Rule: every judge round, a narrow one included, spawns fresh judges with the role file and the previous round's
+findings in a notes file; never resume a judge to re-vote. Spawn them with the session cwd in the worktree: from the
+notes folder phase-gate.sh refuses them ("needs an active pipeline").
+
+### 2026-12-17: The product size came in at about 1600 lines against a design estimate of 884 (#36)
+Commits 1 and 2 landed near their estimates, but commit 3 (the UI: panel, question, session hook, wrappers, load
+view) took about 1000 product lines against 444; the design sized each component by its happy path and the panel
+also carries the refused block, the blocked summary, focus handling and the result group the acceptance notes draw.
+The #35 entry already saw the same overrun in a page task. I accepted the size for the MVP rather than spend a trim
+round.
+Rule: for a UI commit, the architect brief asks for an estimate per drawn state and per AC the commit implements,
+not per component, and the coder brief sets a hard stop: report before writing past 1.3x the estimate.
 ### 2026-12-17: My round-3 fix list contradicted itself, and three theory examples mirrored their items through judge_design (#217 module 08)
 The r2 findings I wrote for the architect said both "require no flag of any kind" and "keep the three allowed flags",
 so the architect had to pick one and say so. judge_design passed three theory examples that were a quiz item's own
