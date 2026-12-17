@@ -385,3 +385,105 @@ container (services/workspace/src/course/checks.ts), and learner code finds it f
 2026-10-27 rule named this cheat, but the reference still sat in `checks/` and the earlier demonstration never ran it.
 Rule: Keep a reference solution outside `checks/` (lesson-root `solution/`), since the grader never needs it, and run
 the read-the-reference cheat against a copy of exactly what the platform ships before calling a command check done.
+
+### 2026-12-17: Mock exam B keys sat at the third-longest option (#217, judge_content round 1, assessment)
+
+The hand-off measured "key longest" and "key shortest" per quiz only. In 02-mock-exam-b the single-answer key is the
+third-longest option in 12 of 25 items (10 counting shared ranks), and in Select TWO the pair "second and fourth
+longest" is the key set in 5 of 10. A learner who picks by length alone scores about 17 of 35, and a generalist at 23
+who uses the cue only on doubtful items reaches the 27 threshold.
+Rule: For every quiz, count the key at each length rank 1-4 (singles, at most 9 of 25 per rank) and every rank pair in
+Select TWO (at most 3 of 10 per pair), then score the best combined length strategy; paste that table, not only longest
+and shortest.
+
+### 2026-12-17: Length padding left the key the only option with a different form (#217, judge_content round 2, pedagogy)
+
+Rebalancing lengths in 02-mock-exam-b changed the key's wording alone. `action-default-model` key c reads "to the
+`claude_args`" while a and b read "to `claude_args`"; `container-capabilities` key d is the only imperative ("Drop Linux
+capabilities ...") among three noun phrases. A test-wise learner picks the odd one out without knowing the content.
+Rule: After padding options for length, reread the four options side by side; the key must not be the only one that
+differs in grammar, articles or construction.
+
+### 2026-12-17: The form scan checked keys alone and missed a key pair sharing a form (#217, judge_content round 3, pedagogy)
+
+In 01-mock-exam-a `stream-whole-blocks` (Select TWO "statements"), the reworded key d now shares the construction
+"<clause>, with <participle phrase>" with key b, while distractor c is the only imperative ("Send the received part
+...") under a stem that asks for statements. A learner drops c for its form and then sees the two "..., with ..."
+options as the pair. The scan looked for a single key that differs, not for the keys sharing a form the distractors lack.
+Rule: In Select TWO, also check that the two keys do not share a construction absent from both distractors, and that
+every option matches the stem's form (statements are declarative).
+
+### 2026-12-17: Parallelism rewording made exam B keys the shortest by word count (#217, judge_content round 3, assessment)
+
+The round-3 rewording in 02-mock-exam-b touched six items, and in five of them the key now sits at the word-count
+shortest rank (alone or tied, ties going to the later option): strict-tool-no-call d, container-capabilities d,
+action-default-model c, template-placeholder b, and the 2nd+4th pair in bedrock-unavailable. template-placeholder b
+("Fix how the app fills in the language placeholder", 9 words, 49 chars) is the shortest by 4 words and 19 characters
+and the only option without a purpose or destination clause. Picking the word-shortest single and the 2nd+4th
+word-length pair scores 11/25 + 4/10 = 15/35 on B, above the 9/25 and 3/10 caps. The hand-off measured characters only.
+Character ranks also miss the caps: B pair 2nd+3rd (backticks stripped) 4/10, A single rank 3 (stripped, ties to the
+later option) 10/25.
+Rule: Measure length ranks in characters raw, characters without backticks and words, with ties broken both ways, and
+rerun the full rank table after every wording change, however small; a rewrite that shortens only the key fails.
+
+### 2026-12-17: Length padding gave a Select TWO key pair the same closing phrase (#217, judge_content round 4, pedagogy)
+
+In 01-mock-exam-a `tool-system-prompt` (which TWO explain the extra billed input tokens), the round-4 length changes
+leave both keys ending in "billed as input": b "... a tool-use system prompt that is billed as input", d "... a system
+prompt about the expected format, billed as input". Neither distractor carries the phrase, and it echoes the stem's
+"billed for", so a learner can pick the pair by matching the stem's wording. The round-3 rule covered constructions;
+this is a shared word string.
+Rule: In Select TWO, also diff the two keys for repeated words or phrases (three words or more, or any phrase echoing
+the stem) that neither distractor contains; drop it from the keys or give it to a distractor.
+
+### 2026-12-17: Form sweep gave a key a comparison whose scope makes it false (#217, judge_content round 5, accuracy)
+
+To add a comma, the sweep rewrote 01-mock-exam-a `ts-helper-no-validation` key c as "The new helper, like
+`zodOutputFormat()`, transforms the schema but does not validate". The parenthetical "like X" reads naturally over the
+whole predicate, so the key also says `zodOutputFormat()` does not validate, which theory 03/03 (table, :52) and the
+item's own explanation contradict. A careful learner can reject the only key on that reading.
+Rule: When a form fix inserts a comparison or a parenthetical into a key, check every attachment it can take and keep
+it bound to the one clause it is true of ("transforms the schema, as `zodOutputFormat()` does, but ...").
+
+### 2026-12-17: Form sweep diffed key phrases of three words but missed a shared root word and a one-word stem echo (#217, judge_content round 5, pedagogy)
+
+02-mock-exam-b `meeting-tags` (Select TWO): keys a "... in separate XML tags" and c "... which tagged text is the
+material ..." are the only options with "tag", and c presupposes a, so the pair can be picked by vocabulary alone.
+01-mock-exam-a `push-protection`: the stem wants "such pushes stopped", and key b is the only option saying "push"
+("default push protection"); a learner who knows nothing about secret scanning picks it by the echo.
+Rule: For every key, list its content words (roots, not phrases) and check each against the stem and the distractors.
+A root shared by both keys of a pair, or by the stem and one key only, goes to a distractor or out of the key.
+
+### 2026-12-17: The root-word scan skipped near-twin options and outcome clauses (#217, judge_content round 6, pedagogy)
+
+After the round 5 scan, four keys still carried a cue the distractors lack. 01-mock-exam-a `pass-at-k`: a and c are
+twins, but only key c says "the eval's golden set", echoing the stem's "its eval". `prompt-too-long` key a alone says
+"incident-relevant", echoing "an answer about the incident". 02-mock-exam-b `migration-agent-choice` key a alone
+echoes the stem's "review" and "repository" ("repo-reading tools", "sent to review"). `key-per-purpose` key c is the
+only option with a "so ..." clause, and that clause restates the postmortem's harm.
+Rule: Diff near-twin options word by word; they differ only in the tested term. No option, and above all not the key,
+gets a "so/which/to ..." clause that mirrors the stem's goal unless a distractor gets one of the same kind.
+
+### 2026-12-17: The cue sweep swapped one echoed word and left another in the same key (#217, judge_content round 7, pedagogy)
+
+plans/217-m09-cue-sweep.md marks these keys changed or pass, yet each still holds a root that only the stem and the key
+share. Exam A `stream-whole-blocks` d "streaming resumes" (stem "tries to resume"); `conflict-409` b "submit the
+update" (stem "updates", "updated"; the sweep only swapped "send"). Exam B `action-consolidation` a `ci_get_status`
+(stem `get_status`); `grade-outcome` c "Score each subtask" (stem "scored 0", on top of the accepted "subtask");
+`key-order-parse` b "each value" (stem "reads the values"; the sweep only swapped "read"). The `migration-agent-choice`
+fix also left key a reading "a turn cap that then writes the plan", so the cap writes the plan.
+Rule: After replacing an echoed word, list the remaining content roots of the rewritten key again, including identifier
+fragments, and run the root check on the new text. Identifiers count as roots, as `zodOutputFormat()` and
+`ANTHROPIC_MODEL` already did in this sweep. Reread a rewritten key for what each relative clause attaches to.
+
+### 2026-12-17: The cue sweep reworded keys without re-running the length table (#217, judge_content round 7, assessment)
+
+plans/217-m09-form-sweep.md ended at unique-longest single keys A 2/2/2 (raw/strip/words). After the round-7 cue
+sweep, exam A by word count has 5 single keys that are uniquely longest (`history-present-rot`, `ci-anthropic-model`,
+`citations-all-docs`, `compaction-drops-chat-rule`, `unknown-error-code`; cap 3), and the Select TWO cell "longest +
+shortest" by words with ties first holds 4 items (`cache-segments`, `colleague-test-norms`, `same-id-shift`,
+`context-editing-defaults`; cap 3). Removing stem echoes also leaves keys with less stem overlap than distractors
+(A 1.78 vs 2.16, B 2.29 vs 3.03); it stays within noise now, but it is a reverse cue that grows with every sweep.
+Rule: Any reword of an option, however small, reruns the full length table (raw, strip, words, ties both ways) before
+hand-off. When dropping an echoed root from a key, keep its word count, and drop a comparable root from one distractor
+so key and distractor stem overlap stay level.
