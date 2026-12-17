@@ -377,6 +377,76 @@ Rule: After the code is written, grep every function a Rule L row names and conf
 verdict happens in one of them; add any helper that does a learner read. A docstring that describes a returned flag
 states its value on every return path.
 
+### 2026-12-17: 04/L02 Q2 brought back the fast mode distractor that design round 1 had removed (#217, judge_content round 1, pedagogy)
+Design rule 1 says every concept in a stem, key or distractor is introduced in this lesson or an earlier one, and
+judge_design round 1 removed fast mode from 04/L02 Q2 for exactly that reason (fast mode is first taught in 04/L04).
+During the cheater rewrites option (a) became "Opus 5.5 with fast mode on, for up to 2.5x faster output". Neither
+04/L01 nor 04/L02 theory says what fast mode is or that it costs a premium, so on a latency-first stem a learner who
+read the page has no way to rule out a true speed claim. The explanation teaches it only after the attempt.
+Rule: After every distractor rewrite, grep each new term in the option (and in the stem) against this lesson's theory
+and earlier lessons in course order, and re-read the design's round-change list for terms a judge already removed
+before bringing one back.
+
+### 2026-12-17: The mcp-server grader drew the method of every R10 request at random, so a per-method gap passed (#217, judge_content round 1, assessment)
+`build_steps` picks the method of each of the four unsupported-version requests and each of the four missing-`_meta`
+requests with `rng.choice` over `server/discover`, `tools/list`, `tools/call`. A server that skips the version check for
+`server/discover` only (a plausible misreading: "discover is how a client learns the versions") passed 8 of 40 runs,
+about (2/3)^4; one that exempts `server/discover` from all `_meta` checks passed 3 of 40, about (2/3)^8. The attacker
+list covered "accept any version" and "check until the first success", both of which fail every run, but no attacker
+varied the check by method.
+Rule: When a requirement applies to every method (or every input class), the grader sends at least one case per method
+on every run (a shuffled cover, not independent draws), and the attacker list has one "skips it for method X" server
+per method, run on 20+ seeds.
+
+### 2026-12-17: The tools/call _meta cover counted cases that a second error masks (#217, judge_content round 2, assessment)
+The round-1 fix covers every method with a bad-`_meta` case, but `tools/call` without `params` or with `params: {}` also
+lacks `name`, so a server that never checks `_meta` on `tools/call` still answers -32602 from its name check. That server
+passed 7 of 20 seeds (101-120): every run where the cover gave `tools/call` only `no_params` or `empty_params`. It also
+broke task.md's own promise that R10 requests carry otherwise valid params. The round-2 attacker list had one "skips
+it for method X" server per method for the version check, but the `_meta` skip was only tried for `server/discover`.
+Rule: A case counts toward a cover only if the requirement under test is the sole error in it; run the per-method
+skip server for every method and every check the cover claims, not just the method round 1 named.
+### 2026-12-17: A Select TWO explanation named an untaught tool that casts doubt on the other key (#217, judge_content round 1, pedagogy)
+07 L2 Q7 `ccd-no-shell` keys `disallowedTools: ["Bash"]` as enough on its own to stop every shell command. Its
+explanation, to justify key c, says "хук с matcher Bash видит и команды инструмента Monitor", so Monitor also runs shell
+commands. Neither the theory nor the explanation says whether removing Bash also stops Monitor, so the learner reading
+the feedback cannot tell whether key b meets the stem. The same explanation leans on "mod из плагина", which the theory
+no longer teaches (the mods line was removed after the student run).
+Rule: Every fact an explanation adds is read against each key of the item. If it names another path to the
+forbidden action (another tool, another mode), state from the source whether each key closes that path, or keep the
+fact out and narrow the stem so the path does not exist. An explanation teaches no concept the theory never introduced.
+
+### 2026-12-17: A rework near-miss whose refuting fact the theory does not state (#217, judge_content round 1, pedagogy)
+The post-student rework added 07 L3 Q2 option a, "a short-lived `org:admin` token instead". Only the explanation says
+such a token "тоже can't call Claude"; the theory introduces the token as a replacement for the standing Admin key
+(`03-api-keys/theory.md:31-32`) and never says what it cannot do. A learner who reads "вместо постоянного admin-ключа"
+as "the safer form of the same credential" has no taught fact to rule it out.
+Rule: When a rework turns a strawman into a near-miss, quote the theory line that refutes the new distractor before
+keeping it; if there is none, ask the lesson-author for the line in the same round.
+
+### 2026-12-17: Two Select TWO distractors whose stated reason fits a key as well (#217, judge_content round 1, assessment)
+07 L4 Q9 `ccd-redteam-eval`: the design's distractor was "measure only attack success". The post-student rework dropped
+the "only" to remove a surface marker, and c now reads "Score releases by the share of injection cases blocked, aiming
+at 100%". Nothing in c excludes d (benign documents), and c describes the same run as key a (a red-team set scored per
+release; the stem's sprints are the releases), so {c, d} is as defensible as {a, d}. The explanation's reason for c
+("доля заблокированных атак этого не покажет") applies to key a too. 07 L1 Q3 `ccd-email-layers` d ("Strip URLs and
+HTML tags"): the design gave two reasons, plain-text instructions survive and function degrades; the explanation kept
+only the first, which also holds for key a (JSON encoding does not remove a plain-text instruction either).
+Rule: For every distractor of a Select TWO item, write the reason it is wrong and check that the same sentence is false
+of each key. When a rework removes a marker word ("only", "never") from a distractor, re-check that the option still
+contradicts a key; if it no longer does, change what the option claims, not only its wording.
+
+### 2026-12-17: A rework distractor that the docs make correct for the tool the stem names (#217, judge_content round 1, accuracy)
+06 L3 Q8 `ccd-overtriggering` names `web_search`, the name of Anthropic's server tool. Its definition takes no
+`description` (web-search-tool: type, name, max_uses, domains, user_location), and the page says "Triggering is
+steerable through your system prompt". The rework added option b (eval cases plus a system prompt line saying when not
+to search), which is what the docs prescribe for that tool, while the key asks to edit a description that tool cannot
+have. 07 L3 Q7 `ccd-key-types` d ("A Workspace key is the key type that the exam guide calls a workspace-scoped key")
+is keyed false on an interpretation the guide never states, and a legacy Workspace key "works in the workspace it was
+created in", so it is scoped to one workspace in the docs' own sense.
+Rule: For every tool, key type or term a stem or option names, check whether the docs already define something by that
+exact name and read its page before keying; and never key a distractor false on what a source "means" when the source
+does not say it.
 ### 2026-12-17: The reference solution shipped inside checks/ (#217, student phase)
 
 Found by the student cheater run on seven-twenty L02: the platform copies the whole lesson `checks/` dir into the
@@ -487,3 +557,24 @@ shortest" by words with ties first holds 4 items (`cache-segments`, `colleague-t
 Rule: Any reword of an option, however small, reruns the full length table (raw, strip, words, ties both ways) before
 hand-off. When dropping an echoed root from a key, keep its word count, and drop a comparable root from one distractor
 so key and distractor stem overlap stay level.
+### 2026-12-17: The interleave fix was checked against one index-ignoring reader only (#217, judge_content round 1, assessment)
+After the student found an index-ignoring reader passing, `render_events` interleaves two blocks in S2a/S2b, and
+`check_limits` requires only that the follower's first delta precede the lead's last delta. The follower's first chunk
+is the empty `partial_json` half the time, and the lead's remaining deltas can all land before or all after the
+follower's, so the "interleave" is often sequential or nested. A reader that routes `input_json_delta` to the last
+opened tool block (stops by index) passed 33 of 400 seeds, to the first open tool block 21 of 400, and a by-type LIFO
+reader 9 of 400; the real grader exits 0 on seeds 1003, 1004, 1005, 1015, 1037 and 1049. The fix was verified only
+against the student's "current block" reader, which crashes on S2a every time.
+Rule: When a stream is shaped to defeat a shortcut class, write every member of the class (last open, first open, last
+open of the delta's type; stops by position and by index) and run each over at least 400 seeds. The limit check
+asserts the effect, not the order of first and last events: while both blocks are open, a non-empty delta of each
+arrives.
+
+### 2026-12-17: A quiz stem was reworded away from the design and now selects the keys by form (#217, judge_content round 1, assessment)
+Design 13.0 gives 3.3 Q3 as "Which TWO responses may not match the schema, even with `output_config.format`?". The
+quiz says "which TWO responses have a `stop_reason` that warns the body might not match the schema?". The keys are the
+only two options written as `stop_reason: "..."`; "A cache-hit response" names no stop reason, and "an `end_turn`
+response" names the normal one, so the stem alone rules out both distractors. The change was not in the quiz stats or
+the plan.
+Rule: Stems are copied from the design. A stem change goes through the stem-alone sweep (read the new stem against each
+option) and is listed in the stats file with its reason.

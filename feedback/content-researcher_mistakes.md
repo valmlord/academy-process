@@ -70,6 +70,22 @@ the closed set of accepted closures and rejected `--safe-mode`, a documented for
 Rule: When a finding enumerates the ways to get an effect, grep every CLI row for the effect's noun ("MCP", "hooks",
 "permissions") and cross-check it against your own tables in the same file. Say "complete list" only after that grep.
 
+### 2026-12-17: Keyless App Attest recorded from the overview card, without its beta status (#217, design round 1, accuracy)
+
+The #217 research recorded App Attest from the Authentication page only ("call Claude with no key inside the app") and
+marked it verified. Its own page (manage-claude/app-attest) says apps use it through the Claude for Foundation Models Swift
+package, "which is in beta: it requires the OS 27 betas", and that it needs a physical device. The design then made it the
+key of 07 L3 Q8 with no beta label, against its own rule that beta features are called beta in theory.
+Rule: For every feature a lesson will key, open the feature's own page (not only the overview or card that links to it)
+and record its status, platform and prerequisite limits next to the fact.
+### 2026-12-17: Findings quoted the rule sentence and dropped the condition sentence next to it (#217, judge_design round 1, accuracy)
+Research 2.4 quoted "A file that only Bash commands changed isn't tracked" without the sentence before it ("Once Claude
+has edited a file with its file editing tools ..., `/rewind` undoes changes that Bash commands make to that file
+afterward"). Research 1.2 listed what a single-repo cloud session reads without settings.md's first bullet, that cloud
+threads in a project apply none of a repository's `.claude/settings.json` permission rules, hooks or `env`. Both keys
+the architect built on them (L3-Q3, L1-Q8) are false in the omitted case.
+Rule: When quoting a limitation or a "reads X" list, copy the whole paragraph or bullet list it sits in, including the
+"once ...", "except ..." and "in a project ..." sentences beside it, and flag each condition as one a quiz stem must state.
 ### 2026-12-17: Exam code taken from a text extraction that dropped the hyphen (#217, judge_content round 1, accuracy)
 
 Research A1 stated the official code is "CCDVF" as printed in the guide header and table, and "CCDV-F" appears only on
@@ -78,3 +94,22 @@ pypdf text the claim rested on lost the hyphen (a non-ASCII hyphen in the PDF). 
 "CCDVF (often written CCDV-F)", and course.yaml, module.yaml and reference.md use CCDVF.
 Rule: A claim about how an official document spells a name, code or symbol is checked against the rendered page, not
 against extracted text. When extraction and a rendered view disagree, the rendered page wins; say which one you read.
+
+### 2026-12-17: Streaming usage recorded from one summary sentence, not the example payloads (#217 modules 02-03, judge_design round 1, accuracy)
+
+M5 said cache usage fields "in streaming ... are in `message_start`" and M1 showed only `{"output_tokens": 15}` in
+`message_delta`. The streaming page's web-search example has `message_delta` usage with `input_tokens`,
+`cache_creation_input_tokens`, `cache_read_input_tokens` and `server_tool_use`, and its `input_tokens` (10682) differs from
+`message_start`'s (2679). The architect keyed "input and cache counts arrive in `message_start`" for a cost dashboard.
+Rule: For any "field X arrives in event Y" finding, read every example stream on the page and record each event that
+carries the field, with any example where the values differ.
+
+### 2026-12-17: A threshold cited to a page that no longer has it, stated as "required" (#217 modules 02-03, judge_design round 2, accuracy)
+
+M3 recorded "SDKs require streaming when `max_tokens` is greater than 21,333 (thinking page)" as verified. The current
+Extended thinking and Thinking pages have no 21,333 figure; it survives only in an older docs.anthropic.com copy. The
+current Python SDK page says the pre-send `ValueError` fires when a non-streaming request is expected to take longer than
+about 10 minutes and that overriding `timeout` disables it, so "required" is false as well. The architect copied the figure
+into the 2.4 theory and into the new 2.4 Q4 explanation.
+Rule: Every number recorded as verified carries a verbatim quote from the page named in its source line, fetched on the
+checkedAt date; a figure found only in search snippets or an old docs host is marked "not on the current page".

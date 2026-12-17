@@ -1498,6 +1498,22 @@ a failed end read or a give-up leaves a visibility read with B11, against checks
 Rule: In judge_design, for each state-table row that writes the baseline, trace the next failure of the pending end read
 or stream and check what a later visibility read announces.
 
+### 2026-12-17: My lens.py mis-measured and checked one direction only (#217, judge_design round 2, assessment)
+Round 1 handed over lens.py and a "key not the longest" rule. v1 cut a key at the first `**`, so a glob inside the key
+(`generated/**`, `packages/web/**`) truncated it (L2-Q6 read 39 instead of 70, L4-Q5 c 52 instead of 66), and it
+split distractors only on "Wrong:"/"Wrong.", so "Wrong order." was counted (L1-Q4 c 76 instead of 63). The
+orchestrator reported those false ratios. The script and my rule also never looked at the shortest option, and the
+redraft overshot into "key is the shortest" in L1.
+Rule: A measuring script handed to another role is tested on the edge cases of the text it reads (markup inside the
+measured span, variant separators) before it is cited, and a cue rule is stated and checked in both directions.
+
+### 2026-12-17: Three design rounds accepted "theory example is `vendor/`" without comparing it to the item's stem (#217, judge_content round 1, assessment)
+Design rounds 1-3 checked every "theory must not contain" note against the named scenario, but not against the
+decision the theory example walks. In L2, the `vendor/` problem plus its `Edit(vendor/**)` fix walks L2-Q6 with only
+the folder renamed. The L4 lint-on-save PostToolUse example does the same for L4-Q1, and the L1 `env` cloud example
+for L1-Q8. All three reached content.
+Rule: In judge_design, put each theory example next to the item it serves. Compare the stem's situation, the
+decision it asks for and the key. If only names differ, the example solves the item.
 ### 2026-12-17: Round 1 asked for CI steps per evidence item but not whether their output survives a green run (#217, judge_design round 2, operations)
 Round 1 failed the re-run plan and asked the design to name the CI step for each item. It did not check that the named
 outputs are readable on a passing run: the github reporter names no passed test and the JSON report is uploaded only on
@@ -1509,3 +1525,18 @@ Round 1 told the architect that handover.spec's course heading line is :87, not 
 branch, `grep -n` puts `getByRole("heading", { level: 2, name: course.title })` at :86. The architect followed the
 note, so the design now cites a wrong line in section 1 D3 and the conformance table.
 Rule: Before a finding corrects a line number, run `grep -n` on the exact expression at the reviewed commit and quote its output.
+
+### 2026-12-17: Round 1 A7 listed eight keys with reasons and missed five more (#217, judge_design round 2, assessment)
+Round 1 named 2.1 Q4, 2.3 Q1/Q3/Q5, 2.4 Q1/Q8, 3.3 Q1, 3.4 Q10 and left 2.2 Q4, 2.4 Q7, 3.1 Q2, 3.1 Q7 and 3.4 Q3, whose keys
+carry the same "so ..." or "X; do Y" reason. The architect fixed exactly the list and wrote a general rule that its own new
+distractors then broke ("so ...", "because ...", "whose counts are final"), so round 2 failed on the same finding.
+Rule: When a finding is a pattern over options, grep every option line in the design (keys and distractors, changed and
+unchanged items) and list every hit, plus any exemption the rule needs.
+
+### 2026-12-17: Rounds 1 and 2 checked stem exclusion only on items that changed (#217, judge_design round 3, assessment)
+Round 2 failed 3.4 Q9 and 2.4 Q4 for distractors the stem rules out, but never read the unchanged items against the
+same test. Round 3 found eight more from section 3/5 that were there since round 1: 2.2 Q5 d2/d3, 2.2 Q6 d1/d3, 2.3 Q5
+d3, 2.4 Q2 d2, 2.4 Q5 d3, 3.1 Q1 d1, 3.2 Q4 (all three distractors), 3.4 Q4 (d2, and d1/d3 readable as working). The
+architect's 13.8 list copied my partial scope, and the design took a third round.
+Rule: When a round introduces an option test (stem exclusion, theme split, clause grep), apply it to every item of every
+quiz in that same round, read stem alone against each option, and list every hit; never only the items that changed.

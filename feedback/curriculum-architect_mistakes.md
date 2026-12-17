@@ -1262,6 +1262,18 @@ for each promise in task.md, trace every early return in the grader before the r
 claim, point at the cap in the design; grep all copies of shared files for the function names the change stops
 calling.
 
+### 2026-12-17: Opening failures replayed as quiz item 1; an amendment dropped the only item for an outcome axis (#217, judge_design round 1, pedagogy)
+In the m02-03 design, six of the seven quiz lessons open with a failure that one of their own items repeats with
+the nouns changed (2.1 Q1, 2.3 Q1/Q4, 2.4 Q1/Q3/Q9, 3.1 Q1, 3.2 Q1, 3.4 Q1), so those items test recall of the theory's
+walkthrough, not transfer. The section 11 amendment replaced 3.4 Q5's caching key and left no item on the cost axis that
+P-O4 names, and the stem still has its cost cue. O1 and P-O2 kept "понимание" and "Знает". 3.3 Q8 keys the screen-refusal
+rule, which neither 3.2 nor 3.3 lists in its content. Section 7 says module 03 re-grades nothing from 01 L05, but 3.1 Q5
+keys the log-flood subagent case from `ccd-trace-log-flood`.
+Rule: For every quiz lesson, put the opening failure next to each item stem and change one of them if they share the
+symptom and the trigger. After any amendment that changes a key, re-run the outcome-to-item map for every axis the
+outcome text names. Grep every outcome for "понима" and "знает". Check every keyed fact against the content list of
+that lesson or of a prerequisite. Diff each overlap claim against the earlier module's quiz keys.
+
 ### 2026-12-04: Round 2 permission sweep left out "other may read, not search", and the copy_contract size was not sketched (#278, judge_design round 2, accuracy)
 The r2 D1.1 sweep used four kinds (unreadable file, dir 000, FIFO 200, socket) and then said "no cell turns a
 message or a skip into a traceback". A directory the grader may list but not search (other r without x, e.g. 0744)
@@ -1274,6 +1286,153 @@ Rule: In a permission sweep, list the kinds by the grader's own permission bits 
 every listed directory, with the empty and the no-matching-name case, and state modes as the grader ("other")
 sees them. For a size estimate of a function copied N times, write the function once and count the diff.
 
+### 2026-12-17: Six bare fact stems and a batch key in the caching lesson before batch is taught (#217, judge_design round 1, pedagogy)
+
+The #217 m04-05 design set its own rule "each prompt opens with one or two sentences of its own situation", then gave
+six blueprints a bare recall stem with no decision in it: 04/L03 Q3 ("when is the 1-hour TTL worth it?"), 04/L04 Q3
+("what to expect from a submitted batch"), 05/L01 Q2 ("what does `strict: true` guarantee?"), 05/L02 Q6, 05/L03 Q3,
+05/L04 Q5 ("which TWO are true for Agent Skills?"). Both halves repeat earlier entries (2026-10-27, #15): 04/L03 Q3
+keys "batches can take longer than 5 minutes", but batch latency is introduced in 04/L04, and the concept table says so.
+Rule: After writing the quiz tables, walk every stem against the design's own scenario rule (a situation plus a choice
+the keyed fact decides) and every key and stem term against the concept-introduction list of earlier lessons.
+
+### 2026-12-17: R3 graded "whatever its method" with two `notifications/*` methods only; an auth key cited as MUST (#217, judge_design round 1, assessment)
+
+The #217 m04-05 practice requirement R3 says a message without `id` gets no response "whatever its method", but both
+graded notifications use a `notifications/` method, so a server that decides by `method.startswith("notifications/")`
+instead of by the missing `id` passes every run. Separately, 05/L03 Q3 keys "answer a tokenless request with 401 and a
+`WWW-Authenticate` header naming the resource metadata" under "Which TWO must", while MCP 2025-11-25 authorization says
+servers "MUST implement one of the following discovery mechanisms" (the header or a well-known URI), which breaks the
+design's own rule New 3 (facts true in both revisions).
+Rule: For each requirement that quantifies over inputs ("whatever", "any", "every"), list the attacker that keys on the
+one property all scenario inputs share and add a scenario without that property. For a "must" key, quote the MUST
+sentence from every revision the item claims to hold in.
+
+### 2026-12-17: task budget scoped "across all its turns"; an approval key resting on our own lesson; a "must" key that the spec lists as one option (#217, judge_design round 1, accuracy)
+
+04/L04 Q6 asks for a budget "across all its turns", but the Task budgets page says the budget "covers one agentic turn,
+also called an agentic loop" and a new user message without tool results starts a fresh one, so the stem teaches the
+wrong scope for the keyed feature. 05/L01 Q7 keys "a refusal goes back as a `tool_result` with `is_error: true`" on
+module 01 L02 rather than on a docs sentence; Handle tool calls has no sentence about a human denial. 05/L03 Q3 keys
+"401 with `WWW-Authenticate` naming the resource metadata" under "Which TWO must", while 2026-07-28
+authorization-server-discovery says servers "MUST implement one of the following discovery mechanisms" (the header or a
+well-known URI), the same as 2025-11-25.
+Rule: For every stem that names a scope or a unit (turn, request, loop, session), use the docs' own term and check it
+against the definition sentence on the keyed feature's page. A quiz key cites a primary-source sentence, never an
+earlier lesson of this course; when no sentence exists, take the fallback before the judge round.
+### 2026-12-17: Theory openings that are an item's exact case; a drill item whose fact no theory teaches; a key that misses its stem (#217 m06-07, judge_design round 1, pedagogy)
+The design states "theory never solves an item's exact case" and then gives openings that do: 06 L2 recipe app (0
+errors, blank cards, HTTP 200 refusal) is Q2; 06 L3 "prompt B over A, 2 points, one run of 40 tasks" is Q1 (82 vs 84,
+one run, 50 tasks); 07 L3 web demo key in the JS bundle is Q1 (SPA key in the bundle); 07 L4 container agent leaking a
+GitHub token from its env through an injected issue is Q1; 07 L2 section 3 names `/bin/rm`, which is Q2. The rule was
+checked against the per-section "Example:" lines only. Drill Q7 (0% at many trials means a broken task) rests on an
+E1 fact no theory section lists. Guardrails Q7's `disallowedTools` key cannot make an agent "only use Read and Grep",
+because unnamed tools stay available.
+Rule: Walk every item against the opening failure and every example and doc case each theory section names, not only
+the "Example:" line. For every key, point at the theory section line that teaches its fact. For a "Select TWO", check
+that each key alone achieves the stem's stated goal.
+
+### 2026-12-17: A stem that contradicts its key, odd-one-out option sets, and distractors that hold in an unstated mode (#217 m06-07, judge_design round 1, assessment)
+06 L1 Q8 says "users retry", which is the pass@k case, while the key is pass^k. 07 L4 Q10 asks "why a sandbox
+needs both" filesystem and network isolation, so the distractors "filesystem alone is enough" and "network alone is
+enough" are ruled out by the stem. 07 L1 Q7 has three "yes" options and one "no"; 07 L3 Q4 has three distractors that
+all re-enable the key: in both the key is the odd one out. 07 L2 Q2's distractor "an allow list of safe commands next
+to the deny" does stop `/bin/rm` under `dontAsk`, and the stem names no mode. 07 L2 Q6's "list `Write` twice" is not a
+plausible choice.
+Rule: Read every stem for a word that names or excludes the key (retry, both, only). Check each option set for a
+shared form that only the key breaks, and vary at least two distractors. For each distractor, name the setting (mode,
+scope, model) the stem fixes that makes it wrong; if the stem fixes none, fix one in the stem or replace the option.
+
+### 2026-12-17: Keyed `allowedTools` + `dontAsk` as "only Read and Grep" without reading the mode's run-anyway list (#217 m06-07, judge_design round 1, accuracy)
+07 L2 Q7 keys `allowedTools: [Read, Grep]` with `permissionMode: "dontAsk"` as making an agent "only use Read and Grep".
+C5 says that in this setup "Calls that need no approval in `default` mode run whether or not you list them", naming
+read-only Bash commands, `Agent` and file reads in the working directories, so Glob, Agent and `ls`/`cat` still run.
+The design's own source sentence ("pair `allowedTools` with `permissionMode: "dontAsk"`") was taken as an exact tool-set
+lock.
+Rule: Before keying a configuration as achieving an effect, read the doc's list of what still runs or is still
+allowed under it, and phrase the stem by the effect that list leaves true.
+
+### 2026-12-17: Design stated the guide's intent as fact and named a scenario tool after a server tool (#217 m06-07, judge_content round 1, accuracy)
+Design note 1 (`217-m06-07-design.md:498`) says "workspace-scoped key" in the guide "means a Developer API key scoped to
+one workspace"; the guide does not define the term, the research only recommended that teaching line, and a legacy
+Workspace key also works in one workspace only. The author copied it into `07/03-api-keys/theory.md:18` as a fact about
+the guide. Design item 06 L3 Q8 (`:313-314`) names the tool `web_search` and keys "state in the tool description when
+not to use the tool"; Anthropic's `web_search` server tool takes no description, and its page steers triggering through
+the system prompt.
+Rule: A design keys and teaches only what a source says; a recommended reading of the guide is labelled as the course's
+reading. Scenario tools get names that no Anthropic-defined tool uses, unless the item is about that tool's own page.
+### 2026-12-17: A theory "Проблема" and a quiz scenario built on behaviour the research contradicts; a scenario word that collides with an earlier lesson's term (#217, judge_design round 1, pedagogy)
+The module 08 design opened L3 with "a nightly script hangs on a permission prompt", and L3-Q6 asked for calls to be
+"refused at once rather than wait for approval". The research the design cites (R5.5) quotes the docs: in `-p`, "Calls
+needing approval are denied unless you approve them with an allow rule, hook, `canUseTool` callback, or
+`--permission-prompt-tool`". So the lesson's motivating problem and an item's premise teach behaviour that does not
+happen. L2-Q5 placed its `bypassPermissions` scenario "in a cloud VM", while L1 teaches "cloud session" as Claude Code
+on the web, which reads no user settings and offers no bypass (R1.2, R1.3); on that reading the key is false.
+Rule: Check every "Проблема" and every scenario premise against the research as a factual claim, not only the keys.
+Before using a word in a scenario, grep the module's own outcomes and theory outline for it; if an earlier lesson gives
+it a meaning, either use that meaning or pick another word.
+
+### 2026-12-17: Blueprint options broke the design's own length rule, and a distractor's "wrong" reason contradicted the cited research (#217, judge_design round 1, assessment)
+The module 08 design stated "the correct option is the uniquely longest in at most 2 items per lesson" and "the two
+keys are not both the two longest", then drafted options that break it: the key is uniquely longest in 10 of 21
+single items (L2 and L4 three each) and both keys are the two longest in L4-Q3, Q5, Q10. Picking the longest option
+passes L4 (8 of 10) in 54% of runs over 3 attempts with no knowledge. Select TWO keys contain `a` in 9 of 13 items and
+never `c,d`. L3-Q2 marked "/rewind to free context" wrong because "it doesn't summarise", while research 2.4 (and
+checkpointing.md "Summarize from here ... freeing context window space") says it does.
+Rule: Measure the drafted options (characters per option, key rank) and tally Select TWO key pairs before handing the
+design over; a stated option rule the blueprint itself breaks is a rule the author will copy broken. Check every
+distractor's "Wrong:" reason against the research section it cites, not only the key.
+
+### 2026-12-17: Keys whose truth needs a condition the stem leaves out; absolute stems the docs do not support; sources that miss the page a key quotes (#217, judge_design round 1, accuracy)
+L3-Q3 keys "the three `sed` files keep their changes", but checkpointing.md says "Once Claude has edited a file with
+its file editing tools in your conversation, `/rewind` undoes changes that Bash commands make to that file afterward";
+the stem never says the config files were untouched by Edit/Write before. L1-Q8 keys "commit to `.claude/settings.json`",
+but settings.md says that in "a cloud thread in a project, none of a repository's `.claude/settings.json` permission
+rules ... apply"; neither the stem nor theory item 11 says "outside a project's threads". L1-Q6 ("no session ever
+reads `.env`") and L2-Q6 ("makes this hold every time") key a Read/Edit deny rule, while permissions.md says those rules
+"apply to Claude's built-in file tools" (Grep/Glob best-effort) and Bash rules aren't a security boundary. L4 lists
+plugins/overview as the source for "`name` is the only required key" and the plugin-root CLAUDE.md fact (both are on
+plugins/manifest-reference and plugins/components), and overview.md for the mobile key (the "client for Claude Code
+sessions" sentence is on mobile.md).
+Rule: For every key, read the doc paragraph around the quoted sentence and copy every condition it states into the
+stem ("files Claude never edited with its file tools", "outside a project's threads"). A stem may not promise more than
+the mechanism's documented scope ("every time", "never"). Each key's quoted sentence must be on a page in that
+lesson's sources list; open the page and find the sentence before listing it.
+
+### 2026-12-17: Length rule met for the longest option only; a mode stem that its own key breaks (#217, judge_design round 2, assessment)
+Revision 2 cleared every "key uniquely longest" flag, but in L1 the key is now the uniquely shortest option in Q2, Q4
+and Q8, tied shortest in Q7, and the two keys of Q5 are the two shortest options (also L3-Q8). A learner who knows
+any one of L1-Q1, Q3, Q6 and picks the shortest option elsewhere reaches 6 of 8 within two attempts by toggling the
+Q7 tie. L2-Q8 keys `acceptEdits` for "every other shell command ... must still ask him first", while the design's own
+theory item 5 says acceptEdits also auto-approves `touch`, `rm`, `rmdir` and `sed` on in-scope paths, so the key
+breaks the stem for a learner who read the theory; the assessment map says "covers exactly". L4-Q4 asks for a reviewer
+"unable to edit files" and keys `disallowedTools: Edit, Write`, which leaves Bash.
+Rule: A length rule binds both ends: per lesson the key is the unique shortest in at most as many single items as it
+may be the unique longest, and Select TWO keys are neither the two longest nor the two shortest. Before keying a
+mode or tool restriction, list everything the key permits from the theory's own list and make the stem ask for no
+more than that.
+
+### 2026-12-17: A rewritten "Проблема" rests on a version-bound default and quotes a sentence from another flag's section (#217, judge_design round 2, accuracy)
+Revision 2's L3 problem says a `claude -p` job "set no permission mode" and so every edit was denied. permission-modes
+says that holds "In Claude Code v2.1.302 or later" and "Before v2.1.302, these runs could start in auto mode", while the
+same design tells L2 theory never to name the built-in default. Its denial evidence, "the final result message lists
+them in `permission_denials`", is quoted from headless.md's `--permission-prompts none` section, not from a sentence
+about a plain `-p` run (that one is agent-sdk/typescript `SDKPermissionDeniedMessage`, a page not in L3's sources). The
+L2-Q8 and L4-Q4 stem overclaims of the same round are recorded in the entry above.
+Rule: A "Проблема" premise follows the same rules as a key: name the mode explicitly instead of relying on a default,
+and quote each sentence from the section that describes the scenario's own configuration, with that page in sources.
+
+### 2026-12-17: Three theory examples are the item's scenario with one noun swapped (#217, judge_content round 1, assessment)
+The design picked theory examples that differ from their items only by a name. L2 "Проблема": a CLAUDE.md line says
+"Never edit files under `vendor/`", Claude still edits there, and the fix is `Edit(vendor/**)` deny. L2-Q6 has the
+same stem with `generated/` and keys the same deny. The L4 example "a PostToolUse hook runs the linter after every edit,
+nobody asks" is L4-Q1's key with `make migrate-check` swapped in, and the design said "None of them matches a Q
+scenario". The L1 cloud example (an `env` value in `~/.claude/settings.json`, so commit it to `.claude/settings.json`
+for a session with one repository outside project threads) is L1-Q8 with `env` instead of `permissions.deny`. The
+design treated "a different file" as a different example.
+Rule: A theory example that teaches an item's principle has to differ from the item in the decision it walks, not
+just the noun. Use a different tool, event or outcome branch. For each item, write down the decision the item asks
+for, then check that no example in the theory makes that decision.
 ### 2026-12-15: Outcome clauses named skills no quiz item checks (#217, judge_design round 1, pedagogy)
 Module 01 of seven-twenty: O1 says the learner identifies an item's domain "и сценарий", but no L01 item asks for a
 scenario (Q4 is about which scenarios appear, not mapping an item). O3 lists routing and parallelization among the
@@ -1413,3 +1572,74 @@ request with a user message asking the model to continue" and option b (partial 
 rule 9 text script would pass both.
 Rule: Grep decisive tokens over whole quiz.yaml files (ids, prompts, explanations), not option lines; and treat any hit
 whose item keys the same decision as a repeat to replace, even when the wording differs.
+### 2026-12-17: Shortcut table claimed "every seed" for rows a random draw can skip (#217 modules 02-03, judge_design round 1, assessment)
+The stream-reader design drew S1's stop reason from {end_turn, stop_sequence} and S3's from {max_tokens,
+model_context_window_exceeded}, and let S1 have one text block. A mapping that forgets `stop_sequence` or
+`model_context_window_exceeded`, a reader that never fills `stop_sequence`, and a shared text buffer each pass about half
+the seeds. No stream drops after a `max_tokens` or `refusal` `message_delta`, so "truncated/refused need `message_stop`"
+(R1) is caught on no seed. Decoy positions around `message_start`/`message_stop` were left open. Quiz keys again carried
+their reasons ("because...", "; resending hits the same limit"), the round-4 failure of module 01, and one distractor
+carried its own verdict "(400 on 5.5)".
+Rule: For every value a requirement enumerates (each stop reason, each status, each non-complete path with and without
+the terminal event) name the stream that always carries it; a random draw between two values never counts as a catcher.
+Pin decoy positions in the spec. Before the judge round, strip reasons from quiz options into explanations and check the
+uniquely-longest and uniquely-shortest counts per quiz.
+
+### 2026-12-17: Distractors that the docs say work, a key the docs contradict, and D1 samples dropped from the ban (#217 modules 02-03, judge_design round 1, accuracy)
+The m02-03 design keyed 2.2 Q1 "input and cache token counts arrive in `message_start`" for a cost dashboard, but the
+streaming page's web-search example has `message_delta` usage with `input_tokens` 10682 against 2679 in `message_start`.
+Three distractors are documented fixes: 2.4 Q4 "raise the client timeout" (Python SDK: overriding `timeout` disables the
+pre-send `ValueError`), 3.4 Q9 "pin `anthropic-version: 2023-06-01`" (still a listed version, the 400 is 2026-10-21 only),
+3.4 Q6 "restate the TODOs in every user turn" (the same restating that 3.1 Q4 keys). 3.2 Q7 keys "run the regression set on
+every prompt change" with no doc sentence behind it, against the design's own rule 3. Rule 1 banned only D2's samples,
+though module 01's design also banned D1's (Batches for overnight jobs, prompt injection isolation), and 2.1 Q7/Q8 and
+3.2 Q4 sit on those.
+Rule: For every distractor, ask "does a doc page name this as a way to make it work?" and search the SDK and versioning
+pages before keeping it. For every key about where a value arrives, read every example payload on the page, not the
+summary sentence. Copy the sample-item ban from the previous module's design, both guide versions.
+
+### 2026-12-17: A new opening named no fix, and the fix it implies contradicts two items of the same quiz (#217 modules 02-03, judge_design round 2, pedagogy)
+Round 2 gave 3.1 a new opening: one customer-research agent reads 60 interview transcripts in its own context, and
+the synthesis misses facts from the early interviews (context rot). Then "the theory walks this, then shows context
+editing as a configuration". It never says what fixes the opening. Read the way it is written, the fix is context
+editing. But clearing deletes the old transcript results, and 3.1 Q7 keys exactly that: findings that live only in old
+tool results are lost. The new 3.1 Q5 distractor "a broad research question across many independent sources, so one
+agent reads them all one after another in its own context" is the shape the lesson's own worked case uses. A learner
+who followed the theory can defend that distractor.
+Rule: Every new opening names its fix in one line. Walk that fix against every key and every distractor of the same
+quiz. The fix must not be an option the quiz marks wrong, and it must not be the trigger of another item's failure.
+
+### 2026-12-17: Distractor fixes made items answerable from the stem (#217, judge_design round 2, assessment)
+The C3 fix for 3.4 Q9 added a stem constraint that rules out two of three distractors; the A8 fix for 2.4 Q4 kept a
+distractor that repeats the retry the stem already shows failing; the new 3.2 Q7 stem ("re-run its eval on every prompt
+change") contradicts a distractor, and both of its distractors are hand grading against two automated keys. The new
+"no reasons in options" rule was applied to keys only while new distractors added "so ...", "because ..." and "whose ...".
+Rule: After editing a stem or an option, reread each distractor against the stem alone and against the keys; none may be
+excluded by the stem's own words or by a theme split, and any option rule is grepped over every option line.
+
+### 2026-12-17: Reasons moved from options into explanations without checking them against the helper and the page (#217 modules 02-03, judge_design round 2, accuracy)
+Round 2 moved option reasons into explanations. Two came out wrong. 3.3 Q1's explanation says "`minimum` in the schema gives a
+400", but the stem's TS `jsonSchemaOutputFormat()` transforms the schema by default: it moves `minimum` into the description,
+sends no constraint and validates nothing, so there is no 400 unless the schema is sent with `{ transform: false }` or raw. The
+new 3.2 Q5 cites "Prompting best practices" for two quotes that are on Using the Messages API (Prefill, Alternatives to a
+prefill). The 2.4 Q4 explanation also took "streaming is required above `max_tokens` 21,333" from research without a quote.
+Rule: A reason moved into an explanation is a new claim. Check it against the exact helper or setting the stem names, with
+its defaults, and put the source page that holds the quoted sentence in the explanation, not the lesson's general source.
+
+### 2026-12-17: 13.2 claimed no lengthened distractor is ruled out by its stem (#217, judge_design round 3, assessment)
+13.2 says of every lengthened distractor "none is ruled out by its stem", and 13.8 lists only four items. 2.2 Q6 d1
+("Retry the same conversation ...") repeats what the stem shows failing, 3.4 Q4 d2 ("every week") contradicts "prices
+change hourly", and six more unchanged items have the same flaw (2.2 Q5, 2.3 Q5, 2.4 Q2, 2.4 Q5, 3.1 Q1, 3.2 Q4).
+Rule: Before writing "none is ruled out by its stem", read every option of every item with only its stem beside it and
+list each option that repeats an action the stem shows failing or breaks a constraint the stem states.
+
+### 2026-12-17: Forced content lines added for two new distractors, not for the other two that need one (#217 modules 02-03, judge_design round 4, pedagogy)
+Round 4 added forced content lines for the new 2.3 Q5 d3 (auto memory) and 3.1 Q1 d1 (`tool_uses` trigger), but not
+for two other changed items whose deciding fact no lesson teaches. 3.4 Q4: the stem was cut to name no window, and the
+explanation itself says the cache does not make prices stale, so d1 and d3 are wrong only because 2 million tokens exceed
+the current 1M-token windows. The 3.4 content says "size against the window" and gives no current size; no earlier
+lesson does either. 2.4 Q2 d2 ("Retry at the start of the next clock minute") is decided by the token bucket
+("continuously replenished ... rather than being reset at fixed intervals"), and the 2.4 content only lists `retry-after`.
+Rule: For every changed option, write down the sentence that decides it, then find that fact in the content bullets of
+the item's lesson or an earlier one. If it is only in the explanation, add a forced content line, for every item, not
+only for the ones a judge named.
