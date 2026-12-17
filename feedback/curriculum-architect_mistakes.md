@@ -1528,6 +1528,50 @@ same pattern the round moved out of L01 Q3 and L04 Q3.
 Rule: After a length fix, measure every sketched option of the quiz (a one-line script) and list the key/longest
 distractor lengths per item in the round notes; a key's reason goes to the explanation, never into the option.
 
+### 2026-12-17: Mock readiness rule had no exit on the "not ready" corners, and self-timing had no rule at minute 60 (#217 module 09, judge_design round 1, pedagogy)
+plans/217-m09-design.md section 4 B "Решение": book only when both first attempts reach 27; otherwise review the weak
+modules. There is no third mock and attempts 2-3 measure recall, so after "review" the learner has no signal left and
+the rule never allows booking. It also ignores O2's own premise (B is taken after reviewing A), so A 24 then B 30 reads
+as "not ready". Theory A says what to do "once the explanations open" but not how to reach them after a failed first
+attempt (attempts 2-3 are free to use for that), nor that the review happens before starting B. "Every item needs an
+answer" leaves the timer's end undefined: a learner at minute 60 with items left keeps thinking and inflates the signal.
+Rule: For a decision rule, walk every corner (pass/pass, fail/pass, pass/fail, fail/fail) and give each a next step that
+ends in a decision; for a self-imposed limit, say what the learner does when it runs out.
+
+### 2026-12-17: Mock B26 stem says a raising hook "ends the run"; the course teaches it fails open (#217 module 09, judge_design round 1, accuracy)
+plans/217-m09-design.md B26 sets the scene "The hook blocks external email by raising, which ends the run" and keys
+"return `deny` with `permissionDecisionReason`". 07/02 theory teaches that a crashed hook is a non-blocking error and the
+action goes ahead, with the same `onFailure` option in the Agent SDK; the SDK hooks page says "if a callback throws ...
+the action goes ahead" and a crashing PreToolUse guard "lets the tool call reach the normal permission flow". A learner who
+knows 07/02 reads the stem as false. A9 likewise keys "changing `tool_choice` keeps tools/system cached" with no model or
+value named, while forced `tool_choice` is a 400 on Opus 5.5 and Sonnet 5.5.
+Rule: Check every stem premise (what the system did), not only the key, against all lessons that teach that mechanism,
+including the security module's failure behaviour; when a key touches a model-dependent 400, name the model and value.
+
+### 2026-12-17: Mock blueprint reused existing quiz items under "closest / difference" and broke its own number list (#217 module 09, judge_design round 1, assessment)
+plans/217-m09-design.md section 5 says each item is a new situation, and rule 6 bans reusing the scenario of any item in
+plans/217-m09-existing-items.md. Several rows reuse the scenario and the key of an existing item, and the "closest" column
+names a different item or misreads the one it names: A35 = ccd-stream-error-event-status (same mid-stream overloaded_error,
+key b "The SDK does not retry an error that arrives inside a stream"); A2 = ccd-api-batch-mechanics key b plus its
+explanation and its option d as A2's distractor; A17 = ccd-no-shell (key pair "bare name in disallowedTools" + "PreToolUse
+deny hook", Bash swapped for WebFetch; not listed); A31 = ccd-grounding (contracts that invent clause numbers, max_tokens
+distractor); B33 = ccd-trace-log-flood key a; B29 = ccd-res-except-order scenario (retries never end at the spend cap).
+A learner who memorised the module 01-08 quizzes gets these by recall, not transfer, which is the cheap attack the module
+exists to close. A24 "turn 140" and B12 "bar 95%" also use numbers rule 6 itself bans.
+Rule: Fill "closest" by grepping the existing quiz.yaml files for the key fact and the scenario nouns (not by reading the
+one-line inventory), and quote the closest option text; an item whose key is already a key or option of an existing item
+gets a new key. Run the section 6 banned-number list over the blueprint stems before hand-off.
+
+### 2026-12-17: Mock round 2 grepped option lines only and missed two reworded repeats (#217 module 09, judge_design round 2, assessment)
+plans/217-m09-design.md A2 claims "Grep `pause_turn`: 0 option hits ... New fact", but 02/01 has `ccd-api-pause-turn`
+(the token is in its prompt): key b "Send the assistant content back as is, with the same tools and no new user message"
+is A2 key d, its option d "Append a user message that says \"continue\"" is A2 distractor c, and its explanation states
+A2 key b (iteration limit). A12 (continue a `max_tokens` cut-off) repeats `ccd-stream-resume-after-drop` key a "End the
+request with a user message asking the model to continue" and option b (partial text as last assistant message), and
+`ccd-res-max-tokens-stop` key b "Raise `max_tokens` or continue the cut-off response". Neither repeat shares 8 words, so the
+rule 9 text script would pass both.
+Rule: Grep decisive tokens over whole quiz.yaml files (ids, prompts, explanations), not option lines; and treat any hit
+whose item keys the same decision as a repeat to replace, even when the wording differs.
 ### 2026-12-17: Shortcut table claimed "every seed" for rows a random draw can skip (#217 modules 02-03, judge_design round 1, assessment)
 The stream-reader design drew S1's stop reason from {end_turn, stop_sequence} and S3's from {max_tokens,
 model_context_window_exceeded}, and let S1 have one text block. A mapping that forgets `stop_sequence` or

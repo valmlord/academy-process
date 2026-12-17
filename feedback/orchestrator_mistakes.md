@@ -2598,6 +2598,17 @@ Rule: when CI is the only evidence, the architect brief already names, checked i
 event that produces the run (a new push or update-branch, never a re-run), the exact step and the line it prints on a
 green run, and the number from `--list` of that step's exact command. A line number I forward is one I grepped.
 
+### 2026-12-17: Eight content rounds on quiz option wording, two of them lost to a whole-file sweep (#217 module 09)
+The mock exams (70 items) passed design 3/3 and accuracy early, but judge_content took eight rounds, almost all on
+option-form cues: length ranks I had not asked to be measured beyond longest/shortest (3rd-longest key in 12/25),
+then word-count ranks, then key-only stem echoes and shared key-pair words. Each pedagogy round found two to six new
+cues. Round 7 told the fixer to sweep all 70 items against the judge's rule: 40 items were reworded, the round went
+0/3 with new echoes, broken word caps and an accuracy regression ("extended thinking"), and round 8 had to restore
+the round-6 wording rebuilt from the fixer's transcript, because nothing had been snapshotted.
+Rule: for quiz items, the first practice-designer brief already names every measurable cue with its cap (length rank
+in chars, chars without backticks and words, ties both ways; Select TWO rank pairs; key-only form, clause and stem
+echo by root; near-twin diffs) and the check scripts; before every fix round copy the quiz files to the scratchpad as
+that round's baseline and give judges the diff; fix rounds touch only the named items, never a whole-file sweep.
 ### 2026-12-17: judge_design for modules 02-03 of seven-twenty needed five rounds (#217)
 Round 1 and 2 went 0/3, round 3 and 4 went 2/3, mostly on quiz form: distractors ruled out by their own stem, the key
 being the longest option, and two forced content lines found only in round 4. The architect brief listed the quiz

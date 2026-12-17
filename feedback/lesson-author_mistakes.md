@@ -217,6 +217,15 @@ the pace, so the item checks recall of one sentence instead of the outcome "по
 Rule: A worked example in theory.md never uses the numbers or the scenario of a quiz item of the same lesson. Before
 handing over, grep quiz.yaml for every number and keyword of each new example; if they match, change the example.
 
+### 2026-12-17: Cue sweep renamed a key's "thinking" to "extended thinking", a term the course defines as a 400 mode (#217, judge_content round 7, accuracy)
+
+The round-7 cue sweep changed ccd-mock2-judge-code-and-thinking key d from "Turn on thinking ..." to "Turn on extended
+thinking for the judge model that scores the tone" to drop a stem echo. The course uses "extended thinking" only for
+the `budget_tokens` mode, which returns 400 on 4.7 and newer (02/01 theory.md:69); 06/01 theory.md:62-66 and the
+develop-tests page say "thinking" ("Use a grader model with thinking on"). A learner who applies module 02 reads the key
+as a request that fails on current models, so the key's truth value became doubtful.
+Rule: A wording sweep never swaps a technical term for a near-synonym. Before replacing a term in an option, grep the
+course for the new term and keep it only if every lesson uses it in the same sense as the cited source.
 ### 2026-12-17: Absolute "no hidden system prompt" in the API; an SDK-specific row taught as universal (#217, judge_content round 1, accuracy)
 
 2.3 theory.md:34 and quiz.yaml:18-19 say the API has no hidden system prompt at all ("есть только ваш"). The cited
