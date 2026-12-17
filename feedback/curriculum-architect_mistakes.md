@@ -1274,6 +1274,78 @@ Rule: In a permission sweep, list the kinds by the grader's own permission bits 
 every listed directory, with the empty and the no-matching-name case, and state modes as the grader ("other")
 sees them. For a size estimate of a function copied N times, write the function once and count the diff.
 
+### 2026-12-17: A theory "Проблема" and a quiz scenario built on behaviour the research contradicts; a scenario word that collides with an earlier lesson's term (#217, judge_design round 1, pedagogy)
+The module 08 design opened L3 with "a nightly script hangs on a permission prompt", and L3-Q6 asked for calls to be
+"refused at once rather than wait for approval". The research the design cites (R5.5) quotes the docs: in `-p`, "Calls
+needing approval are denied unless you approve them with an allow rule, hook, `canUseTool` callback, or
+`--permission-prompt-tool`". So the lesson's motivating problem and an item's premise teach behaviour that does not
+happen. L2-Q5 placed its `bypassPermissions` scenario "in a cloud VM", while L1 teaches "cloud session" as Claude Code
+on the web, which reads no user settings and offers no bypass (R1.2, R1.3); on that reading the key is false.
+Rule: Check every "Проблема" and every scenario premise against the research as a factual claim, not only the keys.
+Before using a word in a scenario, grep the module's own outcomes and theory outline for it; if an earlier lesson gives
+it a meaning, either use that meaning or pick another word.
+
+### 2026-12-17: Blueprint options broke the design's own length rule, and a distractor's "wrong" reason contradicted the cited research (#217, judge_design round 1, assessment)
+The module 08 design stated "the correct option is the uniquely longest in at most 2 items per lesson" and "the two
+keys are not both the two longest", then drafted options that break it: the key is uniquely longest in 10 of 21
+single items (L2 and L4 three each) and both keys are the two longest in L4-Q3, Q5, Q10. Picking the longest option
+passes L4 (8 of 10) in 54% of runs over 3 attempts with no knowledge. Select TWO keys contain `a` in 9 of 13 items and
+never `c,d`. L3-Q2 marked "/rewind to free context" wrong because "it doesn't summarise", while research 2.4 (and
+checkpointing.md "Summarize from here ... freeing context window space") says it does.
+Rule: Measure the drafted options (characters per option, key rank) and tally Select TWO key pairs before handing the
+design over; a stated option rule the blueprint itself breaks is a rule the author will copy broken. Check every
+distractor's "Wrong:" reason against the research section it cites, not only the key.
+
+### 2026-12-17: Keys whose truth needs a condition the stem leaves out; absolute stems the docs do not support; sources that miss the page a key quotes (#217, judge_design round 1, accuracy)
+L3-Q3 keys "the three `sed` files keep their changes", but checkpointing.md says "Once Claude has edited a file with
+its file editing tools in your conversation, `/rewind` undoes changes that Bash commands make to that file afterward";
+the stem never says the config files were untouched by Edit/Write before. L1-Q8 keys "commit to `.claude/settings.json`",
+but settings.md says that in "a cloud thread in a project, none of a repository's `.claude/settings.json` permission
+rules ... apply"; neither the stem nor theory item 11 says "outside a project's threads". L1-Q6 ("no session ever
+reads `.env`") and L2-Q6 ("makes this hold every time") key a Read/Edit deny rule, while permissions.md says those rules
+"apply to Claude's built-in file tools" (Grep/Glob best-effort) and Bash rules aren't a security boundary. L4 lists
+plugins/overview as the source for "`name` is the only required key" and the plugin-root CLAUDE.md fact (both are on
+plugins/manifest-reference and plugins/components), and overview.md for the mobile key (the "client for Claude Code
+sessions" sentence is on mobile.md).
+Rule: For every key, read the doc paragraph around the quoted sentence and copy every condition it states into the
+stem ("files Claude never edited with its file tools", "outside a project's threads"). A stem may not promise more than
+the mechanism's documented scope ("every time", "never"). Each key's quoted sentence must be on a page in that
+lesson's sources list; open the page and find the sentence before listing it.
+
+### 2026-12-17: Length rule met for the longest option only; a mode stem that its own key breaks (#217, judge_design round 2, assessment)
+Revision 2 cleared every "key uniquely longest" flag, but in L1 the key is now the uniquely shortest option in Q2, Q4
+and Q8, tied shortest in Q7, and the two keys of Q5 are the two shortest options (also L3-Q8). A learner who knows
+any one of L1-Q1, Q3, Q6 and picks the shortest option elsewhere reaches 6 of 8 within two attempts by toggling the
+Q7 tie. L2-Q8 keys `acceptEdits` for "every other shell command ... must still ask him first", while the design's own
+theory item 5 says acceptEdits also auto-approves `touch`, `rm`, `rmdir` and `sed` on in-scope paths, so the key
+breaks the stem for a learner who read the theory; the assessment map says "covers exactly". L4-Q4 asks for a reviewer
+"unable to edit files" and keys `disallowedTools: Edit, Write`, which leaves Bash.
+Rule: A length rule binds both ends: per lesson the key is the unique shortest in at most as many single items as it
+may be the unique longest, and Select TWO keys are neither the two longest nor the two shortest. Before keying a
+mode or tool restriction, list everything the key permits from the theory's own list and make the stem ask for no
+more than that.
+
+### 2026-12-17: A rewritten "Проблема" rests on a version-bound default and quotes a sentence from another flag's section (#217, judge_design round 2, accuracy)
+Revision 2's L3 problem says a `claude -p` job "set no permission mode" and so every edit was denied. permission-modes
+says that holds "In Claude Code v2.1.302 or later" and "Before v2.1.302, these runs could start in auto mode", while the
+same design tells L2 theory never to name the built-in default. Its denial evidence, "the final result message lists
+them in `permission_denials`", is quoted from headless.md's `--permission-prompts none` section, not from a sentence
+about a plain `-p` run (that one is agent-sdk/typescript `SDKPermissionDeniedMessage`, a page not in L3's sources). The
+L2-Q8 and L4-Q4 stem overclaims of the same round are recorded in the entry above.
+Rule: A "Проблема" premise follows the same rules as a key: name the mode explicitly instead of relying on a default,
+and quote each sentence from the section that describes the scenario's own configuration, with that page in sources.
+
+### 2026-12-17: Three theory examples are the item's scenario with one noun swapped (#217, judge_content round 1, assessment)
+The design picked theory examples that differ from their items only by a name. L2 "Проблема": a CLAUDE.md line says
+"Never edit files under `vendor/`", Claude still edits there, and the fix is `Edit(vendor/**)` deny. L2-Q6 has the
+same stem with `generated/` and keys the same deny. The L4 example "a PostToolUse hook runs the linter after every edit,
+nobody asks" is L4-Q1's key with `make migrate-check` swapped in, and the design said "None of them matches a Q
+scenario". The L1 cloud example (an `env` value in `~/.claude/settings.json`, so commit it to `.claude/settings.json`
+for a session with one repository outside project threads) is L1-Q8 with `env` instead of `permissions.deny`. The
+design treated "a different file" as a different example.
+Rule: A theory example that teaches an item's principle has to differ from the item in the decision it walks, not
+just the noun. Use a different tool, event or outcome branch. For each item, write down the decision the item asks
+for, then check that no example in the theory makes that decision.
 ### 2026-12-15: Outcome clauses named skills no quiz item checks (#217, judge_design round 1, pedagogy)
 Module 01 of seven-twenty: O1 says the learner identifies an item's domain "и сценарий", but no L01 item asks for a
 scenario (Q4 is about which scenarios appear, not mapping an item). O3 lists routing and parallelization among the
