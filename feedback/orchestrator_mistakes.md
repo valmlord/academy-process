@@ -2489,6 +2489,15 @@ Rule: when the requester wants a minimal product, the first author brief names t
 example default, busy, saved, field-error, server-error, one confirm) and says the rest are one line in the notes;
 after any cut, grep every prototype for `#state-` links into the cut page.
 
+## 2026-12-15 #217: a quiz with a "pick the longest option" pass found by the orchestrator, not by a role
+After the author phase, the correct option was the longest in 26 of 38 items (9 of 10 in L05), so a learner
+passed L02 and L05 by length alone. No brief asked for it and the practice-designer's own checks missed it; a
+ten-line count script caught it before the student phase. In judge_content an L01 theory example also solved a
+quiz item's exact case, found only in round 2.
+Rule: every practice-designer brief for quiz items asks for the longest/shortest/position counts per quiz and
+a grep of each quiz's prompt numbers against the lesson's theory, and the orchestrator runs both counts before
+the student phase.
+
 ### 2026-12-15: A seam promised to a parallel task was not checked when that task landed first (#37)
 
 The #37 design added a fail-closed kind dispatch in web (`endOfKind`) and said "#75 adds its bug-hunt case". #75 merged
@@ -2540,3 +2549,11 @@ Rule: before a findings file goes to an author, read it for rules that conflict 
 that wins. In a design brief, ask the architect to put each theory example next to the stem of every item on the
 same mechanism and confirm a different decision is walked through. Expect plans/ outputs as chat text from roles
 without Write and save them verbatim with the BEGIN/END markers.
+### 2026-12-17: Four design rounds on an evidence plan I could have pinned before the brief (#217 multi-course e2e)
+The design itself (three test files, about 20 LOC) passed every round. Every FAIL came from the evidence plan: round 1
+promised "#503's CI re-run" (a re-run keeps the old GITHUB_SHA), round 2 read E1's result from reporters that record
+nothing on a green run, round 3 counted 28 tests where the chromium project adds auth.setup.ts for 29. Round 2 also
+carried a wrong line number (:87) that I forwarded from a judge without a grep.
+Rule: when CI is the only evidence, the architect brief already names, checked in ci.yml and playwright.config.ts: the
+event that produces the run (a new push or update-branch, never a re-run), the exact step and the line it prints on a
+green run, and the number from `--list` of that step's exact command. A line number I forward is one I grepped.

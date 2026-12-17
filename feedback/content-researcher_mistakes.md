@@ -78,3 +78,11 @@ threads in a project apply none of a repository's `.claude/settings.json` permis
 the architect built on them (L3-Q3, L1-Q8) are false in the omitted case.
 Rule: When quoting a limitation or a "reads X" list, copy the whole paragraph or bullet list it sits in, including the
 "once ...", "except ..." and "in a project ..." sentences beside it, and flag each condition as one a quiz stem must state.
+### 2026-12-17: Exam code taken from a text extraction that dropped the hyphen (#217, judge_content round 1, accuracy)
+
+Research A1 stated the official code is "CCDVF" as printed in the guide header and table, and "CCDV-F" appears only on
+third-party pages. The Dec 7 guide prints "Exam code: CCDV-F" in both the header line and the section 4 table; the
+pypdf text the claim rested on lost the hyphen (a non-ASCII hyphen in the PDF). The lesson then taught the inverse:
+"CCDVF (often written CCDV-F)", and course.yaml, module.yaml and reference.md use CCDVF.
+Rule: A claim about how an official document spells a name, code or symbol is checked against the rendered page, not
+against extracted text. When extraction and a rendered view disagree, the rendered page wins; say which one you read.

@@ -1514,3 +1514,14 @@ the folder renamed. The L4 lint-on-save PostToolUse example does the same for L4
 for L1-Q8. All three reached content.
 Rule: In judge_design, put each theory example next to the item it serves. Compare the stem's situation, the
 decision it asks for and the key. If only names differ, the example solves the item.
+### 2026-12-17: Round 1 asked for CI steps per evidence item but not whether their output survives a green run (#217, judge_design round 2, operations)
+Round 1 failed the re-run plan and asked the design to name the CI step for each item. It did not check that the named
+outputs are readable on a passing run: the github reporter names no passed test and the JSON report is uploaded only on
+failure, so round 2 had to raise it.
+Rule: When a finding asks for an evidence source, check in ci.yml that the source is printed or uploaded on success.
+
+### 2026-12-17: Round 1 "corrected" a right line number to a wrong one (#217, judge_design round 2, architecture)
+Round 1 told the architect that handover.spec's course heading line is :87, not :86. On main (1d84b84) and on the
+branch, `grep -n` puts `getByRole("heading", { level: 2, name: course.title })` at :86. The architect followed the
+note, so the design now cites a wrong line in section 1 D3 and the conformance table.
+Rule: Before a finding corrects a line number, run `grep -n` on the exact expression at the reviewed commit and quote its output.

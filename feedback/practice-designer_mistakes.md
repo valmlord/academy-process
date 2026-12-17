@@ -376,3 +376,12 @@ True without reaching it.
 Rule: After the code is written, grep every function a Rule L row names and confirm each refusal and read in the
 verdict happens in one of them; add any helper that does a learner read. A docstring that describes a returned flag
 states its value on every return path.
+
+### 2026-12-17: The reference solution shipped inside checks/ (#217, student phase)
+
+Found by the student cheater run on seven-twenty L02: the platform copies the whole lesson `checks/` dir into the
+container (services/workspace/src/course/checks.ts), and learner code finds it from the grader's command line
+(`ps` or /proc/<ppid>/cmdline), so a loop-less harness.py imported `checks/reference/harness.py` and passed. The
+2026-10-27 rule named this cheat, but the reference still sat in `checks/` and the earlier demonstration never ran it.
+Rule: Keep a reference solution outside `checks/` (lesson-root `solution/`), since the grader never needs it, and run
+the read-the-reference cheat against a copy of exactly what the platform ships before calling a command check done.
