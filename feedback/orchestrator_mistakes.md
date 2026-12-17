@@ -2528,3 +2528,15 @@ The design and the test report copied it for the design shots too, but ci.yml ne
 design-shots.spec.ts skips without it, so judge_code round 1 failed 2/3 on a promise no CI run could keep.
 Rule: a fallback for evidence names the exact CI step and the env it needs, checked in ci.yml before the brief goes
 out; design shots come only from `isolated-stack.sh --design-shots`, and when that cannot run they are an open gap.
+
+### 2026-12-17: My round-3 fix list contradicted itself, and three theory examples mirrored their items through judge_design (#217 module 08)
+The r2 findings I wrote for the architect said both "require no flag of any kind" and "keep the three allowed flags",
+so the architect had to pick one and say so. judge_design passed three theory examples that were a quiz item's own
+scenario with one noun changed (L2 `vendor/` vs Q6 `generated/`, L4 lint hook vs Q1, L1 cloud `env` vs Q8); the
+design even claimed "none of them matches a Q scenario". judge_content round 1 failed on them. Separately, the
+content-researcher and curriculum-architect have no Write tool, so every research and design pass came back as
+chat text that I had to save into plans/; one shell write by the researcher was blocked by the path-string guard.
+Rule: before a findings file goes to an author, read it for rules that conflict with each other and state the one
+that wins. In a design brief, ask the architect to put each theory example next to the stem of every item on the
+same mechanism and confirm a different decision is walked through. Expect plans/ outputs as chat text from roles
+without Write and save them verbatim with the BEGIN/END markers.

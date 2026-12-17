@@ -69,3 +69,12 @@ closes MCP", named only `--disallowedTools "mcp__*"`, `--bare` and `--strict-mcp
 the closed set of accepted closures and rejected `--safe-mode`, a documented form with the effect.
 Rule: When a finding enumerates the ways to get an effect, grep every CLI row for the effect's noun ("MCP", "hooks",
 "permissions") and cross-check it against your own tables in the same file. Say "complete list" only after that grep.
+
+### 2026-12-17: Findings quoted the rule sentence and dropped the condition sentence next to it (#217, judge_design round 1, accuracy)
+Research 2.4 quoted "A file that only Bash commands changed isn't tracked" without the sentence before it ("Once Claude
+has edited a file with its file editing tools ..., `/rewind` undoes changes that Bash commands make to that file
+afterward"). Research 1.2 listed what a single-repo cloud session reads without settings.md's first bullet, that cloud
+threads in a project apply none of a repository's `.claude/settings.json` permission rules, hooks or `env`. Both keys
+the architect built on them (L3-Q3, L1-Q8) are false in the omitted case.
+Rule: When quoting a limitation or a "reads X" list, copy the whole paragraph or bullet list it sits in, including the
+"once ...", "except ..." and "in a project ..." sentences beside it, and flag each condition as one a quiz stem must state.
