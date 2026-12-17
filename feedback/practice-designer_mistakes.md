@@ -418,3 +418,11 @@ created in", so it is scoped to one workspace in the docs' own sense.
 Rule: For every tool, key type or term a stem or option names, check whether the docs already define something by that
 exact name and read its page before keying; and never key a distractor false on what a source "means" when the source
 does not say it.
+### 2026-12-17: The reference solution shipped inside checks/ (#217, student phase)
+
+Found by the student cheater run on seven-twenty L02: the platform copies the whole lesson `checks/` dir into the
+container (services/workspace/src/course/checks.ts), and learner code finds it from the grader's command line
+(`ps` or /proc/<ppid>/cmdline), so a loop-less harness.py imported `checks/reference/harness.py` and passed. The
+2026-10-27 rule named this cheat, but the reference still sat in `checks/` and the earlier demonstration never ran it.
+Rule: Keep a reference solution outside `checks/` (lesson-root `solution/`), since the grader never needs it, and run
+the read-the-reference cheat against a copy of exactly what the platform ships before calling a command check done.

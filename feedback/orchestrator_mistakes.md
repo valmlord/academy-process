@@ -2489,6 +2489,15 @@ Rule: when the requester wants a minimal product, the first author brief names t
 example default, busy, saved, field-error, server-error, one confirm) and says the rest are one line in the notes;
 after any cut, grep every prototype for `#state-` links into the cut page.
 
+## 2026-12-15 #217: a quiz with a "pick the longest option" pass found by the orchestrator, not by a role
+After the author phase, the correct option was the longest in 26 of 38 items (9 of 10 in L05), so a learner
+passed L02 and L05 by length alone. No brief asked for it and the practice-designer's own checks missed it; a
+ten-line count script caught it before the student phase. In judge_content an L01 theory example also solved a
+quiz item's exact case, found only in round 2.
+Rule: every practice-designer brief for quiz items asks for the longest/shortest/position counts per quiz and
+a grep of each quiz's prompt numbers against the lesson's theory, and the orchestrator runs both counts before
+the student phase.
+
 ### 2026-12-15: A seam promised to a parallel task was not checked when that task landed first (#37)
 
 The #37 design added a fail-closed kind dispatch in web (`endOfKind`) and said "#75 adds its bug-hunt case". #75 merged
@@ -2540,3 +2549,39 @@ Rule: the first quiz brief asks for distractors that are near-misses wrong only 
 surface markers (hedges, absolutes, "since") spread over keys and distractors, and asks the student brief for a
 generalist judgement pass from round 1. After any distractor rework, the author re-reads each changed option against
 the key's own explanation: a reason that also holds for the key, or a dropped "only", is a new second key.
+### 2026-12-17: A resumed judge's verdict is a duplicate vote, so round 2 ran twice (#36)
+After judge_design round 1 failed 0/3 I sent round 2 to the same three judge agents with SendMessage. All three
+returned PASS, but judge-handback.sh logged each as `vote-dup` and the gate still read the round 1 FAILs, so I had to
+spawn three fresh judges for an official round 2 (which then failed 2/3 on a new finding the resumed operations judge
+had not looked for). The resumed round cost three agent runs and gave no countable vote.
+Rule: every judge round, a narrow one included, spawns fresh judges with the role file and the previous round's
+findings in a notes file; never resume a judge to re-vote. Spawn them with the session cwd in the worktree: from the
+notes folder phase-gate.sh refuses them ("needs an active pipeline").
+
+### 2026-12-17: The product size came in at about 1600 lines against a design estimate of 884 (#36)
+Commits 1 and 2 landed near their estimates, but commit 3 (the UI: panel, question, session hook, wrappers, load
+view) took about 1000 product lines against 444; the design sized each component by its happy path and the panel
+also carries the refused block, the blocked summary, focus handling and the result group the acceptance notes draw.
+The #35 entry already saw the same overrun in a page task. I accepted the size for the MVP rather than spend a trim
+round.
+Rule: for a UI commit, the architect brief asks for an estimate per drawn state and per AC the commit implements,
+not per component, and the coder brief sets a hard stop: report before writing past 1.3x the estimate.
+### 2026-12-17: My round-3 fix list contradicted itself, and three theory examples mirrored their items through judge_design (#217 module 08)
+The r2 findings I wrote for the architect said both "require no flag of any kind" and "keep the three allowed flags",
+so the architect had to pick one and say so. judge_design passed three theory examples that were a quiz item's own
+scenario with one noun changed (L2 `vendor/` vs Q6 `generated/`, L4 lint hook vs Q1, L1 cloud `env` vs Q8); the
+design even claimed "none of them matches a Q scenario". judge_content round 1 failed on them. Separately, the
+content-researcher and curriculum-architect have no Write tool, so every research and design pass came back as
+chat text that I had to save into plans/; one shell write by the researcher was blocked by the path-string guard.
+Rule: before a findings file goes to an author, read it for rules that conflict with each other and state the one
+that wins. In a design brief, ask the architect to put each theory example next to the stem of every item on the
+same mechanism and confirm a different decision is walked through. Expect plans/ outputs as chat text from roles
+without Write and save them verbatim with the BEGIN/END markers.
+### 2026-12-17: Four design rounds on an evidence plan I could have pinned before the brief (#217 multi-course e2e)
+The design itself (three test files, about 20 LOC) passed every round. Every FAIL came from the evidence plan: round 1
+promised "#503's CI re-run" (a re-run keeps the old GITHUB_SHA), round 2 read E1's result from reporters that record
+nothing on a green run, round 3 counted 28 tests where the chromium project adds auth.setup.ts for 29. Round 2 also
+carried a wrong line number (:87) that I forwarded from a judge without a grep.
+Rule: when CI is the only evidence, the architect brief already names, checked in ci.yml and playwright.config.ts: the
+event that produces the run (a new push or update-branch, never a re-run), the exact step and the line it prints on a
+green run, and the number from `--list` of that step's exact command. A line number I forward is one I grepped.
