@@ -2550,6 +2550,7 @@ Rule: in a practice-designer brief, require every randomized choice that selects
 cover every branch on every run, every negative request to carry exactly one error, and one attacker per
 "skip branch X" with 20/20 runs, before the student phase. Fix the quiz cheater scope at the first cheater
 run that finds a cue, not after the rerun.
+
 ### 2026-12-17: Quiz briefs asked for length and position balance only, so strawman distractors cost two extra passes (#217, modules 06-07)
 My practice-designer brief for the m06-07 quizzes named option-length caps and answer positions but not what a
 distractor must be. The student cheater then found hedge and absolute words only in distractors ("since" in 13
@@ -2561,6 +2562,7 @@ Rule: the first quiz brief asks for distractors that are near-misses wrong only 
 surface markers (hedges, absolutes, "since") spread over keys and distractors, and asks the student brief for a
 generalist judgement pass from round 1. After any distractor rework, the author re-reads each changed option against
 the key's own explanation: a reason that also holds for the key, or a dropped "only", is a new second key.
+
 ### 2026-12-17: A resumed judge's verdict is a duplicate vote, so round 2 ran twice (#36)
 After judge_design round 1 failed 0/3 I sent round 2 to the same three judge agents with SendMessage. All three
 returned PASS, but judge-handback.sh logged each as `vote-dup` and the gate still read the round 1 FAILs, so I had to
@@ -2578,6 +2580,7 @@ The #35 entry already saw the same overrun in a page task. I accepted the size f
 round.
 Rule: for a UI commit, the architect brief asks for an estimate per drawn state and per AC the commit implements,
 not per component, and the coder brief sets a hard stop: report before writing past 1.3x the estimate.
+
 ### 2026-12-17: My round-3 fix list contradicted itself, and three theory examples mirrored their items through judge_design (#217 module 08)
 The r2 findings I wrote for the architect said both "require no flag of any kind" and "keep the three allowed flags",
 so the architect had to pick one and say so. judge_design passed three theory examples that were a quiz item's own
@@ -2589,6 +2592,7 @@ Rule: before a findings file goes to an author, read it for rules that conflict 
 that wins. In a design brief, ask the architect to put each theory example next to the stem of every item on the
 same mechanism and confirm a different decision is walked through. Expect plans/ outputs as chat text from roles
 without Write and save them verbatim with the BEGIN/END markers.
+
 ### 2026-12-17: Four design rounds on an evidence plan I could have pinned before the brief (#217 multi-course e2e)
 The design itself (three test files, about 20 LOC) passed every round. Every FAIL came from the evidence plan: round 1
 promised "#503's CI re-run" (a re-run keeps the old GITHUB_SHA), round 2 read E1's result from reporters that record
@@ -2613,6 +2617,14 @@ screenshots at 1440 and 375 in both themes, and the authors self-checked with th
 missing environment-less layout, the off-screen progress strip at 375 and two left edges.
 **How to apply:** for any page work, give authors and judges a screenshot script and a list of states, and state in the
 judge brief that "looks unfinished", "wall of text" and "unclear what to do next" may FAIL.
+
+### 2026-12-18: My architect brief forwarded a filtered test command without the upstream build (#520)
+The researcher listed `pnpm install --frozen-lockfile` then `pnpm --filter @academy/web test` for a fresh worktree, and
+I passed both into the architect brief unchanged. A filtered script skips turbo's `^build`, so lesson-schema had no dist
+and operations failed judge_design round 1 on a step that would have gone red for a reason unrelated to the change.
+Rule: in a fresh worktree every brief that names a filtered pnpm test or build also names
+`pnpm exec turbo run build --filter='<pkg>^...'` before it.
+
 ### 2026-12-17: Eight content rounds on quiz option wording, two of them lost to a whole-file sweep (#217 module 09)
 The mock exams (70 items) passed design 3/3 and accuracy early, but judge_content took eight rounds, almost all on
 option-form cues: length ranks I had not asked to be measured beyond longest/shortest (3rd-longest key in 12/25),
@@ -2624,6 +2636,7 @@ Rule: for quiz items, the first practice-designer brief already names every meas
 in chars, chars without backticks and words, ties both ways; Select TWO rank pairs; key-only form, clause and stem
 echo by root; near-twin diffs) and the check scripts; before every fix round copy the quiz files to the scratchpad as
 that round's baseline and give judges the diff; fix rounds touch only the named items, never a whole-file sweep.
+
 ### 2026-12-17: judge_design for modules 02-03 of seven-twenty needed five rounds (#217)
 Round 1 and 2 went 0/3, round 3 and 4 went 2/3, mostly on quiz form: distractors ruled out by their own stem, the key
 being the longest option, and two forced content lines found only in round 4. The architect brief listed the quiz

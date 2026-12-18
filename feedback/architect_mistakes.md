@@ -7809,3 +7809,11 @@ auth.setup.ts: `--list` prints "Total: 29 tests in 3 files", and #503's red run 
 prints expected=29, which the stated rule reads as a mismatch.
 Rule: When a count is the evidence, take the expected number from `playwright test --list` of the exact CI command,
 dependency projects included, and write that number into the plan.
+
+### 2026-12-18: Tester evidence ran a filtered web test in a fresh worktree without building its workspace deps (#520, judge_design round 1, operations)
+plans/520-token-recopy-design.md "Tester evidence" goes from `pnpm install --frozen-lockfile` straight to
+`pnpm --filter @academy/web test` and calls it green. In a fresh worktree @academy/lesson-schema has no dist (install
+warns about the missing dist/cli.js), so 43 of 138 test files fail to load with "Cannot find package
+'@academy/lesson-schema/schema'" whatever globals.css holds. After `pnpm exec turbo run build --filter='@academy/web^...'`
+the same command gives 138 files / 2695 tests passed. The rule at line ~3608 of this file already says this.
+Rule: Every filtered pnpm test/build/exec step in a tester plan is preceded by `pnpm exec turbo run build --filter='<pkg>^...'`.
