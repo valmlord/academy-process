@@ -431,3 +431,27 @@ Field inside the dialog) was also not added to the AlertDialog "Variants in v1" 
 whose "Used on" cell was updated to name account.
 Rule: When a page needs a new form of an inventory component, keep the parts and spacing of its existing markup
 (no page layout class on the component's own children) and add the variant to the inventory row in the same change.
+
+### 2026-12-17: The failed-attempt summary made "send again" the primary and the 375 view change hid the progress strip (#517, judge_ux round 1, usability)
+After a failed attempt the pre-send summary keeps "Отправить ответы" in the default (filled) variant and draws
+"К вопросу 1" as a small outline button, although quiz.md "Pre-send summary" adds "К вопросу 1" precisely because
+the next press would re-send the same answers and spend an attempt. Separately, the `#state-quiz-exam` shots start
+at the header strip, but a real "Далее" at 375 px scrolls the new heading to the top under the sticky
+"Урок / Окружение" switch, so "Отвечено D из Q" and the clock are off screen on every question after the first.
+Rule: Give the designed next step the primary variant on each screen, and check every view change by pressing it
+at 1440 and 375, not only the hash state the script scrolls into place.
+
+### 2026-12-17: Quiz-only lesson's other tabs show no check bar, against AC131 (#517, judge_ux round 2, usability)
+AC131 and the new `quiz.md` rule say the check bar is gone only while Квиз is selected and shows "Пройти квиз" on
+every other tab. In `#state-quiz-exam` pressing "Теория" or "Проверки" keeps the check bar hidden at 1440 and 375,
+because `.check-bar` lists the exam states in its `data-state` exclusion regardless of the tab; the "Проверки" tab
+also reads "Проверки, идёт проверка", taken from the L1 sample, on a lesson that has no running check.
+Rule: When a rule depends on the selected tab, press each tab in the prototype and check the region it governs.
+
+### 2026-12-17: The blocked send in the exam hides the error summary's title under the sticky strip at 375 px (#517, judge_ux round 3, usability)
+The sticky strip came with a scroll-margin rule (README "a focused or linked target is never hidden under the
+strip"), and view changes now scroll before focusing. The blocked send still calls a bare `summary.focus()`
+(prototype.html:4114). In mock exam A with 22 questions unanswered the error summary is taller than the pane at
+375x812, so the browser scrolls it the least distance: its top lands 300 px above the strip's bottom edge and the
+learner sees a mid-list of links with no "Ответьте на все вопросы: осталось 22".
+Rule: Every focus move under the sticky strip, not only view changes, scrolls its target's top to the start; test it with a target taller than the pane.

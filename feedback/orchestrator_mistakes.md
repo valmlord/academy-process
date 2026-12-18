@@ -2602,6 +2602,22 @@ Rule: when CI is the only evidence, the architect brief already names, checked i
 event that produces the run (a new push or update-branch, never a re-run), the exact step and the line it prints on a
 green run, and the number from `--list` of that step's exact command. A line number I forward is one I grepped.
 
+### 2026-12-17: Copy I dictated in a fix brief cost a design round, and flow fixes hit the phase gate in judge_ux (#517)
+In judge_design round 1 I handed the architect exact Russian strings ("Ответы сохранены.", "Попытка не закрыта")
+and both clashed with words the ia.md glossary reserves; round 2 failed on them. In judge_ux the stakeholder asked for
+a layout rule (quiz-only lesson without the "Окружение" pane, check bar hidden on Квиз) that belongs in the flows, but
+ux-researcher may run only up to judge_design, so the product-designer had to edit the flows.
+**How to apply:** in a fix brief give the decision and let the role write the copy, with "check every new word
+against the ia.md glossary" in the brief. Before judge_design ends, look at the sample data's lesson shape (environment
+or not, which checks) and settle the layout rules it implies, because after author no flow role can run.
+
+### 2026-12-17: Visual quality was judged only once real screenshots reached the judges (#517)
+Judges reading HTML had passed the old quiz that looked like raw HTML. In #517 every judge_ux round read Playwright
+screenshots at 1440 and 375 in both themes, and the authors self-checked with the same tool; that is what found the
+missing environment-less layout, the off-screen progress strip at 375 and two left edges.
+**How to apply:** for any page work, give authors and judges a screenshot script and a list of states, and state in the
+judge brief that "looks unfinished", "wall of text" and "unclear what to do next" may FAIL.
+
 ### 2026-12-18: My architect brief forwarded a filtered test command without the upstream build (#520)
 The researcher listed `pnpm install --frozen-lockfile` then `pnpm --filter @academy/web test` for a fresh worktree, and
 I passed both into the architect brief unchanged. A filtered script skips turbo's `^build`, so lesson-schema had no dist

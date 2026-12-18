@@ -1526,6 +1526,21 @@ branch, `grep -n` puts `getByRole("heading", { level: 2, name: course.title })` 
 note, so the design now cites a wrong line in section 1 D3 and the conformance table.
 Rule: Before a finding corrects a line number, run `grep -n` on the exact expression at the reviewed commit and quote its output.
 
+### 2026-12-17: Round 1 passed an unnamed progressbar as a note (#517, judge_design round 2, accessibility)
+Round 1 saw that `role="progressbar"` in `design/flows/quiz.md` had no accessible name and passed with a note.
+A role whose name ARIA requires, left unnamed, is a concrete 4.1.2 failure and an axe serious finding, so a
+note let it survive into round 2 unchanged.
+Rule: A missing required accessible name is a FAIL, not a note, even when the fix is one clause.
+
+### 2026-12-17: Round 1 did not cross-check new controls against the quiz notice press rule (#517, judge_design round 2, usability)
+Round 1 checked the new views' own focus table but not the unchanged rules that enumerate press targets in the
+Квиз panel ("Removed while focused", quiz.md:761, :880-881), so round 2 had to raise the conflict.
+Rule: For every new control in a delta, grep the unchanged rules of the same panel that list controls by name.
+
+### 2026-12-17: Earlier rounds measured the quiz block but not the lesson header above it (#517, judge_ux round 3, consistency)
+My round-2 geometry probe listed only quiz parts (heading, strip, card, rail), so it could not see that the exam
+lesson's breadcrumb, h1 and tabs keep a different left edge, nor the 32px mobile gutter of the no-environment lesson.
+Rule: A left-edge probe includes every block in the scroll column (breadcrumb, h1, tabs) and compares gutters across lessons.
 ### 2026-12-17: Round 1 A7 listed eight keys with reasons and missed five more (#217, judge_design round 2, assessment)
 Round 1 named 2.1 Q4, 2.3 Q1/Q3/Q5, 2.4 Q1/Q8, 3.3 Q1, 3.4 Q10 and left 2.2 Q4, 2.4 Q7, 3.1 Q2, 3.1 Q7 and 3.4 Q3, whose keys
 carry the same "so ..." or "X; do Y" reason. The architect fixed exactly the list and wrote a general rule that its own new
