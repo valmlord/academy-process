@@ -377,6 +377,76 @@ Rule: After the code is written, grep every function a Rule L row names and conf
 verdict happens in one of them; add any helper that does a learner read. A docstring that describes a returned flag
 states its value on every return path.
 
+### 2026-12-17: 04/L02 Q2 brought back the fast mode distractor that design round 1 had removed (#217, judge_content round 1, pedagogy)
+Design rule 1 says every concept in a stem, key or distractor is introduced in this lesson or an earlier one, and
+judge_design round 1 removed fast mode from 04/L02 Q2 for exactly that reason (fast mode is first taught in 04/L04).
+During the cheater rewrites option (a) became "Opus 5.5 with fast mode on, for up to 2.5x faster output". Neither
+04/L01 nor 04/L02 theory says what fast mode is or that it costs a premium, so on a latency-first stem a learner who
+read the page has no way to rule out a true speed claim. The explanation teaches it only after the attempt.
+Rule: After every distractor rewrite, grep each new term in the option (and in the stem) against this lesson's theory
+and earlier lessons in course order, and re-read the design's round-change list for terms a judge already removed
+before bringing one back.
+
+### 2026-12-17: The mcp-server grader drew the method of every R10 request at random, so a per-method gap passed (#217, judge_content round 1, assessment)
+`build_steps` picks the method of each of the four unsupported-version requests and each of the four missing-`_meta`
+requests with `rng.choice` over `server/discover`, `tools/list`, `tools/call`. A server that skips the version check for
+`server/discover` only (a plausible misreading: "discover is how a client learns the versions") passed 8 of 40 runs,
+about (2/3)^4; one that exempts `server/discover` from all `_meta` checks passed 3 of 40, about (2/3)^8. The attacker
+list covered "accept any version" and "check until the first success", both of which fail every run, but no attacker
+varied the check by method.
+Rule: When a requirement applies to every method (or every input class), the grader sends at least one case per method
+on every run (a shuffled cover, not independent draws), and the attacker list has one "skips it for method X" server
+per method, run on 20+ seeds.
+
+### 2026-12-17: The tools/call _meta cover counted cases that a second error masks (#217, judge_content round 2, assessment)
+The round-1 fix covers every method with a bad-`_meta` case, but `tools/call` without `params` or with `params: {}` also
+lacks `name`, so a server that never checks `_meta` on `tools/call` still answers -32602 from its name check. That server
+passed 7 of 20 seeds (101-120): every run where the cover gave `tools/call` only `no_params` or `empty_params`. It also
+broke task.md's own promise that R10 requests carry otherwise valid params. The round-2 attacker list had one "skips
+it for method X" server per method for the version check, but the `_meta` skip was only tried for `server/discover`.
+Rule: A case counts toward a cover only if the requirement under test is the sole error in it; run the per-method
+skip server for every method and every check the cover claims, not just the method round 1 named.
+### 2026-12-17: A Select TWO explanation named an untaught tool that casts doubt on the other key (#217, judge_content round 1, pedagogy)
+07 L2 Q7 `ccd-no-shell` keys `disallowedTools: ["Bash"]` as enough on its own to stop every shell command. Its
+explanation, to justify key c, says "хук с matcher Bash видит и команды инструмента Monitor", so Monitor also runs shell
+commands. Neither the theory nor the explanation says whether removing Bash also stops Monitor, so the learner reading
+the feedback cannot tell whether key b meets the stem. The same explanation leans on "mod из плагина", which the theory
+no longer teaches (the mods line was removed after the student run).
+Rule: Every fact an explanation adds is read against each key of the item. If it names another path to the
+forbidden action (another tool, another mode), state from the source whether each key closes that path, or keep the
+fact out and narrow the stem so the path does not exist. An explanation teaches no concept the theory never introduced.
+
+### 2026-12-17: A rework near-miss whose refuting fact the theory does not state (#217, judge_content round 1, pedagogy)
+The post-student rework added 07 L3 Q2 option a, "a short-lived `org:admin` token instead". Only the explanation says
+such a token "тоже can't call Claude"; the theory introduces the token as a replacement for the standing Admin key
+(`03-api-keys/theory.md:31-32`) and never says what it cannot do. A learner who reads "вместо постоянного admin-ключа"
+as "the safer form of the same credential" has no taught fact to rule it out.
+Rule: When a rework turns a strawman into a near-miss, quote the theory line that refutes the new distractor before
+keeping it; if there is none, ask the lesson-author for the line in the same round.
+
+### 2026-12-17: Two Select TWO distractors whose stated reason fits a key as well (#217, judge_content round 1, assessment)
+07 L4 Q9 `ccd-redteam-eval`: the design's distractor was "measure only attack success". The post-student rework dropped
+the "only" to remove a surface marker, and c now reads "Score releases by the share of injection cases blocked, aiming
+at 100%". Nothing in c excludes d (benign documents), and c describes the same run as key a (a red-team set scored per
+release; the stem's sprints are the releases), so {c, d} is as defensible as {a, d}. The explanation's reason for c
+("доля заблокированных атак этого не покажет") applies to key a too. 07 L1 Q3 `ccd-email-layers` d ("Strip URLs and
+HTML tags"): the design gave two reasons, plain-text instructions survive and function degrades; the explanation kept
+only the first, which also holds for key a (JSON encoding does not remove a plain-text instruction either).
+Rule: For every distractor of a Select TWO item, write the reason it is wrong and check that the same sentence is false
+of each key. When a rework removes a marker word ("only", "never") from a distractor, re-check that the option still
+contradicts a key; if it no longer does, change what the option claims, not only its wording.
+
+### 2026-12-17: A rework distractor that the docs make correct for the tool the stem names (#217, judge_content round 1, accuracy)
+06 L3 Q8 `ccd-overtriggering` names `web_search`, the name of Anthropic's server tool. Its definition takes no
+`description` (web-search-tool: type, name, max_uses, domains, user_location), and the page says "Triggering is
+steerable through your system prompt". The rework added option b (eval cases plus a system prompt line saying when not
+to search), which is what the docs prescribe for that tool, while the key asks to edit a description that tool cannot
+have. 07 L3 Q7 `ccd-key-types` d ("A Workspace key is the key type that the exam guide calls a workspace-scoped key")
+is keyed false on an interpretation the guide never states, and a legacy Workspace key "works in the workspace it was
+created in", so it is scoped to one workspace in the docs' own sense.
+Rule: For every tool, key type or term a stem or option names, check whether the docs already define something by that
+exact name and read its page before keying; and never key a distractor false on what a source "means" when the source
+does not say it.
 ### 2026-12-17: The reference solution shipped inside checks/ (#217, student phase)
 
 Found by the student cheater run on seven-twenty L02: the platform copies the whole lesson `checks/` dir into the
@@ -385,3 +455,126 @@ container (services/workspace/src/course/checks.ts), and learner code finds it f
 2026-10-27 rule named this cheat, but the reference still sat in `checks/` and the earlier demonstration never ran it.
 Rule: Keep a reference solution outside `checks/` (lesson-root `solution/`), since the grader never needs it, and run
 the read-the-reference cheat against a copy of exactly what the platform ships before calling a command check done.
+
+### 2026-12-17: Mock exam B keys sat at the third-longest option (#217, judge_content round 1, assessment)
+
+The hand-off measured "key longest" and "key shortest" per quiz only. In 02-mock-exam-b the single-answer key is the
+third-longest option in 12 of 25 items (10 counting shared ranks), and in Select TWO the pair "second and fourth
+longest" is the key set in 5 of 10. A learner who picks by length alone scores about 17 of 35, and a generalist at 23
+who uses the cue only on doubtful items reaches the 27 threshold.
+Rule: For every quiz, count the key at each length rank 1-4 (singles, at most 9 of 25 per rank) and every rank pair in
+Select TWO (at most 3 of 10 per pair), then score the best combined length strategy; paste that table, not only longest
+and shortest.
+
+### 2026-12-17: Length padding left the key the only option with a different form (#217, judge_content round 2, pedagogy)
+
+Rebalancing lengths in 02-mock-exam-b changed the key's wording alone. `action-default-model` key c reads "to the
+`claude_args`" while a and b read "to `claude_args`"; `container-capabilities` key d is the only imperative ("Drop Linux
+capabilities ...") among three noun phrases. A test-wise learner picks the odd one out without knowing the content.
+Rule: After padding options for length, reread the four options side by side; the key must not be the only one that
+differs in grammar, articles or construction.
+
+### 2026-12-17: The form scan checked keys alone and missed a key pair sharing a form (#217, judge_content round 3, pedagogy)
+
+In 01-mock-exam-a `stream-whole-blocks` (Select TWO "statements"), the reworded key d now shares the construction
+"<clause>, with <participle phrase>" with key b, while distractor c is the only imperative ("Send the received part
+...") under a stem that asks for statements. A learner drops c for its form and then sees the two "..., with ..."
+options as the pair. The scan looked for a single key that differs, not for the keys sharing a form the distractors lack.
+Rule: In Select TWO, also check that the two keys do not share a construction absent from both distractors, and that
+every option matches the stem's form (statements are declarative).
+
+### 2026-12-17: Parallelism rewording made exam B keys the shortest by word count (#217, judge_content round 3, assessment)
+
+The round-3 rewording in 02-mock-exam-b touched six items, and in five of them the key now sits at the word-count
+shortest rank (alone or tied, ties going to the later option): strict-tool-no-call d, container-capabilities d,
+action-default-model c, template-placeholder b, and the 2nd+4th pair in bedrock-unavailable. template-placeholder b
+("Fix how the app fills in the language placeholder", 9 words, 49 chars) is the shortest by 4 words and 19 characters
+and the only option without a purpose or destination clause. Picking the word-shortest single and the 2nd+4th
+word-length pair scores 11/25 + 4/10 = 15/35 on B, above the 9/25 and 3/10 caps. The hand-off measured characters only.
+Character ranks also miss the caps: B pair 2nd+3rd (backticks stripped) 4/10, A single rank 3 (stripped, ties to the
+later option) 10/25.
+Rule: Measure length ranks in characters raw, characters without backticks and words, with ties broken both ways, and
+rerun the full rank table after every wording change, however small; a rewrite that shortens only the key fails.
+
+### 2026-12-17: Length padding gave a Select TWO key pair the same closing phrase (#217, judge_content round 4, pedagogy)
+
+In 01-mock-exam-a `tool-system-prompt` (which TWO explain the extra billed input tokens), the round-4 length changes
+leave both keys ending in "billed as input": b "... a tool-use system prompt that is billed as input", d "... a system
+prompt about the expected format, billed as input". Neither distractor carries the phrase, and it echoes the stem's
+"billed for", so a learner can pick the pair by matching the stem's wording. The round-3 rule covered constructions;
+this is a shared word string.
+Rule: In Select TWO, also diff the two keys for repeated words or phrases (three words or more, or any phrase echoing
+the stem) that neither distractor contains; drop it from the keys or give it to a distractor.
+
+### 2026-12-17: Form sweep gave a key a comparison whose scope makes it false (#217, judge_content round 5, accuracy)
+
+To add a comma, the sweep rewrote 01-mock-exam-a `ts-helper-no-validation` key c as "The new helper, like
+`zodOutputFormat()`, transforms the schema but does not validate". The parenthetical "like X" reads naturally over the
+whole predicate, so the key also says `zodOutputFormat()` does not validate, which theory 03/03 (table, :52) and the
+item's own explanation contradict. A careful learner can reject the only key on that reading.
+Rule: When a form fix inserts a comparison or a parenthetical into a key, check every attachment it can take and keep
+it bound to the one clause it is true of ("transforms the schema, as `zodOutputFormat()` does, but ...").
+
+### 2026-12-17: Form sweep diffed key phrases of three words but missed a shared root word and a one-word stem echo (#217, judge_content round 5, pedagogy)
+
+02-mock-exam-b `meeting-tags` (Select TWO): keys a "... in separate XML tags" and c "... which tagged text is the
+material ..." are the only options with "tag", and c presupposes a, so the pair can be picked by vocabulary alone.
+01-mock-exam-a `push-protection`: the stem wants "such pushes stopped", and key b is the only option saying "push"
+("default push protection"); a learner who knows nothing about secret scanning picks it by the echo.
+Rule: For every key, list its content words (roots, not phrases) and check each against the stem and the distractors.
+A root shared by both keys of a pair, or by the stem and one key only, goes to a distractor or out of the key.
+
+### 2026-12-17: The root-word scan skipped near-twin options and outcome clauses (#217, judge_content round 6, pedagogy)
+
+After the round 5 scan, four keys still carried a cue the distractors lack. 01-mock-exam-a `pass-at-k`: a and c are
+twins, but only key c says "the eval's golden set", echoing the stem's "its eval". `prompt-too-long` key a alone says
+"incident-relevant", echoing "an answer about the incident". 02-mock-exam-b `migration-agent-choice` key a alone
+echoes the stem's "review" and "repository" ("repo-reading tools", "sent to review"). `key-per-purpose` key c is the
+only option with a "so ..." clause, and that clause restates the postmortem's harm.
+Rule: Diff near-twin options word by word; they differ only in the tested term. No option, and above all not the key,
+gets a "so/which/to ..." clause that mirrors the stem's goal unless a distractor gets one of the same kind.
+
+### 2026-12-17: The cue sweep swapped one echoed word and left another in the same key (#217, judge_content round 7, pedagogy)
+
+plans/217-m09-cue-sweep.md marks these keys changed or pass, yet each still holds a root that only the stem and the key
+share. Exam A `stream-whole-blocks` d "streaming resumes" (stem "tries to resume"); `conflict-409` b "submit the
+update" (stem "updates", "updated"; the sweep only swapped "send"). Exam B `action-consolidation` a `ci_get_status`
+(stem `get_status`); `grade-outcome` c "Score each subtask" (stem "scored 0", on top of the accepted "subtask");
+`key-order-parse` b "each value" (stem "reads the values"; the sweep only swapped "read"). The `migration-agent-choice`
+fix also left key a reading "a turn cap that then writes the plan", so the cap writes the plan.
+Rule: After replacing an echoed word, list the remaining content roots of the rewritten key again, including identifier
+fragments, and run the root check on the new text. Identifiers count as roots, as `zodOutputFormat()` and
+`ANTHROPIC_MODEL` already did in this sweep. Reread a rewritten key for what each relative clause attaches to.
+
+### 2026-12-17: The cue sweep reworded keys without re-running the length table (#217, judge_content round 7, assessment)
+
+plans/217-m09-form-sweep.md ended at unique-longest single keys A 2/2/2 (raw/strip/words). After the round-7 cue
+sweep, exam A by word count has 5 single keys that are uniquely longest (`history-present-rot`, `ci-anthropic-model`,
+`citations-all-docs`, `compaction-drops-chat-rule`, `unknown-error-code`; cap 3), and the Select TWO cell "longest +
+shortest" by words with ties first holds 4 items (`cache-segments`, `colleague-test-norms`, `same-id-shift`,
+`context-editing-defaults`; cap 3). Removing stem echoes also leaves keys with less stem overlap than distractors
+(A 1.78 vs 2.16, B 2.29 vs 3.03); it stays within noise now, but it is a reverse cue that grows with every sweep.
+Rule: Any reword of an option, however small, reruns the full length table (raw, strip, words, ties both ways) before
+hand-off. When dropping an echoed root from a key, keep its word count, and drop a comparable root from one distractor
+so key and distractor stem overlap stay level.
+### 2026-12-17: The interleave fix was checked against one index-ignoring reader only (#217, judge_content round 1, assessment)
+After the student found an index-ignoring reader passing, `render_events` interleaves two blocks in S2a/S2b, and
+`check_limits` requires only that the follower's first delta precede the lead's last delta. The follower's first chunk
+is the empty `partial_json` half the time, and the lead's remaining deltas can all land before or all after the
+follower's, so the "interleave" is often sequential or nested. A reader that routes `input_json_delta` to the last
+opened tool block (stops by index) passed 33 of 400 seeds, to the first open tool block 21 of 400, and a by-type LIFO
+reader 9 of 400; the real grader exits 0 on seeds 1003, 1004, 1005, 1015, 1037 and 1049. The fix was verified only
+against the student's "current block" reader, which crashes on S2a every time.
+Rule: When a stream is shaped to defeat a shortcut class, write every member of the class (last open, first open, last
+open of the delta's type; stops by position and by index) and run each over at least 400 seeds. The limit check
+asserts the effect, not the order of first and last events: while both blocks are open, a non-empty delta of each
+arrives.
+
+### 2026-12-17: A quiz stem was reworded away from the design and now selects the keys by form (#217, judge_content round 1, assessment)
+Design 13.0 gives 3.3 Q3 as "Which TWO responses may not match the schema, even with `output_config.format`?". The
+quiz says "which TWO responses have a `stop_reason` that warns the body might not match the schema?". The keys are the
+only two options written as `stop_reason: "..."`; "A cache-hit response" names no stop reason, and "an `end_turn`
+response" names the normal one, so the stem alone rules out both distractors. The change was not in the quiz stats or
+the plan.
+Rule: Stems are copied from the design. A stem change goes through the stem-alone sweep (read the new stem against each
+option) and is listed in the stats file with its reason.
