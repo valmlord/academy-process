@@ -7785,6 +7785,7 @@ E-check-pass (:234) go red in commit 2 and stay red after commit 3, which still 
 Rule: When a change adds counted checks to a lesson an e2e spec uses, grep every spec and helper for unscoped
 selectors of per-check elements (`[data-check-row]`, row panels) as well as for count texts, and put each edit in the
 commit that adds the check.
+
 ### 2026-12-17: Evidence plan relied on a re-run of #503's CI to test code merged after it (#217, judge_design round 1, operations)
 The design's two-course proof was "#503's CI re-run after merge". A GitHub re-run reuses the GITHUB_SHA and
 GITHUB_REF of the original event, so a re-run of #503's pull_request run checks out the old merge commit of
@@ -7809,6 +7810,39 @@ auth.setup.ts: `--list` prints "Total: 29 tests in 3 files", and #503's red run 
 prints expected=29, which the stated rule reads as a mismatch.
 Rule: When a count is the evidence, take the expected number from `playwright test --list` of the exact CI command,
 dependency projects included, and write that number into the plan.
+
+### 2026-12-18: A DNS-first lookup for the DB host sends `localhost` and hosts-file names to the network's resolver (#36 AC68 follow-up, judge_design round 1, security)
+Design section 1 puts `Resolver#resolve4` (c-ares, which reads no `/etc/hosts`) before `dns.lookup` for every DB host
+name and falls back only when DNS gives no answer (F1, F3: "c-ares answer wins"). The repo's own dev URL is
+`postgres://academy:academy@localhost:5432/academy` (.env.example:10), used by `pnpm dev` and `pnpm seed` through
+createDb. Today `localhost` comes from the hosts file; with the design it is answered by whatever DNS server the
+developer's network gives, and resolvers that answer every name (NXDOMAIN redirection, captive portals, a hostile Wi-Fi)
+would send the DB connection, with the user name, all queries and data, and a cleartext password if that server asks
+for one, to a remote host. No TLS is in use to catch it. T2 even encodes the assumption by stubbing the resolver to fail
+for `localhost`. The same order silently overrides any operator pin of the DB host in `/etc/hosts` or `extra_hosts`.
+Rule: When a design swaps the system resolver for another one, list each source the system resolver consults before
+DNS (hosts file, RFC 6761 `localhost`, search list) and keep every name those sources answer off the new path, with a
+test whose DNS stub answers a different address for that name.
+
+### 2026-12-18: "No cache" claimed for a c-ares Resolver without pinning whether Node turns c-ares's query cache off (#36 AC68 follow-up, judge_design round 1, architecture)
+Design K5 and F8 say the new DB host lookup keeps "no cache, no state", and section 2 rejects "cache the DB address"
+because a recreated `db` container with a new address would cost a 5 s connect timeout. The lookup goes through a
+`dns.Resolver` (c-ares). c-ares has had a TTL-honouring query cache, on by default, since 1.23, and Docker's embedded
+DNS answers container names with TTL 600. Whether Node 22.23.4 turns that cache off for its channels is not among the
+assumptions a-e of section 0, not pinned by a source line, test or measurement, and the A/B never recreates `db`. If
+the cache is on, the design has the exact stale-address failure it used to reject an alternative, for up to 10 min.
+Rule: When a design states that a library path holds no cache or state, and that property is the reason an
+alternative is rejected, list it as an assumption and pin it from the installed runtime's source or a measurement.
+
+### 2026-12-18: Design stated a c-ares timeout bound and an A/B plan without running either (#36, judge_design round 1, operations)
+The AC68 design said `new dns.Resolver({ timeout: 1_000, tries: 1 })` gives up "at most 1 s", leaving 4 s of the 5 s
+connect bound. In node:22.23.4-alpine the first queries in a process time out at 1991 and 2003 ms (Node's c-ares
+timer ticks once a second), and a first query whose event loop is blocked for 1.2 s or more times out although the
+answer arrived. The A/B also named the researcher's harness without its inputs: loop5.sh runs the deleted
+`ac68-diag` spec unless the plan item names `handover`, stack2.sh:597 needs DIAG_COMMIT under `set -u`, and the base
+side's checkout was not described.
+Rule: A timing bound in a design is measured on the target image before it is written, and a measurement plan that
+reuses a harness names every input that harness reads and the spec it runs.
 
 ### 2026-12-18: Tester evidence ran a filtered web test in a fresh worktree without building its workspace deps (#520, judge_design round 1, operations)
 plans/520-token-recopy-design.md "Tester evidence" goes from `pnpm install --frozen-lockfile` straight to
