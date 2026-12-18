@@ -2546,3 +2546,15 @@ carried a wrong line number (:87) that I forwarded from a judge without a grep.
 Rule: when CI is the only evidence, the architect brief already names, checked in ci.yml and playwright.config.ts: the
 event that produces the run (a new push or update-branch, never a re-run), the exact step and the line it prints on a
 green run, and the number from `--list` of that step's exact command. A line number I forward is one I grepped.
+
+### 2026-12-18: A full design round on a product fix the task's scope did not need (#36 AC68 follow-up)
+Research showed the AC68 red came from the CI job alone: e2e-handover starts web without the workspace service, and
+the runner's resolver hung on `workspace`, queueing web's DB connects. My architect brief still asked for a product
+fix in packages/db first, so round 1 went 0/3 on a DNS-first resolver (localhost to the network's DNS, a 1-2 s wait
+per connect, an unpinned c-ares cache). The orchestrating session then chose a CI-only compose override, which passed
+design 3/3 and code 3/3 in one round each. The A/B stopped at 48 per side (base 26, fix 0) on a host IPv6 outage, and
+the orchestrating session accepted it with the PR's CI run as the rest. An operations judge also ran a read-only
+exec in the owner's `academy` web container, which the brief had not forbidden in words.
+Rule: when research shows the trigger exists only in a test environment, ask the deciding session for the scope
+(test environment vs product) before the architect brief and name the cheapest option first. Every judge and tester
+brief says "never touch compose project `academy`, not even a read-only exec".
