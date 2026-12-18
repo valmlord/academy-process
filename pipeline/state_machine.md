@@ -97,8 +97,9 @@ an unknown key, a non-integer or a non-list grants nothing and the refusal names
 - **DESIGN**: ux-researcher (research) -> ux-researcher (flows, IA, scope) -> judge_design
   (usability, accessibility, consistency on the flows; the orchestrator passes the validator output)
   -> planner (per-page work items) -> author (ui-designer first when tokens or components change, then
-  product-designer; sequential, because prototypes build on the tokens) -> judge_ux (the same three
-  judges on prototypes, tokens, acceptance notes and `scripts/design_tokens.py check design`) ->
+  product-designer; sequential, because prototypes build on the tokens; both deliver screenshots) ->
+  judge_ux (the same three judges on the screenshots first, then prototypes, tokens, acceptance notes
+  and `scripts/design_tokens.py check design`; consistency judges visual quality) ->
   compound -> commit -> pr. A design role is spawnable only in DESIGN (team check), and content or dev
   gated roles never in DESIGN.
 
