@@ -2546,3 +2546,10 @@ carried a wrong line number (:87) that I forwarded from a judge without a grep.
 Rule: when CI is the only evidence, the architect brief already names, checked in ci.yml and playwright.config.ts: the
 event that produces the run (a new push or update-branch, never a re-run), the exact step and the line it prints on a
 green run, and the number from `--list` of that step's exact command. A line number I forward is one I grepped.
+
+### 2026-12-18: My architect brief forwarded a filtered test command without the upstream build (#520)
+The researcher listed `pnpm install --frozen-lockfile` then `pnpm --filter @academy/web test` for a fresh worktree, and
+I passed both into the architect brief unchanged. A filtered script skips turbo's `^build`, so lesson-schema had no dist
+and operations failed judge_design round 1 on a step that would have gone red for a reason unrelated to the change.
+Rule: in a fresh worktree every brief that names a filtered pnpm test or build also names
+`pnpm exec turbo run build --filter='<pkg>^...'` before it.
