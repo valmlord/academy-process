@@ -7811,6 +7811,27 @@ prints expected=29, which the stated rule reads as a mismatch.
 Rule: When a count is the evidence, take the expected number from `playwright test --list` of the exact CI command,
 dependency projects included, and write that number into the plan.
 
+### 2026-12-18: #521 design missed ADR-0006 evidence and deviation rules
+Shots were planned at 1440/375 while ADR-0006 item 5 requires 375 and 1280; no "Design deviations" list with follow-up DESIGN issues was planned; the no-env bar's client state was not seeded from the server-known tab (hydration flash); the phase table put "К вопросу 1" and navigator "К отправке" in the wrong From states; §13 kept a PR split the orchestrator had ruled out.
+Rule: before handing over a design for a page with design/pages/<slug>/, check it against ADR-0006 item 5 (widths, deviations list) and seed every client state the server already knows.
+
+### 2026-12-18: Design kept a token re-copy commit already merged into the base branch, no rebase plan after a squash-merged base (#521, judge_design round 1, operations)
+The design planned commit 1 as the token re-copy while #522 had already put the same six lines on
+origin/docs/517-quiz-visual (c1f80e0), and said "merge after #519" without the rebase --onto that a squash-merged base
+PR needs, so the PR would keep #519's commits and design files in its diff.
+Rule: Before fixing a commit series, `git fetch` and compare HEAD with the base branch's tip, and state the rebase step for a base PR that will be squash-merged.
+
+### 2026-12-18: Round 2 load row, required prop and e2e split checked against neither the flow text nor the callers (#521, judge_design round 2, architecture)
+The phase table sends a load of an open quiz with a result to the summary, while quiz.md "Which view shows" says
+anything but a stored view shows question 1 and AC127 says a reload after an answered send shows question 1. Commit
+3 makes `hasEnvironment` a required LessonTabs prop, but checks-tab.test.tsx:145 and lesson-tabs.test.tsx:15 render
+LessonTabs and are typechecked, and the commit list edits neither (section 11 names pane-switch and lesson-layout
+tests, which never render it). Q3 moves to the new flow only in commit 5, so commits 3 and 4 break it. Q7 covers one
+of the three presses AC126 lists.
+Rule: For every load/initial row of a state table, quote the flow's "which view shows" text; for a new required
+prop, `grep -rn "<Component"` and put every hit in the same commit; for each commit that changes a flow, list every
+existing e2e test that walks that flow; for an AC that enumerates cases, the test covers each case or the deviation
+list names the missing one.
 ### 2026-12-18: A DNS-first lookup for the DB host sends `localhost` and hosts-file names to the network's resolver (#36 AC68 follow-up, judge_design round 1, security)
 Design section 1 puts `Resolver#resolve4` (c-ares, which reads no `/etc/hosts`) before `dns.lookup` for every DB host
 name and falls back only when DNS gives no answer (F1, F3: "c-ares answer wins"). The repo's own dev URL is
