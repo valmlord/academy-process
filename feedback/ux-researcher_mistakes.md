@@ -2600,3 +2600,55 @@ string "until the accounts build", so the string has no condition anywhere.
 Rule: When a task adds a page or an entry, grep every "except <page>" / "every page" sentence and every Flows cell
 of the inventory for the flow that already shares the entry (F3 for the user menu), and update them in one pass;
 a string kept "until" a release keeps its trigger in the flow file under the same release marker.
+
+### 2026-12-17: #517 split the quiz into views but kept rules written for one page (#517, judge_design round 1, usability)
+quiz.md "Error summary and per-question messages" still says un-answering adds a link "while the summary is shown"
+and that nothing shows after the summary is removed, but since #517 options and summary are never in one view and
+the pre-send summary has its own live "Без ответа: U" list. The send error is still "right before the button" and
+"the next Tab reaches Отправить ответы", yet "Назад" now sits between them. Loading replaces items 3-8 but the new
+item 9 (navigator) needs Q. After a failed attempt the summary "stays" so the learner can "pick a question from
+it", but with every question answered and flags cleared it lists nothing, next to a one-press re-send. At zero the
+timer only reads "Время вышло" with no word on whether sending still counts. "Отметить для проверки" reuses
+"проверка", which ia.md's glossary reserves for a run.
+Rule: When a change splits one view into several or inserts a control, re-read every unchanged rule that says
+"shown", "right before", "next Tab" or "items N-M" and every glossary row for the new words, and for each new state
+(failed attempt, time out, blocked send) write the one next step the learner sees on screen.
+
+### 2026-12-17: #517 scope table names looks but not the pieces behind them, and a new label reuses a reserved word (#517, judge_design round 1, consistency)
+The component table of `plans/517-quiz-visual-design.md` gives the timer only its warning look, while the
+inventory already has `.timer` (`role="timer"`, muted, elapsed time) and quiz.md wants a countdown in plain text
+whose warning words are not muted, so the author must guess between reusing it and a second clock look. The
+navigator and the flag need answered / unanswered / flagged shapes "by shape or icon", and `.status-icon` has none
+of them; the table says "looks" with no piece. "Отметить для проверки" puts "проверка" in a third sense, though
+the ia.md glossary gives that word to the check and the run, and the quiz itself is a check.
+Rule: Every element the flow draws gets a row in the component table: an existing class (with the variant it
+needs and why its current rules fit) or a new piece with its reason; every icon or shape the flow requires names
+its source. Grep each new label's words in the ia.md glossary before using them.
+
+### 2026-12-17: Round-2 fixes of #517 added strings that reuse glossary words in another sense (judge_design round 2, consistency)
+The summary line "Ответы сохранены. ..." (quiz.md:320, :411, :196) states the same fact that the failed result
+block right above it says as "Ответы остались выбранными" (quiz.md:219), and "сохранены" is the glossary's word
+for persisted files ("Файлы в рабочей папке сохранены"), while these answers live only in sessionStorage. The
+timer line "Попытка не закрыта: ..." (quiz.md:227, ia.md:126) gives "закрыта" to an attempt, though ia.md:52 keeps
+"closed" for a check whose attempts are exhausted, and the quiz check row shows "Закрыта: не пройдено". The flow
+noted the "Время вышло" collision but not these two.
+Rule: A fix that adds copy greps each word of the new string in ia.md Vocabulary and in the copy shown in the same
+view at the same time; one fact in one view has one wording, and a glossary word keeps its one concept.
+
+### 2026-12-17: A progressbar specified with no accessible name, after a round-1 note asked for one (#517, judge_design round 2, accessibility)
+`design/flows/quiz.md:291` gives the progress bar `role="progressbar"` and `aria-valuetext`, but no name. ARIA 1.2
+requires a name on `progressbar`, axe reports it as `aria-progressbar-name` (serious), and WCAG 4.1.2 fails. The
+score bar and the domain bars in the same file are `aria-hidden="true"` because their line says every number; the
+progress bar, whose line "Отвечено D из Q" also says every number, got neither treatment. The round-1 note named
+exactly this and the revision did not touch the line.
+Rule: Every element given a role states its accessible name source, or is `aria-hidden="true"` with the reason;
+every judge note in a round gets a fix or a written reason in the next revision.
+
+### 2026-12-17: New quiz controls left out of the notice "Removed while focused" rule (#517, judge_design round 2, usability)
+#517 added "Назад", "Далее"/"К отправке", "К вопросу 1", the navigator, "Отметить вопрос", the review switch and
+"Ответ и пояснение", each with its own focus rule (quiz.md:332-336, 866-870). The unchanged quiz notice rule
+(quiz.md:761-768, table rows :880-881) still enumerates only the #36 targets, so a Safari press on "Далее" with
+focus on "Открыть квиз" either falls to "any other trigger" (focus to the result block, above the new question)
+or focuses "Далее" by script, which on question Q is gone after the view change.
+Rule: When a flow adds a control with its own focus rule, grep every existing rule that enumerates focus targets
+or press targets in the same panel and extend it or state which rule wins.

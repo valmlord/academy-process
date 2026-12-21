@@ -7739,6 +7739,53 @@ that progress can now remove. None of these ACs has a row, so the tester would c
 Rule: Before handing over a conformance list, grep every file and test the design edits for `AC<n>` and give each
 AC found a row, even when the answer is "unchanged, guarded by <test>".
 
+### 2026-12-17: Quiz answer-key guard planned as a string canary in `correct` (#36, judge_design round 1, security)
+The design guarded "correct never reaches the browser before pass" with a CANARY string in the fixture's
+`correct` list. `correct` holds option ids, the QuizFile refinement requires every one to be an option id, and
+option ids are sent to the browser as the answer vocabulary. So the canary either appears in a correct view
+(the test fails on good code and gets dropped) or the fixture is not a valid QuizFile (the view is never built
+and the test passes vacuously). The 24-char e2e fragments cannot see short ids either, so the key leak had no
+guard that could fail.
+Rule: A leak guard for a value that is also public in another role (ids, indices, order) is structural or
+differential (views of two quizzes differing only in that value are equal), never a string canary.
+
+### 2026-12-17: "Shipping quiz only changes evaluations written from now on" with a startup recompute in place (#36, judge_design round 1, operations)
+Design section 2 D1 said there is no recompute and shipping the kind affects only new writes. The web start
+recomputes every lesson_progress row (lib/progress/recompute.ts, ADR-0007 rule 7 step b), and the research
+had noted it. With quiz counted, a stored not-passed lesson whose command check is closed and whose quiz is
+untouched derives in-progress, so the first start of the new image moves it from not-passed to in-progress
+with no learner action (probe: base derives not-passed, the section 4 rules derive in-progress). Only the
+completed case was pinned (I-q11). Separately, section 7's list of tests that change missed
+e2e/lesson.spec.ts:230-231 (exact tab list on the first lesson, which has a quiz) and
+course-pages.test.tsx PG3 (10.4 ran `vitest run lib components`, not app/).
+Rule: When a change alters what a rule counts, say what the startup recompute does to each stored status on
+the first start and pin each transition with a recompute integration test; measure the red-test list over
+the whole suite (`pnpm test` and the e2e specs that assert exact tab or count lists), not chosen folders.
+
+### 2026-12-17: Client state of the quiz panel placed in an unmounting Radix tab (#36, judge_design round 1, architecture)
+Section 6 puts the controlled QuizPanel (answers and the QuizView a send returns) inside a new TabsContent of
+lesson-tabs.tsx. Those TabsContent carry no forceMount, and Radix unmounts inactive tab content, so switching to
+Задание or Проверки and back (or "Пройти квиз") remounts the panel from the page-load QuizView: unsent answers are
+lost (quiz.md "Requirements for #36" item 9, AC54 last clause, not in the gap list) and after an answered send the
+panel shows the old attempt number, whose next send is refused as "квиз изменился в другой вкладке". Separately,
+5.3 b (insertLessonStarted) runs before the refused/invalid branches, so an invalid or crafted first send writes
+enrollment and an in-progress lesson_progress row against grid row 10 and the ADR-0007 #36 item 2 "writes nothing";
+and check-run-page.ts / check-run.spec.ts edits sit in commit 3 while quiz ships in commit 2.
+Rule: For every client component placed in a tab panel, say where its state lives across an unmount (Radix
+unmounts inactive TabsContent); write nothing (progress row included) before the last refuse/invalid branch; put
+every test a shipped-set change turns red into the commit that changes the set.
+
+### 2026-12-17: Commit-2 e2e red list missed the unscoped check row locator (#36, judge_design round 2, operations)
+Section 7.1 built the e2e list of commit 2 by grepping specs and helpers for counts, tab lists and status texts, not
+for locators that assume one counted check. check-run.spec.ts:91-100 `openCheckRow` uses
+`page.locator("[data-check-row]")` and `"[data-check-row] + div"` with toBeVisible and click. Counting the quiz gives
+intro-cost-economics two check rows (check-rows.tsx:45-46 renders counted checks only), and a Playwright probe with
+two rows fails "strict mode violation: locator('[data-check-row]') resolved to 2 elements". E-check-fail (:117) and
+E-check-pass (:234) go red in commit 2 and stay red after commit 3, which still shows the quiz row in Проверки.
+Rule: When a change adds counted checks to a lesson an e2e spec uses, grep every spec and helper for unscoped
+selectors of per-check elements (`[data-check-row]`, row panels) as well as for count texts, and put each edit in the
+commit that adds the check.
+
 ### 2026-12-17: Evidence plan relied on a re-run of #503's CI to test code merged after it (#217, judge_design round 1, operations)
 The design's two-course proof was "#503's CI re-run after merge". A GitHub re-run reuses the GITHUB_SHA and
 GITHUB_REF of the original event, so a re-run of #503's pull_request run checks out the old merge commit of
@@ -7785,3 +7832,43 @@ Rule: For every load/initial row of a state table, quote the flow's "which view 
 prop, `grep -rn "<Component"` and put every hit in the same commit; for each commit that changes a flow, list every
 existing e2e test that walks that flow; for an AC that enumerates cases, the test covers each case or the deviation
 list names the missing one.
+### 2026-12-18: A DNS-first lookup for the DB host sends `localhost` and hosts-file names to the network's resolver (#36 AC68 follow-up, judge_design round 1, security)
+Design section 1 puts `Resolver#resolve4` (c-ares, which reads no `/etc/hosts`) before `dns.lookup` for every DB host
+name and falls back only when DNS gives no answer (F1, F3: "c-ares answer wins"). The repo's own dev URL is
+`postgres://academy:academy@localhost:5432/academy` (.env.example:10), used by `pnpm dev` and `pnpm seed` through
+createDb. Today `localhost` comes from the hosts file; with the design it is answered by whatever DNS server the
+developer's network gives, and resolvers that answer every name (NXDOMAIN redirection, captive portals, a hostile Wi-Fi)
+would send the DB connection, with the user name, all queries and data, and a cleartext password if that server asks
+for one, to a remote host. No TLS is in use to catch it. T2 even encodes the assumption by stubbing the resolver to fail
+for `localhost`. The same order silently overrides any operator pin of the DB host in `/etc/hosts` or `extra_hosts`.
+Rule: When a design swaps the system resolver for another one, list each source the system resolver consults before
+DNS (hosts file, RFC 6761 `localhost`, search list) and keep every name those sources answer off the new path, with a
+test whose DNS stub answers a different address for that name.
+
+### 2026-12-18: "No cache" claimed for a c-ares Resolver without pinning whether Node turns c-ares's query cache off (#36 AC68 follow-up, judge_design round 1, architecture)
+Design K5 and F8 say the new DB host lookup keeps "no cache, no state", and section 2 rejects "cache the DB address"
+because a recreated `db` container with a new address would cost a 5 s connect timeout. The lookup goes through a
+`dns.Resolver` (c-ares). c-ares has had a TTL-honouring query cache, on by default, since 1.23, and Docker's embedded
+DNS answers container names with TTL 600. Whether Node 22.23.4 turns that cache off for its channels is not among the
+assumptions a-e of section 0, not pinned by a source line, test or measurement, and the A/B never recreates `db`. If
+the cache is on, the design has the exact stale-address failure it used to reject an alternative, for up to 10 min.
+Rule: When a design states that a library path holds no cache or state, and that property is the reason an
+alternative is rejected, list it as an assumption and pin it from the installed runtime's source or a measurement.
+
+### 2026-12-18: Design stated a c-ares timeout bound and an A/B plan without running either (#36, judge_design round 1, operations)
+The AC68 design said `new dns.Resolver({ timeout: 1_000, tries: 1 })` gives up "at most 1 s", leaving 4 s of the 5 s
+connect bound. In node:22.23.4-alpine the first queries in a process time out at 1991 and 2003 ms (Node's c-ares
+timer ticks once a second), and a first query whose event loop is blocked for 1.2 s or more times out although the
+answer arrived. The A/B also named the researcher's harness without its inputs: loop5.sh runs the deleted
+`ac68-diag` spec unless the plan item names `handover`, stack2.sh:597 needs DIAG_COMMIT under `set -u`, and the base
+side's checkout was not described.
+Rule: A timing bound in a design is measured on the target image before it is written, and a measurement plan that
+reuses a harness names every input that harness reads and the spec it runs.
+
+### 2026-12-18: Tester evidence ran a filtered web test in a fresh worktree without building its workspace deps (#520, judge_design round 1, operations)
+plans/520-token-recopy-design.md "Tester evidence" goes from `pnpm install --frozen-lockfile` straight to
+`pnpm --filter @academy/web test` and calls it green. In a fresh worktree @academy/lesson-schema has no dist (install
+warns about the missing dist/cli.js), so 43 of 138 test files fail to load with "Cannot find package
+'@academy/lesson-schema/schema'" whatever globals.css holds. After `pnpm exec turbo run build --filter='@academy/web^...'`
+the same command gives 138 files / 2695 tests passed. The rule at line ~3608 of this file already says this.
+Rule: Every filtered pnpm test/build/exec step in a tester plan is preceded by `pnpm exec turbo run build --filter='<pkg>^...'`.
