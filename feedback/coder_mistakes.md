@@ -689,3 +689,23 @@ describes code that no longer exists, so the reader of the new tree gets history
 "(focusing the button, the old target, moved nothing)" was a rationale, not wording to copy.
 Rule: A comment on a guarded move states only what holds in every case the guard allows (check each branch of the
 guard), and gives the reason in the present tense against the current code, not as a story of the previous version.
+
+### 2026-12-18: Exam screen ported by class name but not checked against proto.css rules for the same markup (#521, judge_code round 1, architecture)
+Four drawn details of the exam screen did not reach the app. Option and review-option text is a bare
+`span.min-w-0.wrap-anywhere`, not proto's `.choice-text`, so `.prose code, .choice-text code` (proto.css:977) gives
+inline code no chip. The result block's StatusIcon carries `text-success` / `text-destructive`, but the Alert base
+class `*:[svg]:text-current` (alert.tsx:10) outranks it, so the icons draw in foreground. The error summary lays its
+entries out as a wrapping row, while the proto shot shows one per line (round 2: proto.css:348-352 lets them flow into
+rows, so this one was the judge's reading, not a port mistake). The quiz-shots spec reached every focus state by pointer
+clicks, so no shot could show the `[tabindex="-1"]:focus-visible` ring the proto shots show. Its full-page shots were
+one viewport tall, so no review card was ever shot.
+Rule: For every proto element you port, grep proto.css for each class on it and its children (`.choice-text`,
+`.status-icon`, `.alert-links`) and check that the app sets the same properties. Check the computed colour of an icon
+inside a vendored wrapper. Reach a focus state in a shot by keyboard when the design draws its ring, and make sure every
+drawn state you claim to cover is actually visible in a shot.
+
+### 2026-12-21: A drawn mark was tested by its classes, so a hollow dot passed (#521, tester round 3)
+The "chosen" mark widened lucide's r=1 dot with a stroke of 7. Chromium and WebKit leave a hole in the middle of such a
+circle, so the dot was a small ring. The unit test checked the class and the radii and stayed green.
+Rule: draw a solid shape as a fill, never as a stroke wider than the shape. For a new drawn mark, render it in a real
+browser next to the prototype and measure pixels before the commit; jsdom cannot see paint.

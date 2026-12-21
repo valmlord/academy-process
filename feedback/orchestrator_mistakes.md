@@ -2546,3 +2546,18 @@ carried a wrong line number (:87) that I forwarded from a judge without a grep.
 Rule: when CI is the only evidence, the architect brief already names, checked in ci.yml and playwright.config.ts: the
 event that produces the run (a new push or update-branch, never a re-run), the exact step and the line it prints on a
 green run, and the number from `--list` of that step's exact command. A line number I forward is one I grepped.
+
+### 2026-12-18: A brief stated a base branch's CI state I had read an hour earlier (#521)
+My architect brief said #519 stays red until this branch's token re-copy lands. #522 had merged the same re-copy into
+docs/517-quiz-visual while research ran, so the design planned a commit that a rebase would drop, and operations failed
+round 1 on it. The same brief left the ADR-0006 item 5 widths (375 and 1280) out, so the architect planned shots at
+1440 and 375 only.
+Rule: right before each architect brief, `git fetch` and re-read the state of every PR or branch the brief names; for a
+page under design/pages/, the brief quotes ADR-0006 item 5 (widths, deviations list) next to any width the task asks for.
+
+### 2026-12-21: Visual differences came in four batches because no brief asked for one measured comparison (#521)
+The tester compared shots by eye and each round found a few more differences: four, then two, then four, each with its
+own coder run and stack run. One pass that compared computed size, gap, colour and font of every quiz element against
+the prototype found the rest at once.
+Rule: for a page with a prototype, the first coder brief asks for a measured element-by-element comparison in every
+drawn state, and the brief says up front which size of difference is fixed and which is only listed.
