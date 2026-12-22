@@ -2787,6 +2787,19 @@ Rule: when the chromium project fails, have the tester run the dependent project
 in the same round, so its evidence does not wait for the last flake; the full chained run is still the gate. Delete
 `apps/web/tsconfig.tsbuildinfo` before every typecheck that counts as evidence.
 
+### 2026-12-22: Four design rounds for a 3-line script fix, three of them on text I dictated or a procedure I did not dry-run in the real shell (#542)
+The kill-script wait passed every judge from round 1 and never changed. Round 1 failed on a comment I briefed as
+"the measured window is milliseconds" (never measured) and on a residual written by the file's state when the wait
+ends; round 2 failed on the same residual class again and on a language-check step that scanned whole files; round 3
+failed on that step's untracked-file half, which zsh (the Bash tool's shell) does not word-split. My own dry runs of
+step 4 and step 8 used one or zero inputs, and an `rm` inside `bash -c` in step 4 would have been refused by the
+safety check if I had not run it first.
+Rule: never put a number or a word like "measured" in a brief unless a source says it. For a fix whose failure mode
+is "a step gives up", ask the architect from round 1 for one rule split by the final state of the thing it waits for,
+with every residual derived from it. Keep tester checks free of file lists passed to a command (list and count
+instead), dry-run every tester block in the zsh Bash tool with 0, 1 and 2+ inputs, and use `mv` instead of `rm` in
+any `bash -c` block.
+
 ### 2026-12-22: Four design rounds for a 16-line timeout change, each on a fact I could have checked first (#493)
 The #493 fix (one test file, two per-test timeouts and a comment) took four judge_design rounds. Round 1 failed on a
 budget derived by scaling a run that had timed out (5,490 ms is a lower bound, not a time) and on the claim that the
