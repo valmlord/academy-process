@@ -8678,3 +8678,108 @@ writes every chunk. The green main run 51084809423 (4b4351d) has 60 `scanned ...
 `pnpm test:e2e` step log. So the PR evidence the design gave up on is in the CI log.
 Rule: A claim about what a tool prints in CI is checked in the installed tool's source or in a real CI job log
 (`gh run view <id> --log | grep`) before it goes in a design, never read off the config.
+
+### 2026-12-23: Kernel floor gate claimed for every deploy, cleanup grep matched other sessions' tags, fd mutant unprovable (#100, judge_design round 1, operations)
+Design 2.7 and the ADR-0014 line say every VPS deploy builds the workspace image and so runs smoke C-abi, but
+deploy.py:111-115 KEEPs or RETAGs the image when the release's images/workspace tree is unchanged, so a kernel or
+Docker change after the first #100 deploy is never measured, and item 9's host acceptance gained no Landlock row. T7
+passes only if `grep -E 'candidate|t33'` over all tags prints nothing, which another session's academy-workspace:t33-*
+tag breaks (the same class as the #169 and #92 entries). Fixture grader 6.1 leaves close_fds at its default for the
+confined pass, so subprocess closes the key fd before the launcher runs and the "drop the fd close" mutant stays green
+(measured: default close_fds gives EBADF, close_fds=False keeps it open). ci.yml comments at :563 and :574 still
+name two tests while the design changes the cap and the count to three.
+Rule: Before writing "every deploy/run does X", read the code path's skip branches; check every cleanup or listing
+pass line by exact own name only; for each mutant, name the line of the fixture that makes the mutated step the only
+thing between the probe and the outcome; update every comment that states a number the design changes.
+
+### 2026-12-23: Landlock design left the chmod and symlink routes that defeat it (#100, judge_design round 1, security)
+Section 5.1 measured `chmod=ok` on `checks/` and filed it as residual R5 "can change the mode", without asking what a
+mode change grants. The slot dir `$s` is owned by the slot uid (tar.ts SLOT_DIR_MODE, CHECK_SCRIPT `chmod 700`), so a
+confined child runs `chmod 755 $s` and uid 1000 (the learner's terminal) then reads `checks/key.txt` and
+`checks/reference/*` (measured on academy-workspace:dev, ABI 8). The design also never read how graders copy learner
+trees: `grader_runtime.copy_workspace` (module 02) and `orchestra_runtime.copy_workspace` (module 03) dereference
+symlinks, so a work-tree link to `/workspace/.academy-grader/2000/checks/reference/...` lands as a regular file in the
+copy that the confined child is granted (measured with the real module 02 copy_workspace as uid 2000).
+Rule: For a confinement design, list every operation the mechanism does not cover and, for each, who else gains access
+after it (other uids, the unconfined grader reading what the child wrote or linked); a residual is acceptable only
+after that question has an answer. Read every grader step that copies or reads learner-controlled paths for symlink
+following.
+
+### 2026-12-23: A security-critical helper designed as 16 hand copies with no equality check (#100, judge_design round 1, architecture)
+Section 2.3 gives every runtime and single-site grader its own `confined()` and claims shared_files.py keeps the copies
+byte-identical. shared_files.py compares whole files per module; module 00 and seven-twenty have none, single-site
+graders are not shared files, and 2.3 itself asks each copy to raise its runtime's own error with its own Russian text,
+so the bodies differ by design. The static guard only checks that a spawn's argv is a call named `confined`, so a copy
+that returns argv unchanged passes the guard, the conformance run and CI, and leaves that lesson unconfined. The mutant
+table cites a "U-test of the helper" that section 6.4 never defines. The same design also wrote an ADR exception rule
+("a process that must read checks/") that none of its three listed exceptions satisfies.
+Rule: A helper that carries a security property has one master and a mechanical equality check over every copy, plus
+a unit test of the master; and an ADR rule is read against every entry of the exception list it is meant to describe.
+
+### 2026-12-23: Guard rules and an import path dictated without reading the sites they apply to (#100, judge_design round 2, architecture)
+Rev2 rule G4 ("a function containing a confined spawn also calls check_confine_exit") contradicts its own section 4
+table, which puts the call in another function at `BackgroundChild.__init__` (check in `stop`), `sdd_seam._spawn_server`
+and `run_one.start_tests` (wait and `kill_group` in `run_one`) and `test_server.Session.start` (wait in `kill`); and
+G2/G3 scan `checks/**/*.py` with no exclusion for the client copies, whose own `--probe` spawn and `confined`
+definition they would flag. So the stated "p = 0 after migration" is unreachable as written. Section 2.4 also says only
+`verify_hook.py` and `verify_linter.py` lack the `sys.path.insert(0, CHECKS_DIR)` line, but `test_harness.py` (00/02),
+`test_loop.py`, `test_stream.py` and `test_server.py` (seven-twenty) have none either (their `sys.path` lines are in
+child bootstrap strings); under `python3 -I` the new import fails and those four graders crash on every attempt.
+Rule: Before dictating a static rule, apply it by hand to every row of the design's own site table and to the files
+it scans (helpers included); before writing "caller change: none" for an import, grep each importing file for the
+line that makes the import resolve under `-I`.
+
+### 2026-12-23: A loader-env denylist of one prefix, and a no-follow API with unspecified ends (#100, judge_design round 2, security)
+Rev2 closes S4 by refusing `LD_*` in `confined()`, but glibc honours more variables before any Python code runs. Measured
+in `academy-workspace:dev` with the service flags: `LOCPATH` plus `LC_ALL` naming a locale built with `localedef`
+(present in the image) from a text charmap, plus `GCONV_PATH`, makes `python3 -IS` dlopen `$GCONV_PATH/evil.so` from a
+slot-writable dir before `print` runs (`file=/tmp/w/gc/evil.so ... dynamically loaded by libc.so.6`). The same rework
+specified `read_regular(directory, relative)` and `copy_tree(source, destination)` as "no-follow" without saying how
+`directory` and `destination` are opened: a symlinked `directory` opened without `O_NOFOLLOW` read the canary, a FIFO
+opened `O_RDONLY|O_NOFOLLOW` blocked the reader, and nothing stops a copy writing through a link already in
+`destination`. It also made the grant readback apply to every grant while `/bin`, `/sbin` and `/lib` are symlinks in the
+image, so every confined start would be refused, and it listed the orchestra material walk under `read_regular`
+although that walk reads absolute paths a confined child names, anywhere, where no-follow changes nothing.
+Rule: When a fix refuses dangerous environment, refuse the whole class the loader honours (glibc's unsecvars list),
+measured with a planted module; when a fix is "no-follow", state the open flags of every path argument, both ends of a
+copy and non-regular files, and apply the readback rule to the image's real system paths before dictating it.
+
+### 2026-12-23: rev2 tester commands and the new I-c13 not run against the changed layout or the real test file (#100, judge_design round 2, operations)
+The rework moved the slot dir to `root:<uid> 0770` with a `stat` check (exit 120) but kept T5 on a runner prototype that
+makes `2000:2000 0700`, so every conformance check of the branch exits 120 (measured `rc=120`). It named the new
+integration test I-c13 although `checks-exec.int.test.ts` already has an I-c13 (and I-c14). T3b's
+`pnpm --filter @academy/workspace run test:integration -- -t 'I-c13'` passes `--` through to vitest, which then ignores
+the name filter and runs the whole suite; in a fresh worktree the `--filter` unit and integration commands fail on
+`Cannot find package '@academy/lesson-schema/schema'` until `turbo run build --filter='@academy/workspace^...'` runs. The
+I-c13 run text prints nothing before `sleep 31`, so the terminal probe can run before the `chmod` and pass on base.
+Rule: After a layout change, rerun every tester command and helper that builds that layout on the changed code; grep
+a test file for an id before naming a new test; dry-run each pnpm/vitest command in a fresh worktree with its filter
+and check the log shows only the intended tests; give every race-based probe an explicit readiness line to wait for.
+
+### 2026-12-23: rev3 dictated a unittest discover step with `-t .` over a dir with no `__init__.py` (#100, judge_design round 3, operations)
+Commit 2 adds the ci.yml content-job step `python3 -m unittest discover -s tests/confine_client -t .`. With `-t .` the
+start dir must import as the package `tests.confine_client`, and neither `tests/__init__.py` nor
+`tests/confine_client/__init__.py` exists or is listed in the design. Python 3.9, 3.11 and 3.12 all stop with
+"Start directory is not importable" and exit 1, so the A13 step would turn the content job red from commit 2 on. The
+existing `tests/design` step has no `-t` for this reason. The command was added in rev3 and never dry-run.
+Rule: Dry-run every new CI command as written against a scratch tree shaped like the files the design creates, before
+dictating it; a new flag on a copied command counts as a new command.
+
+### 2026-12-23: rev3 guard G6 covers every importer of the client, but only six entry scripts gain the line (#100, judge_design round 3, architecture)
+G6 says "a file that imports academy_confine_client ... and a module-level sys.path.insert of its own directory comes
+before the import". Section 4 makes the runtimes and library modules import the client (grader_runtime x3,
+orchestra_runtime x5, final_runtime x8, sdd_seam x3, sdd_stophook x2, char_runner x2, gate_probes, ci_gate x2,
+gate_oracle, memory_resolver, legacy_static x2, sdd_probegen x2), and none of them has a module-level sys.path line or
+is named by a `run:` line; they are imported by entry scripts that already set the path. G6 as written flags all of
+them, so "after the migration p = 0" cannot hold and commit 10 fails, or the coder adds unlisted lines to ~35 files.
+Rule: When a guard rule is added, apply it by hand to every file the design changes (not only the files that motivated
+it) and state the class it covers (here: entry scripts named by lesson.yaml `run:`).
+
+### 2026-12-23: rev3 CHILD_ENV_NAMES read names only from the section 4 files and missed CALENDAR_DATA_DIR (#100, judge_design round 3, architecture)
+5.5 built the allowlist from "the 26 grader and runtime files of section 4". The module 04 callers of BackgroundChild
+(verify_read_api x3, verify_integrity x2, verify_bookings_api x2, verify_visible_change, verify_hidden) put
+CALENDAR_DATA_DIR into the env they hand it, and task.md promises it to the learner server. It is not on the list, so
+it is dropped, and its dir (`copy.parent / "data"`) is outside every derived W grant, so keeping the name would still
+give EACCES. "No migrated site is known to pass another name" and "Caller change: none" were both false.
+Rule: An allowlist "read from the sites" is read from every caller that builds the env, not only from the function
+that spawns; grep the whole course for env keys and check each path-valued one also lands in a grant.
