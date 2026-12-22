@@ -2694,3 +2694,14 @@ Rule: for an ADR that restates a numeric analysis, the architect writes formulas
 computes them by script with the model's preconditions asserted on the real files, and a failed precondition goes
 back to the architect before the judges. A course inventory for a contract change greps every learner-facing file
 of the affected lessons, not only the file kind named in the issue. Advance to a phase before spawning its role.
+
+### 2026-12-22: I asked a role with no shell to run the validator (#355)
+The lesson-author brief told it to run `pnpm content:validate` and a grep. lesson-author has only
+Read, Write, Edit, Glob, Grep and WebFetch, so it reported "validator NOT RUN" and checked with the
+Grep tool instead. Nothing broke, because validate is my phase anyway, but a brief that asks for
+evidence a role cannot produce invites a fake "green". The same research also showed that an issue's
+own list of lines is not the whole scope: the "Done when" grep found 6 more lines (3 of them in
+seven-twenty), including a wrong practice figure.
+Rule: before a brief asks a role to run a command, check the role's tools; give shell steps only to
+roles that have Bash, and keep `pnpm content:validate` in the validate phase. For a wording sweep,
+the researcher reads every hit of the issue's "Done when" grep in both courses, not just the listed lines.
