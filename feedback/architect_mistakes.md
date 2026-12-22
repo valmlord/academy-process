@@ -7292,6 +7292,18 @@ the value the list tells the follow-up to change), apps/web/lib/startup-node.ts 
 `runStartup`, `readHoldEnv`), and the tests of the hook site (dashboard-page.test.tsx, dashboard-retry-focus.test.tsx).
 Rule: Map a precedent commit to a needs list file by file from its `--stat`, and give each file an item or a reason.
 
+### 2026-12-22: The practice box height leaned on a `--topbar-height` token that #530 does not add (#531, judge_design round 4, architecture)
+Design 7.6 item 2 says `--topbar-height` is #530's token and tells the coder to write it with a fallback in C4 and drop
+the fallback at the merge of main. The variable exists only in `design/system/proto.css:72`; it is not in
+`tokens.css`, not in `apps/web/app/globals.css`, and `plans/530-design.md:305` draws the top bar with the Tailwind class
+`min-h-14`, defining no custom property. After the merge `calc(100vh - var(--topbar-height) - ...)` holds an
+undefined variable, so `height` is invalid at computed-value time and falls back to `auto`: the box no longer fills the
+window, the `minmax(0, 1fr) auto` rows size to content and the terminal frame (`flex: 1 1 0%`) collapses. The same
+round's lesson.spec:695 row compares the environment pane to the bordered box's bounding box, 2 px apart with a 1 px
+tolerance. The "fact" was taken from the prototype CSS, not from the other PR's design.
+Rule: A value attributed to another PR is checked in that PR's design or tree before the plan removes a fallback for it;
+a prototype variable is not an app token until a file under `apps/web` defines it.
+
 ### 2026-12-15: The #458 press record claims every refused press is one with its read pending (#425, judge_design round 4, architecture)
 Section 13.2 says "A press the machine refuses while not expired is a press while its read is pending (Q-8), whose record
 is already set", and the recipe (also in the live #458 comment) records every press "where check-bar-panel.tsx calls
@@ -7999,6 +8011,519 @@ branch) and separately requires `ready` lessons to declare it. ADR-0015 item 5 (
 text and the I1 coder could move the cap inside the ready branch.
 Rule: When a design moves a rule between documents, list each clause with its scope (status, kind) before and after,
 and keep two clauses with different scopes as two sentences.
+
+### 2026-12-22: A library option dictated without reading its installed type, and its normal-operation consequences walked for one case per code (#479, judge_design round 1, architecture)
+The design put `closeTimeout` as an object-literal property of `websocketOptions.options` and claimed in section 4 that
+"`@types/ws` types the option". `@types/ws` 8.18.2 `ServerOptions` (index.d.ts:329-353) has no `closeTimeout`, and
+`WebSocketServerOptions` extends it, so the literal fails `tsc` with an excess-property error. Section 2 also said a
+4001'd socket "is no longer the browser's current socket" and a retry "lands in the same end state": for a takeover by
+another tab the 4001'd socket is that tab's current one, so a 1006 makes it retry and take the session back, and a
+retry after a 4000 turned 1006 opens a new shell instead of the exited state. The 6.1 bundle (esbuild, ESM output of
+CJS ws/fastify) also crashes at load on `require` of node builtins unless a `createRequire` banner is added.
+Rule: For every option a design passes to a library, read the installed `.d.ts` that types that position as well as
+the runtime source; for a change of close or timeout behaviour, walk every close code against the client's reaction
+in each of its senders' scenarios (same tab, other tab, renewal) before writing "changes nothing"; smoke-run every
+bundle a procedure builds on the host before dictating the container run.
+
+### 2026-12-22: Tester procedure ran package scripts by `pnpm --filter` on a fresh worktree without the `^build` (#479, judge_design round 1, operations)
+Section 6 has `pnpm install --frozen-lockfile`, then `pnpm --filter @academy/workspace test` and `typecheck`. The
+service imports `@academy/lesson-schema/schema`, whose exports point only at `dist/`, git-ignored and absent in the
+worktree; turbo's `test`/`typecheck` carry `dependsOn: ["^build"]`, a plain `pnpm --filter` does not. Steps 2, 3 and 5
+fail on module resolution before any test of the change runs. The same rule is already in this file for #30-era seeds.
+Rule: A tester procedure that runs a package script outside turbo builds that package's workspace dependencies first
+(`pnpm exec turbo run build --filter=<pkg>^...`), or runs the step through turbo.
+
+### 2026-12-22: Tester step expects an empty language grep over a package that legitimately holds Russian strings (#479, judge_design round 2, operations)
+Section 5 step 7 says `rg '[а-яА-ЯёЁ]' services/workspace` prints nothing. On the base tree (3bd0b3b) it prints 38 lines
+in grader/bug_hunt.py, test/unit/checks/bug-hunt-course.test.ts and bug-hunt-grader.test.ts: learner-facing grader
+messages from #504, correct by design. A tester following the step reports a failure the change did not cause, or learns
+to ignore the step.
+Rule: Run every check a tester procedure dictates on the base tree before writing its expected output; scope a language
+grep to the files the change touches.
+
+### 2026-12-22: Dictated shutdown step list puts the server close after the grace it runs alongside (#479, judge_code round 1, architecture)
+Design section 1 dictated main.ts:20-22 "end terminal sessions with 1001, give WebSocket peers
+`TERMINAL_SHUTDOWN_CLOSE_MS` to answer, then close the server". The same design arms an unref'd timer and calls
+`app.close()` at once, so the HTTP drain and the plugin's preClose start immediately and run during the 2 s; nothing
+waits for the grace before the close. The header exists to state the shutdown order, and it now states a wrong one.
+Rule: A dictated comment that lists steps with "then" is checked against the code's await points; a timer that is armed
+and not awaited is written as "arm a deadline", never as a step the next one follows.
+
+### 2026-12-22: The course-list context wrapped only the page, not the header that reads it (#530, judge_design round 1, architecture)
+Section 3.1 and 3.2 put `FrameCoursesProvider` around `{children}` in `(app)/layout.tsx`, while `TopBar` (with
+`MenuSheet` -> `FrameNav`, which reads `useFrameCourses()`) is rendered beside it, outside the provider. The design
+still claims "the header's Sheet and the sidebar read the same value". Built as written, the "Меню" Sheet gets the
+context default (no courses, or a throw), and no planned test compares the Sheet's items with the sidebar's (AC9
+"the same items"), so the bug would ship green. Separately, section 9.3 listed the conformance report items without
+the destructive button contrast that ADR-0006 item 5 names.
+Rule: For every context a design adds, list each consumer and show it sits inside the provider in the layout tree;
+copy ADR-0006 item 5's report items verbatim into the conformance plan.
+
+### 2026-12-22: Spec edits moved "Главная" to the sidebar on pages that have none, and the commit series cannot build (#530, judge_design round 1, operations)
+Section 8.2 replaced the banner's "Главная" with `sidebarLink(page, "Главная")` in `dashboard.spec.ts` :370 and in
+`handover.spec.ts` `LINKS`, but both press it after arriving on a lesson page, which renders no sidebar; `handover.spec.ts`
+`arrive()` also clicks the dashboard course block's h2 link, which the design deletes. CI's e2e-handover job runs on this
+PR (`handover-scope.sh` matches `apps/web/*`) and the isolated command in 8.3 has no `--handover`, so the break shows
+only in CI. Section 11 commit 4 replaces `toCatalogView`/`toDashboardPage` shapes that the pages rewritten only in
+commits 5 and 7 still consume, and 3.5 requires `/courses` in the route list after commit 1, which adds no such page.
+Section 9.4 asks for three e2e mutation runs with no command, while the only allowed e2e venue is a full isolated run.
+Rule: For every locator a design moves, check each spec's starting page still renders it; run each commit's state
+through typecheck before promising it builds; give every check its command and the commit it runs after.
+
+### 2026-12-22: Consumer lists for the commit series came from a symbol grep, not a file-import grep (#530, judge_design round 2, architecture)
+The round-1 fix promised "each old reader/builder/type deleted in the commit that removes its last consumer
+(consumers named)", but section 11 commit 5 deletes `components/dashboard/course-progress.tsx` while
+`components/account/my-courses.tsx:4` still imports `courseLineText` from it until commit 6, so commit 5 does not
+typecheck. `lib/course/leak.test.ts` imports `toDashboardPage` (deleted in 6), `toCatalogView` and
+`readOtherCourses` (deleted in 7) and is named as a consumer nowhere, so commits 6 and 7 break too. The per-commit
+`git rebase --exec` gate would stop the push, after the series is already committed.
+Rule: Before naming the commit that deletes a file or export, grep for every importer of the file path and of each
+exported symbol (tests and e2e included) and assign each importer to a commit at or before the deletion.
+
+### 2026-12-22: Commit series still does not build, and the run-A failure grep ignores turbo's prefix (#530, judge_design round 2, operations)
+Section 11 commit 5 deletes `components/dashboard/course-progress.tsx` while `components/account/my-courses.tsx:4,100`
+imports `courseLineText` from it until commit 6. Commits 4 and 5 also change `NextLessonView` (`firstOutcome` added,
+`type`/`moduleTitle` removed) while the `toDashboardPage` section of `lib/course/view.test.ts` (:259-305, kept until
+commit 6) still `toEqual`s the old card and block shapes, and no commit lists that edit. Section 9.4 run A greps
+`'^ +[0-9]+\) \['`, but the isolated e2e stage runs `pnpm test:e2e` through turbo, which prefixes every line with
+`@academy/web:test:e2e: `, so the grep prints nothing on a real failing log (the same miss as the #180 entry above).
+Rule: For each commit, list every test expectation on a type that commit changes; anchor every log grep on a real
+log of the same harness, turbo prefix included.
+
+### 2026-12-22: A new banner button breaks an unnamed single-button query in a unit test (#530, judge_design round 3, operations)
+Section 11 commit 2 adds the theme toggle (a Radix Toggle, role `button`) to `components/top-bar.tsx`, and commit 3
+adds "Меню". `app/(app)/courses/course-retry-focus.test.tsx:121` finds the user menu by
+`within(screen.getByRole("banner")).getByRole("button")`, which throws "Found multiple elements with the role
+button" once the banner holds two buttons: 5 of its 11 tests go red (measured on a scratch copy of 3bd0b3b with a
+Toggle added to the top bar). The design names the e2e twin (`course-unreadable.spec.ts:297`) but lists no edit of
+this file in commit 2 and says "no edit expected" in commit 3. The importer grep found files that import a changed
+symbol, not tests that query the changed markup.
+Rule: When a commit adds an element to a shared region, grep the tests for unnamed role queries inside that region
+(`getByRole("<role>")` with no name) and assign each to that commit.
+
+### 2026-12-22: Red table named assertions that a hanging await never reaches, and the touched connect doc was left out (#480, judge_design round 1, architecture)
+Design 7.1 bounds only T3. T1 and T2 `await client.closed` before releasing the held openShell or lock, and on the base
+(and under the "do not refuse #opening" mutant) nothing closes that socket, so both die as "Test timed out in 5000ms"
+with the blocker never released, not on the size/attached/destroyed or "not 1001" reds 7.2 lists. Under "remove check
+4" the socket is already CLOSING from closeAll, so no `attached` can be sent either. Section 6 also skipped the
+`connect` doc (registry.ts:67-71, "Attaches socket ... creating it when there is none"), which the new refusal makes false.
+Rule: Every await on a client event that a mutant or the base can leave pending is a bounded race that releases the
+blocker in `finally`, and each 7.2 red is walked against the mutant's real state; every doc of a function whose
+behaviour the design changes is listed in the docs section.
+
+### 2026-12-22: Design named a package lint command that runs nothing (#480, judge_design round 1, operations)
+Design 7.3 step 2 tells the tester to run `pnpm --filter @academy/workspace lint`. The workspace package has no `lint`
+script; pnpm prints "None of the selected packages has a "lint" script" and exits 0, so the step reports green without
+running Biome. Lint is the root `pnpm lint` (`biome check .`), as the #479 procedure had it. The host base run also says
+"killed by hand" with no bound, and the harness and its fix copy are described only as "two copies" of a scratchpad file.
+Rule: Run every command in a tester procedure once on the base and confirm it can fail; state bounds and kill steps for a
+process that is expected not to exit.
+
+### 2026-12-22: Dictated closeAll doc says a late shell "is killed", which the design's own F9 contradicts (#480, judge_design round 2, architecture)
+Section 1 (a) has the `closeAll` doc say "a shell that arrives after the close is killed without becoming a session".
+Check 4 only starts the kill (`#releaseShell` -> `startShellKill`, fire-and-forget), and F9 / section 5 say that on this
+exact path (kill within ms of `openShell`) KILL_SCRIPT can exit 3 before the wrapper wrote its pid file, so the shell
+survives until the next start's sweep (research 3b: 12/60 misses under load). The existing sentence next to it says
+"starts the kill of its shell" for the same reason. A faithful coder ships a doc that lies in the window the issue is about.
+Rule: Read every dictated comment against the design's own failure-mode and "what NOT to build" rows; a residual there
+means the comment says "starts"/"is released", never the absolute outcome.
+
+### 2026-12-22: Breakage table built from the research's URL grep, not from what the specs assert; the retry across the new redirect left undesigned (#531, judge_design round 1, architecture)
+Section 7.2 listed the specs that go to a lesson URL (research section 6) and marked the rest "expected to hold, run
+as is". It never grepped what they assert about the lesson page that #531 changes: the h1 and `<title>` become
+"Теория: <title>" and the lesson crumb becomes a link. So dashboard.spec.ts:368 and :423-424, several-courses.spec.ts
+E4 (:213 title, :215 two crumb links) and course-unreadable.spec.ts R1t (:169) go red unplanned, and the unit
+course-retry-focus.test.tsx (imports the bare LessonPage, :26, :248-270) breaks at C4, whose plan says unit tests pass.
+Behind course-unreadable R1 is a state transition the design never walked: "Повторить" on the bare URL's course error
+now ends in a 307 to a step URL, while RetryButton drops a flag set on another pathname (retry-button.tsx:56-58, 76-86),
+so ia.md R2's move to the lesson h1 is lost. The same section 3.11 says the idle stop line "leaves with the page",
+but Notifications lives in the persistent (app) layout and IdleWatcher reports continue, activity, `none` and stop
+through the same `onWarning(null)`, so neither the clear nor the stop detection is designed.
+Rule: For every page-wide change (title, h1, crumb, redirect), grep the e2e and unit tests for assertions on that
+property (`toHaveTitle`, h1 names with `exact`, crumb link lists, imports of the replaced page), not only for the URL;
+and for every new redirect, walk each existing control that reloads the redirected URL (retry, refresh) through it.
+
+### 2026-12-22: The URL-change migration table missed specs and misread which lesson a helper picks (#531, judge_design round 1, operations)
+The #531 design marked several-courses E4, course-unreadable R1t and dashboard's title walks "expected to hold",
+while each asserts the exact lesson `<title>` or h1 that A525-16 changes to "Теория: <title>". It said `pathOf` to
+the practice URL fixes terminal.spec and service-down.spec, but `terminalLessons().terminal` is the last lesson,
+legacy-rollout, which has a quiz, so its practice is gated for the seeded user, and passing the quiz first writes the
+lesson_progress row that E-echo asserts is absent. It sent handover.spec:89 to the practice URL, where the Card's bare
+link lands on theory. It gave Q8 a "navigator stacked" body on ccd-exam-format, a 6-question quiz that becomes
+ordinary mode with no navigator, under a title ci.yml:422 pins. It asked the tester for e2e JSON lines and a passed
+E-check-pass from isolated-stack.sh, whose main run has the list reporter only and a workspace without python3.
+Rule: For a URL or title change, grep every e2e assertion of the old URL, `toHaveTitle`, exact h1 name, crumb link
+list and `aria-current`, resolve each helper's lesson choice against the course and the new gate, and run every
+tester report step against the script's own reporter and image before listing it.
+
+### 2026-12-22: A new beforeAll, an end literal, an evidence source and a stop signal were not traced to their runtime (#531, judge_design round 2, operations)
+The #531 round-2 design has check-run.spec pass the seeded user's quiz in `beforeAll`, but the spec runs in mode
+"default", where Playwright starts a new worker after any failed test and runs `beforeAll` again; the second pass
+finds the quiz in review and fails every later test, E-check-pass included. It names E-check-pass's end text "two of
+two and the lesson passed", while status-line.ts gives `lessonPassedStatus` alone when every check passed, and that
+test runs only in CI. It asks the tester to read the R1t attachment from list-reporter output, which never prints a
+passed test's attachments (the JSON report holds them). It tells an idle stop on theory and quiz by a `none` read,
+which idleOf also returns for a running workspace the service has not re-adopted after a restart, so a restart under
+a shown warning prints a false "Окружение остановлено" line that the deduplicated next read never clears.
+Rule: For every new hook, literal, evidence source and signal, trace it once on its real runtime: worker restarts for
+hooks, the producing function for literals, the reporter's actual output for evidence, and every producer of the
+signal's value (including a service restart) for state detection.
+
+### 2026-12-22: A new test that changes the seeded user's quiz state was not walked against the leak scan's quiz step (#531, judge_design round 3, security)
+Round 3 has check-run.spec's `beforeAll` pass (or find closed) the seeded user's quiz on 00/03, and noted that leak.spec's
+practice scan must branch because of it, but kept leak.spec's quiz-step scan as "no explanation before a pass" with no
+branch. Both specs run as the seeded user against one database in CI's `pnpm test:e2e` (`ci.yml:410-415`), and with one
+worker `check-run.spec.ts` runs before `leak.spec.ts`. The quiz page reads the quiz on the server (`readLessonQuiz`), and
+a passed or closed view carries the explanations (`lib/quiz/view-data.ts:5`, `:88`), which `leak-fragments.ts:116-121`
+lists as forbidden. So the 00/03 leak test goes red on correct behaviour, and the likely ad-hoc fix weakens the guard.
+Rule: When a design changes the state of a shared fixture user, walk every spec that reads that user's pages (the leak
+scan first) through each state the change can leave, and state the scan's branch and its exemption per state.
+
+### 2026-12-22: The #530 seam section took one primitive from the frame contract and skipped the rest (#531, judge_design round 3, architecture)
+Round 3 added 7.6 "#530 seam" against the final #530 frame contract, but carried over only `ui/sheet.tsx`, the header
+buttons and the theme helper. Contract item 2 says `main.lesson-layout` stays a direct child of `[data-app-shell]` so
+the `:has(> .lesson-layout)` 100vh rule works "until #531 replaces the lesson page"; the practice prototype nests
+`.lesson-layout` in `main.step-main`, and `LessonLayout` renders `main#main` itself (`lesson-layout.tsx:215-219`), yet
+2.2 leaves `lesson-layout.tsx` unchanged, limits `globals.css` to dead rules and 7.3 says `lesson-layout.test` holds
+(its `main()` helper reads `#main`, :52-56). Followed as written, practice gets two `main#main` and loses its height
+chain. Contract item 3 also gives the rail's module line, `moduleUncountedLessonsNote` and `LESSON_STATUS` "import,
+not a copy"; 3.6 and `module-lessons.tsx` build their own and D3 says no copy exists.
+Rule: A seam section walks the partner's contract item by item and says, for each, what this design imports, changes
+or deletes; a layout move is traced to every CSS selector and component that assumes the old DOM parent.
+
+### 2026-12-22: A test literal said to "stay" at a value it does not hold (#531, judge_design round 3, operations)
+The check-run row of 7.3 says "`FAILED_RUN_TEXT = checksPassedStatus(1, 2)` stays". At 3bd0b3b `e2e/check-run-page.ts:36`
+holds `checksPassedStatus(0, 2)`, because the quiz is open today. Once the new `beforeAll` passes the quiz, a failing run
+ends on 1 of 2, so the literal must change; the breakage table lists `check-run-page.ts:61` and `:230` but not `:36`. A
+coder who follows "stays" keeps (0, 2) and every failing-run assertion of check-run.spec goes red.
+Rule: Before writing that a test literal "stays" or quoting its value, `grep -n` the literal at the base commit and quote
+the line; a literal whose input the design changes gets its own breakage row.
+
+### 2026-12-22: The gate reorders two writes that a derived flag compares, and the design never traced it (#531, judge_design round 4, operations)
+The quiz send writes the `lesson_progress` row (`lib/quiz/send.ts:148`, `insertLessonStarted`). ADR-0007 as amended
+by #150 reads that row as "started before" in `startEnvironment` (`lib/workspace/environment.ts:255`, `:311`), so a
+first `PUT W` answering `created` with the row present gives `isVolumeRecreated` and the F10 note "Рабочая папка не
+найдена, создано новое окружение из исходных файлов урока." (`lib/terminal/machine.ts:952`). Today the tabbed page
+peeks and starts the workspace on open (`machine.ts:493-496`), before any quiz send. With the gate every quiz plus
+practice lesson sends the quiz first, so every learner's first practice entry shows a false data-loss note. That
+includes S-env, the "lesson-practice starting/default after a pass" shots, check-run's fresh user and the leak
+open-practice users. No section of the design mentions it.
+Rule: When a design changes the order in which a user reaches two writes, grep each reader that derives state from
+one of them (here `readLessonStarted`) and walk the new first-visit order through it.
+
+### 2026-12-22: V2 removes a volume right after a check run, while the run's capture helper may hold it (#531, judge_design round 5, operations)
+The new V2 in volume-recreated.spec does one failing check run, closes the page and calls removeLessonWorkspace, which
+runs `docker rm -f` on the container and then a plain `docker volume rm` (lib/stack-workspace-objects.ts:298-299). Every
+finished run is followed by a detached transcript capture (driver.ts:208-211, transcript-capture.ts IS_CAPTURED), and
+the service reads it through a helper container that mounts the lesson volume (runtime.ts:215-249, "the helper goes
+before the volume, which it holds", :281-283). The e2e helper bypasses the service's helper lock, so the volume rm can
+meet the helper and fail with "volume is in use"; V1 never hit this because it runs no check. The design said V2 "runs
+where V1 runs" without tracing what a check run leaves behind on the objects the helper removes.
+Rule: When an e2e step removes Docker objects directly, list every service process that may still hold them after the
+preceding steps (capture helpers, detached jobs) and name the wait or the retry that excludes them.
+
+### 2026-12-22: Dictated texts called an unmeasured window "measured" and left out the sweep for a pid file that appears after the bound (#542, judge_design round 1, architecture)
+Design 1.1 dictates the `KILL_PID_FILE_WAIT_ROUNDS` comment "why 5: the measured window is milliseconds", but the
+research (R5) says the open-to-pid latency under CPU load is not measured, and checks-exec I-c12 says `openShell`
+resolves before the shell process may exist. K4's ADR-0011 residual and the section 3 "file never appears" row say a
+shell whose file is missing 5 s after the kill "keeps running until the container stops"; when the file appears after
+the bound (the container stalled at its CPU limit, the very case the bound exists for), the tag is no longer live, so
+the next service start's sweep (#125) ends it. The ADR text would be false for the case that motivates the residual.
+Rule: Every number a dictated comment calls "measured" cites the measurement; every residual "until X" is walked against
+each later actor on the same file (here the startup sweep) before it is dictated.
+
+### 2026-12-22: Negative-run swap backs up whatever is on disk, so a rerun after a hard kill overwrites the fix's only copy (#542, judge_design round 1, operations)
+Design section 5 step 4 copies spec.ts to a fixed backup path, swaps in the base version and restores from an EXIT
+trap. The trap does run on a non-zero exit and on SIGTERM (measured), but not on SIGKILL: the run is then left with the
+base spec.ts in the worktree. A rerun copies that base file over `spec.ts.fixed`, swaps, runs the expected red test and
+prints `RESTORED-OK` with the fix gone from both places (reproduced on a dummy repo). The coder's work is uncommitted at
+tester time, so nothing else holds it. No preflight showed the file on disk was the fixed one.
+Rule: A swap-and-restore procedure first proves the file on disk is the version to keep (it differs from the swapped-in
+one), writes the backup to a path it refuses to overwrite, and says how to recover from the backup when the restore
+line is missing.
+
+### 2026-12-22: Round-2 residual split the cases by the file's state at the bound, so the general clause still covers the late file (#542, judge_design round 2, architecture)
+Round 2 added "a shell whose pid file appears more than 5 s after the kill started ... until the next service start's
+sweep ends it" but kept "a shell whose pid file is missing or empty when the wait ends ... keeps running until the
+container stops". A file written after the bound is missing (or, with the wrapper stalled between the truncate and the
+write, empty) when the wait ends, so the second clause still asserts the round-1 falsehood for it, and the section 3
+"Empty file" row has no stalled-write case. The fix added a specific clause instead of narrowing the general one.
+Rule: When a residual is split into cases, define the cases so they are disjoint (here by the file's final state:
+written later vs never written or learner-edited), and check each clause's condition against every other clause.
+
+### 2026-12-22: Language check scans whole files, and one of them already holds a Russian UI label (#542, judge_design round 2, operations)
+Section 5 step 8 runs `rg '[а-яА-ЯёЁ]'` over every changed file and expects `rg-exit=1`. K4 has the coder amend
+docs/adr/0011-browser-terminal.md, whose line 138 already quotes the UI label "Открыть здесь", so a correct
+implementation prints a match and `rg-exit=0`, and the tester reports the step red. With an empty file list (run
+before any change) the same command scans the whole repository.
+Rule: A language check in a tester procedure scans added lines (`git diff -U0 <base> | rg '^\+.*[а-яА-ЯёЁ]'`) plus
+untracked files, and is run once against the planned file list before the design is handed over.
+
+### 2026-12-22: Step 8's untracked-file scan breaks in zsh with two or more files (#542, judge_design round 3, operations)
+Section 5 step 8 runs `u=$(git ls-files --others --exclude-standard)` and then `rg ... $u`. The tester's Bash tool is
+zsh, which does not word-split an unquoted `$u`. With two untracked files rg gets one path holding a newline, exits 2
+with "No such file or directory", and a Russian line in either file is never reported. The step expects exit 1, and
+says nothing about exit 2. The command came from the round-2 operations finding and was adopted as it was.
+Rule: A file list in a tester command is passed NUL-separated (`git ls-files -z ... | xargs -0 rg`) or the command runs
+under `bash -c`. Test it in the tester's real shell with 0, 1 and 2+ files, one name with a space.
+
+### 2026-12-22: A timed-out run's duration used as the time the work took, and a comment whose sums do not add up (#493, judge_design round 1, architecture)
+The budget for the starter-walk guard starts from "p15 took 5,490 ms". p15 was the run where the guard timed out
+(orchestrator_mistakes.md, #455: "timing out in 1 of 20 after runs (p15-after, 5490 ms)"; research 3b: "the failing
+p15 run"). vitest stopped the body at 5,000 ms, and 5,490 is the reported duration with hooks, so the guard's time
+under that load is unknown and longer. The 75.3x slowdown, the 8.9 s projection, the 3.4x headroom and the 0.4 s
+trigger all inherit that lower bound but are stated as measurements. The proposed comment also does not add up from
+its own numbers: it gives 81 ms and 35 ms (116 ms) but its 1.62x uses the probe total of 118 ms, which it never
+states (116 / 72.9 = 1.59), and it gives "about 0.1 s" quiet (the vitest-report median, 101 ms) next to a 0.4 s
+trigger it calls 3.4x today (3.4x is relative to the probe's 118 ms; 0.4 / 0.1 is 4x). Design section 4 also wrote
+"#106 saw 5 s timeouts in this file at load 52-54", while #106 recorded the timeouts at load 8-54 and 52-54 as the
+load where the suite passed 6/6 with a 60 s timeout.
+Rule: before deriving from a timing, check whether that run passed; a timed-out duration is a lower bound and is
+written as one. Every derived number in a comment must be recomputable from the numbers in that same comment, from
+one measurement basis.
+
+### 2026-12-22: Per-test budgets cited the local 60 s gate as backstop, and the fallback rerun forwards nothing (#493, judge_design round 1, operations)
+Section 3 said heavier load is covered by the local gates' `--testTimeout=60000` (#106). vitest 5.0.5 takes
+`options.timeout ?? runner.config.testTimeout` (run.BPv-BBRv.js:2647), so an `it(name, fn, ms)` budget beats the CLI
+flag: under that gate the two tests drop from 60 s to 30/15 s. The 7d fallback `pnpm --filter @academy/workspace test
+-- --testTimeout=60000` runs `vitest run -- --testTimeout=...` on pnpm 10.28, and vitest ignores everything after
+`--` (with `--testTimeout=1` all 1461 tests passed). Control (b)'s "duration above 5000 ms" is not printed by the
+default reporter on a pass, and the done-when swap ("20/20 with the real timeouts") was never stated for the PR body.
+Rule: Before naming a timeout backstop, check which setting wins in the runner's source; run every fallback command
+with a value that must fail (`--testTimeout=1`) to prove the flag arrives; run each success line's command once and
+quote its output.
+
+### 2026-12-22: A passing run cited as proof without the course size it ran on (#493, judge_design round 2, architecture)
+Round 2 calls 60 s "that proven gate budget" (comment), "proved sufficient under heavier load than p15" (section 4),
+and says the comment "records the course size the budget was set against (88 YAML files, 40 starters)" (section 3).
+The proof is #106's 6/6 at load 52-54 (architect_mistakes.md:1634-1641), run at e469b09 on 2026-11-10, before #503
+(2026-12-17) brought the course to 88 YAML files and 40 starters. Research "Constraints" says the guard's work grows
+with the course, so the pass proves 60 s at that load on that older course only; nothing was measured under load at
+88/40. The comment also calls p15 "#493's p15 run", while p15 was a run of #455's batch (orchestrator_mistakes.md:2436)
+that #493 reports. Same class as round 1's lower-bound lesson: a fact was kept and its condition dropped.
+Rule: A passing run is written with every condition its result depends on (load, timeout and the size of the work it
+ran on); never attach today's size to a budget that was proven on an earlier one.
+
+### 2026-12-22: Dictated `}, LOADED_HOST_TIMEOUT_MS);` is not biome's format, so the lint gate fails (#493, judge_design round 2, operations)
+Section 6 dictates two one-line edits, `  });` to `  }, LOADED_HOST_TIMEOUT_MS);`, and section 10 counts them as 2
+changed lines, citing `checks.test.ts:120` and `egress/server.test.ts:608` as the same form. Those pass numeric
+literals (`}, 2_000);`), which biome keeps hugged. With an identifier as the third argument, `biome format` on the
+designed file rewrites both calls to the expanded `it(\n name,\n async () => {...},\n LOADED_HOST_TIMEOUT_MS,\n);`
+form and re-indents both bodies (about 45 lines), so step 7d `pnpm lint` exits non-zero on the diff as written. The
+repo's own named-constant precedent (`main.int.test.ts:343`, `terminal.int.test.ts:434`) already uses the expanded
+form.
+Rule: Before dictating an exact code edit, run the repo formatter on a copy with the edit applied and dictate its output.
+
+### 2026-12-22: Verification step 7d asserts a line-width check that the unchanged file already fails (#493, judge_design round 3, operations)
+Step 7d says `awk 'length > 100' services/workspace/test/unit/course/starter-walk.test.ts` prints nothing. At e9a59c5,
+line 19 (the `FIXTURE_WRITE_BATCH` comment, from #494) is 101 characters, so the command prints it before and after the
+change, and the tester must send a correct change back to the orchestrator. biome does not rewrap comments, so `pnpm
+lint` stays green and never showed it. The line was in rounds 1-3 and no round ran it on the base commit.
+Rule: Run every success-line command of the verification plan on the base commit first; a check meant for new lines is
+scoped to the diff (`git diff -U0 | grep '^+' | awk 'length > 101'`) or names the pre-existing hits it allows.
+
+### 2026-12-22: Moved a parameter before a defaulted one and dictated a base run that then times out (#481, judge_design round 1, architecture)
+K8 puts `signal` before `timeoutMs` in `runShellSweep` and changes shell-sweep.test.ts:155 to pass
+`undefined, SHORT_TIMEOUT_MS`. Step 4 swaps src to b64c495 and keeps the tests, so the base reads `undefined` as
+`timeoutMs`, takes the 6 s default and the test hits vitest's 5 s timeout, against the design's own
+"grep -c 'Test timed out' prints 0". U-engine-abort (nine 1 s rows) and a runtime-abort test that constructs the
+new error class have the same blind spot: fix tests run against base sources.
+Rule: For every test line a design changes or adds, run it in your head against the base sources (old signatures,
+missing exports, defaults) and check it fails by assertion within the runner's timeout.
+
+### 2026-12-22: Tester procedure left out the integration suite for an adapter change to the SIGTERM path (#481, judge_design round 1, operations)
+The design changes `call()` in src/docker/engine.ts (every Docker call) and main.ts's `shutdown`, but section 9
+runs only unit, typecheck, lint and scratch harnesses. CI's db job runs `pnpm test:integration`, whose
+main.int.test.ts (I-main, I-main-sigterm) and shell-sweep.int.test.ts (I-main-sweep) spawn dist/main.js against
+real Docker and assert exit 0 after SIGTERM: exactly the path this fix edits. tester.md step 5 asks for it when
+adapters change.
+Rule: When a design touches a Docker or DB adapter or main.ts, its tester procedure builds and runs that package's
+`test:integration` and names the tests that cover the changed path.
+
+### 2026-12-22: Abort log lines drop the workspace id that the replaced warn carried (#481, judge_design round 1, operations)
+Section 3 rethrows `OperationAbortedError` out of `#idleStop`, the reconcile per-container catch and
+`sweepWorkspace`, so the only line is the pass wrapper's `aborted at <operation>`, e.g. `idle sweep: aborted at
+stop container`. Engine operation strings carry no id, while base logged `idle stop failed: <id>`. After a
+shutdown the operator cannot tell which container may still be stopping or running.
+Rule: When an error is rethrown past the catch that knew the entity, the line that finally logs it still names
+the entity (workspace or container id).
+
+### 2026-12-22: Integration step's test-name check cannot pass as written (#481, judge_design round 2, operations)
+Section 9 step 7 expects `grep -E 'I-main:|I-main-sigterm|I-main-sweep' S/int-fix.log` to show the three tests
+passed, but `pnpm --filter @academy/workspace test:integration` uses vitest's default reporter, which in a piped run
+prints file and test counts only (the design's own `S/int-base-full.log` has no test name). The fallback "append
+`--reporter=verbose` after `--`" is silently dropped: pnpm forwards the literal `--` and vitest ignores everything
+after it (measured: `test:integration -- --reporter=verbose <2 files>` ran all 19 files in 235 s with no names).
+`pnpm --filter @academy/workspace test:integration --reporter=verbose` (no `--`) prints the names (measured, 15 s
+with the two files).
+Rule: Every expected output a procedure greps for is checked against a real log produced by that exact command,
+including the fallback flags.
+
+### 2026-12-22: "Not covered, listener count 0" for Fastify's second server without reading its listen code, and an untested guard left off the not-tested list (#482, judge_design round 1, architecture)
+Design F13 says neither the plugin nor the new marker listens on the second server Fastify opens for
+`WORKSPACE_HOST=localhost`, so upgrades there stay normal requests. fastify 5.12.8 lib/server.js:206 does
+`secondaryServer.on('upgrade', mainServer.emit.bind(mainServer, 'upgrade'))`: every upgrade there is re-emitted on
+the main server, so the marker records it and the fix ends its refusals too, and after `preClose` an upgrade there is
+emitted into a main server with no listener and gets no answer (base behaviour, unchanged). Section 1.2 therefore
+misses a path the change touches. Separately, the `request.ws !== true` skip in the onResponse hook has no mutation
+and is not on the "not tested, deliberately" list, while a cheap distinguishing assertion exists
+(`serverSocket.writableEnded === false` on a plugin-destroyed refusal such as an unauthenticated `/healthz` upgrade).
+Rule: Before claiming a library opens a path the change does not reach, read the library code that creates it; every
+branch the design adds is either in the mutation table or on the not-tested list with its reason.
+
+### 2026-12-22: Mutation M5 (drop `resume()`) is not caught by the test the design names (#482, judge_design round 1, operations)
+Section 7 says deleting `socket.resume()` turns T2 red because the timer closes the socket and `readableEnded` stays
+false. T2's client sends only the request head, and bytes that come with the head go into the upgrade's `head`
+buffer, not the socket's queue. Measured with the research's own strategy script on macOS (Node 22.23.1) and in
+node:22.23.4-alpine: `end()` alone with such a client closes the server socket in 1-8 ms with `readableEnded`
+true. Only bytes the client writes after the upgrade (for example one byte in its first `data` handler) keep the
+FIN unread without `resume()`. The research table already showed it ("end() only | normal client | closed").
+Rule: For every mutation row, check that the named test's input reaches the mutated line's effect: re-read the
+research's own measurement for the mutated variant with exactly that test's client behaviour.
+
+### 2026-12-22: Dictated header splice duplicates text, and three added branches are neither mutated nor listed (#482, judge_design round 2, architecture)
+Section 5 says main.ts lines 24-35 become the new block and lines 36-39 stay. The new block ends with
+"(ADR-0013 item 9). A terminal's", and the unchanged line 36 begins "// item 9). A terminal's socket is
+waited for", so following the design literally prints "item 9). A terminal's" twice. Separately, round 1
+asked that every added branch be in the mutation table or on the not-tested list; revision 2 added only
+M8, and the `if (socket.destroyed) return` early exit, the WeakMap `delete` on use (D7) and the timer's
+`.unref()` are still in neither (F7 even says "covered by T4", which cannot see a missing `unref`).
+Rule: When dictating a replacement for a line range, quote the first unchanged line after it and read the
+splice; when a judge names one untested branch, list every added branch against the mutation table, not only the named one.
+
+### 2026-12-22: Pin test T5 dictates a wait that the manager's per-key lock makes impossible (#482, judge_design round 2, operations)
+Design 6 T5 has clients A and B both send `PUT W` on the same workspace and waits for `callCount 2` before the close.
+`WorkspaceManager.ensure` takes `mutex.run(this.lockKey(key), ...)` before `readCourse` (manager.ts:120-121), so B's
+read starts only after A's gate is released, and `vi.waitFor(callCount 2)` times out on base and on the fix alike.
+Measured with a scratch copy of T5: same key stops at `expected 1 to be 2`; with B on `user-2` it is green on base
+and on a prototype of the fix (A gets `[200, 503]`) and red under M7 (`[200]` only).
+Rule: For every dictated test step that waits for a concurrent call count, check the code path for locks, queues or
+single-flight on that key, and give each concurrent request its own key when they must run at once.
+
+### 2026-12-22: Not-tested reason claims the suite sees a throw that Fastify swallows (#482, judge_design round 3, architecture)
+Section 6 justifies leaving the no-entry return in `endIfRefusedUpgrade` unmutated with "without it every ordinary
+request would throw in `onResponse`, which the whole existing suite would show". Fastify's hook runner catches a
+throwing `onResponse` hook (fastify lib/hooks.js:241-245) and hands it to `onResponseCallback`, which only logs
+"request errored" (lib/log-controller.js:65-66); the response is already sent and no test goes red. Only the
+`frameworkErrors` `finish` listener would throw uncaught. The typecheck reason alone was correct and sufficient.
+Rule: Every "a test or the suite would show it" in a not-tested reason names the test and the path by which the
+failure reaches it; check how the framework handles a throw at that hook before claiming it surfaces.
+
+### 2026-12-22: "No test would see" claimed while the design's own clause names a path existing tests drive (#482)
+Revision 4 of plans/482-design.md section 6 says removing the no-entry return in `endIfRefusedUpgrade` is seen
+by no test, and in the same sentence says the `frameworkErrors` `finish` listener would throw. errors.test.ts:252
+and :263 inject `%zz` URLs into `frameworkErrors` without an upgrade, so there is no WeakMap entry; a probe on
+fastify 5.12.8 shows the listener's TypeError rejects `app.inject` ("Cannot read properties of undefined (reading
+'destroyed')"), so both tests go red. The onResponse half of the reason is true; the conclusion is not.
+Rule: When a not-tested reason concedes a path that throws, grep the suite for tests that drive that path before
+writing "no test would see it".
+
+### 2026-12-22: Rewritten not-tested reason still claims no test sees the removal, while an uncaught throw fails vitest (#482, judge_design round 4, architecture)
+Revision 4 of section 6 says of the no-entry return in `endIfRefusedUpgrade`: "No test would see its removal",
+then names the uncaught throw from the `frameworkErrors` `finish` listener as if it were harmless. The fastify
+citations (lib/hooks.js:241-245, lib/reply.js:1019-1020, lib/log-controller.js:65-66) are accurate for the
+`onResponse` path. But errors.test.ts:252 and :263 inject `%zz` URLs that reach `frameworkErrors` with no record;
+light-my-request 6.8.0 emits `finish` synchronously in `Response.end` (lib/response.js:129), the listener reads
+`.destroyed` of `undefined`, and the TypeError escapes as an uncaught exception. Measured with a scratch vitest
+file reproducing that path: the test passes, vitest reports "Errors 1 error" and exits 1, so `turbo run test`
+in 8.2 goes red. The removal is caught by the existing suite through that path, not invisible.
+Rule: When a not-tested reason says a removal is invisible, follow every path that reaches the code (each entry
+point, real server and inject), and treat an uncaught exception during a vitest run as a red run.
+
+### 2026-12-22: Revision 5 note quotes vitest output it never measured on the real suite (#482, judge_design round 5, security)
+The new section 6 note says the TypeError from the `frameworkErrors` `finish` listener "escapes as an uncaught
+exception" and that vitest reports "Errors 1". Measured on a scratch copy of services/workspace with the lookup
+unguarded: errors.test.ts passes 30/30, vitest prints "Vitest caught 2 unhandled errors", classifies both as
+"Unhandled Rejection", reports "Errors  2 errors" and exits 1 (baseline exits 0). The conclusion (red run) is right;
+the mechanism and the quoted count were copied from the round-4 one-test probe, not from the suite the note cites.
+Rule: Any tool output a design quotes is measured against the exact files it names, not copied from a judge's probe.
+
+### 2026-12-22: A manual destructive DDL step named no target database (#543, judge_design round 1, security)
+Section 11 asks the tester to force a hidden lesson_progress "by hand through a scratch tsx script against t31". The
+helper's gates (switch, destructive decision, web container of a non-owner project, fresh-user identity check) bind the
+DDL to the stack only inside the spec; a scratch script needs none of them, and in this checkout the root .env
+DATABASE_URL names the owner's database on localhost:5432. The design also names DatabaseIsNotStackError without saying
+its message must not quote DATABASE_URL, which locally can carry the owner's password into the Playwright report.
+Rule: Every destructive step a design hands to a person or a script names its target by something only the disposable
+stack has (`docker compose -p <project> exec db psql`), never by a URL from the environment; and every new error about a
+connection says what it must not print.
+
+### 2026-12-22: Listed the comments its own change would falsify, but only in apps/web (#543, judge_design round 1, architecture)
+Section 1 fixes three header comments that name "the two specs" (course-stage.ts, stack-web-container.ts,
+playwright.config.ts), but the same claim sits in ci.yml above the course_unreadable step ("The specs change only a web
+container of the compose project", false once frame-states.spec.ts renames lesson_progress) and in isolated-stack.sh
+(:10-11 and :419 list the stage's specs; :457 says the specs change the course root only). The design also justified
+two new spec files by "a file-level test.use / test.skip would change every test of dashboard.spec.ts", while
+Playwright scopes both to a test.describe, and the design's own frame-states.spec.ts uses that.
+Rule: When a change widens what a stage does, grep every file that runs or describes the stage (ci.yml, isolated-stack.sh,
+configs) for the old spec names and claims; and a reason given for a deviation from the issue is checked against the
+library's docs and the design's own sections.
+
+### 2026-12-22: Wrote a tester run plan that t31 cannot execute and a mutation run that cannot attribute (#543, judge_design round 1, operations)
+Section 11 asks for the all-done results "in e2e.json", but isolated-stack.sh runs `pnpm test:e2e` without CI, so the
+config's reporter is "list" (playwright.config.ts:23,114-116) and no e2e.json is written. Its forced-leftover check
+hides the table "by hand, then reruns the gated stage", but isolated-stack.sh has no entry point that reruns one stage
+and tears the stack down on EXIT. Run A applies every sweep mutation at once, while the dashboard all-done page renders
+the shared course-line count form (page.tsx:148) that S-AD-C's mutation widens, so S-AD-D goes red whatever its End
+Card mutation does. The two new always-run restore commands also run the ALTER with no lock_timeout or step timeout.
+Rule: For every evidence item and rerun in a tester plan, name the exact command and output file of the stage script
+and check the script and config actually produce it; mutations applied in one run must each land on an element the
+other mutated tests do not render.
+
+### 2026-12-22: Claimed a grep found "no Markdown doc" while its own pattern matches README.md (#543, judge_design round 2, architecture)
+Section 6.2 of revision 2 says the grep `course-states|course-unreadable and|E2E_COURSE_UNREADABLE|...` over README.md
+found no Markdown doc, but README.md:171-173 matches E2E_COURSE_UNREADABLE and says the switch "runs
+course-unreadable.spec.ts, which makes course.yaml unreadable inside that stack's web container"; after commit 4 the
+same switch also renames lesson_progress in the DATABASE_URL database. README.md:260-263 lists the isolated-stack.sh
+--e2e lines and gains progress-restore. apps/web/lib/disposable-stack.test.ts:61-73 says it is "what ci.yml gives the
+course-unreadable step", which commit 4 extends with DATABASE_URL. The 11.3 leftover check also left the spec's flag
+semantics open, so its expected lines pass whether or not the stage-level restore repairs a hidden table.
+Rule: Run the grep you cite and paste its hit list; a "found nothing in X" claim is checked by rerunning it. A check meant
+to prove a restore works must expect output that only a still-broken state at the restore's start can produce.
+
+### 2026-12-22: Rev-2 tester plan still not runnable as written in three places (#543, judge_design round 2, operations)
+`plans/543-design.md` 2.2 mA4/mA5 write `className={cn(...)}` into `courses/[courseId]/page.tsx`, which does not import
+`cn` (lib/utils.ts), so run A as written fails the web image build and costs a full isolated run. 11.2 sends the tester to
+`test-results/course-unreadable/<test>/` for the `focused-element` attachment, but a body attachment is never written
+there (Playwright 1.64.1 `normalizeAndSaveAttachment` copies only `path` attachments; a text body is printed in the list
+failure output and kept in the JSON report). 11.3 expects `T31 OK progress-restore`, a line the restore prints whether or
+not it found the table hidden: with the flag kept until a successful undo, the next test's afterEach renames it back, so
+the check cannot show that the always-run restore repaired anything.
+Rule: Before handing a tester a temporary edit, compile it in your head against the file's imports; name evidence where
+the tool really writes it; a check of a repair step must expect a line only the repair of a broken state prints.
+
+### 2026-12-22: Tester plan read "the script's final exit 0" through a pipe into tee (#543, judge_design round 3, operations)
+Section 11.0 runs `bash isolated-stack.sh t31 --e2e 2>&1 | tee <log>` and 11.1 requires "the script's final exit 0".
+The tester's shell (zsh, no pipefail) reports tee's status, so a run where an unlisted stage printed `T31 FAIL ...`
+(web-log, fixture-root, e2e) would still read as exit 0, and 11.1 checks only a few named stage lines.
+Rule: When a plan captures a command through a pipe, it writes the command's own exit status into the captured log
+(`{ cmd 2>&1; echo "exit=$?"; } | tee log`) and names that line as the evidence.
+
+### 2026-12-22: Mutation located by a line whose text is not unique, and a wrong claim about the GitHub step shell (#543, judge_code round 1, notes)
+Design 2.1/2.3 placed mutation B4 at "(dashboard)/page.tsx:99", but the same `<Link href={MY_COURSES_PATH} ...>` also
+sits at :150, so a tester applying it by text got an ambiguous match and had to pick by context. Design 4.2 said
+GitHub runs steps with `bash -e -o pipefail`; a step with no `shell:` runs `bash -e {0}`, without pipefail.
+Rule: A temporary edit handed to the tester names text that occurs once in the file (or the neighbouring line that makes
+it unique). A claim about how CI runs a step is checked against the runner docs or the workflow's `shell:` setting.
+
+### 2026-12-22: Dictated comment named a config flag as enough to send a Full prefetch (#489, judge_design round 1, architecture)
+Design 1.1 dictated "only prefetch={true}, a FULL router.prefetch or experimental dynamicOnHover sends one" and cited
+links.js:245 as "only under process.env.__NEXT_DYNAMIC_ON_HOVER". The guard at links.js:243 is
+`process.env.__NEXT_DYNAMIC_ON_HOVER && unstable_upgradeToDynamicPrefetch`, and link.js:324/340 pass that argument only
+from a Link's `unstable_dynamicOnHover === true`. The flag alone upgrades no hover, so the comment lists a necessary
+condition as a trigger next to two sufficient ones.
+Rule: For every "X sends/does Y" a dictated comment states, read the whole condition at the cited line and every
+caller's argument to it, and name all the conditions that must hold together.
+
+### 2026-12-22: Red proof and language check read a moving origin/main; section 7 kept the dropped docs commit (#458, judge_design round 1, operations)
+Section 7 step 6 builds the base file with `git show origin/main:$f` and step 8 diffs `git diff -U0 origin/main`. The
+refs are shared by about twenty worktrees, so any session's fetch moves origin/main during the task. Measured in a
+scratch clone with main one commit ahead (a Russian line deleted from copy.ts): step 8 printed that line as added, a
+false language failure, and step 6 would take main's status-line.ts (#528 edits its import block) instead of the base.
+The same section also kept commit 2, step 9 (`rg -n '#458' design` expects the docs edits) and "Docs: 4 files" after the
+orchestrator moved the docs table to #557, so a tester running it as written cannot pass step 9.
+Rule: Tester commands name the base by a fixed sha or `git merge-base HEAD origin/main` captured once (diffs use
+`--merge-base`), and section 7 is rewritten, not annotated, when a later decision drops a commit.
 
 ### 2026-12-22: Red-proof command passed a literal `--` to vitest and ran the whole web suite (#464, judge_design round 1, operations)
 Section 5 told the tester to run `pnpm --filter @academy/web test -- components/lesson`. pnpm 10 forwards the `--`, so the

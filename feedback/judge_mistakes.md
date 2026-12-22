@@ -1555,3 +1555,45 @@ d3, 2.4 Q2 d2, 2.4 Q5 d3, 3.1 Q1 d1, 3.2 Q4 (all three distractors), 3.4 Q4 (d2,
 architect's 13.8 list copied my partial scope, and the design took a third round.
 Rule: When a round introduces an option test (stem exclusion, theme split, clause grep), apply it to every item of every
 quiz in that same round, read stem alone against each option, and list every hit; never only the items that changed.
+
+### 2026-12-22: Design rounds passed a dictated "give peers 2 s to answer, then close the server" (#479, judge_code round 1, architecture)
+Design section 1 dictated main.ts:20-22 with the server close after the grace, while the same section arms an unref'd
+timer and calls `app.close()` at once. Three design rounds passed it; judge_code had to FAIL the shipped header.
+Rule: In judge_design, read every dictated step list with "then" against the design's own call order and await points.
+
+### 2026-12-22: Round 1 passed the closeAll doc's "a late shell is killed" against the design's own F9 (#480, judge_design round 2, architecture)
+Section 1 (a) "a shell that arrives after the close is killed without becoming a session" was in revision 1. I failed the
+missing connect doc and catch comment but did not read (a) against F9 and section 5, which say the kill on this path can
+miss the pid file and leave the shell running. The #156 entry above is exactly this rule; round 2 had to raise it.
+Rule: In judge_design, read each dictated comment sentence against every residual row of the same design (failure modes,
+what NOT to build) in round 1, not only for presence.
+
+### 2026-12-22: Round 1 passed an F31 `F6` landing that skips the root error (#536, judge_design round 2, usability)
+Round 1 checked F31's new keyboard sentence only for the unreadable-row case and passed it; it never put the root
+error state against "or on `main` itself when no row has a link", where the app lands on "Повторить".
+Rule: For every new keyboard or focus sentence, walk it through each error and empty state of the same flow.
+
+### 2026-12-22: Round 2 proposed a step 8 command tested only with zero untracked files (#542, judge_design round 3, operations)
+My round-2 fix for the language check put `$(git ls-files --others ...)` into an unquoted `$u`. I checked it in the
+empty case only. The tester's shell is zsh, which does not split `$u`, so two or more untracked files make rg exit 2
+and the scan never runs. The architect copied the command and round 3 had to fail it.
+Rule: A command proposed in a finding is run in the tester's shell (zsh here) with 0, 1 and 2+ inputs, one name with a
+space, before it goes in the report.
+
+### 2026-12-22: Round 1 checked T5's mutation but never ran T5's own setup (#482, judge_design round 2, operations)
+Round 1 measured M5 and the preClose order, but did not run T5's first steps. Two `PUT W` on one key are serialised
+by the manager's per-key mutex (manager.ts:120), so T5's `callCount 2` wait can never pass; round 2 had to raise it.
+Rule: For every new test the design dictates, run its arrange steps in a scratch test once, not only the mutations.
+
+### 2026-12-22: Round 4 described a one-test probe's output as if it were the suite's (#482, judge_design round 5, security)
+Round 4's finding said the throw "escapes as an uncaught exception" and vitest reports "Errors 1 error", measured on
+a single-test scratch file. The architect copied both into revision 5. On the real errors.test.ts the two `%zz` tests
+give "Errors  2 errors", both "Unhandled Rejection". The extra round was spent on wording a judge supplied.
+Rule: When a finding quotes tool output, say which file produced it, or measure on the real file the design will cite.
+
+### 2026-12-22: Round 1 A1 named the stage's shell and config comments but not README.md (#543, judge_design round 2, architecture)
+My round-1 A1 listed ci.yml, isolated-stack.sh and playwright.config.ts as the comments the gated stage change makes
+false. README.md:171-173 (what E2E_COURSE_UNREADABLE does) and :260-263 (the isolated-stack --e2e lines) are in the same
+class and were not named, so revision 2 fixed exactly my list and missed them.
+Rule: For a "stale description" finding, grep the whole repository (README and docs included) for the stage's switch and
+spec names and list every hit, not the first files that come to mind.
