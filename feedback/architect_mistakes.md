@@ -7478,6 +7478,16 @@ Rule: Apply the dictated change to a scratch copy and run every tester check lit
 handing the design over; an issue comment with figures names the base sha, stack command, each hold's mechanism, the
 load per item, and carries any non-shipped patch inline.
 
+### 2026-12-22: K2 isolation probe targets a hard-coded grader path the uid row never ties to the real grader (#407, judge_design round 1, security)
+Design 5 K2 step 4 matches only the suffix `checks/h[o]ld-check[.]sh` in `/proc/*/cmdline` and reads the uid; step 5
+then probes the literal `/workspace/.academy-grader/2000/checks`. Section 12 claims the match "rules out a probe against
+a slot that is not the grader's", but nothing ties the probed path to the path the grader actually runs from. If the
+scratch root or the checks dir moves (`GRADER_SCRATCH_ROOT`, `CHECK_SCRIPT`'s `d=`) to a place uid 1000 can read, the
+probe hits a non-existent path, `ls` and `cat` both fail, and the row `probe-denied-unread` passes while the real checks
+dir is readable: the guard reports isolation exactly when it is gone. Absent and denied give the same exit code.
+Rule: An isolation probe reads the protected path from the live object it protects (the grader's own cmdline or
+environment) or matches the full path in the oracle, so a moved target fails the test instead of passing as "denied".
+
 ### 2026-12-15: Issue comment and design sentences copied from research without recomputing them from the JSONL (#449, judge_design round 1, architecture)
 Recomputed from the raw JSONL: the announcer changed in the first dashboard frame in 15 of 18 held1s runs, not 18 (3
 in the next frame, 1-12 ms later); after "Повторить" the shipped build sent only a full prefetch (2/2), not "a segment
@@ -8559,6 +8569,115 @@ command" and retry the pair every 10 minutes: the redirect refuses the existing 
 retry prints `exit=1` over the old STOP log (measured in bash and zsh).
 Rule: A pass/fail pattern for a script's log is checked against a real log of a passing run (here the script's own
 `<PREFIX> FAIL ` / `<PREFIX> RESULT OK` lines), and a log written with noclobber gets a new name per attempt.
+
+### 2026-12-22: Key decision claimed the grader match "proves the checks dir exists at probe time" for a path it never matched (#407, judge_design round 1, architecture)
+Section 12 justifies K2 step 4 with "path match on `checks/hold-check.sh` ... proves the checks dir exists at probe time
+and rules out a probe against a slot that is not the grader's". The match is on a suffix, and step 5 probes the literal
+`/workspace/.academy-grader/2000/checks`; the grader's real cmdline holds the full path
+(`CHECK_SCRIPT` `d="$s/checks"`, `s="/workspace/.academy-grader/$u"`), which the design never compares. A moved scratch
+root makes both probe halves fail with ENOENT, which prints the same `probe-denied-unread` as EACCES, so K2 cannot go red
+on the case it exists for. Same defect the security judge recorded above, found independently from the "can the spec
+fail" side.
+Rule: Before a design says a step "proves" a precondition of a later step, name the exact value the later step uses and
+show where the earlier step's oracle contains it; a suffix match proves nothing about the prefix.
+
+### 2026-12-22: Job timeout sum added two step caps to a figure that counts capped steps only (#407, judge_design round 1, operations)
+Section 6 kept `timeout-minutes: 75` with "59.75 + 3 + 10 = 72.75 < 75". The 59.75 of ci.yml:281-284 is the sum of step
+caps on the cache-miss path; it leaves out every uncapped step, which took about 8.5 min in run 51093452416
+(`pnpm test:e2e` 318 s, `compose up --build` 74 s, playwright install 20 s, course-unreadable 21 s, service-down 11 s,
+several-courses 14 s, web recreate 10 s, others). With the two new caps the same path is about 81 min, so the job can
+be cancelled first and the `if: failure()` artifact steps do not run. The ci.yml:165-166 and :281-284 comments, which
+list the caps "59.75 in all", were left as they are and become false with the new steps.
+Rule: A job timeout argument adds the new caps to the existing cap list and the measured time of every uncapped step,
+and the design edits every ci.yml comment that enumerates the caps.
+
+### 2026-12-22: Tester language check fails on the design's own K1 title and diffs against a moving origin/main (#407, judge_design round 1, operations)
+Section 15's last static line must print nothing, but section 5 dictates the K1 title with "Время вышло", which that
+line prints. It also uses `git diff origin/main`, which after a fetch turns main's later edits into `+` lines (the
+#343 judge entry). A correct implementation fails the tester's own pass rule.
+Rule: Run every tester check of the design against the design's own dictated text, and diff with `--merge-base`.
+
+### 2026-12-22: Accepted a leak-scan coverage loss on a false claim about layer 1, and left the chunk loss unmeasured (#205, judge_design round 1, security)
+Design 3.1 accepted that leak.spec stops scanning practice-page action answers "because the unit scan in
+apps/web/test/fragment-scan.ts covers served strings by construction". fragment-scan.ts:171-173 says the opposite: its
+inventory is hand-wired, a newly composed string "is missed here until it is added (e2e still scans the real bodies)",
+and it holds no check-state strings at all. No other spec scans those answers (quiz.spec scans only page.content() for
+explanations). Design 3.3 left practice-only client chunks "unmeasured" although the no-JS HTML lists their URLs and
+the test can check whether each was captured and fetch the rest.
+Rule: Before accepting a coverage loss in a defence layer, read the other layer's own scope comment and grep every spec
+that could cover the lost surface; a loss that can be measured or closed in the same test file is measured or closed,
+not recorded as information.
+
+### 2026-12-22: "Comments that become false" left out the file header that the accepted coverage loss falsifies (#205, judge_design round 1, architecture)
+Design section 3 accepts that the practice step's action answers (and maybe its own client chunks) are no longer
+scanned, yet section 6 does not list leak.spec.ts:40-41, which says "every same-origin text body a signed-in learner
+receives on each page kind is scanned". A learner with JavaScript receives those bodies on the practice step, so the
+coder would ship a false header and nothing in the design tells him to touch it.
+Rule: When a design states a loss (section "what is lost"), grep the touched file for every "every", "all" and "each"
+claim about that scope and put each hit in the comment list with its new wording.
+
+### 2026-12-22: Tester plan assumed installed deps and a persistent shell, claimed the slot in a private folder (#205, judge_design round 1, operations)
+Section 9 starts at the build with no `pnpm install --frozen-lockfile`. The worktree has no apps/web/node_modules:
+`playwright test --list` exits 254 ("Command playwright not found"), and typecheck "passes" only as a turbo cache replay
+(FULL TURBO); with `--force` it fails TS2688. Every block uses `$S` set once, but each tester Bash call is a new shell,
+so `> $S/list.txt` writes `/list.txt` (read-only file system). The t32 claim goes to the worktree's git-ignored plans/,
+which no other session reads; the shared notes folder already holds a stale t32 claim in 205-notes.md. The green rule
+"leak tests appear as passed" has no count, so skipped tests would also show the guard at 0.
+Rule: Dry-run every non-stack block of the tester plan in a fresh shell per block in the target worktree; start with the
+install, set every variable inside each block, claim slots in the shared notes folder, and give exact pass counts.
+
+### 2026-12-22: Dictated coverage comments name "one gap" while other practice bodies are scanned nowhere (#205, judge_design round 2, security)
+Round 2 fixed the action-answer residual, but the section 6 header text says every same-origin text body a learner
+receives "is scanned ..., with one gap" (the practice action answers), and the fragment-scan.ts text says e2e scans the
+served bodies "except the practice step's server action answers". The check-run event stream
+(`/api/courses/.../attempts/<id>/events`, opened on practice mount when the initial state names a running attempt,
+lib/check-bar/machine.ts:254-256, and after every check run) is not in leak.spec's TEXT_TYPE and is never read, and
+neither are the terminal socket frames or text/css. Those gaps predate #205, but the new wording claims exclusivity, so a
+reader takes the stream as covered. This is the #121 class: a dictated "only" comment without a counter-example grep.
+Rule: Before dictating a comment that names the gaps of a scan, list every body the page kind can receive (actions, RSC,
+fetch/SSE routes, sockets, every content type) against the capture filter, and either name each unread one or drop the
+count.
+
+### 2026-12-22: Chunk coverage claimed "covered, the test fails otherwise" on a regex whose name class was left open (#205, judge_design round 2, architecture)
+Section 1 dictates "the matches of `static/chunks/<name>.js`" and a non-empty control; section 3.3 then says every chunk
+the practice HTML names is in the capture "and the test fails otherwise". The built practice manifest names
+`3v1p-ng2qfwlo.js`, `1_ewvycdf14q_.js`, `08pus-_c7gzbv.js`. A coder who writes `[a-z0-9]+` drops every name with `-` or
+`_` (the `static/chunks/` anchor fails at the `-`), the list stays non-empty from the other names, and the test is green
+with those chunks never scanned. The dictated parenthesis in the leak.spec header ("environment peek and start, terminal
+open, check-state reads") also leaves out readAgentKeyStatus, which machine.ts:491-506 posts on every mount.
+Rule: When a design's coverage claim rests on a pattern, dictate the pattern itself (bounded by delimiters, not by an
+allowlist of name characters), run it over the real build's names, and give a control that goes red when the pattern
+is too narrow, not only when it matches nothing.
+
+### 2026-12-22: Green-run greps written from the --list format, not from a real isolated-stack log (#205, judge_design round 2, operations)
+Section 9 step 5 counts `grep -E '✓.*\[chromium\] › leak\.spec\.ts:'` and expects 99. The --list output names the file
+relative to testDir (`leak.spec.ts:392`), but the list reporter in the full `pnpm test:e2e` run prints
+`[chromium] › e2e/leak.spec.ts:...` (530-e2e-final.log: 43 such lines, 0 for the design's regex), so a correct run
+reports 0 and fails. The same step expects `grep -c 'T32 OK e2e'` to be 1, but every green log also has
+`T32 OK e2e-cleanup`, so it is 2.
+Rule: Every grep in a pass rule is run against a real log of the same script (a past isolated-stack log in a scratchpad)
+before handover, and a stage name is matched whole (`grep -cx`), never as a prefix.
+
+### 2026-12-22: Round 3 fixed the header parenthesis and dictated a new closed parenthesis in the guard message (#205, judge_design round 3, architecture)
+Round 2 failed the leak.spec header for a parenthesis that read as the full list of practice actions. Round 3 put "such
+as" into the comments, but the new dictated guard message reads "a practice-page server action (peek, start,
+check-state or agent-key read) was posted (#205)", and 9.6 greps that literal, so the coder cannot reword it. The
+practice page also posts openTerminal, restartEnvironment and readEnvironmentIdle (environment-region.tsx:66) to its own
+URL, and the guard counts them. The section 1 rationale "every practice-page action (peek, start, openTerminal,
+readLessonCheckState, readAgentKeyStatus)" leaves out readEnvironmentIdle in the same way.
+Rule: When a round fixes a closed-list parenthesis, grep the whole design for every other "(a, b or c)" list in dictated
+text (comments, messages, test names, tester greps), check each one against the code's full set, and write "such as"
+or the complete set.
+
+### 2026-12-22: Section 7 stated a reporter fact from the config's reporter list, not from Playwright or a CI log (#205, judge_design round 3, operations)
+Round 3 added "GitHubReporter does not echo passing tests' stdout, so a green CI job does not show the `practice
+actions posted: 0` lines". GitHubReporter alone is silent, but in Playwright 1.64.1 createReporters
+(playwright/lib/runner/index.js:5417-5422) prepends a dot reporter when no configured reporter prints to stdio, and
+github, html and json with an outputFile all return false. With CI set that is DotReporter, whose onStdOut (:3363-3366)
+writes every chunk. The green main run 51084809423 (4b4351d) has 60 `scanned ... characters` lines in its
+`pnpm test:e2e` step log. So the PR evidence the design gave up on is in the CI log.
+Rule: A claim about what a tool prints in CI is checked in the installed tool's source or in a real CI job log
+(`gh run view <id> --log | grep`) before it goes in a design, never read off the config.
 
 ### 2026-12-23: A "scroll unchanged" assertion recorded before the test's own click scrolled the page (#373, judge_design round 1, architecture)
 Design 5.1 `expectPressKeepsPage` records `scrollY`, then runs the press, then asserts the scroll position is the same.
