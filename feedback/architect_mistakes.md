@@ -8515,6 +8515,16 @@ condition as a trigger next to two sufficient ones.
 Rule: For every "X sends/does Y" a dictated comment states, read the whole condition at the cited line and every
 caller's argument to it, and name all the conditions that must hold together.
 
+### 2026-12-22: Red proof and language check read a moving origin/main; section 7 kept the dropped docs commit (#458, judge_design round 1, operations)
+Section 7 step 6 builds the base file with `git show origin/main:$f` and step 8 diffs `git diff -U0 origin/main`. The
+refs are shared by about twenty worktrees, so any session's fetch moves origin/main during the task. Measured in a
+scratch clone with main one commit ahead (a Russian line deleted from copy.ts): step 8 printed that line as added, a
+false language failure, and step 6 would take main's status-line.ts (#528 edits its import block) instead of the base.
+The same section also kept commit 2, step 9 (`rg -n '#458' design` expects the docs edits) and "Docs: 4 files" after the
+orchestrator moved the docs table to #557, so a tester running it as written cannot pass step 9.
+Rule: Tester commands name the base by a fixed sha or `git merge-base HEAD origin/main` captured once (diffs use
+`--merge-base`), and section 7 is rewritten, not annotated, when a later decision drops a commit.
+
 ### 2026-12-22: Test plan repeats the #542 restore and language-check defects and leaves the isolated run unnamed (#528, judge_design round 1, operations)
 Section 6 writes `git diff > "$SCRATCH/pre.patch"` with no guard against overwriting, no check that the tree holds no
 mutation, and no recovery step. M-E1 keeps a mutation in the tree for a whole isolated e2e run, so a tester killed
