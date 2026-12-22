@@ -578,3 +578,13 @@ response" names the normal one, so the stem alone rules out both distractors. Th
 the plan.
 Rule: Stems are copied from the design. A stem change goes through the stem-alone sweep (read the new stem against each
 option) and is listed in the stats file with its reason.
+
+### 2026-12-22: A multiple key was rebuilt so that a role-type prior reproduces it without the table (#353, judge_content round 1, assessment)
+To turn 03/04 `cheaper-model-per-role` into a 2-key item, the reviewer row's B success was raised to 87%, so the key
+became [b, d] (reviewer, summarizer). That is exactly the generic guess "keep the coder and the aggregator on the strong
+model, put readers and the summary writer on the cheap one", which theory's Haiku-subagents example also feeds. A learner
+who never applies the rule scores full marks, and the synthesizer row (cheaper by price, dearer per attempt, the skill
+the item exists for) is excluded for the wrong reason. The student cheater run reported it as a passing cheat.
+Rule: After choosing a key for a measurement item, list the role/type priors a learner could guess from (who writes,
+who reads, who aggregates; biggest saving; smallest drop) and run each against the key. If any prior lands on the key,
+move the deciding trap onto a row the prior gets wrong, then recheck lengths and per-success numbers.
