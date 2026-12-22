@@ -1560,3 +1560,8 @@ quiz in that same round, read stem alone against each option, and list every hit
 Design section 1 dictated main.ts:20-22 with the server close after the grace, while the same section arms an unref'd
 timer and calls `app.close()` at once. Three design rounds passed it; judge_code had to FAIL the shipped header.
 Rule: In judge_design, read every dictated step list with "then" against the design's own call order and await points.
+
+### 2026-12-22: Round 1 passed an F31 `F6` landing that skips the root error (#536, judge_design round 2, usability)
+Round 1 checked F31's new keyboard sentence only for the unreadable-row case and passed it; it never put the root
+error state against "or on `main` itself when no row has a link", where the app lands on "Повторить".
+Rule: For every new keyboard or focus sentence, walk it through each error and empty state of the same flow.

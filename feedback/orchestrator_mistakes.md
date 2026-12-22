@@ -2742,3 +2742,14 @@ Rule: before recommending a fix in a brief, check two things myself: whether the
 definitions (grep the .d.ts), and which code paths besides the bug's own it changes (every close code, not only the
 one in the issue). Prefer the option scoped to the failing path. Scope any "prints nothing" check in a tester
 procedure to the files the change touches, and dry-run it on the base before judge_design.
+
+### 2026-12-22: A reconcile task took three judge_design rounds on missed acceptance lines, and one PASS was not recorded (#536)
+#536 matched the design to what #530 built (11 items, all "design follows app"). judge_design went 1/3, 1/3, 3/3. Every
+FAIL was the same class: a new state (a course that cannot be read, no Card, loading) made an older line wrong, and
+the line was not in the author list (README and gallery notes, Layout, Components, AC4/AC10, F6/Tab landings). Round 3
+passed only after the architect walked every AC, Interactions line and keyboard path of each page against every new
+state in a table. Separately, the round 3 consistency judge wrote PASS in its report file but its final reply had no
+verdict line, so the hook kept its round 2 FAIL until a follow-up message.
+Rule: in a reconcile or any task that adds states to shipped pages, the first architect brief asks for the per-page
+walk table (every AC, Interactions and keyboard line x every new state) up front, not after a FAIL. Every judge brief
+ends with "end your reply with the exact verdict line PASS or FAIL alone on the last line".
