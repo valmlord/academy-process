@@ -455,3 +455,63 @@ strip"), and view changes now scroll before focusing. The blocked send still cal
 375x812, so the browser scrolls it the least distance: its top lands 300 px above the strip's bottom edge and the
 learner sees a mid-list of links with no "Ответьте на все вопросы: осталось 22".
 Rule: Every focus move under the sticky strip, not only view changes, scrolls its target's top to the start; test it with a target taller than the pane.
+
+### 2026-12-22: The step prototypes break the "Далее" walk they exist to show (#525, judge_ux round 1, usability)
+In lesson-theory `#state-default`, "Далее" on lesson 01 of "ИИ для разработчиков" (theory, quiz, practice) opens
+lesson-quiz. That page draws only a quiz-only lesson of the other course, and its "Далее" goes back to lesson-theory
+`#state-default`, which is lesson 01 again. The other links into lesson-quiz all show that unrelated lesson on
+attempt 1 too: the rail's "Квиз, пройден", practice's rail "Квиз" and the gated "Открыть квиз". So the most common
+lesson set's walk, theory, then quiz, then "Далее" to practice (row 3 of the "Далее" walk, the F36 entry), has no
+element in any prototype and cannot be clicked. The cross-page smaller defects came from the same gap: the
+my-courses table row "Пробный курс" opens the catalog default, while the sidebar opens `#state-no-lessons`.
+Rule: Pick one sample lesson per step set and draw it on all three step pages, so every "Далее", rail and crumb link
+lands on that same lesson in the state its status implies. Then click the full walk dashboard -> theory -> quiz ->
+practice -> next lesson before you set Status: ready.
+
+### 2026-12-22: Rewrote dashboard and catalog notes without fixing the inbound AC and state references (#525, judge_ux round 1, consistency)
+The redraw cut dashboard to AC1-AC11 and states default/first-run/all-done/no-lessons/error, and catalog to AC1-AC10
+and default/first-run/prerequisite/no-lessons/error. Other files still cite the old numbers and ids, which now land on
+a different rule or on nothing: not-found acceptance:192 "dashboard AC11" (now horizontal scroll, not the user menu),
+:195 "catalog AC18", :215 "catalog AC20"; ia.md:1115/1134/1186/1187/1190 "catalog AC2" (now the course line; the
+hash-change focus is AC6), :1188 "dashboard AC10" (now F6 stops), :1668 "dashboard AC68", :1799 "dashboard AC100",
+:471 catalog `#state-course-error`; lesson acceptance:96-97, 260-261, 406-407, 543, 832-833 (also "catalog AC19"),
+1366 `#state-course-error`/`#state-root-error`, 2602/2666 "catalog AC20/AC21". The new lesson header line remaps
+only dashboard `#state-default`/`#state-first-run` and catalog `#state-default`.
+Rule: When you renumber a page's ACs or rename or drop its state ids, grep all of design/ for `<slug> AC<n>`,
+`<slug> acceptance AC<n>` and `<slug>/prototype.html#state-` and the bare `#state-<old>`, and fix or remap every hit.
+
+### 2026-12-22: Quiz-step links to the step already shown never move focus to the h1 (#525, judge_ux round 1, accessibility)
+On lesson-quiz the current step's links, "Квиз" in the rail (prototype.html:280, :298, :316, :334, :350) and in the
+"Уроки модуля" Sheet (:394, :408, :422, :436, :448), and the failed state's lesson crumb (:61) point to
+`prototype.html?arrive=step#state-<x>`. A learner who arrives by a step link is on `?arrive=step`, so the press
+changes only the fragment. That is a same-document navigation: proto.js `focusArrivalStepTitle` runs on load only,
+and focus stays on the pressed link (1440) or returns to "Уроки модуля" (375). This breaks frame-and-steps.md "Focus
+after a step change" and the page's own AC9, a requirement the plan carried by name. lesson-theory and
+lesson-practice use hrefs with no fragment, which always reload, so they pass.
+Rule: A link that stands for a step change must make the prototype run its arrival move on every route to it.
+Open the page by a step link, press the link, and check document.activeElement is the h1, at the rail width and in
+the Sheet.
+
+### 2026-12-22: Lesson crumb and lesson rows ignore the bare-URL table in "Не начат" states (#525, judge_ux round 2, usability)
+The rework to lesson 01 pointed every lesson crumb and lesson 01 row at the page shown. In lesson-quiz `question` and
+`load-error` lesson 01 is "Не начат" (acceptance:23), so the bare URL opens theory (frame-and-steps.md "Which step
+the bare URL opens" row 2), yet the crumb and rows (prototype.html:47, :89, :272, :335, :398, :449) reopen the quiz,
+and acceptance:36-37 calls the quiz "the derived step" there. In lesson-practice `gated` the crumb and rows
+(:260, :304, :373) and the current "Практика" (:308, :377) have no `#state-`, so proto.js arrives in place in
+`default` (environment running, quiz passed): the learner presses the current step and the gate disappears; under a
+gate the derived step is never practice, and acceptance:100-101 and AC7 say the crumb opens this page. The same round
+left lesson-practice acceptance:62 and :147-148 calling the working-surface CSS "page CSS" and an open gap, though it is
+in proto.css:1573-1595, the U3 finding's neighbour.
+Rule: For every crumb and lesson row, run that state's lesson status and check state through the bare-URL table and
+link to the row's step in the matching state; a same-page link keeps the current `#state-`. When a finding names one
+file, grep the same claim in every sibling page's notes.
+
+### 2026-12-22: C1 remap fixed the listed lines and left the same stale cites beside them (#525, judge_ux round 2, consistency)
+Round 1 C1 asked to remap references to the rewritten dashboard (AC1-AC11) and catalog (AC1-AC10) notes. The fix
+changed "catalog AC2" to AC6 in NV5 and NV9's first clause but left NV9's second clause "the catalog's module heading
+focus (AC2)" (ia.md:1192), and catalog AC2 is now the course line. Bare "AC68" (and AC66, AC73) with no page and no
+`5f52c87` pin stayed at ia.md:39, :1187, :1191 and :1719, outside the #302 section whose intro carries the pin; the
+current dashboard notes have no AC68. not-found AC9 now cites "catalog AC8" for a retry that ends on the not-found
+page, but catalog AC8 only covers the success focus; the not-found outcome is in the catalog's Interactions (:109-110).
+Rule: After a renumbering, grep every `AC<n>` (bare and page-qualified) in design/ and open each target to confirm it
+exists and says what the citing sentence claims; a bare AC number from a retired file gets the page and the pin.

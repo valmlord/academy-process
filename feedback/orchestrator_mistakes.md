@@ -2705,3 +2705,18 @@ seven-twenty), including a wrong practice figure.
 Rule: before a brief asks a role to run a command, check the role's tools; give shell steps only to
 roles that have Bash, and keep `pnpm content:validate` in the validate phase. For a wording sweep,
 the researcher reads every hit of the issue's "Done when" grep in both courses, not just the listed lines.
+
+### 2026-12-22: Three rounds in each design gate, and the first prototype pass drew the main walk across two unrelated lessons (#525)
+judge_design went 0/3, 0/3, 3/3, and judge_ux went 0/3, 1/3, 3/3. Every design round failed on restatements: a rule
+reversed in the new flow file but still stated, without a pointer, in ia.md, quiz.md or an acceptance note. Each fix
+round then found the next step of its own change unwalked: the idle stop after the warning moved to new pages, the
+attempt link for a lesson with no quiz. The briefs that worked asked for a decision x file:line table and a
+one-line walk of what happens right after each change. In judge_ux round 1 the quiz prototype drew a quiz-only lesson
+of the other course, so "Далее" from theory looped through unrelated pages. No brief had named one sample lesson for
+the three step pages, and the two designers working in parallel each picked their own. A system README line also kept
+an older placement rule than the flow it restated, and rewriting the dashboard and catalog notes broke about 20
+inbound AC and #state- cites across design/.
+Rule: when pages form one walk (lesson steps), the first author brief names one sample lesson that every page of the
+walk draws, plus the walk to click before returning. When acceptance notes are rewritten, the brief asks for a grep
+of design/ for inbound cites to the old AC numbers and state ids, remapped in the same pass. Every fix brief asks for
+the decision x restatement table and the next-step walk, from round 1.
