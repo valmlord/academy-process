@@ -726,3 +726,10 @@ runs". The route declares both `handler` (the 404 for a plain GET, never run for
 So under either reading of "the route's handler" the 101 is written during it, not before it.
 Rule: When a comment names a callback of a library-wrapped route, use the property name the code uses (`wsHandler`), and
 copy the design's identifier instead of paraphrasing it.
+
+### 2026-12-22: Public-repo trace acceptance named one of two trace artifacts (#468, judge_code, operations)
+ADR-0008's rewritten bullet accepts the uploaded Playwright traces for a public repository but covers only `e2e-report`
+("uploaded only on failure"). The `e2e-handover` job (ci.yml:657-664) uploads `apps/web/test-results` with the same
+retain-on-failure traces (playwright.config.ts:120), the same per-run seed password and cookies, as `e2e-handover-report`
+on `failure() || cancelled()`. A public reader gets that artifact too, and the ADR says nothing about it.
+Rule: When an ADR accepts a risk for an artifact, grep the workflow for every upload of the same paths and cover each one.
