@@ -2720,3 +2720,15 @@ Rule: when pages form one walk (lesson steps), the first author brief names one 
 walk draws, plus the walk to click before returning. When acceptance notes are rewritten, the brief asks for a grep
 of design/ for inbound cites to the old AC numbers and state ids, remapped in the same pass. Every fix brief asks for
 the decision x restatement table and the next-step walk, from round 1.
+
+### 2026-12-22: My architect brief recommended a library-wide option before anyone checked its scope and types (#479)
+The first #479 architect brief recommended `closeTimeout` on the ws server as "the smallest fix". The researcher had
+already written that it applies to every close, not only the shutdown, but I read that as harmless. judge_design
+round 1 failed on it twice: `@types/ws` 8.18.2 does not type the option (TS2353), and a server-wide bound turns a
+slow 4001/4000 peer into a 1006 drop that the browser retries, so a taken-over tab grabs the session back and an
+exited shell reopens. Round 2 moved to a shutdown-only unref'd terminate timer and passed. Round 3 was spent on a
+tester grep scoped to the whole package, which matched existing Russian grader strings.
+Rule: before recommending a fix in a brief, check two things myself: whether the option is in the installed type
+definitions (grep the .d.ts), and which code paths besides the bug's own it changes (every close code, not only the
+one in the issue). Prefer the option scoped to the failing path. Scope any "prints nothing" check in a tester
+procedure to the files the change touches, and dry-run it on the base before judge_design.

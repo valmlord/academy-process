@@ -718,3 +718,11 @@ doc says a red run's worst case "(PUT, the entered wait, the held caps and this)
 while those caps add up to 30 + 15 + 1 + 5 + 20 = 71 s; it holds only for a PUT and an entered wait as measured.
 Rule: After cutting or moving an ADR text, grep src/ and test/ for every citation of it (`rg 'ADR-000N item M as
 amended by #<n>'`) and repoint each; a comment that claims a sum under a bound adds the actual constants.
+
+### 2026-12-22: Test comment renamed the design's `wsHandler` to "the route's handler", which is false (#479, judge_code round 1, architecture)
+Design section 4 says ws writes the 101 before `wsHandler` runs. drain.test.ts:338 says "before the route's handler
+runs". The route declares both `handler` (the 404 for a plain GET, never run for an upgrade) and `wsHandler`, and
+@fastify/websocket replaces `handler` with a wrapper that calls `wss.handleUpgrade`, which writes the 101 (index.js:194-198).
+So under either reading of "the route's handler" the 101 is written during it, not before it.
+Rule: When a comment names a callback of a library-wrapped route, use the property name the code uses (`wsHandler`), and
+copy the design's identifier instead of paraphrasing it.
