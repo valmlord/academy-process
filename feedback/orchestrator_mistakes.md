@@ -2799,3 +2799,13 @@ is "a step gives up", ask the architect from round 1 for one rule split by the f
 with every residual derived from it. Keep tester checks free of file lists passed to a command (list and count
 instead), dry-run every tester block in the zsh Bash tool with 0, 1 and 2+ inputs, and use `mv` instead of `rm` in
 any `bash -c` block.
+
+### 2026-12-22: A scope decision made after the architect left its procedure half-updated (#458)
+The research put #458 at about 4x TASK size, so I cut it to the R1 reason and moved the alert re-set to #557.
+After the architect's design I also moved its design/ status-note table to #557 and recorded that as an
+appended "orchestrator decision" note, without having the architect rewrite the sections it touched. judge_design
+round 1 failed on exactly that: section 7 still listed the docs commit and a step 9 that could no longer pass, next
+to a red proof that read a moving origin/main. Round 2 passed once the architect rewrote section 7.
+Rule: when I change a design's scope after it is written, send it back to the architect to rewrite every section
+that depends on the change before judge_design; an appended note does not count. A tester procedure that compares
+against a base pins the merge-base sha once and never names origin/main bare.

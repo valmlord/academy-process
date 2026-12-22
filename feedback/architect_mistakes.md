@@ -8266,3 +8266,13 @@ with "No such file or directory", and a Russian line in either file is never rep
 says nothing about exit 2. The command came from the round-2 operations finding and was adopted as it was.
 Rule: A file list in a tester command is passed NUL-separated (`git ls-files -z ... | xargs -0 rg`) or the command runs
 under `bash -c`. Test it in the tester's real shell with 0, 1 and 2+ files, one name with a space.
+
+### 2026-12-22: Red proof and language check read a moving origin/main; section 7 kept the dropped docs commit (#458, judge_design round 1, operations)
+Section 7 step 6 builds the base file with `git show origin/main:$f` and step 8 diffs `git diff -U0 origin/main`. The
+refs are shared by about twenty worktrees, so any session's fetch moves origin/main during the task. Measured in a
+scratch clone with main one commit ahead (a Russian line deleted from copy.ts): step 8 printed that line as added, a
+false language failure, and step 6 would take main's status-line.ts (#528 edits its import block) instead of the base.
+The same section also kept commit 2, step 9 (`rg -n '#458' design` expects the docs edits) and "Docs: 4 files" after the
+orchestrator moved the docs table to #557, so a tester running it as written cannot pass step 9.
+Rule: Tester commands name the base by a fixed sha or `git merge-base HEAD origin/main` captured once (diffs use
+`--merge-base`), and section 7 is rewritten, not annotated, when a later decision drops a commit.
