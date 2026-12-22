@@ -2775,6 +2775,15 @@ retry at all.
 Rule: When a finding names a class of statement (per-state landing), apply it to every flow the task touched, and
 check every control a sentence cites "as built" against the rendered component before writing it.
 
+### 2026-12-22: #555 added an element to the quiz panel but did not list the panel's DOM-order copies (#555, judge_design round 1, consistency)
+Design 1.4 puts the pre-send note in `.quiz-intro` after `.quiz-header`, and section 3 updates the lesson-quiz Layout
+item 2. It leaves out the panel order's own source, `quiz.md` "Quiz panel, in DOM order" (items 3 and 4: header, then
+result block), and the copies that cite it: README "Quiz panel" markup block (`.quiz-intro` with h2, status and header
+only), the README sentence "`.quiz-intro` keeps the heading and the header `space-2` apart", and the proto.css
+composition comment that lists the parts of `.quiz-intro`. Dev would then read two panel orders.
+Rule: When a design adds or moves an element, grep every DOM-order list, markup block and layout comment of that
+container (`rg -n '<container class>|in DOM order'`) and put each hit in the file list.
+
 ### 2026-12-23: A focus definition keyed on the status word, and a reduced-motion reason the words do not give (#472, judge_design round 1, accessibility)
 R1b defined "a newer result with no raw error" as "any word but "Сбой проверки, попытка не засчитана"". A passed
 command check whose newer result is a runner error shows "Пройдено" with the sticky-pass note and keeps

@@ -2859,6 +2859,40 @@ Rule: the architect brief for any task with an isolated-stack run says from the 
 is only the red proof, its criteria are anchored script result lines (`^<PREFIX> (TEARDOWN )?FAIL `) checked against a
 real log, every attempt writes a new log name, and both scans of a two-channel leak check are soft.
 
+### 2026-12-22: I spawned the researcher while the pipeline was still at init (#407)
+After `init PROJECT 407` I spawned dev/researcher.md at once and advanced `researcher` and `architect` back to back
+only when it returned, so the state shows a 3 s researcher phase. The architecture judge flagged it in judge_design r1.
+Rule: advance to a phase before spawning its role, never after; check `status` shows the phase first.
+
+### 2026-12-22: main gained a capped e2e step during the task, and the merged comment sum went false (#407)
+I fetched main only at the commit phase. #558 had meanwhile added "lesson_progress visible again" (2 min cap) to the
+e2e job, so after the merge the dictated ci.yml comments ("72.75 in all") were 2 min short, and the pipeline allows
+no way back from commit to coder; the fix went into a HOTFIX pipeline on the same branch.
+Rule (restating #106): `git fetch` and compare origin/main with the base before the coder and before the tester; when
+the design dictates a sum over ci.yml steps, re-sum it from the merged file before `commit`.
+
+### 2026-12-22: Four design rounds on comment wording and greps, and a test-order change that exposed an old route hang (#205)
+judge_design went 0/3, 0/3, 1/3, 3/3. The JS-off practice visit and the next-action guard passed every judge from round 1;
+every FAIL was a sentence that claimed more than the code (a coverage claim a helper's own comment contradicted, "one gap",
+a closed parenthesis in a header and then in the guard message) or a tester grep written from the `--list` format, not from
+a real isolated-stack log. My round-1 brief also misstated who reads which log (I said the github reporter hides passing
+stdout; in CI the dot reporter prints it). In the tester phase, removing a step between two navigations moved a quiz load
+onto the server's keep-alive edge, and the spec's own route handler (never fulfilled or aborted after a failed
+route.fetch) left networkidle hanging; a base run on the same slot proved it new.
+Rule: in a brief for a change that narrows a scan or a test, ask the architect up front for "such as" wording on every list
+in a comment or message, and for every pass-rule grep run against a real log of the same script. Before a tester run that
+removes or reorders navigations in a spec with a request route, have the tester trace one changed test, and keep a base run
+on the same slot ready to split new failures from load.
+
+### 2026-12-22: A reused Desktop worktree still held the last task's process branch (#555)
+The session for #555 started in the worktree of #483, whose `.claude/` was a clean process worktree on
+`fix/483-turbo-next-race`, behind process `origin/main` with no commits of its own. `init` refused it. Cutting
+`git -C .claude switch -c <task branch> origin/main` (an allowed verb) let `init` run, after `branch --unset-upstream`
+on both new branches, since a task branch must not track `main`.
+Rule: in a reused worktree, first run `pipeline-advance.sh worktrees "<path>"` and check
+`rev-list --count origin/main..HEAD` in `.claude/` is 0; only then cut the new process branch from `origin/main`,
+unset its upstream, and init. Any finding or a nonzero count: stop and ask Stepan.
+
 ### 2026-12-23: judge_design took three rounds on "until"/"exactly while" sentences and one copied number (#472, #448)
 A reconcile task (design follows app) with ~30 items. r1 0/3: "Подробности" was defined by the status word instead of the
 result (sticky pass, rawError null), "until X" rules held on one path only (another run followed, the same run followed
