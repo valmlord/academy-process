@@ -2799,3 +2799,13 @@ is "a step gives up", ask the architect from round 1 for one rule split by the f
 with every residual derived from it. Keep tester checks free of file lists passed to a command (list and count
 instead), dry-run every tester block in the zsh Bash tool with 0, 1 and 2+ inputs, and use `mv` instead of `rm` in
 any `bash -c` block.
+
+### 2026-12-22: judge_design took three rounds on the tester procedure, never on the gate (#528)
+Security passed every round; every architecture and operations finding was in sections 6.0/6.3 of the design: the
+restore baseline had no noclobber or preflight (r1), diffs used a moving origin/main (r1), isolated-stack runs had no
+name or refusal rule (r1), the pass criteria grepped `FAIL` while the script prints `NP ... FAIL` probe lines on every
+green run (r2), one hard expect stopped the second leak scan (r2), and noclobber log names blocked every retry (r2).
+Round 3 passed after the local base isolated run was dropped (CI is the authority) and only the red-proof run stayed.
+Rule: the architect brief for any task with an isolated-stack run says from the start: CI proves green, the local run
+is only the red proof, its criteria are anchored script result lines (`^<PREFIX> (TEARDOWN )?FAIL `) checked against a
+real log, every attempt writes a new log name, and both scans of a two-channel leak check are soft.

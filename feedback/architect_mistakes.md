@@ -8266,3 +8266,38 @@ with "No such file or directory", and a Russian line in either file is never rep
 says nothing about exit 2. The command came from the round-2 operations finding and was adopted as it was.
 Rule: A file list in a tester command is passed NUL-separated (`git ls-files -z ... | xargs -0 rg`) or the command runs
 under `bash -c`. Test it in the tester's real shell with 0, 1 and 2+ files, one name with a space.
+
+### 2026-12-22: Test plan repeats the #542 restore and language-check defects and leaves the isolated run unnamed (#528, judge_design round 1, operations)
+Section 6 writes `git diff > "$SCRATCH/pre.patch"` with no guard against overwriting, no check that the tree holds no
+mutation, and no recovery step. M-E1 keeps a mutation in the tree for a whole isolated e2e run, so a tester killed
+mid-run and rerun records the mutated tree as the baseline, and `RESTORED-OK` then certifies the mutation. The
+language check diffs against `origin/main`, which had already moved to 4b4351d (#550): `git diff --stat origin/main`
+lists starter-walk.test.ts, a file the branch never touched, and a Russian content commit on main would show up as
+added lines. Both isolated runs use the default run t31 while another session's academy-t31 stack was up, and the
+design says nothing about a preflight refusal or about leaving that run's objects alone. U10's named red outcome
+("answer is ticket") cannot happen: the test's fake workspace client rejects `get`.
+Rule: Before handing over a test plan, check it against the operations entries of the same week (#542 here), diff
+against the merge base, name the isolated run and what to do when its preflight refuses, and trace each named red
+outcome through the test's real fakes.
+
+### 2026-12-22: Isolated-run pass/red criteria never checked against the script's real output (#528, judge_design round 2, architecture)
+Section 6.3 says a green base run has no `FAIL` line (`grep -F 'FAIL' <log>` prints nothing) and that any FAIL line
+other than `<PREFIX> FAIL e2e` makes the M-E1 run inconclusive. isolated-stack.sh runs its network red runs on every
+call and `red_run` prints their output (`NP S1 FAIL ... REACHABLE`, `NP D2 FAIL`, `NP E3 FAIL`, `NP DNS FAIL`, ...,
+:614-634), and a failed run also prints `<PREFIX> RESULT FAIL`; so every green base run fails the criterion and every
+M-E1 run is "inconclusive". M-E1 also expects the practice RSC URL and the practice document URL in the same failure,
+but the step 3 `expect(...).toEqual([])` stops the test before step 4 loads the document.
+Rule: A pass or red criterion over a log or a test failure is checked against the script's and the test's real
+output: anchor greps to the run's own prefix (`^<PREFIX> FAIL`, `<PREFIX> RESULT OK`), and expect only what the first
+failing assertion can contain.
+
+### 2026-12-22: Round-2 run checks read the stack log by a pattern its passing runs print, and the retry reuses a noclobber log (#528, judge_design round 2, operations)
+Section 6.3 expects "no `FAIL` line (`grep -F 'FAIL' <log>` prints nothing)" from a full isolated-stack.sh run, and
+calls any other `FAIL` line in the M-E1 run inconclusive. Every complete run prints FAIL lines on purpose: red_run
+echoes the probe output (`NP G1 FAIL ... REACHABLE`, isolated-stack.sh:269-270) and the OK line `NP DNS OK
+api.anthropic.com ESERVFAIL` contains the string (seen in earlier T31 logs in the scratchpads). So the base can never
+pass and M-E1 is always inconclusive. The same section writes each log with noclobber and then says to rerun "the same
+command" and retry the pair every 10 minutes: the redirect refuses the existing log, the script never runs, and every
+retry prints `exit=1` over the old STOP log (measured in bash and zsh).
+Rule: A pass/fail pattern for a script's log is checked against a real log of a passing run (here the script's own
+`<PREFIX> FAIL ` / `<PREFIX> RESULT OK` lines), and a log written with noclobber gets a new name per attempt.
