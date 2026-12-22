@@ -2870,3 +2870,16 @@ e2e job, so after the merge the dictated ci.yml comments ("72.75 in all") were 2
 no way back from commit to coder; the fix went into a HOTFIX pipeline on the same branch.
 Rule (restating #106): `git fetch` and compare origin/main with the base before the coder and before the tester; when
 the design dictates a sum over ci.yml steps, re-sum it from the merged file before `commit`.
+
+### 2026-12-22: Four design rounds on comment wording and greps, and a test-order change that exposed an old route hang (#205)
+judge_design went 0/3, 0/3, 1/3, 3/3. The JS-off practice visit and the next-action guard passed every judge from round 1;
+every FAIL was a sentence that claimed more than the code (a coverage claim a helper's own comment contradicted, "one gap",
+a closed parenthesis in a header and then in the guard message) or a tester grep written from the `--list` format, not from
+a real isolated-stack log. My round-1 brief also misstated who reads which log (I said the github reporter hides passing
+stdout; in CI the dot reporter prints it). In the tester phase, removing a step between two navigations moved a quiz load
+onto the server's keep-alive edge, and the spec's own route handler (never fulfilled or aborted after a failed
+route.fetch) left networkidle hanging; a base run on the same slot proved it new.
+Rule: in a brief for a change that narrows a scan or a test, ask the architect up front for "such as" wording on every list
+in a comment or message, and for every pass-rule grep run against a real log of the same script. Before a tester run that
+removes or reorders navigations in a spec with a request route, have the tester trace one changed test, and keep a base run
+on the same slot ready to split new failures from load.
