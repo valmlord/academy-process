@@ -2758,3 +2758,17 @@ and an importer list per deleted file and symbol (unit, e2e and test helpers inc
 query that picks an unnamed control from a region the change adds controls to. The per-commit check also runs
 `playwright test --list` and fails on 0 tests. When a nav link moves between landmarks, the brief names every e2e
 helper that filters links by landmark.
+
+### 2026-12-22: Six design rounds, four of them on one sentence about what a test would see (#482)
+judge_design went 1/3, 1/3, 2/3, 0/3, 2/3, 3/3. The mechanism was measured sound in round 1 and never changed.
+Rounds 1-2 were real gaps (a false fact about Fastify's second server, an untested guard, a mutation its test
+could not catch, a T5 client blocked by the per-key mutex). Rounds 3-6 all failed on the "not tested,
+deliberately" reason for one defensive return: first "the suite would go red" (false, Fastify only logs an
+onResponse throw), then "no test would see it" (false, errors.test.ts drives the frameworkErrors listener),
+then the quoted vitest output ("uncaught exception", "Errors 1") copied from a judge's one-test probe instead
+of the cited two-test file. Each rework brief passed on the judges' prose without asking anyone to run the
+claim on the real file. Snapshotting the design (plans/482-design.revN.md) and having judges diff against it
+made the last two rounds short.
+Rule: when a design states what a test run would show, the rework brief asks the architect to run that exact
+check on the real test file and paste the output, or to drop the claim; never dictate output copied from a
+judge's scratch probe. Keep a copy of each judged revision so the next round reviews a diff.

@@ -8088,3 +8088,82 @@ this file in commit 2 and says "no edit expected" in commit 3. The importer grep
 symbol, not tests that query the changed markup.
 Rule: When a commit adds an element to a shared region, grep the tests for unnamed role queries inside that region
 (`getByRole("<role>")` with no name) and assign each to that commit.
+
+### 2026-12-22: "Not covered, listener count 0" for Fastify's second server without reading its listen code, and an untested guard left off the not-tested list (#482, judge_design round 1, architecture)
+Design F13 says neither the plugin nor the new marker listens on the second server Fastify opens for
+`WORKSPACE_HOST=localhost`, so upgrades there stay normal requests. fastify 5.12.8 lib/server.js:206 does
+`secondaryServer.on('upgrade', mainServer.emit.bind(mainServer, 'upgrade'))`: every upgrade there is re-emitted on
+the main server, so the marker records it and the fix ends its refusals too, and after `preClose` an upgrade there is
+emitted into a main server with no listener and gets no answer (base behaviour, unchanged). Section 1.2 therefore
+misses a path the change touches. Separately, the `request.ws !== true` skip in the onResponse hook has no mutation
+and is not on the "not tested, deliberately" list, while a cheap distinguishing assertion exists
+(`serverSocket.writableEnded === false` on a plugin-destroyed refusal such as an unauthenticated `/healthz` upgrade).
+Rule: Before claiming a library opens a path the change does not reach, read the library code that creates it; every
+branch the design adds is either in the mutation table or on the not-tested list with its reason.
+
+### 2026-12-22: Mutation M5 (drop `resume()`) is not caught by the test the design names (#482, judge_design round 1, operations)
+Section 7 says deleting `socket.resume()` turns T2 red because the timer closes the socket and `readableEnded` stays
+false. T2's client sends only the request head, and bytes that come with the head go into the upgrade's `head`
+buffer, not the socket's queue. Measured with the research's own strategy script on macOS (Node 22.23.1) and in
+node:22.23.4-alpine: `end()` alone with such a client closes the server socket in 1-8 ms with `readableEnded`
+true. Only bytes the client writes after the upgrade (for example one byte in its first `data` handler) keep the
+FIN unread without `resume()`. The research table already showed it ("end() only | normal client | closed").
+Rule: For every mutation row, check that the named test's input reaches the mutated line's effect: re-read the
+research's own measurement for the mutated variant with exactly that test's client behaviour.
+
+### 2026-12-22: Dictated header splice duplicates text, and three added branches are neither mutated nor listed (#482, judge_design round 2, architecture)
+Section 5 says main.ts lines 24-35 become the new block and lines 36-39 stay. The new block ends with
+"(ADR-0013 item 9). A terminal's", and the unchanged line 36 begins "// item 9). A terminal's socket is
+waited for", so following the design literally prints "item 9). A terminal's" twice. Separately, round 1
+asked that every added branch be in the mutation table or on the not-tested list; revision 2 added only
+M8, and the `if (socket.destroyed) return` early exit, the WeakMap `delete` on use (D7) and the timer's
+`.unref()` are still in neither (F7 even says "covered by T4", which cannot see a missing `unref`).
+Rule: When dictating a replacement for a line range, quote the first unchanged line after it and read the
+splice; when a judge names one untested branch, list every added branch against the mutation table, not only the named one.
+
+### 2026-12-22: Pin test T5 dictates a wait that the manager's per-key lock makes impossible (#482, judge_design round 2, operations)
+Design 6 T5 has clients A and B both send `PUT W` on the same workspace and waits for `callCount 2` before the close.
+`WorkspaceManager.ensure` takes `mutex.run(this.lockKey(key), ...)` before `readCourse` (manager.ts:120-121), so B's
+read starts only after A's gate is released, and `vi.waitFor(callCount 2)` times out on base and on the fix alike.
+Measured with a scratch copy of T5: same key stops at `expected 1 to be 2`; with B on `user-2` it is green on base
+and on a prototype of the fix (A gets `[200, 503]`) and red under M7 (`[200]` only).
+Rule: For every dictated test step that waits for a concurrent call count, check the code path for locks, queues or
+single-flight on that key, and give each concurrent request its own key when they must run at once.
+
+### 2026-12-22: Not-tested reason claims the suite sees a throw that Fastify swallows (#482, judge_design round 3, architecture)
+Section 6 justifies leaving the no-entry return in `endIfRefusedUpgrade` unmutated with "without it every ordinary
+request would throw in `onResponse`, which the whole existing suite would show". Fastify's hook runner catches a
+throwing `onResponse` hook (fastify lib/hooks.js:241-245) and hands it to `onResponseCallback`, which only logs
+"request errored" (lib/log-controller.js:65-66); the response is already sent and no test goes red. Only the
+`frameworkErrors` `finish` listener would throw uncaught. The typecheck reason alone was correct and sufficient.
+Rule: Every "a test or the suite would show it" in a not-tested reason names the test and the path by which the
+failure reaches it; check how the framework handles a throw at that hook before claiming it surfaces.
+
+### 2026-12-22: "No test would see" claimed while the design's own clause names a path existing tests drive (#482)
+Revision 4 of plans/482-design.md section 6 says removing the no-entry return in `endIfRefusedUpgrade` is seen
+by no test, and in the same sentence says the `frameworkErrors` `finish` listener would throw. errors.test.ts:252
+and :263 inject `%zz` URLs into `frameworkErrors` without an upgrade, so there is no WeakMap entry; a probe on
+fastify 5.12.8 shows the listener's TypeError rejects `app.inject` ("Cannot read properties of undefined (reading
+'destroyed')"), so both tests go red. The onResponse half of the reason is true; the conclusion is not.
+Rule: When a not-tested reason concedes a path that throws, grep the suite for tests that drive that path before
+writing "no test would see it".
+
+### 2026-12-22: Rewritten not-tested reason still claims no test sees the removal, while an uncaught throw fails vitest (#482, judge_design round 4, architecture)
+Revision 4 of section 6 says of the no-entry return in `endIfRefusedUpgrade`: "No test would see its removal",
+then names the uncaught throw from the `frameworkErrors` `finish` listener as if it were harmless. The fastify
+citations (lib/hooks.js:241-245, lib/reply.js:1019-1020, lib/log-controller.js:65-66) are accurate for the
+`onResponse` path. But errors.test.ts:252 and :263 inject `%zz` URLs that reach `frameworkErrors` with no record;
+light-my-request 6.8.0 emits `finish` synchronously in `Response.end` (lib/response.js:129), the listener reads
+`.destroyed` of `undefined`, and the TypeError escapes as an uncaught exception. Measured with a scratch vitest
+file reproducing that path: the test passes, vitest reports "Errors 1 error" and exits 1, so `turbo run test`
+in 8.2 goes red. The removal is caught by the existing suite through that path, not invisible.
+Rule: When a not-tested reason says a removal is invisible, follow every path that reaches the code (each entry
+point, real server and inject), and treat an uncaught exception during a vitest run as a red run.
+
+### 2026-12-22: Revision 5 note quotes vitest output it never measured on the real suite (#482, judge_design round 5, security)
+The new section 6 note says the TypeError from the `frameworkErrors` `finish` listener "escapes as an uncaught
+exception" and that vitest reports "Errors 1". Measured on a scratch copy of services/workspace with the lookup
+unguarded: errors.test.ts passes 30/30, vitest prints "Vitest caught 2 unhandled errors", classifies both as
+"Unhandled Rejection", reports "Errors  2 errors" and exits 1 (baseline exits 0). The conclusion (red run) is right;
+the mechanism and the quoted count were copied from the round-4 one-test probe, not from the suite the note cites.
+Rule: Any tool output a design quotes is measured against the exact files it names, not copied from a judge's probe.

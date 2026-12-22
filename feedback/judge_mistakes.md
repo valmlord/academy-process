@@ -1560,3 +1560,14 @@ quiz in that same round, read stem alone against each option, and list every hit
 Design section 1 dictated main.ts:20-22 with the server close after the grace, while the same section arms an unref'd
 timer and calls `app.close()` at once. Three design rounds passed it; judge_code had to FAIL the shipped header.
 Rule: In judge_design, read every dictated step list with "then" against the design's own call order and await points.
+
+### 2026-12-22: Round 1 checked T5's mutation but never ran T5's own setup (#482, judge_design round 2, operations)
+Round 1 measured M5 and the preClose order, but did not run T5's first steps. Two `PUT W` on one key are serialised
+by the manager's per-key mutex (manager.ts:120), so T5's `callCount 2` wait can never pass; round 2 had to raise it.
+Rule: For every new test the design dictates, run its arrange steps in a scratch test once, not only the mutations.
+
+### 2026-12-22: Round 4 described a one-test probe's output as if it were the suite's (#482, judge_design round 5, security)
+Round 4's finding said the throw "escapes as an uncaught exception" and vitest reports "Errors 1 error", measured on
+a single-test scratch file. The architect copied both into revision 5. On the real errors.test.ts the two `%zz` tests
+give "Errors  2 errors", both "Unhandled Rejection". The extra round was spent on wording a judge supplied.
+Rule: When a finding quotes tool output, say which file produced it, or measure on the real file the design will cite.
