@@ -8559,3 +8559,31 @@ command" and retry the pair every 10 minutes: the redirect refuses the existing 
 retry prints `exit=1` over the old STOP log (measured in bash and zsh).
 Rule: A pass/fail pattern for a script's log is checked against a real log of a passing run (here the script's own
 `<PREFIX> FAIL ` / `<PREFIX> RESULT OK` lines), and a log written with noclobber gets a new name per attempt.
+
+### 2026-12-23: Retry assertions with the default timeout behind the queued environment start (#491, judge_design round 1, operations)
+The design opens the practice step for a fresh user, which auto-starts a workspace container through the
+startEnvironment server action (lib/terminal/machine.ts:598-600), and then presses "Повторить" and asserts the focus
+and the rows with the default 5 s expect timeout. Next runs one client's server actions one at a time (the repo says
+so at lib/check-bar/machine.ts:345), so the retry read waits behind the container start; F11 counted the container
+only as idle cost. The same design anchors its green and red greps on `› check-state error › CSE-[12] `, while the
+test titles it dictates in 5.2 do not start with `CSE-1` / `CSE-2`.
+Rule: For every assertion after a press on a page that starts an environment, name what the press queues behind and
+the timeout that covers it; and every log pattern in the tester procedure matches a title or line the design dictates.
+
+### 2026-12-23: The queued retry also needs a per-test timeout that covers the container start (#491, judge_design round 1, architecture)
+Same root as the entry above, from the architecture review. The page's EnvironmentRegion calls startEnvironment through
+the terminal machine on mount (machine.ts:598-600), and openTerminal follows it in the same action queue. A start is
+allowed 120 s (terminal-page.ts:22-23, ENVIRONMENT_START_TIMEOUT_MS). playwright.config.ts sets no `timeout`, so each
+CSE test gets Playwright's default 30 s. Raising only the expect timeouts of (b) and (c) would move the flake from
+the assertion to the test timeout. F3-F11 never list the action queue as a failure mode.
+Rule: When a test presses a server-action control on the practice step, the design waits for the environment state the
+queue needs first (or bounds the wait by ENVIRONMENT_START_TIMEOUT_MS), and sets `test.setTimeout` to cover that wait
+plus the post-press assertions.
+
+### 2026-12-23: 7.4 lists the progress-restore lines in an order the script never prints (#491, judge_design round 2, operations)
+Revision 2 kept rev1's red criterion "attempts_hidden_before=yes ... then attempts_restored=yes,
+lesson_progress_hidden_before=no, T31 OK progress-restore", and omits lesson_progress_restored=yes. The 5.4 script
+prints lesson_progress_hidden_before, lesson_progress_restored, attempts_hidden_before, attempts_restored, then the OK
+line, so a tester reading "then" as order sees a correct red run contradict the criterion.
+Rule: A criterion that lists log lines with "then" gives them in the order the script emits, all of them, checked
+against a simulated run of the dictated printf/sed.

@@ -2858,3 +2858,12 @@ Round 3 passed after the local base isolated run was dropped (CI is the authorit
 Rule: the architect brief for any task with an isolated-stack run says from the start: CI proves green, the local run
 is only the red proof, its criteria are anchored script result lines (`^<PREFIX> (TEARDOWN )?FAIL `) checked against a
 real log, every attempt writes a new log name, and both scans of a two-channel leak check are soft.
+
+### 2026-12-23: Two sessions on one isolated-stack slot, and a brief that only checked containers (#491)
+I sent the tester to t31/t32 after `docker ps` showed no academy-t3x containers. The #471 session started on the
+same slot seconds apart twice: its teardown removed our t31 containers (R1 void), its build may have tagged a t32
+image during ours, and a later t32 teardown wiped G3. Four of six local runs were void; only R2 (the red proof) and
+G2 (both new tests green, stage red from load) counted, and CI had to be the green gate. The script's preflight sees
+containers, not a run that is still building images. Rule: a tester brief for an isolated stack checks
+`pgrep -fl isolated-stack.sh` as well as containers before each start, writes the slot it takes into the shared
+notes folder before starting, and rereads the notes for a sibling's claim on that slot.

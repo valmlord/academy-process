@@ -1597,3 +1597,18 @@ false. README.md:171-173 (what E2E_COURSE_UNREADABLE does) and :260-263 (the iso
 class and were not named, so revision 2 fixed exactly my list and missed them.
 Rule: For a "stale description" finding, grep the whole repository (README and docs included) for the stage's switch and
 spec names and list every hit, not the first files that come to mind.
+
+### 2026-12-23: Round 1 passed 7.4's progress-restore line order without simulating it (#491, judge_design round 2, operations)
+Round 1 flagged the 7.3 "next line" wording but not 7.4's "then attempts_restored=yes, lesson_progress_hidden_before=no",
+which reverses the script's emission order. Simulating the K8 printf/sed output took one command and showed it.
+Rule: For every log-line criterion with an order word, print a simulated log from the dictated script lines and read
+the criterion against it in the same round.
+
+### 2026-12-23: Round-2 note gave the check-state Alert a wrong drawing mechanism (#491, judge_design round 3, architecture)
+My round-2 note asked F12 to say CSE-2's Alert is "drawn on the client" by `machine.mount(loaded)` (check-bar-panel.tsx:137).
+Revision 3 copied it. The checks tab reads `layout.checkView`, seeded in a `useState` initializer from
+`viewBeforeMount(initialCheckState)` (lesson-layout.tsx:77-79, initial-view.ts:18), so the Alert is in the first render,
+server HTML included; `mount` with `failed` only republishes the same unreadable view (check-bar/machine.ts:263-266).
+Rev 2's "server-rendered Alert" was closer. The conclusion (no server action, default timeouts) still holds.
+Rule: Before a note names which call draws an element, trace the element's prop back to its first `useState` value and
+check whether the call only republishes it.
