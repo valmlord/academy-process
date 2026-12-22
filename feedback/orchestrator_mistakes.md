@@ -2838,3 +2838,12 @@ made the last two rounds short.
 Rule: when a design states what a test run would show, the rework brief asks the architect to run that exact
 check on the real test file and paste the output, or to drop the claim; never dictate output copied from a
 judge's scratch probe. Keep a copy of each judged revision so the next round reviews a diff.
+
+### 2026-12-22: A reused Desktop worktree still held the last task's process branch (#555)
+The session for #555 started in the worktree of #483, whose `.claude/` was a clean process worktree on
+`fix/483-turbo-next-race`, behind process `origin/main` with no commits of its own. `init` refused it. Cutting
+`git -C .claude switch -c <task branch> origin/main` (an allowed verb) let `init` run, after `branch --unset-upstream`
+on both new branches, since a task branch must not track `main`.
+Rule: in a reused worktree, first run `pipeline-advance.sh worktrees "<path>"` and check
+`rev-list --count origin/main..HEAD` in `.claude/` is 0; only then cut the new process branch from `origin/main`,
+unset its upstream, and init. Any finding or a nonzero count: stop and ask Stepan.
