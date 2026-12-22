@@ -750,3 +750,12 @@ The step frame (p-4) and the practice box border took 34 px from the practice pa
 Rule: when a change wraps existing components in new padding or borders, recompute the width budget of every
 min-width or minmax floor inside them at the smallest supported width (320 px) and name the e2e test that guards it.
 An e2e helper that waits on a browser scheduler (requestIdleCallback, rAF) always carries a timeout.
+
+### 2026-12-22: OperationAbortedError doc names only one of the two places that set `subject` (#481, judge_code round 1, architecture)
+services/workspace/src/errors.ts:219-221 says `subject` is the id "when the catch that rethrew it knew one". Two of the
+places that set it are not catches: reconcile.ts:129 (`throwIfAborted(signal, "apply", container.containerId)` at the
+loop head) and manager.ts:282 (`throwIfAborted(signal, "lock", due.id)` inside the lock task) pass the id directly, as
+design 1 says ("checks made where the id is in scope pass it directly"). A reader who trusts the doc looks only at the
+per-item catches and misses two sources of the abort line's id.
+Rule: A doc comment that says where a field comes from lists every place that sets it; grep the constructor and
+helper calls before writing "when X".
