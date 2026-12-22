@@ -2883,3 +2883,12 @@ Rule: in a brief for a change that narrows a scan or a test, ask the architect u
 in a comment or message, and for every pass-rule grep run against a real log of the same script. Before a tester run that
 removes or reorders navigations in a spec with a request route, have the tester trace one changed test, and keep a base run
 on the same slot ready to split new failures from load.
+
+### 2026-12-22: A reused Desktop worktree still held the last task's process branch (#555)
+The session for #555 started in the worktree of #483, whose `.claude/` was a clean process worktree on
+`fix/483-turbo-next-race`, behind process `origin/main` with no commits of its own. `init` refused it. Cutting
+`git -C .claude switch -c <task branch> origin/main` (an allowed verb) let `init` run, after `branch --unset-upstream`
+on both new branches, since a task branch must not track `main`.
+Rule: in a reused worktree, first run `pipeline-advance.sh worktrees "<path>"` and check
+`rev-list --count origin/main..HEAD` in `.claude/` is 0; only then cut the new process branch from `origin/main`,
+unset its upstream, and init. Any finding or a nonzero count: stop and ask Stepan.
