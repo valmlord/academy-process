@@ -487,3 +487,234 @@ not differ; the ensure starts it (ADR-0002 item 5 as amended by #92: "starts it 
 Rule: A why-comment on a class or a function that handles several kinds states a reason that holds for every kind it
 handles; check each one (here each D7 case and the kinds `kindOf` names) against the claim before committing. A
 header that paraphrases an ADR rule keeps the ADR's verb.
+
+### 2026-12-06: Deploy hides why a build or compose up failed (#313, judge_code round 1, operations)
+`run.Runner` captures stdout and stderr of `compose build`, `build-workspace-image.sh` and `compose up --wait`, and
+`CommandFailedError` keeps only the first stderr line. For compose that line is progress (measured: ` Image <name>
+Building`, ` Image busybox:latest Pulling`), while the cause (`failed to solve: ...`, `container ... is unhealthy`)
+is on the last lines; the build log is dropped and nothing is printed for the ~25 min of a first build. The way out
+of 6.6 C1-C3 ("rerun") cannot work for a build that fails every time, and the operator cannot see why.
+Rule: For a long child command whose failure the operator must diagnose, stream or keep its output (a log file whose
+path the failure line prints) and quote its last error line, never its first stderr line; measure which line the
+real tool prints the cause on.
+
+### 2026-12-06: Runbook K10 dropped the check that ADR-0014 residual 14 cites (#313, judge_code round 1, operations)
+Design 13 K10 has two parts: the public Caddy answers 000/404 for the app name, and `grep -rnE ':3080|127\.0\.0\.1:<WEB_PORT>' <public caddy config dir>` finds nothing. The runbook kept only the first, while the same diff made
+residual 14 say "runbook K10 shows it does not serve web"; a host-networked public Caddy can proxy another name to
+web's port. K11 also lost its expected answer and K7 its second half, under a preamble that says every check has one.
+Rule: When a doc text cites a runbook check for a claim, open the check and confirm it tests that claim; carry every
+part of an accepted K item from the design into the runbook or say where it went.
+
+### 2026-12-06: deploy --restore-db re-implemented restore's dump check and lost its Docker-root floor (#313, judge_code round 1, architecture)
+`scripts/vps/academyvps/deploy.py:136-141` `_check_dump` copies the `pg_restore --list` half of
+`cli._check_dump_and_room` (cli.py:185-193) and drops the other half: the 2 GiB floor under DockerRootDir that #345
+added because `<db>__restore` sits beside `<db>` while it runs (ADR-0014 item 8). `phase_b` (deploy.py:123-126)
+checks Docker's root only when an image must be built, so `rollback --restore-db`, whose images are always kept, runs
+the same `replace_database` as `restore` with no floor on the filesystem the live database and the host's other
+services share. Separately, runbook part 2 step 6 says the refusal prints the `rollback --restore-db` command "for
+each" dump; `guard.advice` (guard.py:63-70) prints it for the newest only.
+Rule: When a new command runs an existing operation (here `restore_into`), reuse that operation's phase-B check
+whole instead of copying the part you noticed; diff the copy against the original before keeping it. A runbook
+sentence about printed output is checked against the function that prints it.
+
+### 2026-12-06: Round-1 fix guarded one half of the shared check and left deploy's copies of restore's steps (#313, judge_code round 2, architecture)
+`deploy.phase_c` runs `backup.check_dump_and_room` at C8 when db was not running in phase B (deploy.py:215-216): the
+fresh-host `deploy main --restore-db` path the runbook (part 2 step 8) and restore's own hint send the operator to.
+Deleting those two lines leaves the whole suite green, so the 2 GiB Docker-root floor that round 1 failed is again
+unguarded on that path; the same holds for logging `build-workspace-image.sh` (deploy.py:182, the 25-minute build).
+The C4 web stop (deploy.py:186-190) is a second copy of `cli._restore`'s stop loop (cli.py:195-202) writing the same
+`Progress` fields; `deploy._require` copies `backup._require_success`; the Docker-root "not measured" branch exists
+twice (backup.py:112-114, deploy.py:128-130). The failure line says "e.g. the last successful one: ... deploy main"
+when no deploy ever succeeded (cli.py:249-254, runbook step 7), and deploy.py:199 prints "found 1" for one stopped db.
+Rule: A fix that adds a branch ships a test that goes red when that branch is deleted, for every branch, not the one
+the original finding named; and when one copied step is found, list every step the new command shares with the old
+one and route each through one function before reporting the class closed.
+
+### 2026-12-06: Round-2 mutants covered the named branches; the failure-output and seed branches stayed unguarded (#313, judge_code round 3, architecture)
+The round-2 rule asked for a red test per branch. The 12 new mutants hit the lines round 2 named, but deleting any of
+these still leaves the whole suite green: the database-state line of a failed deploy (cli.py:240-241, design 6.5,
+runbook part 2 step 7), the guard's dump lines after a C8 refusal (deploy.py:209 or cli.py:239), the exit check of
+`build-workspace-image.sh` (deploy.py:176, the failure then names the label read instead of the build and its log),
+and both exit checks of the seed (seed.py:55, seed.py:75; without the second a failed seed exits 0 and prints
+nothing). The deploy's B2 proxy check (deploy.py:92) is also never exercised by a deploy test.
+Rule: Before reporting a mutant round done, list every `if`, `raise`, `require_success` and failure-line part in the
+changed modules, delete each once against the whole suite, and add a test for every survivor that is not provably
+equivalent; listing only the branches a judge named leaves the rest of the same class open.
+
+### 2026-12-06: "holds only the data part for the cookie's milliseconds" stays green with no hold at all (#334, judge_code round 1, architecture)
+`dashboard-page.test.tsx` "streams the shell at once and holds only the data part for the cookie's milliseconds"
+checks the hold by racing the data part against one `setImmediate` after `advanceTimersByTimeAsync(2999)`, and checks
+the release with an unbounded `await expect(data).resolves`. The data part reads the fixture through real fs calls,
+which take longer than one `setImmediate`, so the race reports "tick" whether the data part is held or not. With
+`await holdDashboardReadForE2e()` removed from `DashboardData` the test passed 5 of 5 runs. Design 6.2 asked for "not
+settled after 2999 ms and settled after 1 more ms", which that mutant breaks; the implementation cannot see it.
+Rule: A "not settled yet" assertion must be one that the unheld code fails: check a state only the hold creates (the
+pending timer, a flag set past every real I/O) rather than a race against one event-loop tick, and run the
+remove-the-guarded-thing mutant before calling the test a guard.
+
+### 2026-12-06: Branch comments named one cause of a shared path, and a domain noun named a try's result (#348, judge_code round 1, architecture)
+`apps/web/lib/check-run/result.ts:75` says a `check_results_pkey` duplicate means "Another writer stored this check's row
+first". `tryCommit` serves both tries, and on the retry the design's F5 case (the first try's COMMIT applied, its answer
+lost) meets this writer's own row. `finish.ts:102` says a zero-row UPDATE means "another writer finished the attempt
+first, and its stored end stands"; design 2.2 and F24 name this writer's own earlier call, and the same branch also takes
+a deleted attempt (F11) and a skipped running row (F21), where nothing "stands" and the guards throw. Separately,
+`result.ts:107-136` names the `TryResult` variable `attempt`, the module's own domain noun (`run.attemptId`, the
+attempts row): `switch (attempt.kind) { case "failed": // ... the attempt stays running` reads as a contradiction.
+Rule: A comment on a branch that several design failure rows reach names every row (grep the design's F table for the
+branch's condition), and a local variable never takes a domain noun of the same module for another thing.
+
+### 2026-12-04: A config refusal row passed on another rule, and rule texts restated their regexes (#332, judge_code round 1, architecture)
+`scripts/vps/test_config.py:40` refuses `ACADEMY_BACKUP_DIR=<tmp>/x/../backups` to guard the normalized-path rule,
+but `x` never exists, so with `normpath(value) == value` deleted from `_normalized_absolute` the row stays green: the
+lstat in `_check_location` refuses "does not exist" instead. No other row guards that clause, and #345's dump-path
+check (`os.path.dirname(path) != backup_dir`) relies on it. The refusal rows assert only "refused", so the same holds
+for the `REFUSED_KEYS` branch (a `SEED_PASSWORD` line is then refused as an unknown key). Separately, nine `Rule`s in
+`config.py` type their regex twice, once for `_matches` and once in the message text, so a changed pattern leaves a
+message that misinforms.
+Rule: A refusal row asserts the message of the rule it is named for, and its input breaks that rule alone (every
+other check, filesystem ones included, passes); before calling it done, delete the rule and watch the row go red. A
+message that quotes a pattern is built from the same constant as the check.
+
+### 2026-12-04: The round-1 refusal-row sweep left a row refused by another clause and a branch with no row (#332, judge_code round 2, architecture)
+`scripts/vps/test_config.py:48` "privileged web port" writes `WEB_PORT=80`, which `_web_port`'s shape regex
+`[1-9][0-9]{3,4}` already refuses, so with `FIRST_UNPRIVILEGED_PORT <=` deleted from `config.py:112` the row stays
+green (1000-1023 are then accepted). The message is shared by both clauses, so asserting it exactly does not help.
+The `key not in RULES` branch (`config.py:215`) has no row at all: deleted, the suite stays green, and an unknown
+key then ends in a KeyError traceback, though the runbook promises "An unknown key is refused by name". The round-1
+rule asked for exactly this sweep ("delete the rule and watch the row go red"); it was run for the named mutants only.
+Rule: When a rule has several clauses, each clause gets a row whose input passes every other clause (for a bound,
+the value just past it, e.g. 1023), and every `errors.append` branch has a row; run the delete-the-clause mutant for
+each before reporting the sweep done.
+
+### 2026-12-04: Equivalent mutants reported and left in place, and a guard that is red only by hanging (#332, judge_code round 3, architecture)
+The round-3 sweep found `host != "localhost"` (`config.py:115`) unreachable, since ORIGIN_PATTERN needs a dot in the
+host, and `path == directory or` (`config.py:166`) redundant, since `commonpath([p, p]) == p` for the realpaths it
+gets; both were kept and handed to the reviewer instead of deleted. Mutant #99 (LOCK_NB dropped) makes
+`test_a_second_acquire_is_refused_with_the_holder_line` block forever in flock: locally the suite never ends, in CI the
+vps job is cancelled at 5 minutes with no failing assertion.
+Rule: A clause the sweep proves dead is deleted in the same round (with a comment if the reason is not obvious), and
+a test whose mutant blocks bounds itself (signal.alarm or a timeout) so the mutant fails with a named assertion.
+
+### 2026-12-06: A docstring fixed in a follow-up commit, still false after the fix (#345, judge_code round 1, architecture)
+Commit 721c147 shipped the `backup.py` module docstring "No function here wraps, replaces or swallows an exception",
+false at that commit (`replace_database` catches `Exception` from the `<db>__old` drop). Commit af2b21b corrected it
+to "only replace_database swallows one", which is still false: `dump`'s cleanup runs `os.unlink(partial)` under
+`contextlib.suppress(OSError)` (backup.py:194). The 721c147 body also says `--timer` skips when "no db container
+runs", but a stopped db container is refused with exit 1, timer or not (`cli._db_container`).
+Rule: Before writing a module-level claim about every function ("no function ...", "only X ..."), grep the module for
+`except`, `suppress` and `finally` and check each hit; a correction to an unpushed commit's own text is folded into
+that commit, not added as a fixup, and the commit message is checked against the code branch by branch.
+
+### 2026-12-06: A move commit left an import that only the moved function used (#342, judge_code round 1, architecture)
+Commit 19c7c32 moved `readyLesson()` and `tree()` out of `recompute.int.test.ts` and called the move unchanged, but
+kept `lessonWith` in the file's import from `@/test/progress-facts`; `readyLesson` was its only user, so the import
+is dead from that commit on. Biome runs with `preset: "none"` and tsconfig has no `noUnusedLocals`, so lint and
+typecheck stayed green and nobody saw it.
+Rule: After moving code out of a file, grep every name the file still imports and delete each one with no use left,
+in the same commit; do not rely on lint for unused imports in this repo.
+
+### 2026-12-07: it.each names were design ids plus inputs, and a header "only" left out the normal end (#343, judge_code round 1, architecture)
+`check-run-client.test.ts` names its rows `"U-cr-<block> row $row"` with the row's input only. Under that scheme
+"U-cr-oversize row 2 64 bytes and LF" and "row 5 the worst legal line at the default cap" assert a parsed `end`, not an
+oversize; "U-cr-inactivity row 4 ... then an end line" asserts `end service-stop`, not inactivity; "U-cr-rst row 3 FIN
+after started" is no RST; "U-cr-end row 2 exit 1" and the U-cr-chunks rows name no outcome at all. A red row then does
+not say what was expected. The neighbour `client.test.ts` names every case by its answer. Separately, the module
+header (`check-run-client.ts:13-15`) says "only the inactivity timer below and the caller's signal end a check that runs
+for minutes", while such a check normally ends by its end line, and also by a reset, a cut or a bad line.
+Rule: A design id is a prefix, not a test name: every it.each template prints the behaviour asserted (outcome and
+condition), true for each row under it; and an "only X ends Y" comment is checked against every settle path of Y.
+
+### 2026-12-07: A concurrency test assumed which of two actions reaches a fake first (#377, tester round 1)
+E4 started two resets back to back and settled `removals[0]` as the first one's. Both await `readCourseById` (disk), so
+either can push first; the test timed out 3 of 20 runs alone and failed the full unit run at one commit. The fix waits
+for the first push (`vi.waitFor(() => expect(removals).toHaveLength(1))`) before starting the second.
+Rule: a test that runs two operations concurrently and indexes a shared fake array forces the order it relies on
+(wait for the first to reach the fake before starting the second), and the coder runs every such test 20 times alone
+before calling the commit done.
+
+### 2026-12-07: An edited comment line was left with the old line's tail appended (#387, judge_code round 1, architecture)
+client.ts:136 became a 138-character comment line: the edit replaced the middle of a three-line comment and joined
+the next line's text onto it instead of rewrapping. biome does not wrap comments, so lint passed.
+Rule: After editing a comment block, rewrap it to the 100-column width and run
+`awk 'length>100' <file>` on every changed file before handing back.
+
+### 2026-12-07: New record fields made the module header's list of field kinds false (#396, judge_code round 1, architecture)
+`log.ts:6-10` says "every field is a closed string union, an id or a count". #396 added `hasStarted: boolean` and
+`httpStatus: number` (an HTTP status, not a count) to the union, so the sentence is now false for two of the nine
+fields. The design did not list the header among the changed or unchanged parts; the coder edited the union and FIELDS
+right below it and did not reread it.
+Rule: When a change adds a member to a set (fields, events, cases), grep the file's comments for every sentence that
+enumerates that set's kinds ("every field is", "only", "each") and update each in the same change.
+
+### 2026-12-09: A measured departure changed a pinned kind but not the comment naming it, and its cause was not traced (#367, judge_code round 1, architecture)
+Departure 1 found that a mid-entry cut logs `kind StreamError`, and the test pins it, but capture.ts:211-212 still says
+the kind tells "a cut archive (Error)". The test comment (capture.test.ts:852-853) gives the cause as "cut inside an
+entry"; the real cause is that the entry was destroyed while the capture awaited its `open`, before the entry's
+iterator (and its `error` listener) existed. Traced, the same window answers a Docker ECONNRESET as 502 tar instead of
+503, which the departure note did not raise.
+Rule: When a measurement departs from the design, grep every comment that states the old value and fix it, and trace
+the mechanism to the line before writing it down: ask which other inputs reach the same branch.
+
+### 2026-12-09: answerOf's doc says "only an error that left the extract is read as Docker's" (#367, judge_code round 2, architecture)
+capture.ts:213. answerOf has two callers' worth of input: the settle block, and the pre-pipeline check at :418-419,
+where `failure = archive.error()` is the archive stream's own error, read before `extract()` exists. An ECONNRESET there
+goes through the errno branch (:221-225) and is answered as Docker's 503 (CA3 row 1, pinned by early-error[reset]). So
+the "only" is false on a tested path; round 1 missed it too.
+Rule: For every "only X" in a function's doc, list each call site's input to that function (here: each assignment to
+`failure`) and check the sentence against all of them, not only the path the change is about.
+
+### 2026-12-09: A test helper's comment gave a false reason for `async` (#432, judge_code round 1, architecture)
+route.test.ts:230-233 says "Async, so the inject starts here even when the caller does not await it yet." Fastify's
+`app.inject()` without a callback returns a light-my-request Chain that starts itself on the next tick (autoStart,
+light-my-request 6.8.0 index.js:108-112); a scratch script showed a plain (non-async) wrapper, not awaited, reaching
+the handler just as the async one does. The design dictated a plain `app.inject(...)`; the comment invented a cause,
+and a reader would think dropping `async` makes the lock test's POST lazy.
+Rule: A comment that explains why a keyword or construct is there states a cause you checked by removing it (or by
+the library source); if removing it changes nothing, drop the construct or the comment.
+
+### 2026-12-14: A branch comment explained a null path by one of the two outcomes that give it (#344, judge_code round 1, architecture)
+transcript-capture.ts:103 says "Null: the workspace holds no session to keep". The client folds `no-sessions` and
+`no-container` into null, and `no-container` means that only the volume exists (runtime.ts:201): the sessions live on
+that volume, so the workspace can hold some that nobody read. The ADR and schema.ts of the same PR say that NULL does
+not prove this.
+Rule: A comment on a value that several outcomes fold into names each of them, or states only what holds for all; check
+it against the schema or switch that does the folding.
+
+### 2026-12-15: The h2 comment states one guard case as the only one, in the past tense of the old code (#473, judge_code round 1, architecture)
+lesson-text.tsx:46-48 says "Focus is already on the button at that point, so moving it there announced nothing."
+The guard (retry-button.tsx `isFocusLeftToRetry`) also lets the fail-again move run with focus on `body` or anywhere
+inside the tab panel, and the comment two lines below says one Shift+Tab from the button lands on the panel, inside
+the block. In those cases the old target would have moved focus to the button and announced it. "announced" also
+describes code that no longer exists, so the reader of the new tree gets history instead of a reason. The design's
+"(focusing the button, the old target, moved nothing)" was a rationale, not wording to copy.
+Rule: A comment on a guarded move states only what holds in every case the guard allows (check each branch of the
+guard), and gives the reason in the present tense against the current code, not as a story of the previous version.
+
+### 2026-12-18: Exam screen ported by class name but not checked against proto.css rules for the same markup (#521, judge_code round 1, architecture)
+Four drawn details of the exam screen did not reach the app. Option and review-option text is a bare
+`span.min-w-0.wrap-anywhere`, not proto's `.choice-text`, so `.prose code, .choice-text code` (proto.css:977) gives
+inline code no chip. The result block's StatusIcon carries `text-success` / `text-destructive`, but the Alert base
+class `*:[svg]:text-current` (alert.tsx:10) outranks it, so the icons draw in foreground. The error summary lays its
+entries out as a wrapping row, while the proto shot shows one per line (round 2: proto.css:348-352 lets them flow into
+rows, so this one was the judge's reading, not a port mistake). The quiz-shots spec reached every focus state by pointer
+clicks, so no shot could show the `[tabindex="-1"]:focus-visible` ring the proto shots show. Its full-page shots were
+one viewport tall, so no review card was ever shot.
+Rule: For every proto element you port, grep proto.css for each class on it and its children (`.choice-text`,
+`.status-icon`, `.alert-links`) and check that the app sets the same properties. Check the computed colour of an icon
+inside a vendored wrapper. Reach a focus state in a shot by keyboard when the design draws its ring, and make sure every
+drawn state you claim to cover is actually visible in a shot.
+
+### 2026-12-21: A drawn mark was tested by its classes, so a hollow dot passed (#521, tester round 3)
+The "chosen" mark widened lucide's r=1 dot with a stroke of 7. Chromium and WebKit leave a hole in the middle of such a
+circle, so the dot was a small ring. The unit test checked the class and the radii and stayed green.
+Rule: draw a solid shape as a fill, never as a stroke wider than the shape. For a new drawn mark, render it in a real
+browser next to the prototype and measure pixels before the commit; jsdom cannot see paint.
+
+### 2026-12-15: A cut ADR amendment stayed cited in code, and a timeout comment summed caps it did not add (#462, judge_code round 1, architecture)
+The coder cut the ADR-0002 amendment (design section 11's last cut) and moved its facts to ADR-0013 item 10, but
+runtime.ts `removeCaptureHelper` still says "GC primitive (ADR-0002 item 8 as amended by #462)": no such amendment
+exists, so the comment sends a reader to a text that is not there. In capture-vs-check.int.test.ts, SETTLE_CAP_MS's
+doc says a red run's worst case "(PUT, the entered wait, the held caps and this)" stays under the 60 s test timeout,
+while those caps add up to 30 + 15 + 1 + 5 + 20 = 71 s; it holds only for a PUT and an entered wait as measured.
+Rule: After cutting or moving an ADR text, grep src/ and test/ for every citation of it (`rg 'ADR-000N item M as
+amended by #<n>'`) and repoint each; a comment that claims a sum under a bound adds the actual constants.

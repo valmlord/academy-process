@@ -2066,3 +2066,589 @@ router handles (S8, "what Next does for a same-URL press"), not one the browser 
 Rule: When a new end or activation names presses of a link, restrict it by the same terms the section already
 defines (not left to the browser, handled by the router) and walk every press of that link through the definitions
 beside it before the change list calls the edit done.
+
+### 2026-12-05: New navigation rules contradict each other and R4, and leave the fragment-only URL and the layout's "Уведомления" unclassified (#335, judge_design round 1, consistency)
+NV2 keeps the page left "until the end: nothing replaces or covers it" while NV1 and FU34 stop 1 allow 100 ms of
+frames with no `main`; NV4 says a pre-hydration traversal to `/` is bound "by NV1 and NV3 only" while NV6 and NV7
+bind every interval; R4 still says one `main` holds "after every other navigation ... FU31 measures", against NV1.
+A traversal the router reloads "is a document load" without ceasing to be a traversal (NV3, NV4 then both claim it),
+and the interval's end "a document load ..., at its start" names a start no term defines. After the skip link
+(`href="#main"`) the URL is `/#main`, so a press of "Главная" (`/`) is neither a link navigation (differs only in
+the fragment) nor an NV5 press (fragment not equal). NV6 and NV7 treat everything of the page left as inside its
+`main`, but "Уведомления" is rendered by `(app)/layout.tsx` and survives the navigation. NV6 and NV7 bind "the end
+of a navigation interval", which also ends at another navigation's start, where no target arrives.
+Rule: Before handing over a set of rules over one interval, put every pair of rules on the same frame and check they
+agree; classify each event into exactly one term (say "not a traversal" when moving it to another); walk every URL
+the learner's own fragment links can leave in the tab; and read which layout renders each container and focusable
+element the rules say leaves with the page.
+
+### 2026-12-05: NV2 keeps the page left "working" during a traversal whose URL already names the target; NV5's absolutes contradict LD5 in an NV4 traversal; NV6's Tab clause has no single reading (#335, judge_design round 1, usability)
+A traversal changes the URL at `popstate`, and NV3 makes every traversal wait for a server read, so the page left
+now stays for a round trip under the target's URL. NV2 says it keeps "working as it does on its own", but the lesson
+tab list builds its `replaceState` URL from `window.location.href` (`lesson-tabs.tsx:24-28`), so a tab click during
+a held Back from a lesson writes `?tab=` and a null state onto the catalog's (or `/`'s) history entry; the retry flag
+also records `window.location.pathname` (`retry-button.tsx:36`, `:57`), which the code's own comment at `:52-55`
+says is the new URL under the old view. NV5 says a same-URL press "changes nothing ... focus stays ... nothing is
+announced" without "because of the press", yet in an NV4 traversal the URL is `/` from `popstate` and LD5 still
+requires the "Главная" announcement and the `body` fallback up to 1 s later. NV6's "an element at or before the
+target page's first focusable element in R4's Tab order (the skip link first)" literally means only the skip link,
+which its own second branch ("an element before `main`") shows was not meant.
+Rule: For an interval in which the URL changes before the view, walk every control of the page left that reads or
+writes `location` or history; state each "nothing happens" clause as "nothing because of X" and read it against
+the rules that still run in the same interval; read each new Tab or focus target clause once literally and check
+that its branches are not redundant.
+
+### 2026-12-05: NV6's "no focus move" rests on an announcer NV7 cannot promise, scoped the residual too narrowly and gave it no stop (#335, judge_design round 1, accessibility)
+NV6 justifies keeping focus where it is (falling to `body` when the page left's `main` goes) by "the route announcer
+names the page instead (NV7)". NV7 then says the announcement is not guaranteed only "after a navigation from a page
+itself reached by a client navigation". By N4 and N9 the miss does not depend on how the page left was reached: when
+the target's title (async `generateMetadata`: catalog, lesson) streams after the tree change, the announcer reads the
+page left's title, which it already holds from its last read (a document load's first effect records it too), and
+says nothing. So the first client navigation after a document load can also be silent, with focus on `body`. FU34
+reports such a case to #337 "not a stop", and FU33 (#337) has no back-to-design stop, so the focus decision has an
+unmeasured premise and no way back. NV6 also lets focus become `body` only when its element "leaves the document with
+the page left's `main`", but the lesson's idle warning lives in the shell's "Уведомления" (`(app)/layout.tsx:18`) and
+is removed when the lesson's environment panel unmounts (`idle.ts` `stop` -> `onCleared`), not with `main`.
+Rule: When a decision is defended by another mechanism ("X instead"), derive the mechanism's failure population from
+its source, not from the earlier rule's wording, state it exactly, and give the decision a stop that fires if the
+mechanism's fix fails; for every focus clause about an element leaving with the page, list where each focusable
+element of the page left is rendered and how it leaves.
+
+### 2026-12-05: Back to an entry a fragment link added was classified by a router reload the source does not do; NV6 bounds a document load to its first frame (#335, judge_design round 2, usability)
+Round 2 classified Back or Forward "to an entry of the same document without the router's marker (one a fragment
+link added)" as "the router reloads the document (N5), a document load". Next 16.4.3 `app-router.js:61-70`
+`handlePopState` returns at `if (!state)` and reloads only for a non-null state without `__NA`; a fragment
+navigation leaves `history.state` null. So skip link on `/` (`/#main`), the Card, Back, or a catalog module link, a
+lesson row, Back, leaves the lesson shown under `/#main` or the catalog URL, which the "shown URL" (tab URL outside a
+traversal) and the press table then treat as `/` or the catalog: "Главная" on that lesson is an NV5 no-op. Research
+N5 states the same fact without the null case. Separately, NV6 binds a document load "on the first frame", before any
+page script runs, and gives the "nothing else moves focus" window only to intervals, so a page that focuses its h1
+after hydration meets NV6.
+Rule: Read the branch of the framework function a classification cites (every early return, not the summary line)
+and the `history.state` each kind of entry carries before naming what the router does; give every "no page move"
+clause a window that ends at an observable event after the page's scripts have run.
+
+### 2026-12-05: The fix for the fragment-only URL classified a Back to a fragment entry by a reload the cited source does not do (#335, judge_design round 2, consistency)
+Round 2 sorted "a Back or Forward to an entry of the same document without the router's marker (one a fragment link
+added)" into "the router reloads the document (N5), a document load". Next 16.4.5 `app-router.js` `handlePopState`
+returns at `if (!state)` before the `!state.__NA` reload, and a native fragment navigation (the skip link, the
+catalog's module links) writes an entry whose `history.state` is null. So that Back neither reloads nor renders: the
+page left stays under the entry's URL with no rule binding it, a later Back to `/` from `/#main` is called a fragment
+traversal although the router renders `/`, and by the press table "Главная" on a lesson shown under `/#main` (or the
+course crumb on a lesson shown under `/courses/<id>#<module>`) becomes a press of NV5 that does nothing. FU34 stop 6
+and S9 case 11 hand dev a question the source already answers. Research N5's cell ("an entry without `__NA` reloads
+the document") left out the null-state branch, and the design copied the paraphrase.
+Rule: When a term sorts an event by what a library does with it, read that branch of the source for the exact input
+the event produces (here `history.state` after a native fragment navigation), not the research cell's summary; a stop
+the source already decides is a design decision, made in the design.
+
+### 2026-12-05: The shown URL lapses when a second navigation starts while the page left is still shown, and stop 7 cannot fire if #337 closes without a change (#335, judge_design round 2, accessibility)
+The shown URL is the page left's URL "during a traversal ... until its navigation interval ends", and that interval
+ends at "the start of another link navigation or traversal". A link pressed on the page left during a held Back (the
+lesson's course crumb during a Back to `/`) ends the traversal while the lesson is still shown under the tab's URL `/`:
+the shown URL becomes `/`, "the two differ only there" is false, NV9 stops binding, so a tab click writes `?tab=`
+onto `/`'s entry and "Главная" on the shown lesson is a press of NV5 that does nothing and announces nothing. A
+second Back inside a held Back can target the URL of the page still shown (history `/`, lesson, `/`): it is a
+traversal by the tab's entry, but no `main` other than the dashboard's ever comes, so it never arrives, and NV3's
+fresh read replaces the dashboard in place with no focus or announcement rule, the case NV5's Why rejects. A fragment
+traversal (skip link in the loading state, then Alt+Left) ends a handover by the #302 end "Back or Forward", and
+#335 gives it no clause like NV5's, so the rest of the loading state is unbound. FU34 stop 7 fires only "on a build
+that has [#337's] change", so #337 closing with no change, the main way it "cannot meet" NV6's premise, fires nothing,
+and the #337 issue body does not name the stop.
+Rule: For every term bounded by an interval's end, walk the interval being ended by a second navigation while its page
+left is still shown, and the second navigation landing on that same page; write each stop's trigger so that the
+outcome named in the rule's Why ("if X cannot meet it") satisfies it literally, and carry a stop owned by another issue
+into that issue's text.
+
+### 2026-12-06: A traversal was defined by URL with the query included, and the Back between two entries of the same lesson was never walked (#335, judge_design round 3, usability)
+Round 3 made a traversal any Back or Forward whose entry URL, fragment removed, differs from the shown URL, and set
+the shown URL only when a new `main` appears. On a lesson the skip link adds a fragment entry and a tab selection then
+rewrites `?tab=` on it, so `/l?tab=task`, skip link, "Квиз", Back is a "traversal" from the lesson to the same lesson.
+The rules built for a page change then give either a remounted `main` with focus on `body` and no announcement (the
+title is the same, NV7 speaks only a changed title, stop 7 skips it), or a `main` that survives, no arrival, a shown URL
+that never catches up and NV9 binding for the page's life (no `?tab=` writes, "Повторить" does nothing). The press table
+had already parked the same case for a `Link` as "none in v1"; the traversal form is reachable in v1 by the skip link.
+Rule: When a classification compares URLs with the query kept, walk every v1 way to get two history entries of the same
+page that differ only in the query (a fragment entry plus a query write is one), and give that case an outcome.
+
+### 2026-12-06: The round-3 press table declared "a `Link` whose URL has a fragment does not exist in v1", against the code and the research (#335, judge_design round 3, consistency)
+Round 3 changed the press table to read "the link's URL with its fragment removed" and added "a `Link` whose URL has a
+fragment does not exist in v1 and is not designed here" (also design note §3). Two exist on main: the dashboard's
+module rows (`course-progress.tsx:49`) and the lesson's module crumb (`lessons/[lessonId]/page.tsx:101`), both
+`<Link href={moduleAnchorPath(...)}>` = `/courses/<id>#<moduleId>`, and research §2's own table lists them ("dashboard
+module rows (`#module`), lesson course crumb and module crumb (`#module`)"). So the most common ways into a catalog are
+in no press category: no link navigation, no navigation interval, so NV1, NV2, NV6, NV7 and NV9 do not bind them,
+while NV6 and catalog AC2 ("arriving with `#<moduleId>` focuses that heading") rely on exactly that arrival. FU34's S7
+trigger list and the §5 catalog checks omit both. Round 2's table (fragments removed on both sides) had classified them.
+Rule: Before writing "X does not exist in v1", grep the product code for it and re-read the research inventory table
+the claim contradicts; a carve-out added to fix one row is checked against every link the inventory lists.
+
+### 2026-12-06: NV9's module-link case asks for a press on a page that is not shown (#335, judge_design round 3, accessibility)
+FU34 S9 case 11 (`plans/335-followup-issue.md`) presses "a catalog module link ... during a held Back from a lesson to
+the catalog ... Forward still reaches the lesson", and design note §5's catalog check presses "a module link and the
+skip link ... during a held Back to the catalog's page left". During a held Back the page shown is the page left, the
+lesson, and the module links (`module-list.tsx:29`) render only on the catalog, so neither copy can be performed and
+NV9's module-link clause ("a module link to its heading ... and adds no history entry") is sampled by nothing. The
+samplable case is a held Back from the catalog (to a lesson or `/`), with the module link pressed on the catalog.
+Rule: For every spike case and acceptance check that presses a control during an interval, name the page shown at
+that moment and grep that the control is rendered by that page; write the case as "a held Back from <page shown>".
+
+### 2026-12-06: NV5's query write trusts a shown URL that NV9 lets go stale, and N5 says a tab entry keeps `__NA` when it does not (#335, judge_design round 4, usability)
+The shown URL changes only by "a lesson tab selection while NV9 does not bind", so a tab clicked during a held Back
+from a lesson leaves the shown URL on the old tab. When the hold ends with the lesson still shown (Forward to its
+entry, or a second Back to another of its entries), NV5 keeps the clicked tab in view and writes the old query (or
+nothing), so a reload and "Войти снова" reopen a tab the learner did not choose, against NV5's own Why and lesson
+acceptance "A reload reopens that tab". Separately, research N5 says the patched `replaceState` copies `__NA` "so a
+lesson tab's `?tab=` entry keeps `__NA`". It copies only what the current entry has: on the skip link's null-state
+entry `lesson-tabs.tsx` `replaceState(null, ...)` stores `{}`, and `handlePopState` reloads on a non-null state without
+`__NA` (16.4.5 `app-router.js:67-68`, `:128-139`, `:302-312`). So FU34 S9 case 14's Forward, and any Back from another
+page to such an entry, reload the document today, and neither NV3's known defect nor FU34's "today" list names it.
+Rule: When a rule writes or reads a stored value (the shown URL, `history.state`), walk every event that changes the
+thing it stands for while the value is frozen, and trace each history write through the router's patch to the exact
+state it leaves before classifying what a Back or Forward to that entry does.
+
+### 2026-12-06: The history-state sweep traced `__NA` but not the render the entry stores, so a Back to a lesson after a tab selection is unnamed (#335, judge_design round 5, usability)
+The round-5 sweep (design note §8) was asked to list every place an entry's state can go stale. Row 3 says the commit
+after a tab write gives the entry "`__NA` and the tree", but the tree and `renderedSearch` it stores are the ones
+from before the write: the patched `replaceState` restores with the replaced entry's stored state
+(`restore-reducer.js` 26-29), `HistoryUpdater` writes that back under the new URL (`app-router.js` 90-110), and a
+restore keys its cache reads by that `renderedSearch` (`decode-server-response.js` 159). So, read from the source:
+lesson `?tab=task`, "Теория", course crumb, Back restores the render for `?tab=task`, and `LessonTabs` mounts with
+`useState(initialTab)` = task, so "Задание" shows under `?tab=theory`. That breaks the shown URL term ("its query
+always names the view shown") on the most common return to a lesson. NV3's rule covers the outcome, but no known
+defect, FU34 "today" line, S9 case or §5 check names it, and a refresh after mount would not fix it (`useState`
+ignores a new `initialTab`).
+Rule: When sweeping history state, list every field the router stores per entry (`__NA`, the tree,
+`renderedSearch`), say which write updates each, and walk a traversal back to an entry after an app write changed
+its URL but not those fields.
+
+### 2026-12-06: Round-5 known defects cite FU34 cases that never reach the state they name (#335, judge_design round 5, consistency)
+Round 5 wrote one known defect per `history.state` and pointed each to FU34 S9 cases, but did not walk the cases
+against the state. NV5's null branch (an in-page traversal to a null-state entry while a traversal is held, whose
+commit rewrites the entry with the target's URL) cites "S9 cases 12, 14 and 15" and design note §8 row 11 cites
+"S9 12, 15": every Alt+Left or second Back in those cases targets an `__NA` entry (case 12 says so itself; case 15
+has no skip link), and case 14 has no held traversal. NV3's `{}` branch (a traversal from another page to a `{}`
+entry reloads, its own example the skip link, a tab, the course crumb, Back) cites "S9 cases 14 and 15" and §8 row 2
+cites "S9 14, 15": case 14 walks only in-page traversals, and case 15 has no null-state entry, so it never makes `{}`.
+The defects are stated, but nothing in FU34's spike or the §5 checks would show they were fixed.
+Rule: For every known defect that points to a case, walk the case step by step to the exact entry state and event
+the defect names; if no case reaches it, add a walk, never cite the nearest case.
+
+### 2026-12-06: §5 asks for presses on the page left "during the hold" of a Back to `/`, which NV4 ends within 1 s (#335, judge_ux round 1, usability)
+Design note §5 lists "NV9: a held Back from the catalog (to a lesson, and to `/`), with a module link and the skip
+link pressed on the catalog during the hold" and, for the lesson, "a tab click after the course crumb was pressed
+during a held Back to `/`"; the common text says every control pressed "during a held Back" is the page left's. A
+Back to `/` is an NV4 traversal: LD3 makes the dashboard's loading state replace the page left at most 1 s after
+`popstate`, at once when the loading segment is cached, and holding the dashboard read does not delay it. So on a
+build that meets NV4 the module link, the course crumb and the lesson's tabs are gone before the "hold" does
+anything; the product-designer copied the cases into catalog AC23 and lesson AC106. The same holds for every held
+navigation to the catalog if #336 keeps its drawn loading state (lesson AC105, AC106 first case, AC108, AC109).
+Rule: A "held" case keeps the page left only when the target page has no loading state that arrives first; for each
+press during a hold, name the frame window in which the page left is still shown on a build that meets the rules.
+
+### 2026-12-05: Hand-computed contrast ratios dictated into acceptance notes (#308, judge_design round 1, accessibility)
+The #308 design D4 and work item 7.1.8 give the module row caption's muted text as 5.28:1 / 4.84:1 light and
+7.63:1 / 5.83:1 dark ("research section 5, hand-computed") and dictate them into the dashboard acceptance
+Accessibility notes. `python3 -I scripts/design_tokens.py pair` gives 5.251:1 / 4.816:1 and 7.663:1 / 5.857:1, the
+figures `design/system/README.md:159` and `proto.css:460` already state for the same pairs. All four pass 4.5:1, but
+the acceptance file would contradict the validator and the system README, and the light hover margin is smaller
+than written.
+Rule: Every contrast ratio a design states or dictates is the output of `design_tokens.py check design` or `pair`,
+pasted with three decimals; when the design phase has no shell, cite the existing README/validator figure for the
+same token pair or leave the number for the orchestrator to fill, never a hand computation.
+
+### 2026-12-05: Pronoun and verb of the caption keyed on the CLDR "one" category (#308, judge_design round 1, usability)
+Design section 3 says "the verb and pronoun follow" the CLDR category of N, so the "one" form, used for 1, 21, 31,
+101, reads "Платформа пока не проверяет 21 урок, поэтому он не входит в прогресс модуля". CLDR "one" decides only the
+noun form after the numeral ("21 урок"); the anaphoric pronoun refers to 21 lessons and must be "они не входят".
+The design writes it out ("... 21 урок, поэтому он не входит ..."), puts it in the dictated Copy row (7.1.6), locks
+it into AC102 (21 in the "one" list) and tells dev to pick the whole sentence by `Intl.PluralRules("ru").select`.
+Rule: In a Russian string with a numeral, pick the noun form by the CLDR category and every word that refers back to
+the counted things (pronoun, verb in a later clause) by the meaning of N (singular only for N = 1); write out 1, 21
+and 2 in full and read each aloud before dictating the Copy row and its test.
+
+### 2026-12-05: One Copy row cited under three keys, and an unanchored prototype work item (#308, judge_design round 1, consistency)
+The flow cites the caption by the key "module row caption (#308)" (`progress.md` new block), design section 3 calls it
+"module row caption (#308, from #34)", work item 7.1.6 writes the key as "module row caption (#308, from #34; N >= 1,
+plural by N: one, few, many)", and the dev issue text uses the second form. The interim state rests on citing the
+row by key (the `ia.md` closure forbids quoting it), so the key must be one string. 7.1.6 also inserts the row inside
+the acceptance range "course line" to "lesson type", which `acceptance.md:459` says is shown from #30, and adds "rows
+marked (#34) show from #34" although the row carries no "(#34)" marker. Work item 7.2.4 says "the sample-data comment
+of the prototype" with no line: the only such comment (`prototype.html:463-476`) is the #72 timeline of F18.3-F18.5,
+not the module rows (`:295-298`).
+Rule: A Copy row the flows cite by key gets one key, written once in the design and copied verbatim into every flow,
+work item and dev issue; its release marker matches the sentence under the table that scopes it; every prototype work
+item names the exact element and line it edits.
+
+### 2026-12-05: FU308-1 left an R6 change optional and the sweep skipped the release lists (#308, judge_design round 1, consistency)
+`ia.md` R6 (`:570-575`) is the paragraph that says what a lesson with no counted check shows by release (the lesson
+line "from #34", "The dashboard skips it"); the caption is a from-#34 dashboard element of the same lesson, yet FU308-1
+says R6 "may add" it, and the sweep table does not list `dashboard.md` "Dashboard by release" (`:109-131`) with a
+decision either way.
+Rule: A sweep for a release-gated element also walks every "by release" list and R6 sentence of the same feature, and
+a follow-up lists each such place as "adds" or "unchanged, because ...", never "may".
+
+### 2026-12-05: Dictated AC100 and States note name state classes that overlap the 29 caption states (#308, judge_ux round 1, usability)
+Design 7.1.10 dictated AC100's negative clause "the #222 error and progress-error states ... show none", but dashboard
+acceptance :220 calls `courses-one-broken` and the nine "as `courses-one-broken`" states "the #222 states", and all ten
+are in AC100's own 29-state list, where rows 01, 02, 05 show the caption. A tester cannot mark those ten pass or fail.
+Design 7.1.4 dictated "every from-#220 state draws it", false for the ~17 from-#220 states with no course-1 rows
+(`attempts-loading`, `no-ready-lessons`, the ES1/ES2/ES3 states), and its exception list names `loading` only. The
+product-designer copied both verbatim.
+Rule: An AC's or note's negative set is the exact complement of its positive set (by state name or "every state not in
+the list"), never a class label; check every class label against the States table's own use of it before dictating.
+
+### 2026-12-07: B34 split from B14 dropped its focus rule, and B29 re-sets a summary 1 the line already holds (#406, judge_design round 1, accessibility)
+Design C11 moved "a try delivers the run's end, and its read fails" out of B14 into the new B34, whose rows are "as
+the stream left them (results received)", the same row update B14 makes. B14 keeps "'Подробности' in an open row whose
+result changed -> that row's button"; B34 (C12, section 1 row) says focus "-" / "not moved (nothing focused removed)",
+so focus on that "Подробности" is lost to body when the read fails. The rewritten B17 ("a try delivers the run's end")
+also lacks the rule, though a manual cycle now lasts up to about 60 s, long enough to Tab into an open row. Separately,
+B29 sets "summary 1 (as B8)", "announced: yes when a text is set", after the 409 attach (B5-B7) and after a held
+reconnect (B13), both of which B30 itself says already set summary 1; under checks.md:317's general equal-string
+re-set clause (kept by C8) that is a second "Идёт проверка" announcement for no change, while AC27 drops it.
+Rule: When a design splits a transition row by a new condition, carry every "removed control -> focus target" pair of
+the original row into each split row whose control update is the same; and every rule that sets a text names the
+case where the line already holds it (nothing set, or a re-set) explicitly.
+
+### 2026-12-07: Check-state error pairs the info "недоступен" wording with the destructive load-error Alert (#406, judge_design round 1, consistency)
+plans/406-design.md picks the composition of `#state-quiz-load-error` (destructive `.alert`, h3 `.alert-title`) for the
+check-state error but titles it "Результаты проверок недоступны", justified by "История попыток недоступна" and
+"Прогресс недоступен". Those two are `.icon-note` headings with the `info` icon (lesson prototype.html:2410, dashboard
+prototype.html:208, system/README.md:254-255); every destructive load-error Alert title in design/ reads "Не удалось
+загрузить ..." (text, quiz, course, courses). One state now mixes the two families. The same note also wrote B32 as
+"refused" in ia.md I1 and acceptance A8 while the server answers `start-failed` (start.ts:236) and its own B32 row says
+"answered", and wrote B31's nothing-to-run outcome as "summary 6" in A2 and AC114 but "6 or 5" everywhere else.
+Rule: Before naming a new error title, grep design/ for the composition it reuses and take the title pattern of that
+composition, not of a different one; and write each decision (status word, summary set) with the same words in every
+file of the edit list, checked against the server's answer kind.
+
+### 2026-12-07: The no-baseline state B28 was walked only at load, not through a run, and the quiz Q1 edit dropped the earlier-send read (#406, judge_design round 1, usability)
+plans/406-design.md defines B28 (check state unreadable on load, no baseline) and B29 (the first read that succeeds:
+"otherwise nothing set (as B11), unless the read follows the end of a run this page followed"). It never walked B28 ->
+"Проверить" (B4, no read after `started`) -> the stream gives up (B15) or the end read fails (B34) -> a visibility
+re-read that succeeds. B29 then sets nothing, so the tab stays in "Не удалось получить результат проверки" with
+"Проверить" `aria-disabled` "Результат проверки ещё не получен" while the rows B29 just rendered show the run's result.
+That contradicts the note's own B34 "Because" ("a later visibility re-read ... shows the end text (B9)", which needs a
+baseline) and checks.md:348-351 ("B11 cannot occur there"). The note also gives three answers for what Проверки shows
+during and after a run started in B28 (row 23 "no check rows", row 27 "rows from the stream", row 28 "rows as the
+stream left them"), so F13.3 is undefined there. Separately, quiz.md edit Q1 says an answer after B28 "compares with
+none", but quiz.md:176-177 counts the answer to an earlier send as a read, so a second send would carry the lesson line
+again and break "once in this page view".
+Rule: For every new "no baseline / not yet read" state, walk it through each transition that can follow (a run started
+from it, each way that run ends, the next background read) and check every row that cites the baseline; and before
+writing "compares with none", reread the full list of reads the rule being amended counts.
+
+### 2026-12-07: B31's open-row focus missing from A8, and a B28 sentence giving every failed read B30's "nothing" (#406, judge_design round 2, consistency)
+The round-2 sweep said every row that removes "Подробности" in an open row (B9, B14, B17, B31, B34) names that
+row's button. Section 1 and C12 B31 do, but A8's B31 row in the acceptance B-table says only "stays on
+"Проверить"" (the existing B10 row it mirrors names "the row's button"), and AC114 says "focus still on it" with
+no open-row case, while AC115 (c) gives B34 that case. In C13 the B28 bullet says the error "stays until a
+check-state read succeeds, whichever starts it ... a read that fails changes nothing (B30)", but C12 scopes B30
+to the visibility, 409 and held-reconnect reads; a failed read after a refused press sets summary 4 (B31), a
+failed read after a run's end sets summary 3 (B34), and a failed "Повторить" moves focus to the error h3 (R2).
+Rule: A sweep claim ("every row that ... names ...") is checked by grepping each listed B id in every table and
+AC that holds it (section 1, C12, A7/A8, AC), and a sentence that cites one B row for "a read that fails" names
+the other failing reads that state does not cover.
+
+### 2026-12-07: C8 limits the press re-set to "summary 4 or 8 again", leaving B31's equal "Урок пройден" unannounced (#406, judge_design round 2, accessibility)
+Round 2 narrowed the equal-string re-set (C8 `plans/406-design.md:200-206`, A5 `:591-593`) to B9 and "a press of
+"Проверить" answered with the text the line holds (summary 4 or 8 again, B31-B33)", and says every other equal
+text is not set again. B31 can also answer with summary 5: the line shows "Урок пройден" from a run's end with
+"Проверить" enabled (`checks.md:300`, S1 re-runs passed `command` checks), a deploy then leaves only passed checks
+that spend tokens (S12; C14 itself names "or a deploy"), the press is refused `no-check-in-next-run`, and the
+re-read sets "Урок пройден" again. By C8 as written nothing is set and nothing announced; "Проверить" turns
+`aria-disabled` "Проверки завершены" silently (R1 reasons are not live), so the press goes unanswered, against
+C8's own "because every press must be answered". AC114 tests only "a second press" with the same text.
+Rule: When a rule is narrowed to a list of summaries, walk every summary each listed B row can set against every
+text the line can hold at that moment, and state the case by its cause (any text a press's answer sets), not by
+the summaries one happened to think of.
+
+### 2026-12-07: B29's "as B8" focus case (a removed "Открыть результаты") missing from section 1, A8 and AC113 (#406, judge_design round 3, accessibility)
+C12 B29 (`plans/406-design.md:297`) ends its focus column with "otherwise as B8, B9 or B10", but section 1 B29
+(`:80`) and A8 B29 (`:667`) list only the Alert -> `#checks-heading` and a removed "Переподключиться" ->
+"Проверить", and AC113 (`:729`) says focus moves "only when focus was in the Alert". The B8 case is reachable after
+B28: a press answered B32 or B33 shows "Открыть результаты" and leaves the Alert; the learner Tabs to it, a run
+starts in another tab, a visibility re-read succeeds (B29, run going, as B8) and B8 removes "Открыть результаты",
+whose focus target "Проверить" the acceptance table and the AC never name, so a build that follows them drops focus
+to body (R2). B31's run-going case ("as B8", `:85`, `:299`, `:669`) has the same gap: no removal listed for it and
+A8 names B8's open-row trigger as "whose result changed" instead of "whose check the run includes".
+Rule: When a row's text column says "as B<n>", copy B<n>'s full removed-control -> focus pairs into that row's focus
+column in every table and AC that restates it (section 1, C12, A8, the AC), not only the pairs new to the row.
+
+### 2026-12-07: R4-1 left AC114's attach case without two of B8's pairs, and R4-2 named B10 in C8 but not in acc (#406, judge_design round 4, consistency)
+R4-1 says AC114's attach case "gets the same pairs", and the round 4 sweep (`plans/406-design.md:882-885`) says every
+"as B8" case names B8's removed controls, but AC114 (`:775-776`) names only "Открыть результаты" -> "Проверить" and
+the open-row pair; "К окружению" and "Переподключиться", listed in section 1 B31 (`:112`), C12 B31 (`:327`) and A8
+B31 (`:697`), are missing. R4-2 makes C8 (`:263-264`) re-set an equal text in "B9 or B10", and claims A5 and AC27
+(A16) name the re-set "by the same cause"; A5 (acc `:894`) does, but AC27 as edited by A16 (`:732-734`) names it by
+label, "except the B9 re-set", and acc's B10 row (`:938`) lacks B9's "(an equal one re-set after the gap)", so the
+binding AC drops the equal "Урок пройден" that C8 re-sets.
+Rule: After a sweep that claims a phrase is in N places, grep the phrase itself and count the hits; when an edit
+adds a state label to a rule, grep the acceptance notes for every place that names the rule by label and edit each.
+
+### 2026-12-07: New summary 8 left out of the quiz-send table that claims every status line state, and a stale "B1-B26" over the grown acc table (#406, judge_ux round 1, usability)
+The note added summary 8 and rows B28-B35, and its edit list was applied verbatim, but two neighbours it never listed
+stayed stale. `quiz.md:195` promises the check bar after a quiz send "for every state of its status line" and
+`:200-202` enumerates them as "empty, 1-3, 4, 5, 6, 7"; the table `:206-215` has no row for summary 8, so a quiz
+send while the line holds "Проверка не началась: окружение перезапускается" (reachable: B32 in this tab, then a send)
+has no rule for #36 (substance). acc `:936` still heads the background-changes table "`checks.md` B1-B26" and lists
+the focus targets as "Проверить", the row's button, the dialog and the quiz, while the table now holds B28-B35 and
+B29 moves focus to the Проверки heading (wording; AC6 and `ia.md:323` were moved to B1-B35 by A13 and I7).
+Rule: When a design adds a value to a closed set (a summary, a B row), grep every table and sentence keyed on that set
+("every state", "summaries 1-7", "B1-B26", the per-state tables of other flows) and list each as an edit item.
+
+### 2026-12-07: The note widened "B1-B26" to "B1-B35" in two places and missed the third, above the table it grows (#406, judge_ux round 1, consistency)
+I7 (`ia.md:320`) and A13 (AC6, acc `:1774`) change the range "B1-B26" to "B1-B35", and A8 inserts rows B28-B35
+into the acceptance binding table, but that table's own bullet heading, acc `:936` (`:936` on eff83a7 too),
+"**Background changes and focus (`checks.md` B1-B26, `ia.md` R2).**", is in no edit, so after the faithful apply
+the heading names B1-B26 over a table that holds B28-B35. The section 7 sweeps grepped the new ids, not the old
+range label. Wording defect; the product-designer applied the note exactly (byte-for-byte reconstruction).
+Rule: When an edit extends an id range ("B1-B26" -> "B1-B35"), grep `design/` for the old range string and list
+every hit in the edit list or say why it stays.
+
+### 2026-12-08: NV2 rewritten from "the catalog has none" to "no target page of this rule has a loading state" (#336, judge_design round 1, accessibility)
+The #336 edit to `ia.md` NV2 dropped the arrival-frame option "or its own loading state where that page has one" and
+wrote "The arrival frame shows whatever the target page renders first: its content or its error state; no target page
+of this rule has a loading state". The decision was only about the catalog, but the sentence now asserts a fact
+about every NV2 target. The lesson, an NV2 target, renders part-level loading states with `aria-busy` in its first
+frame: the Квиз panel's Skeletons and `aria-busy` on a `?tab=quiz` arrival when #36 loads the quiz on the client
+(`quiz.md` "Loading"; lesson acceptance "from #36 the quiz loading state does"), the Терминал panel `aria-busy` until
+attached (`lesson-environment.md` F8.2) and "Загружаем редактор" with `aria-busy` (F12.2). A test author or dev who
+reads NV2 literally either treats those busy states as violations at arrival or drops them. Widening one page's
+decision into an all-pages statement put a wrong fact into a normative rule.
+Rule: When a design removes one page's state from a rule shared by several pages, change only that page's clause, and
+grep the other target pages for the same kind of state (`aria-busy`, Skeleton, "Загружаем") before writing "no page".
+
+### 2026-12-08: Round 2 qualified NV2 to "page-level" but left catalog AC23's "the lesson having no loading state" (#336, judge_design round 2, consistency)
+Round 2 fixed NV2 by saying the lesson has no page-level loading state and keeps the part-level ones of its quiz,
+terminal and editor panels. Catalog acceptance AC23 (`design/pages/catalog/acceptance.md:366`), in a file this task
+edits, still gives the hold window's premise as "the lesson having no loading state", which the lesson acceptance's
+own "the quiz loading state" (lines 432, 465-466) and NV2's new text contradict. The round-1 sweep row "left: lesson
+target, unaffected" was decided under the round-1 premise and not re-read after the premise changed.
+Rule: When a fix narrows a term (here "loading state" to "page-level loading state"), re-grep every sentence that uses
+the old term for any page the fix names, and re-decide each sweep row that was left under the old wording.
+
+### 2026-12-08: Round 2 said "page-level" reuses R2's sense without reading R2's rows (#336, judge_design round 2, usability)
+The round-2 note in `plans/336-catalog-loading-design.md` says "page-level loading state" reuses R2's "page-level
+retry table". That table's rows include retries of parts of the lesson (text load error, check state, attempt
+history, quiz load error, `ia.md:362-365`), so in R2 "page-level" means "a page's own retry, not a status-bar
+action", and the quiz Skeletons after its "Повторить" belong to a page-level retry. NV2 uses "page-level" for "the
+whole page, not a part", the sense of "page-level alert" (`lesson-environment.md:35`). NV2 names the parts itself, so
+nothing is built wrong, but the justification was false and the same sweep missed catalog AC23 (entry above).
+Rule: Before writing that a qualifier "reuses" an existing sense, read every row or sentence that carries that sense
+and check that your new boundary falls in the same place.
+
+### 2026-12-14: A press was "answered" by an R1 reason, which is never live (#444, judge_design round 1, accessibility)
+B35 and "Live regions" (`checks.md:338`, `:456`) say that a press of "Проверить" answered 401 while F2's alert already
+shows is answered by the new reason "Сначала войдите снова". R1 keeps reasons out of every live region and focus stays
+on the button, so a screen reader user presses and hears nothing: the only new text that reports the result of the press
+is a status message with no role (WCAG 4.1.3). The design found the case (Q1), rejected a re-set because it "would
+replace" the link "Войти снова", and did not look at `quiz.md:560-568`, which re-sets only the Alert's title for an equal text.
+Rule: For every "X answers the press", name the live container or the focus move that says it, also when the message is
+already on screen; a disabled reason is never the answer. Before accepting silence, grep the flows for an equal-text re-set.
+
+### 2026-12-14: A central 401 rule whose stated range leaves out a row it must override (#444, judge_design round 1, usability)
+B35 says that "fails" in B28-B34 never means a 401, but B13 (`checks.md:434`), outside that range, still says "if that read
+fails: B30, summary 1 stays". That is issue case 1, where B35 sets summary 3. The design's sweep marked B13 "still true:
+'fails' excludes a 401". The new Live regions sentence ("A press answered 401 sets no text of its own", `checks.md:338`) is
+also false for "Переподключиться", whose 401 sets summary 3. The planned AC115 (f) says that coming back to the tab "makes
+no request", although the idle watcher may read then (`apps/web/lib/environment/idle.ts:103-108`), so the check can go red
+on a correct bar.
+Rule: When one row overrides others by a range, check every row the sweep calls "covered" against that range. Name the
+control and the component in each new "a press" or "no request" sentence, and test it against every member of the case table.
+
+### 2026-12-14: Three of four sibling rows got the 401 pointer, the fourth kept the old outcome (#444, judge_design round 1, consistency)
+B14, B17 and B19 (`checks.md:435`, `:438`, `:440`) say "a 401: B35" beside their read. B13 (`:434`), the same kind of row,
+still says "if that read fails: B30, summary 1 stays", and B35's range "B28-B34" does not reach it. It is issue case 1.
+The design also keeps `acceptance.md:341` ("No state is drawn" for B28-B35) while its own items 8 and 11 draw B35's end state.
+Rule: When a pointer is added to one row of a group, add it to every row of the group that states an outcome for the same
+request; when a state becomes drawn, grep the page notes for "not drawn" and "No state is drawn" and edit every copy.
+
+### 2026-12-14: "Ignores every later press" in the cell that keeps an enabled button (#444, judge_design round 2, usability)
+B35 (`checks.md:456`) says the bar "ignores every later press ... until the page is loaded again", and the same cell says
+"Открыть результаты" stays if shown; R1 (`ia.md:187`) offers it as a way on, and the app's button still works after a 401
+(`check-bar-panel.tsx:182`, `:233-236`). Only the machine ignores its inputs, not the whole bar. The round-1 rule "name the
+control in each new 'a press' sentence" was applied to the sentences round 1 named, not to this one. The planned AC115 (f)
+also marks the "Повторить" clauses "expected to fail until FU38", while FU38 excludes "Повторить" (#424, #425), so the check
+stays red on a correct FU38 build; the same marker covers "a visibility re-read leaves the alert untouched", which holds today.
+Rule: For every "ignores", "every press" or "until FU<n>" a task adds, list the controls (or clauses) it covers and tick each
+against what stays enabled in the same row and against the follow-up's own scope and "Not here" list.
+
+### 2026-12-08: R6 said every lesson with no counted check is in its module's caption (#352, judge_design round 1, usability)
+The new R6 sentence (`ia.md:580-582`) reads "from #34 its module's row includes it in the module row caption" with no
+condition. The caption shows only on a row in the count form (C at least 1); a module with visible lessons and no
+counted lesson shows "Доступен" with no caption (`progress.md` "When it shows", AC99), which the same diff writes into
+the module status set at `ia.md:87` ("no count, no bar and no caption"). So R6, the one place that says what such a
+lesson shows, is false for #147 state 2 and contradicts a row edited in the same task.
+Rule: When a register sentence names where an element shows, carry over every condition of the flow's "When it shows"
+list (form, count, release) or point to it; check it against each state the flow excludes.
+
+### 2026-12-14: AC68's restated hold does not say which prefetch of `/` is held (#350, judge_design round 1, usability)
+E1 drops "(the #270 spike method)" and keeps "prefetch of `/`". Next's `Link` sends two: the route tree (`/_tree`) and the
+full prefetch. The e2e ends or holds only the full one (`held-navigation.ts:27-37`); the design says so in its section 4,
+not in the text it edits. A test that holds both passes on the build before #334 (its research: `held`, 2/2 pass), so a
+developer building from AC68 alone can get a test that cannot catch the defect. Section 4 still says "Difference: none".
+Rule: When an acceptance check is restated to match a test, carry over the test's selector of the thing it acts on (which
+request, which element), and try each other reading against the build the check must fail on.
+
+### 2026-12-15: The new LD1 Why states a pre-#334 state as current and repeats #302's refuted source premise as fact (#450, judge_design round 1, usability)
+The task was to bring LD1's Why in line with main. The new cell says "since #309 that state is an empty `main`" with no end
+bound, but that state was measured on 1b301ec, the build before #334, and #334's shipped shape (V3) showed the loading state
+in the early case (7/7). So a sentence written to describe main describes the build before it. The same cell keeps "per the
+Next 16.4.3 source a prefetch entry expires after 5 min, only hover or touch renews it" as a source fact. #334 section 2 lists
+viewport entry and `pingVisibleLinks` (after a router state change and after a cache invalidation) as triggers too, and the
+cell's own next sentence says a "Повторить" starts a new prefetch. The research proposal had the safe form ("focus does not
+renew it") and an end bound; the design dropped both.
+Rule: In a "make it match main" edit, give every measured state the build it was seen on and its end ("until #334"), and
+when a sentence reports an earlier task's premise, word the premise so it stays true against the newer measurement.
+
+### 2026-12-15: The new LD1 Why names the early case by "a prefetch of `/`", not AC68's "page prefetch" (#450, judge_design round 1, consistency)
+The new cell says the early case is "a press while a prefetch of `/` is in flight" and "the link's prefetch of `/` is in
+flight". AC68 (dashboard acceptance:818-823) defines the "page prefetch" and says the route tree request is not held, and
+FU30 "Settled by #334" writes "the page prefetch of `/` (AC68 defines it)" for the same condition. #334 measured the
+difference (334R section 1): with every prefetch held, the `/_tree` one included, the loading state came (2/2), so only
+the full (page) prefetch in flight makes the early case. The #350 entry above is the same mistake in AC68. The cell also
+uses "trial build V1", a name no file in design/ defines, and cites "#334 research" with no section while its sibling
+cites carry one.
+Rule: When a "match main" edit copies the issue's summary, replace its terms with the ones design/ already defines for
+the same thing (grep the term in acceptance and the FU notes), and give every research cite its section.
+
+### 2026-12-15: #456 restored one-shot notes after a 401 and named the press's own request as a no-press 401 (judge_design round 1, usability)
+B37/B38 and A456-2 say the status bar returns to the pre-press text "notes included" and announce it as a status change.
+Before a restart or reset that text can carry "Рабочая папка сброшена" or the recreated note, which F11.4 and F10 keep only
+until the next status change and A108-9 ties to a reset that finished. After "Сбросить" answered 401 the learner hears
+"Рабочая папка сброшена" right after a press that reset nothing. Separately, R2's list of 401s that answer no press
+names "the terminal's ticket", while B38 gives the terminal ticket as the request of "Переподключиться", "Открыть здесь"
+and "Открыть новый сеанс" (machine.ts act() -> #openTerminal), so the rule excludes what its own row includes.
+Rule: When a design restores an earlier text, list each note that text can hold and check its own lifetime rule; and
+name a request that "answers no press" by its trigger (renewal, reconnect timer), never by an endpoint a press also uses.
+
+### 2026-12-15: #456 put a polite status change and an assertive alert in the same answer without saying which one is heard, and left the terminal's state during a pending restart undefined (judge_design round 1, accessibility)
+B37/B38 and A456-2 make one 401 produce two live messages: the status bar's change back to the pre-press text (the
+`role="status"` span in status-bar.tsx) and F2's alert, shown or emptied and set again one frame later (the
+`role="alert"` `aria-live="assertive"` container in notifications.tsx). The flows say the change "is announced" and the
+alert comes "after it", but no mechanism orders them, and an assertive message one frame after a polite one can cut it
+(VoiceOver, JAWS). Until #456 no flow set both at once: B35 lets the status line answer instead of the re-set. Separately,
+A456-3 keeps the terminal connection open while a restart or reset call is pending, where the old flow dropped it and
+F8.2 made the panel `aria-busy` with the cursor hidden and keys dropped; the flows do not say what the Терминал panel
+is (busy, cursor, keys sent or dropped) between the press and the answer, nor what it goes back to after the 401.
+Rule: When one event sets two live containers, state the order, the gap, and which text may be lost and why that is
+acceptable; and when a decision keeps something alive through a pending call, state its AT state (busy, cursor, input)
+for the pending window and after each answer.
+
+### 2026-12-15: One rule in R2, but its exclusions and exception read against its own rows (#456, judge_design round 1, consistency)
+The new R2 "A press answered 401" lists "the terminal's ticket" among 401s that answer no press, while its row B38 names
+the terminal ticket as the request of "Переподключиться", "Открыть здесь" and "Открыть новый сеанс" (FU38 and the plan
+say "own" / "on its own"; R2 dropped it). Its one exception is "a row that names another live text answering the press",
+and rows B37/B38 name such a text ("announced as a status change") without saying the alert is still set again, which
+only A456-2 says. B36-B38 continue checks.md's B1-B35 series in another file with no note in checks.md, and B38 restores
+the pre-press reason of "Проверить" without saying "К окружению" comes back, a check-bar control change that checks.md
+"Background changes and focus" claims to list in full. FU39 cites `#releaseConnection` at machine.ts:564; it is :562.
+Rule: After writing a rule with an exclusion list and an exception, read every row of its own table against both and
+use the same qualifier wherever the same request is named; an id series continued in another file gets a pointer where
+the series lives; a row that brings back an earlier reason also says what that reason's "Also offered" control does.
+
+### 2026-12-15: auth.md F2 pointer lists four presses while R2 binds the re-set for more (#456, judge_design round 2, consistency)
+The new auth.md F2 error-state bullet names the presses whose 401 announces the alert again as "Проверить", "Отправить
+ответы", a "Действия" item and a status bar action, with no "for example". ia.md R2 "A press answered 401" binds the
+re-set now also for "Повторить" of the check-state error (row B35), "Продолжить работу" (F10.2, which sits in
+"Уведомления" next to the alert and which lesson-environment.md F10 error states says is answered by the re-set), the
+quiz load "Повторить", the mentor controls and the history "Повторить". The bullet also says "the control shows what its
+row says", while "Продолжить работу" has no row and is gone at the press. Read alone, F2 gives a narrower rule than R2.
+Rule: A pointer to "the one rule" either lists every case that rule binds or says it gives examples ("for example ...;
+the full list: R2"); never a bare list shorter than the rule it points to.
+
+### 2026-12-15: The pointer summary in auth.md F2 dropped R2's B35 exception (#456, judge_design round 2, usability)
+Round 2 limited R2 "A press answered 401" to one exception (B35: a new check bar status text, summary 3 when a run
+is followed, answers the press instead of the alert's re-set), but the summary of the same rule in `auth.md` F2 error
+states and its keyboard path still says, with no qualifier, that a press of "Проверить" answered 401 while the alert
+shows announces the alert again, and that "a 401 that answers no press changes nothing" (B35's background reads
+still disable "Проверить", F9 still enters session expired). A dev reading F2 builds the re-set on top of summary 3,
+the two-live-texts cut A1 was about.
+Rule: When a rule gets an exception or a narrowed qualifier, grep every file that summarises it (`rg "A press
+answered 401"`) and carry the exception into each summary, or make the summary a bare pointer with no claim.
+
+### 2026-12-15: "Back to the state before the press" described for one pre-press state and two outcomes (#456, judge_design round 2, accessibility)
+A456-3 and FU39 item 2 send the Терминал panel and the status bar back to "the state it had before the press" on a
+401 and spell that state as "not aria-busy, the cursor shown, keys reach the shell". The "Действия" items are enabled
+whenever `isEnvironmentRunning` holds (state.ts:44-58): connecting (already busy), reconnecting, taken-over,
+shell-exited and reconnect-failed too, where none of that list is true. The design also keeps the connection open
+through the call, so it can attach, drop, be taken over or finish a reconnect while the call is pending, and the
+pre-press text announced after the alert would then be false. The new busy window was given exits for the 401 and
+for success only; the 409 refusal (machine.ts:566-571, B7) and a start failure leave it unspecified.
+Rule: When a design restores "the state before" a pending action, enumerate every state the action is enabled in and
+every event the kept resources can deliver during the wait, restore the current state, not a snapshot, and give a new
+busy state an exit for every outcome of the call.
+
+### 2026-12-15: Acceptance note restated the B29 baseline condition with the run as subject (#472, judge_ux round 1, consistency)
+The design table put one phrase at checks.md :365, B29 and acceptance.md :936: "the page follows a run whose end it
+has not shown". acceptance.md :936 instead says "a run this page follows has not shown its end", which makes the run
+the one that shows, reads as "the run has not ended" and contradicts the "does not find it going" right after it;
+the same sentence then says "every run whose end it shows" with the page as subject. AC115 (f) also said the one
+R2 rule two ways: "own request ... also when" for "Проверить", "own read ... also after" for "Повторить".
+Rule: When the design table lists one claim at several places, paste the exact phrase into each place and diff the
+added lines against it; one rule in one AC is written with one set of words (R2's "own request", "also when").
+
+### 2026-12-15: New pages added to ia.md lists, but not the lists in auth.md and the inventory's Flows column (#223, judge_design round 1, consistency)
+#223 changed the top-bar rule to "every page except sign-in, sign-up and reset-password" and added an account-page
+"Выйти", but auth.md F3 Entry still says "any page except sign-in" and names only the user menu. F26.1 happens in
+the user menu on every top-bar page, as F3 does, yet the inventory lists F3 for dashboard, catalog, lesson and
+not-found and F26 for none of them, against the column's own rule ("every flow whose Entry line or steps happen
+on the page"). auth.md also dropped the seed-hint empty state ("Empty states: none") while ia.md keeps the
+string "until the accounts build", so the string has no condition anywhere.
+Rule: When a task adds a page or an entry, grep every "except <page>" / "every page" sentence and every Flows cell
+of the inventory for the flow that already shares the entry (F3 for the user menu), and update them in one pass;
+a string kept "until" a release keeps its trigger in the flow file under the same release marker.
+
+### 2026-12-17: #517 split the quiz into views but kept rules written for one page (#517, judge_design round 1, usability)
+quiz.md "Error summary and per-question messages" still says un-answering adds a link "while the summary is shown"
+and that nothing shows after the summary is removed, but since #517 options and summary are never in one view and
+the pre-send summary has its own live "Без ответа: U" list. The send error is still "right before the button" and
+"the next Tab reaches Отправить ответы", yet "Назад" now sits between them. Loading replaces items 3-8 but the new
+item 9 (navigator) needs Q. After a failed attempt the summary "stays" so the learner can "pick a question from
+it", but with every question answered and flags cleared it lists nothing, next to a one-press re-send. At zero the
+timer only reads "Время вышло" with no word on whether sending still counts. "Отметить для проверки" reuses
+"проверка", which ia.md's glossary reserves for a run.
+Rule: When a change splits one view into several or inserts a control, re-read every unchanged rule that says
+"shown", "right before", "next Tab" or "items N-M" and every glossary row for the new words, and for each new state
+(failed attempt, time out, blocked send) write the one next step the learner sees on screen.
+
+### 2026-12-17: #517 scope table names looks but not the pieces behind them, and a new label reuses a reserved word (#517, judge_design round 1, consistency)
+The component table of `plans/517-quiz-visual-design.md` gives the timer only its warning look, while the
+inventory already has `.timer` (`role="timer"`, muted, elapsed time) and quiz.md wants a countdown in plain text
+whose warning words are not muted, so the author must guess between reusing it and a second clock look. The
+navigator and the flag need answered / unanswered / flagged shapes "by shape or icon", and `.status-icon` has none
+of them; the table says "looks" with no piece. "Отметить для проверки" puts "проверка" in a third sense, though
+the ia.md glossary gives that word to the check and the run, and the quiz itself is a check.
+Rule: Every element the flow draws gets a row in the component table: an existing class (with the variant it
+needs and why its current rules fit) or a new piece with its reason; every icon or shape the flow requires names
+its source. Grep each new label's words in the ia.md glossary before using them.
+
+### 2026-12-17: Round-2 fixes of #517 added strings that reuse glossary words in another sense (judge_design round 2, consistency)
+The summary line "Ответы сохранены. ..." (quiz.md:320, :411, :196) states the same fact that the failed result
+block right above it says as "Ответы остались выбранными" (quiz.md:219), and "сохранены" is the glossary's word
+for persisted files ("Файлы в рабочей папке сохранены"), while these answers live only in sessionStorage. The
+timer line "Попытка не закрыта: ..." (quiz.md:227, ia.md:126) gives "закрыта" to an attempt, though ia.md:52 keeps
+"closed" for a check whose attempts are exhausted, and the quiz check row shows "Закрыта: не пройдено". The flow
+noted the "Время вышло" collision but not these two.
+Rule: A fix that adds copy greps each word of the new string in ia.md Vocabulary and in the copy shown in the same
+view at the same time; one fact in one view has one wording, and a glossary word keeps its one concept.
+
+### 2026-12-17: A progressbar specified with no accessible name, after a round-1 note asked for one (#517, judge_design round 2, accessibility)
+`design/flows/quiz.md:291` gives the progress bar `role="progressbar"` and `aria-valuetext`, but no name. ARIA 1.2
+requires a name on `progressbar`, axe reports it as `aria-progressbar-name` (serious), and WCAG 4.1.2 fails. The
+score bar and the domain bars in the same file are `aria-hidden="true"` because their line says every number; the
+progress bar, whose line "Отвечено D из Q" also says every number, got neither treatment. The round-1 note named
+exactly this and the revision did not touch the line.
+Rule: Every element given a role states its accessible name source, or is `aria-hidden="true"` with the reason;
+every judge note in a round gets a fix or a written reason in the next revision.
+
+### 2026-12-17: New quiz controls left out of the notice "Removed while focused" rule (#517, judge_design round 2, usability)
+#517 added "Назад", "Далее"/"К отправке", "К вопросу 1", the navigator, "Отметить вопрос", the review switch and
+"Ответ и пояснение", each with its own focus rule (quiz.md:332-336, 866-870). The unchanged quiz notice rule
+(quiz.md:761-768, table rows :880-881) still enumerates only the #36 targets, so a Safari press on "Далее" with
+focus on "Открыть квиз" either falls to "any other trigger" (focus to the result block, above the new question)
+or focuses "Далее" by script, which on question Q is gone after the view change.
+Rule: When a flow adds a control with its own focus rule, grep every existing rule that enumerates focus targets
+or press targets in the same panel and extend it or state which rule wins.

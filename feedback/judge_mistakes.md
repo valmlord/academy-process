@@ -1068,6 +1068,35 @@ watched the verdict leave a P5 start unmarked, and `judgeStart` with no record (
 Rule: For an always-go finding, enumerate every decision of the rule (judge, verdict, stop) and every input of each,
 and check each listed red set against its construct's direction before accepting it.
 
+### 2026-12-05: Round-2 note said the start "takes no lock" on the progress row, ignoring the FK check (#348, judge_design round 3, architecture)
+My round-2 note 1 offered "The start takes no lock on an existing progress row (`ON CONFLICT DO NOTHING`)", and the
+architect copied it into F23. The start's `attempts` insert checks `attempts_lesson_progress_fk`, which takes FOR KEY
+SHARE on that row. The conclusion survives, because KEY SHARE does not conflict with FOR NO KEY UPDATE, but the sentence
+is false as written.
+Rule: Before a note states which locks a statement takes, list the row locks every FK on the touched tables implies
+(FOR KEY SHARE on the referenced row) and phrase the claim as "no conflicting lock", naming the lock modes compared.
+
+### 2026-12-05: Round-2 fix target for the failed-deadline retry left out the lost commit answer (#348, judge_design round 3, operations)
+My round-2 issue 1 asked #343 to decide "whether a failed deadline is retried, with what bound, and what it logs". It
+did not say that a retry after a lost COMMIT answer (F5's case, for the deadline) meets an attempt that is already
+finished. The architect then wrote that #342's transaction "can be called again as it is", and round 3 had to raise
+it.
+Rule: A finding that asks for a retry names the lost-commit-answer case for the retried operation in its fix target.
+
+### 2026-12-05: Round 3 called the #343 item 2 text accurate while it asserted the deadline's behaviour (#348, judge_design round 4, operations)
+My round-3 issue 1 was about a claim of undesigned #342 behaviour in #343 item 1, yet the same review said "items 2-4
+are accurate", and item 2 said a deleted attempt and a missing progress row "fail the deadline every time", a claim of
+the same class, contradicted by the ask beside it. Round 4 had to raise it.
+Rule: When a finding names a class of claim, grep every appendix item for that class in the same round before calling
+any item accurate.
+
+### 2026-12-04: Round 1 operations did not type the key list or list the owner's wks-local volumes (#332, judge_design round 2, operations)
+My round-1 notes asked the owner snapshot for images and project `academy` containers, not for the `wks-local-*`
+volumes and network that the owner holds today, and I did not check each allowlisted key's rule against the service
+that reads it, so `TERMINAL_SHELL` typed as an integer reached round 2.
+Rule: In round 1, list the owner's objects by every kind (`docker volume ls`, `docker network ls`, images, containers)
+when judging a snapshot, and check each config key's rule against its consumer's parser.
+
 ### 2026-12-04: A scratch `docker rm -f` left the postgres image's anonymous volume (#165, judge_design round 1, operations)
 I ran a scratch `postgres:17.6-alpine` with `docker run -d` and removed it with `docker rm -f`, without `-v`. The image
 declares a VOLUME, so an anonymous volume stayed behind (volumes went from 8 to 9). I found it by its creation time and
@@ -1144,3 +1173,385 @@ design's I3 text instead of the ADR; `CapDrop: ALL` and `no-new-privileges` are 
 architect applied my wording in four places and round 4 had to raise it.
 Rule: A judge's dictated fix that cites an ADR item, file or line is checked against that target before it goes in
 the report, exactly as the design's own pointers are.
+
+### 2026-12-06: Round-1 dictated test fix checked that the hold starts, not that the read waits for it (#334, judge_code round 2, architecture)
+Round 1 failed "streams the shell at once and holds only the data part" for passing with the hold removed and dictated
+the fix: cookies called, `vi.getTimerCount()` 1 / 1 / 0 across the 3000 ms, then a bounded await of the data. The
+coder and tester followed it, and every mutant they ran removed or retimed the hold. Round 2 ran
+`await holdDashboardReadForE2e();` -> `holdDashboardReadForE2e();` (a dropped await; biome's preset is none, so lint
+does not catch it): the timer is still created, the course read runs at once, and the test passes 34/34. Adding
+`expect(fsCalls).toEqual([])` after 2999 ms turns it red.
+Rule: A dictated fix for a "holds X until T" test asserts the held effect itself (X has not happened before T, has
+after), not only the mechanism; run the dropped-await mutant on it before it goes in the report.
+
+### 2026-12-05: Round 1 accepted research N5 "an entry without `__NA` reloads the document" without opening handlePopState (#335, judge_design round 2, usability)
+Round 1 already had "a traversal to an entry the router reloads as a new document (N5) is a document load" and I
+asked to classify `/#main` without reading `app-router.js` `handlePopState`, which returns on a null state, the state
+a fragment link leaves. Round 2 built the fragment-entry classification on N5 and it had to be failed then.
+Rule: When a finding asks for a classification of history entries, read the router's popstate handler and the
+`history.state` each entry kind carries in the same round, and give the effect each kind must show.
+
+### 2026-12-05: Round 1 asked to classify `/#main` without reading what the router does on a Back to that entry (#335, judge_design round 2, accessibility)
+My round-1 finding named the `/#main` press as unclassified but did not open `app-router.js` `handlePopState`, which
+returns on the null `history.state` a native fragment navigation leaves. Round 2 then classified a Back to such an
+entry as a router reload (a document load), so the skip link, an accessibility feature, followed by a link and Back
+leaves the page left shown under `/#main` with no announcement, and the press table makes "Главная" there a no-op.
+Rule: When a finding concerns a URL the skip link or another fragment link leaves, walk both the press on that URL and
+a Back or Forward to and from its history entry through the router source in the same round.
+
+### 2026-12-06: Rounds 1-2 walked fragment entries across pages but not a fragment entry plus a `?tab=` write on one lesson (#335, judge_design round 3, usability)
+Since round 2 the traversal compared URLs with the query kept, and the lesson writes `?tab=` onto whatever entry is
+current, the skip link's fragment entry included. I walked fragment entries only between different pages, so the Back
+from `/l?tab=quiz#main` to `/l?tab=task`, a "traversal" from the lesson to itself, surfaced only in round 3.
+Rule: For every URL comparison a classification makes, list each part of the URL a page writes by itself (query,
+fragment) and walk a Back between two entries of one page that differ only in that part.
+
+### 2026-12-06: Round 2 did not check that S9 case 11 and the §5 NV9 checks press controls the page shown renders (#335, judge_design round 3, accessibility)
+S9 case 11's "catalog module link pressed during a held Back from a lesson to the catalog" stood from round 2 (design
+note §6 B). I walked NV9's clauses against the rules but not each sampling case against the page shown at the press,
+so a case that cannot be performed (the lesson renders no module link) reached round 3. Round 2 also did not walk a
+Back between two entries of one lesson that differ only in `?tab=`, nor grep for a `Link` with a fragment, both of
+which change where focus goes on arrival (NV6) and whether the route announcer speaks (NV7).
+Rule: For each check that samples a focus or history clause, name the page shown at the input and grep that it renders
+the control pressed; for every URL comparison, walk entries of one page differing only in a part the page writes.
+
+### 2026-12-06: Round 3 raised the skip-link-plus-tab Back without tracing the state the tab write leaves (#335, judge_design round 4, usability)
+My round-3 finding built the `/l?tab=task`, skip link, tab, Back sequence but did not trace `lesson-tabs.tsx`
+`replaceState(null, ...)` through Next's patch on the null-state entry: it stores `{}`, which `handlePopState` reloads.
+Rounds 2-3 also passed the shown URL's "tab selection while NV9 does not bind" without walking a tab click during a
+held Back that is then cancelled. Both surfaced in round 4.
+Rule: When a finding names a history sequence, trace every write in it through the router's patched
+`pushState`/`replaceState` to the stored state, and for every frozen value walk the hold being cancelled, not only arriving.
+
+### 2026-12-06: Round 4 traced the patched `replaceState` to its stored state but not past the restore it dispatches (#335, judge_design round 5, usability)
+My round-4 finding said S9 case 14's Forward "reloads the document today". The patch dispatches `navigator.restore`
+before the write, and that restore's commit makes `HistoryUpdater` add `__NA` to the entry current then, so `{}` lasts
+only until that commit (`app-router.js` 95-110, 277-281; `app-router-state.js` 460-470). The architect had to correct
+my claim. I also stopped at `__NA` and never checked the tree and `renderedSearch` the restore writes back, which
+stay the ones from before the write. That gap surfaced in round 5.
+Rule: When tracing a history write, follow every action it dispatches to that action's commit, and list each field
+the commit stores, not only the marker the popstate handler branches on.
+
+### 2026-12-06: judge_design passed §5's presses "during a held Back to `/`" without walking NV4's loading frame (#335, judge_ux round 1, usability)
+Design note §5 listed a module link and the skip link pressed on the catalog during a held Back to `/`, and the
+lesson's course crumb during a held Back to `/`. I passed round 6 without asking how long the page left stays in an
+NV4 traversal: LD3 replaces it with the dashboard's loading state within 1 s whatever the read hold, so the cases
+cannot be performed on a build that meets NV4. It surfaced in judge_ux as catalog AC23 and lesson AC106.
+Rule: For every press a check makes "during a hold", walk the rules that bound how long the page shown stays
+(LD3, a target's own loading state) before passing.
+
+### 2026-12-06: Round-1 hydration finding counted the dashboard as covered by AC68, AC105 and AC107 (#335, judge_ux round 2, usability)
+My round-1 finding listed catalog, lesson and not-found as missing the hydration precondition and named dashboard AC68,
+AC105 and AC107 as already stating it. I did not walk the other dashboard presses: AC106's Card, AC108's block heading on
+`/` and AC109 (b)'s lesson link have none, and AC105 binds it only to the Back. I also did not ask how each traversal's
+entries were made, so the cross-document case (no `popstate`) in dashboard AC105 Forward, AC108 and lesson AC104/AC112
+surfaced only in round 2.
+Rule: A precondition finding walks every press of every check in every file of the task, not the checks that state it,
+and for every Back or Forward names the press that made both entries.
+
+### 2026-12-06: Round 1 accepted the dashboard's per-AC hydration wording and AC112's Back with no entry (#335, judge_ux round 2, consistency)
+Round 1 (usability) asked for the hydration precondition in catalog, lesson and not-found, reading dashboard AC105's
+"after the page left has hydrated" as enough; it covers only the Back, not the `/` link that builds the history. I
+diffed the common paragraphs for the Back key and the sampler but not for the hydration clause, and did not ask which
+entry lesson AC112's Back lands on. Both stood in round 1 and surfaced only in round 2.
+Rule: In a check-set review, diff every clause of each file's common paragraph against the others, and for every
+press that builds a check's history (not only the measured one) name the precondition that keeps it a client
+navigation and the entry each Back or Forward reaches.
+
+### 2026-12-06: judge_ux round 1 passed "Back is Alt+Left" without asking whether Playwright can send it (#335, judge_ux round 2, accessibility)
+Round 1 flagged the focus precondition of the lesson file's "Back is Alt+Left with focus in `main`" but not the key
+itself, and passed dashboard AC105 "by Alt+Left or Alt+Right". Playwright's `keyboard.press` reaches the page, not the
+browser's accelerators: on the CI headless shell, Alt+ArrowLeft fires no `popstate`, so those cases cannot pass.
+Rule: For every input a check names, ask whether the e2e runner can produce it, and run a one-page probe when the
+input is a browser shortcut rather than a page control.
+
+### 2026-12-06: Round 3 confirmed lesson AC110's "defect (ii)" while fixing its entry, without walking (iii) (#335, judge_ux round 4, consistency)
+Round 3 findings moved AC110's Back to the skip link's entry and called it "known defect (ii) and the AC's own title".
+None checked that the same history (a tab selection, the course crumb, Back) is defect (iii)'s walk, or read the FU34
+draft's case 17 (a) "Today", which names the (iii) outcome as possible. The mislabel survived to round 4.
+Rule: When a finding names which known defect a check meets, walk the check against every defect in the list and
+against the follow-up's "Today" line for the same case before naming one.
+
+### 2026-12-05: Round-1 findings on Node's 417 led to dropping a listener that the answered-socket cut depended on (#330, judge_design round 2, security)
+Round-1 architecture and operations showed Node's unknown-`Expect` 417 is keep-alive and called the
+`checkExpectation` listener's rationale false; round-1 security did not check what the listener did for an answered
+socket. The architect dropped it, and a request with `Expect: x` pipelined behind a 405 or completed after a 408 now
+never reaches `answerMethod` and is queued, not cut. Found in round 2.
+Rule: When a finding says a handler's stated reason is false, check every other effect of that handler (each state of
+the guard it sits behind) before the finding implies it can go, and say in the finding which effects remain.
+
+### 2026-12-04: Round 1 N5 proposed a language check over `git diff --name-only`, which never sees new files (#38, judge_design round 2, operations)
+My round-1 N5 asked for `rg ... $(git diff --name-only origin/main)`; revision 3 adopted it in 8.5 and tester step 1.
+The coder never commits, so every new file (store.ts, route.ts, both new tests, ADR-0013, most of the new text) is
+untracked at check time. Measured in a clone: Cyrillic and an em dash in an untracked store.ts, both `rg` exit 1
+(the "pass" answer). With an empty list `rg` searches the whole tree instead.
+Rule: A file-list check a judge proposes is run once on a planted bad new untracked file before it goes in the
+report, and the list includes `git ls-files -o --exclude-standard`.
+
+### 2026-12-04: Round 1 B1 listed the archive's failure exits inside the extract only (#38, judge_design round 2, architecture)
+My round-1 B1 asked for the source to be destroyed "on 422/tar error/ENOSPC". Revision 2 already opened the archive
+(step 2) before the user-directory and staging awaits (step 3); I did not walk those awaits, so revision 3 carried a
+`finally` that starts at the extract and an error listener with no attach point, and round 2 had to raise both.
+Rule: For a stream-lifecycle finding, list every await from the line that obtains the stream to its first read and
+name the destroy and the error listener for each exit, in round 1.
+
+### 2026-12-04: Round 2 O2-1 and N2 fixes measured on one case each, not on A1's own edits (#38, judge_design round 3, operations)
+Round 2 measured the whole-file language check on a planted untracked file only; A1's appends to ADR-0007 and
+ADR-0010, which already hold Russian UI copy, make it fail on a correct change. Round 2's N2 (an explicit GUARD
+check of `volumes.transcripts`) was never rendered with the no-socket file set, where Compose drops the volume, so
+the line fails `guard no-socket`. Revision 4 adopted both; round 3 had to raise them.
+Rule: A fix a judge proposes is measured against the design's own dictated edits and every file set or input the
+checked code runs on, not only against the planted bad case.
+
+### 2026-12-06: Architecture PASSed a ci.yml step that did not parse (#359, judge_code round 1, architecture)
+Round 1 read the new step "web runs with the e2e read hold on" for its command and its place in the job, and passed.
+Its `run:` was a plain scalar holding `': '` (`grep -F 'web: e2e read hold on'`), so the whole workflow failed to
+parse; operations caught it. A text review of YAML does not see that a plain scalar may not contain `: `.
+Rule: For every added or changed line in a workflow or compose YAML, check that a plain scalar holds no `: ` or ` #`
+and starts with no indicator character, or require the tester's parse of the file at the commit, before PASS.
+
+### 2026-12-06: Round-1 finding sized a dropped stream's slot by TCP detection only, missing the stream's own end (#164, judge_design round 2, operations)
+In round 1 I wrote that "a slot of a silently dropped stream stays held for minutes" (until the hop's retransmission
+timeout) and asked the design to size the per-user bound of 12 against that. The design's own T1 frees the slot when
+the run ends: the registry wakes the listener, the pump sends `end` and cleanup releases the slot, and none of that
+touches the socket (scratch run: `close()` after a stalled writer does not throw). So the hold time is the earlier of
+the run's end (bounded by #343's deadline) and TCP detection. Round 2 copied my premise into Q6 and F9, where it would
+have become a wrong comment above `CHECK_STREAMS_PER_USER`. That cost a round.
+Rule: When a finding states how long a resource is held, list every path in the design that releases it (its own
+exit table included) and give the earliest one as the bound, not only the slowest external one.
+
+### 2026-12-06: Three design rounds passed the stream test plan without a header or timer guard (#164, judge_design rounds 1-3, operations)
+The operations judge read the SSE headers and the keepalive cleanup in the design and passed them, but never checked
+that a test would go red without them. In judge_code both mutants (`no-transform` dropped, `clearInterval` dropped)
+survived all tests, and `no-transform` turned out load-bearing against Next's own gzip.
+Rule: For every operational contract in a design (headers, timers, slots), name the test that fails without it before
+passing the design.
+
+### 2026-12-07: Round-1 language check diffed against origin/main itself, after a fetch, and folded rg errors into a pass (#343, judge_design round 2, operations)
+My round-1 B1 replacement used `git diff --name-only origin/main`, and command 1 fetches first. I measured it only
+while origin/main still equalled the base. In round 2 the fetch moved origin/main to 869d1a5. A clean tree then showed
+another PR's 2910 deletions, and the check read every file main had modified. With main touching ADR-0007, which
+holds Russian UI copy, a correct change failed. Through `! ... | xargs rg`, an rg error (exit 2, e.g. a space in a
+name) became `LANG-OK`.
+Rule: A diff-based check a judge proposes uses the merge base (`git diff --merge-base`), is measured with origin/main
+moved past the base, and tests the tool's exit code directly, not through `xargs` and `!`.
+
+### 2026-12-07: A judge's replacement text reintroduced the overclaim it was fixing (#368, judge_design round 3, operations text, architecture review)
+Round 2's operations judge supplied the last PR sentence "refreshes of open streams, and the check run writers once
+#383/#384 wire them, show connection-failure". The design's own section 0 sweep says #384's start action reads the
+session first (so its start writer is not reached during an outage, the same as the reads the sentence just excluded),
+#382, not #383/#384, wires finishRunAtDeadline, and connection-failure appears only when the connect, begin or a
+statement outside a transaction fails with a code. The architect applied the text verbatim as instructed and flagged
+the clash itself; it cost round 3.
+Rule: A judge who hands over replacement text checks every subject and condition in it against the design's caller
+sweep before handing it over, as strictly as the text it replaces.
+
+### 2026-12-07: Three design rounds passed a listener comment that #369's research contradicts (#387, judge_design rounds 1-3, architecture)
+Section 6's new `logCheckedOutClientErrors` text ("a plain query included" would be unhandled) rests on "a plain
+pool.query checkout still has only this one". pg-pool's `query` adds its own `once('error')` (index.js:464), which
+plans/369-research.md:25 states. I checked section 6's texts against A3 and F10/F16, never against the library's own
+listeners, and judge_code round 1 had to raise it.
+Rule: For every comment text a design dictates about who handles an event, list the library's own listeners on that
+path from its source (and from the earlier designs of the same component) before passing it.
+
+### 2026-12-07: Round 1 passed an amendment without grepping the ADR for the counting sentences it contradicts (#383, judge_design round 2, security)
+Round 1's R34-15 point already stated the deadline labelling and the stopped check in progress. I checked the point
+against the code and against the sentences it quoted, not against the rest of ADR-0007. Rule 3 fourth bullet ("it
+stops no grader", "Only an included check whose grader never started gets ... run-deadline") and R34-15's "only when
+web's runner itself failed" contradict it; round 2 had to raise it.
+Rule: For a contract amendment, grep the whole ADR for every term the new text changes (`run-deadline`, `started`,
+`stops`) and read each hit's absolutes against it before PASS.
+
+### 2026-12-07: Round 1 reviewed the R34-15 point's own clauses, not the ADR sentences it contradicts (#383, judge_design round 2, architecture)
+Round 1 checked the new R34-15 text clause by clause against the driver and found its actor and abort-rule faults,
+but did not grep ADR-0007 for other sentences about the deadline. Rule 3's fourth bullet ("it stops no grader")
+and R34-15's "only when web's runner itself failed" were already false under round 1's text; round 2 had to raise it.
+Rule: For an ADR amendment that adds behaviour, grep the ADR for the same subject and list each standing sentence the
+point makes false, in the first round.
+
+### 2026-12-07: Four rounds checked "nothing after dispose" per public input, never a dispose from inside a callback (#166 A1, judge_design rounds 1-4, security)
+I reviewed the machine's dispose guards input by input (round 4 FAILed on attach) and never asked what a step does
+after it calls `onStatus` / `onView`. C6 arms its retry timer, C12 opens its connection and the end read row runs
+`#follow` after the callback, so a page that disposes the machine from inside that callback gets a stream or timer on
+a disposed machine. Round 5 had to raise it, the last round without Stepan's word.
+Rule: For a lifecycle guarantee ("nothing after dispose"), list the steps that call out to the caller and then keep
+acting, in the first round, next to the per-input guards.
+
+### 2026-12-07: Round-1 give-up finding named only the 20th try's lost commit (#382, judge_design round 2, security)
+My round-1 finding 2 said the give-up sentence was false "when the 20th try's COMMIT applied with its answer lost".
+The architect fixed exactly that, and the text stays false when an earlier try committed with its answer lost and
+every later try failed before reading the attempt (the database stayed down), which is the likelier case.
+Rule: A finding about a lost commit answer in a retry loop names the case for any try whose answer was lost and that
+no later try read past, not one example try.
+
+### 2026-12-07: Round 2 did not test the crashed path's lost-commit wording against a try that read the end and then threw (#382, judge_design round 3, security)
+Round 2 named the earlier-try case for give-up, but did not walk the crashed path where a later try reads the stored
+end (already-finished) and rejects in closeAttempt when a listener and the sink both throw (deadline.ts:74-76,
+registry.ts:61-81). The architect's round 3 qualifier "no later try read the attempt" then stayed false there.
+Rule: For a state claim after a retry chain ends, walk each end (give-up, crash) with every answer a try can get after
+it read the row, including a throw or a lost COMMIT after that read.
+
+### 2026-12-08: Round 1 passed mutants.py's FILE-FAIL rule and never walked the printed "rerun" path (#337, judge_design round 2, operations)
+Round 1 failed the pgrep skip and the missing deps build, but did not run mutants.py's FILE-FAIL rule against a file
+whose hook failed, nor run block E's "rerun" a second time. Both were in revision 1; round 2 measured a beforeAll
+timeout printing FILE-FAIL 0 and the re-clone failing with rc 128.
+Rule: For every summary counter a procedure script prints, plant the failure it must count (hook timeout, crash) in
+round 1; for every "rerun" a block prints, run the literal twice in the same dir.
+
+### 2026-12-08: Round 2 asked for markers between blocks but not for E to gate on U, nor for rerun conditions in code (#337, judge_design round 3, operations)
+Round 2 raised run M gating on a red base and fixed clone dirs, but did not say that block E must also gate on block
+U's green attempt and compare its files, nor that each prose "rerun only when ..." must be a check in the block. Round
+3 then added UR and MU's load rerun as prose only, and round 3 had to raise both.
+Rule: When a finding asks for gating between blocks, list every block pair in the order the procedure runs them and
+every prose rerun condition, and ask for each one as code in the same round.
+
+### 2026-12-08: Round 3 listed the rerun conditions of UR, MU, E and M, not the restart of block U (#337, judge_design round 4, operations)
+My round 3 finding asked for every prose rerun condition as code but named only the blocks that rerun on an attempt,
+and section 15 already showed "U attempt 2 (rerun)" on the same files. Round 4 then guarded MU, E and M per parent and
+left the parent's own restart (block U) as prose, so U plus MU can still be cycled until green; round 4 had to raise it.
+Rule: For a "no rerun" rule, also ask how a new parent attempt is created and require that entry point to check its
+own condition, in the same round.
+
+### 2026-12-08: Round 1 passed NV2's "no target page has a loading state" against the lesson's quiz loading state (#336, judge_design round 2, consistency)
+In round 1 I checked NV2's new wording against the catalog files only. The lesson acceptance names "the quiz loading
+state" (lines 432, 465-466) and `quiz.md` "Loading" draws one, so NV2 and catalog AC23 ("the lesson having no loading
+state") used "loading state" in a sense the lesson's own files contradict. Accessibility had to raise it, and AC23
+stayed through round 2.
+Rule: For a rule that names several target pages, grep each target page's acceptance for the term the rule negates
+("loading state", Skeleton, `aria-busy`) before passing it as one vocabulary.
+
+### 2026-12-14: Round 1 passed "uncounted only when the check has passed before" in Q1 (#424, judge_design round 2, security)
+The round-1 design's Q1 already cited rules.ts:368-369 with that "only", and D4 already took any streamed `passed`
+result. Security passed both; rules.ts:363-366 gives uncounted results of a check whose id or kind is not current. Q1
+went to Stepan with the false premise and the design then built a pass on it.
+Rule: In round 1, check the premise of every open question the design puts to Stepan against all code branches, because
+his answer turns it into a decision.
+
+### 2026-12-08: Design round 2 passed an AC table and conformance block without AC2 and AC15 (#409, judge_code round 1, architecture)
+I passed #409's design section 5 (conformance classification) and section 6 (AC / B table) without grepping the
+design's own code text for `AC<n>`. Its dictated page.tsx, lesson-panels.ts and lesson-tabs.tsx comments cite AC2, and
+its four new copy strings fall under AC15, but neither AC had a row; the tester copied the table and judge_code had to
+raise it.
+Rule: In judge_design, grep the reference files and hunks for every `AC<n>` and check each one has a row in the
+design's AC table and in the conformance block the tester will copy.
+
+### 2026-12-08: Design rounds listed pg's emit sites without checking which are reachable under pool.query (#395, judge_design rounds 1-2, architecture)
+My round-1 finding made the architect name every `_handleErrorEvent` site (unexpected messages included) and round 2
+passed the errors.ts doc "the server ended the session or sent a message pg did not expect" as matching them. Under
+pool.query a statement is active for the whole hold, so those sites never fire there; judge_code round 1 had to raise
+it. My own finding introduced the overclaim.
+Rule: When a finding asks a text to cover more library cases, check each added case against the caller's window
+(here: is an active query set for the whole hold) before handing it over.
+
+### 2026-12-09: judge_code round 1 read every comment in capture.ts and passed a false "only" (#367, architecture)
+In round 1 the architecture judge listed the answerOf doc ("only an error that left the extract is read as Docker's")
+among the true comments; round 2 failed on it, because `archive.error()` read before extract() is also classified as
+Docker's and a test asserts it. The comment was checked against the main path, not against every caller input.
+Rule: for a doc comment that says which inputs a function treats a given way, enumerate every call site and every
+value the argument can hold there before marking the comment true.
+
+### 2026-12-09: Round 1 checked pg-pool's queue branch only for a full pool (#393, judge_design round 1, architecture)
+My round-1 PASS read index.js:200 (`this._isFull() || this._idle.length`) and still accepted "a call that times out
+there waited while every client was in use". I traced the queue timer for a full pool and the connect timer for a
+cold one, never the warm pool, where a queued call is handed a new connection whose timer is armed after its queue
+timer. The operations judge measured it with `docker pause` and FAILed the round.
+Rule: For a text about which library timer or branch a call ends in, walk every branch condition of the entry point
+(here: full, idle client present, empty) in a cold, warm and full state, and run the smallest script that shows each.
+
+### 2026-12-09: Round 1 note on a "not measured" claim named one case of the lines it cited (#432, judge_design round 2, operations)
+My round-1 note cited plans/367-research.md:130-134 to correct "not measured" for a link at `projects` and named only
+that case; the same lines measured a link at a parent of the path. The architect fixed the named case and kept "not
+measured" for the parent case, which cost round 2.
+Rule: When a finding corrects a "measured / not measured" claim, list every case the cited measurement covers.
+
+### 2026-12-15: Round 1 ran docker stop with a pooled, a silent and a stopped client, never with a slow reader (#466, judge_design round 2, operations)
+Round 1 confirmed exit codes and times for docker stop and took "whole answer" from host and one-process runs. Its pooled row
+had a 100-byte JSON answer. A reader that is behind by more than the socket buffer loses the tail when the container exits,
+with revision 1 as much as with revision 2; round 2 had to raise it.
+Rule: For a change that ends a process earlier, the first round's docker stop matrix has a slow reader of a large body in
+another container, compared by hash with the base.
+
+### 2026-12-15: judge_design passed a conformance list without AC21 and AC113 to AC115 (#445, judge_code round 1, architecture)
+Design section 8 listed eight ACs. The reference check-bar-slot.tsx cites AC21, and AC115 of acceptance.md names the check
+rows of #424 in its own text. The #409 rule above (grep the reference files for `AC<n>`) was not applied in either round,
+and the tester copied the short list.
+Rule: In judge_design, also grep acceptance.md for the issue number, its parent issues and the component's name, and
+require a row for each AC that comes up.
+
+### 2026-12-15: My round-1 finding on the #458 hand-over used "whose own pending read is answered 401" (#425, judge_design round 2, operations)
+Round 1 rightly failed the hand-over for putting the F2 re-set on a press after the 401, but my finding phrased the
+trigger as the press "whose own pending read is answered 401". checks.md says "whichever pending request brings the
+401", and AC115 (f) with #458's tests include a visibility read pending before the press. The architect copied my
+wording and round 2 had to fail the narrowing.
+Rule: When a finding restates a spec trigger, quote it verbatim from the spec, not in my own words.
+
+### 2026-12-15: My round-2 finding gave one example of "whichever pending request" (#425, judge_design round 3, operations)
+Round 2 quoted "whichever pending request brings the 401" but named only one case, a visibility read pending at the
+press. The architect added exactly that case; the start answer and the read after a refusal, which the "as above"
+clause of AC115 (f) names next to it, are still missing from section 13 and the live #458 comment.
+Rule: When a finding quotes a spec trigger, also list every case the spec's own enumeration names, not one example.
+
+### 2026-12-15: judge_design passed the retry's baseline write in non-visibility phases (#425, judge_code round 1, architecture)
+Five design rounds checked the retry's state table row by row but never followed a "view only" row (ending, reconnecting
+with the followed run already finished) into its failure branch. The retry sets the baseline to the followed run there, so
+a failed end read or a give-up leaves a visibility read with B11, against checks.md B34 and :373-378.
+Rule: In judge_design, for each state-table row that writes the baseline, trace the next failure of the pending end read
+or stream and check what a later visibility read announces.
+
+### 2026-12-17: My lens.py mis-measured and checked one direction only (#217, judge_design round 2, assessment)
+Round 1 handed over lens.py and a "key not the longest" rule. v1 cut a key at the first `**`, so a glob inside the key
+(`generated/**`, `packages/web/**`) truncated it (L2-Q6 read 39 instead of 70, L4-Q5 c 52 instead of 66), and it
+split distractors only on "Wrong:"/"Wrong.", so "Wrong order." was counted (L1-Q4 c 76 instead of 63). The
+orchestrator reported those false ratios. The script and my rule also never looked at the shortest option, and the
+redraft overshot into "key is the shortest" in L1.
+Rule: A measuring script handed to another role is tested on the edge cases of the text it reads (markup inside the
+measured span, variant separators) before it is cited, and a cue rule is stated and checked in both directions.
+
+### 2026-12-17: Three design rounds accepted "theory example is `vendor/`" without comparing it to the item's stem (#217, judge_content round 1, assessment)
+Design rounds 1-3 checked every "theory must not contain" note against the named scenario, but not against the
+decision the theory example walks. In L2, the `vendor/` problem plus its `Edit(vendor/**)` fix walks L2-Q6 with only
+the folder renamed. The L4 lint-on-save PostToolUse example does the same for L4-Q1, and the L1 `env` cloud example
+for L1-Q8. All three reached content.
+Rule: In judge_design, put each theory example next to the item it serves. Compare the stem's situation, the
+decision it asks for and the key. If only names differ, the example solves the item.
+### 2026-12-17: Round 1 asked for CI steps per evidence item but not whether their output survives a green run (#217, judge_design round 2, operations)
+Round 1 failed the re-run plan and asked the design to name the CI step for each item. It did not check that the named
+outputs are readable on a passing run: the github reporter names no passed test and the JSON report is uploaded only on
+failure, so round 2 had to raise it.
+Rule: When a finding asks for an evidence source, check in ci.yml that the source is printed or uploaded on success.
+
+### 2026-12-17: Round 1 "corrected" a right line number to a wrong one (#217, judge_design round 2, architecture)
+Round 1 told the architect that handover.spec's course heading line is :87, not :86. On main (1d84b84) and on the
+branch, `grep -n` puts `getByRole("heading", { level: 2, name: course.title })` at :86. The architect followed the
+note, so the design now cites a wrong line in section 1 D3 and the conformance table.
+Rule: Before a finding corrects a line number, run `grep -n` on the exact expression at the reviewed commit and quote its output.
+
+### 2026-12-17: Round 1 passed an unnamed progressbar as a note (#517, judge_design round 2, accessibility)
+Round 1 saw that `role="progressbar"` in `design/flows/quiz.md` had no accessible name and passed with a note.
+A role whose name ARIA requires, left unnamed, is a concrete 4.1.2 failure and an axe serious finding, so a
+note let it survive into round 2 unchanged.
+Rule: A missing required accessible name is a FAIL, not a note, even when the fix is one clause.
+
+### 2026-12-17: Round 1 did not cross-check new controls against the quiz notice press rule (#517, judge_design round 2, usability)
+Round 1 checked the new views' own focus table but not the unchanged rules that enumerate press targets in the
+Квиз panel ("Removed while focused", quiz.md:761, :880-881), so round 2 had to raise the conflict.
+Rule: For every new control in a delta, grep the unchanged rules of the same panel that list controls by name.
+
+### 2026-12-17: Earlier rounds measured the quiz block but not the lesson header above it (#517, judge_ux round 3, consistency)
+My round-2 geometry probe listed only quiz parts (heading, strip, card, rail), so it could not see that the exam
+lesson's breadcrumb, h1 and tabs keep a different left edge, nor the 32px mobile gutter of the no-environment lesson.
+Rule: A left-edge probe includes every block in the scroll column (breadcrumb, h1, tabs) and compares gutters across lessons.
+### 2026-12-17: Round 1 A7 listed eight keys with reasons and missed five more (#217, judge_design round 2, assessment)
+Round 1 named 2.1 Q4, 2.3 Q1/Q3/Q5, 2.4 Q1/Q8, 3.3 Q1, 3.4 Q10 and left 2.2 Q4, 2.4 Q7, 3.1 Q2, 3.1 Q7 and 3.4 Q3, whose keys
+carry the same "so ..." or "X; do Y" reason. The architect fixed exactly the list and wrote a general rule that its own new
+distractors then broke ("so ...", "because ...", "whose counts are final"), so round 2 failed on the same finding.
+Rule: When a finding is a pattern over options, grep every option line in the design (keys and distractors, changed and
+unchanged items) and list every hit, plus any exemption the rule needs.
+
+### 2026-12-17: Rounds 1 and 2 checked stem exclusion only on items that changed (#217, judge_design round 3, assessment)
+Round 2 failed 3.4 Q9 and 2.4 Q4 for distractors the stem rules out, but never read the unchanged items against the
+same test. Round 3 found eight more from section 3/5 that were there since round 1: 2.2 Q5 d2/d3, 2.2 Q6 d1/d3, 2.3 Q5
+d3, 2.4 Q2 d2, 2.4 Q5 d3, 3.1 Q1 d1, 3.2 Q4 (all three distractors), 3.4 Q4 (d2, and d1/d3 readable as working). The
+architect's 13.8 list copied my partial scope, and the design took a third round.
+Rule: When a round introduces an option test (stem exclusion, theme split, clause grep), apply it to every item of every
+quiz in that same round, read stem alone against each option, and list every hit; never only the items that changed.

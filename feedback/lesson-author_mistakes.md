@@ -181,3 +181,75 @@ below `.claude/rules` is skipped. The row was newly written while resolving a me
 the function it summarises.
 Rule: A table cell that summarises which cases a function refuses and which it skips is written from that function's
 code, every branch and every early `continue`, and read against the design's own list of cases, also during a merge.
+
+### 2026-12-17: The "Правила курса" list of 05/L02 task.md left out rules that are stricter than the MCP spec (#217, judge_content round 1, assessment)
+The list says it holds the rules of this course that are not MCP spec, but R1's "a server-written request or
+notification (any line with `method`) fails" is not in it, while the 2026-07-28 stdio page forbids only requests ("MUST
+NOT write JSON-RPC requests to stdout"). The 5 s per response and the 90 s total are course rules too. A learner reads
+the notification ban as MCP spec.
+Rule: Before publishing a "course rules, not spec" list, walk every failure condition of every requirement and put each
+one the cited spec does not say (MUST or SHOULD) into the list.
+
+### 2026-12-17: The "Правила курса" list of 05/L02 task.md calls a whitespace-only stdout line a course rule (#217, judge_content round 2, accuracy)
+The list opens with "Это правила этого курса, а не спецификации MCP 2026-07-28" and includes "пустая строка или строка из
+одних пробелов в stdout это провал". The 2026-07-28 stdio page already says "The server MUST NOT write anything to its
+stdout that is not a valid MCP message", and a line of spaces is such content. Round 1 asked for every rule the spec does
+not state; the fix overshot and also listed one the spec does state.
+Rule: For each entry of a "course rules, not spec" list, quote the closest MUST/SHOULD of the cited spec page next to it
+while drafting; if the spec sentence already covers the case, the entry leaves the list or says which part is the spec's.
+### 2026-12-15: L05 said /compact "does not re-read files" without checking what survives compaction (#217, judge_content, accuracy)
+
+seven-twenty L05 theory.md:52-53 says `/compact` summarises the old history "а не перечитывает файлы". The author marked
+it unverified and shipped it. Claude Code's "What survives compaction" table (code.claude.com/docs/en/context-window)
+says that after compaction Claude gets back up to five of the most recently modified files it read or edited, as text or
+as a path to read again, and that project-root CLAUDE.md is reloaded from disk. The lesson's point (compaction does not
+fix stale conclusions, it only shortens them) holds; the absolute "no files" clause does not.
+Rule: A claim about what a Claude Code mechanism does not do is checked against the page that lists what it does
+(for compaction: "What survives compaction") before it is written; a claim the author could not verify is cut or
+narrowed to what the cited source states, not shipped with a note.
+
+### 2026-12-15: L01 theory worked the exact numbers of the pace quiz item (#217, judge_content round 2, assessment)
+
+seven-twenty L01 theory.md:115-116 says that at minute 45 on item 16 you are about 6-7 items behind and should be near
+item 22. Quiz item `cca-pace-check` asks the same case (45 minutes, item 16), and its key d reads "About 6-7 items
+behind: at an even pace you would be near item 22". The learner matches the numbers to the option and never computes
+the pace, so the item checks recall of one sentence instead of the outcome "посчитать темп".
+Rule: A worked example in theory.md never uses the numbers or the scenario of a quiz item of the same lesson. Before
+handing over, grep quiz.yaml for every number and keyword of each new example; if they match, change the example.
+
+### 2026-12-17: Cue sweep renamed a key's "thinking" to "extended thinking", a term the course defines as a 400 mode (#217, judge_content round 7, accuracy)
+
+The round-7 cue sweep changed ccd-mock2-judge-code-and-thinking key d from "Turn on thinking ..." to "Turn on extended
+thinking for the judge model that scores the tone" to drop a stem echo. The course uses "extended thinking" only for
+the `budget_tokens` mode, which returns 400 on 4.7 and newer (02/01 theory.md:69); 06/01 theory.md:62-66 and the
+develop-tests page say "thinking" ("Use a grader model with thinking on"). A learner who applies module 02 reads the key
+as a request that fails on current models, so the key's truth value became doubtful.
+Rule: A wording sweep never swaps a technical term for a near-synonym. Before replacing a term in an option, grep the
+course for the new term and keep it only if every lesson uses it in the same sense as the cited source.
+### 2026-12-17: Absolute "no hidden system prompt" in the API; an SDK-specific row taught as universal (#217, judge_content round 1, accuracy)
+
+2.3 theory.md:34 and quiz.yaml:18-19 say the API has no hidden system prompt at all ("есть только ваш"). The cited
+release notes say only that claude.ai's prompt updates "do not apply to the Claude API". The Tool use overview says the
+API "automatically includes a special system prompt" when `tools` is sent, and Structured outputs says Claude
+"automatically receives an additional system prompt" for the output format. The research (M4) had the injected prompt.
+2.2 theory.md:18-21 credits "No error event arrives" to Streaming messages (it is on Handle errors). It presents "Check
+that a `message_stop` event arrived" and "the iterator just ends" as general, but on the Claude API errors page they
+are the PHP SDK row; Python raises `httpx2.TransportError` there. The research said "PHP SDK note". theory.md:93 credits
+"The SDK doesn't retry an error in a stream." to Handle errors; it is on Claude API errors, which lesson.yaml does not
+list. 3.4 theory.md:39-41 and quiz Q3 present "convert the scan to text first" as the documented fix. Citations gives
+only the premise; the fix is the course's own inference.
+Rule: Before you widen a source sentence into "no X", "only Y" or "the docs advise", grep the API docs for the
+opposite. Keep the SDK or row qualifier that a quote carries, and name the page each quote really comes from. Label
+your own inferences as course inferences, not vendor guidance.
+
+### 2026-12-22: Quiz explanation called Snowball "препринт без рецензии" though it is listed as accepted at a workshop (#353, judge_content round 2, accuracy)
+
+03/05 quiz.yaml:76 (what-sources-support) added "Snowball это препринт без рецензии". The arXiv Comments say "accepted
+at the FAGEN Workshop (Failure Modes in Agentic AI), ICML 2026", the FAGEN site runs a submission portal with a deadline
+and "notifications by May 25", and the ICML 2026 virtual page of the workshop lists the paper with an OpenReview forum.
+So it went through the workshop's selection; "non-archival" says only that the venue does not publish proceedings, not
+that nothing was reviewed. Whether and how it was refereed is not verifiable, so "без рецензии" asserts what no source
+says and is most likely false. The theory's own caveat ("препринт, а не рецензируемая статья", journal-ref absent) is the
+true version.
+Rule: Do not turn "non-archival" or "no journal-ref" into "not reviewed". State the publication status the sources give
+(arXiv preprint; acceptance at a non-archival workshop claimed by the authors) and nothing about review they do not state.

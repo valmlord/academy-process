@@ -154,3 +154,29 @@ and the `components.html:939` gallery note say "as every other "Повторит
 looks for the label and the stated reason is false. The round-1 rule was followed for Alerts only.
 Rule: Before writing "every"/"each" about a label or component, grep it in every prototype and the gallery and tick each
 hit off against the sentence; scope the claim to what holds (e.g. "every error Alert's Повторить") or name the exception.
+
+### 2026-12-17: Sticky strip leaves a band of cut content above it, rail grid off the heading edge (#517, judge_ux round 2, usability)
+At 375 px the sticky `.quiz-progress` sticks at the scroll area's padding edge, 24-32 px below the scrollport, and
+nothing paints that band: on every scroll or "Далее" a sliced line of an option card or of the result card shows
+between the app header (or the "Урок / Окружение" switch) and the strip, in both themes. The prototype comment at
+`prototype.html:46-48` says no line of the intro shows cut off, and it does. At 1440 px `.quiz[data-layout="rail"]
+.quiz-body` uses `justify-content: center`, so the strip and question start at x 200 while the quiz heading and
+meta line start at x 144.
+Rule: Screenshot a sticky element while it is stuck (scroll the container by hand) and check that nothing shows
+above it; in a grid that sits under a heading, check that the first track starts at the heading's left edge.
+
+### 2026-12-17: Centred the rail quiz but left the lesson header on the pane edge (#517, judge_ux round 3, consistency)
+The round-2 fix gave `.quiz[data-layout="rail"]` `margin-inline: auto` with a 65rem max width. In the exam lesson at
+1440 the breadcrumb, h1, badge and tabs start at x=32 while the quiz block starts at x=200, so one screen has two left
+edges and the quiz floats under the tabs. The same change also kept the space-8 pane padding on
+`.lesson-layout:not(.is-one-pane)`, which matches a lesson with `data-environment="none"` at 375 too (proto.js never
+marks it one-pane), so the exam lesson has a 32px mobile gutter where every other lesson has 16px, against the
+comment that says space-8 is for the two-pane layout.
+Rule: After moving one block's edge, measure every sibling block in the same scroll column at 375, 1024 and 1440.
+
+### 2026-12-17: Moved the centring to the lesson column but left the gallery note saying the quiz is centred (#517, judge_ux round 4, consistency)
+Round 4 centres the whole column of a no-environment lesson (scroll-area padding-inline, proto.css:745-747) and
+the rail .quiz now starts at that column's left edge, as proto.css:1288 and README:838 say. The gallery note for
+.quiz[data-layout="rail"] (components.html:1039) still says the .quiz is "centred as one block", which is the
+round-3 behaviour that caused the x=32 vs x=200 split, so a dev reading the gallery would rebuild the defect.
+Rule: When a layout rule moves, grep the old wording ("centred", the old selector) in README, proto.css comments and every components.html gallery-note, and fix them in the same change.

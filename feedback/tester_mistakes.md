@@ -57,3 +57,48 @@ loads, Skeletons stand for ...") pass with no qualification, and the Residual se
 this case.
 Rule: An AC verdict names every measured case in which the product does not meet the AC, from the design, its sweeps
 and the earlier runs' diagnoses, and each one goes into the Residual section as an open deviation for the PR body.
+
+### 2026-12-08: Conformance AC table copied from the design's AC table, leaving out ACs the diff itself cites (#409, judge_code round 1, architecture)
+The #409 Design conformance table marks AC4, AC6, AC7, AC17, AC18, AC103 and the ACs owned by #424/#425. It has no row
+for AC2 ("no Проверки tab in the M0 lesson"), which the diff implements and names in page.tsx, lesson-panels.ts,
+lesson-tabs.tsx, LT-4 and the e2e E8 title "(AC2, AC4)", nor for AC15 ("the Copy table equals the app strings"),
+which the four new copy.ts strings and U-copy-2a..2d implement. The evidence existed in the run; the rows did not,
+because the table was built from design section 6 instead of from the ACs the diff reaches.
+Rule: Build the AC rows by grepping the diff (code, test titles, comments) for every `AC<n>` and adding each one
+the diff cites or whose observable it changes; the design's AC table is a floor, not the list.
+
+### 2026-12-08: "The rest of that sweep is out of scope" list left ten ACs unanswered (#409, judge_code round 2, architecture)
+The round-2 report says the 115 ACs of design/pages/lesson/acceptance.md were swept and "the rest of that sweep is out
+of scope", then lists the rest. Rows plus that list leave out AC28, AC30, AC72, AC75, AC99, AC100, AC101, AC102, AC104
+and AC112, so they are neither rows nor reasons. All ten are plausibly out of scope (check rows #424, idle warning, quiz
+#36, code blocks, editor #40, passed-check-closed #36, #335 navigation), but the report claims a full sweep it did not
+write down, and ADR-0006 item 5 needs every AC answered.
+Rule: After writing the rows and the out-of-scope list, mechanically diff their AC numbers against
+`rg -o '^- AC\d+' acceptance.md` and add every missing number with its reason before claiming the sweep is complete.
+
+### 2026-12-15: Conformance table again limited to the design's list: 8 of 115 ACs answered (#445, judge_code round 1, architecture)
+The #445 section answers AC1, AC9, AC22, AC25, AC26, AC27, AC28 and AC30, the list of design section 8, and says nothing
+about the other 107. Among them are ACs the diff cites or implements: AC21 (check-bar-slot.tsx comment, the read it
+describes moved to the page), AC113 (no row after an unreadable load, the Alert still open in #425), AC114 (rows unchanged
+after a refused or failed start) and AC115, whose text names "Once the check rows ... are drawn (#424, #425)". The brief
+asked for "each AC of design section 8"; the two #409 entries above already say that list is a floor.
+Rule: The section answers every id of acceptance.md (a row, or one reason for a group of ids) and pastes the empty id diff,
+also when the brief names a shorter list; a brief never narrows ADR-0006 item 5.
+
+### 2026-12-15: A `docker ps` listed the owner's containers the brief said not to list (#35, tester)
+The brief said never to touch compose project `academy`, "not even to list them". While diagnosing a failed image build
+the tester ran `docker ps --format` with names and the compose project label, which printed the three running
+`academy-*` containers. Nothing was inspected or changed, and the tester disclosed it, but the listing was the forbidden act.
+Rule: When diagnosing Docker on this machine, scope every listing to the run's own project
+(`docker ps --filter label=com.docker.compose.project=academy-<run>`) or to a throwaway container you started; an unscoped
+`docker ps`, `docker images` or `docker volume ls` is a listing of the owner's stack.
+
+### 2026-12-15: Deferred the design shots to a CI stage that does not exist (#35, judge_code round 1, operations)
+The #35 catalog test report said the e2e and shot evidence would be "the PR's CI e2e job (chromium project +
+design-shots stage)". ci.yml has no design-shots stage: design-shots.spec.ts skips unless E2E_FIXTURE_COURSE_ROOT=1
+and E2E_DESIGN_SHOTS_DIR are set, and only isolated-stack.sh --design-shots sets the second. CI only loads the file,
+so the AC12 shots at 375/1280 light/dark and the "Не начат" catalog shot would never appear, and the PR body would
+promise evidence nobody can read.
+Rule: Before deferring any evidence to CI, grep .github/workflows for the spec file and the switch it needs, and name
+the exact CI step that produces it; if none does, say the evidence is missing and how to get it (a local run once
+Docker builds), not "CI".
