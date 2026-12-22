@@ -760,6 +760,18 @@ per-item catches and misses two sources of the abort line's id.
 Rule: A doc comment that says where a field comes from lists every place that sets it; grep the constructor and
 helper calls before writing "when X".
 
+### 2026-12-22: A catch comment listed the failures it handles as two reset cases (#205, judge_code round 1, architecture)
+The onRoute fix in apps/web/e2e/leak.spec.ts:170-172 says the catch is reached when the page went away "or the fetch
+failed for good (a server action on a stale socket, or a GET whose one retry failed too)". The catch takes every
+throw of route.fetch, response.text() and route.fulfill: a server action failing for any reason, and a GET failing
+with no reset at all (refused connection, the fetch timeout), which is never retried. The helper above it is named
+`isStaleSocketReset` and justified by "a GET failing that way was never served", but it matches every
+ECONNRESET / socket hang up, including a reset after the server answered. Playwright 1.64.1 already has
+`route.fetch({ maxRetries })`, which retries exactly ECONNRESET by error code, so the 13 hand-written lines and the
+message-text match were not needed.
+Rule: A catch comment names the calls whose throws reach it and gives examples as "such as", never a closed list
+that only covers the case being fixed; before hand-writing a retry, check the library call's own options.
+
 ### 2026-12-23: Copied a design's library claim into a comment without checking it (#471, judge_code round 1, architecture)
 step-row.tsx says a streamed mark is "React Flight's thenable, not a Promise"; the installed Flight client's chunk
 inherits `Promise.prototype`, so it is `instanceof Promise`. The claim came from design 2.3 (see architect_mistakes.md).
