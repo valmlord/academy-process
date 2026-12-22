@@ -2656,3 +2656,14 @@ rules, but nobody ran a length and position scorer until the student phase, wher
 still passed 5 of 8 quizzes.
 Rule: for a module with quizzes, the design phase includes the option table with lengths and key positions, and I
 run the quiz scorer on it before judge_design, so form problems are fixed before the judges spend a round on them.
+
+### 2026-12-22: I asked a role with no shell to run the validator (#355)
+The lesson-author brief told it to run `pnpm content:validate` and a grep. lesson-author has only
+Read, Write, Edit, Glob, Grep and WebFetch, so it reported "validator NOT RUN" and checked with the
+Grep tool instead. Nothing broke, because validate is my phase anyway, but a brief that asks for
+evidence a role cannot produce invites a fake "green". The same research also showed that an issue's
+own list of lines is not the whole scope: the "Done when" grep found 6 more lines (3 of them in
+seven-twenty), including a wrong practice figure.
+Rule: before a brief asks a role to run a command, check the role's tools; give shell steps only to
+roles that have Bash, and keep `pnpm content:validate` in the validate phase. For a wording sweep,
+the researcher reads every hit of the issue's "Done when" grep in both courses, not just the listed lines.
