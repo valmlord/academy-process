@@ -7292,6 +7292,18 @@ the value the list tells the follow-up to change), apps/web/lib/startup-node.ts 
 `runStartup`, `readHoldEnv`), and the tests of the hook site (dashboard-page.test.tsx, dashboard-retry-focus.test.tsx).
 Rule: Map a precedent commit to a needs list file by file from its `--stat`, and give each file an item or a reason.
 
+### 2026-12-22: The practice box height leaned on a `--topbar-height` token that #530 does not add (#531, judge_design round 4, architecture)
+Design 7.6 item 2 says `--topbar-height` is #530's token and tells the coder to write it with a fallback in C4 and drop
+the fallback at the merge of main. The variable exists only in `design/system/proto.css:72`; it is not in
+`tokens.css`, not in `apps/web/app/globals.css`, and `plans/530-design.md:305` draws the top bar with the Tailwind class
+`min-h-14`, defining no custom property. After the merge `calc(100vh - var(--topbar-height) - ...)` holds an
+undefined variable, so `height` is invalid at computed-value time and falls back to `auto`: the box no longer fills the
+window, the `minmax(0, 1fr) auto` rows size to content and the terminal frame (`flex: 1 1 0%`) collapses. The same
+round's lesson.spec:695 row compares the environment pane to the bordered box's bounding box, 2 px apart with a 1 px
+tolerance. The "fact" was taken from the prototype CSS, not from the other PR's design.
+Rule: A value attributed to another PR is checked in that PR's design or tree before the plan removes a fallback for it;
+a prototype variable is not an app token until a file under `apps/web` defines it.
+
 ### 2026-12-15: The #458 press record claims every refused press is one with its read pending (#425, judge_design round 4, architecture)
 Section 13.2 says "A press the machine refuses while not expired is a press while its read is pending (Q-8), whose record
 is already set", and the recipe (also in the live #458 comment) records every press "where check-bar-panel.tsx calls
@@ -8088,6 +8100,127 @@ this file in commit 2 and says "no edit expected" in commit 3. The importer grep
 symbol, not tests that query the changed markup.
 Rule: When a commit adds an element to a shared region, grep the tests for unnamed role queries inside that region
 (`getByRole("<role>")` with no name) and assign each to that commit.
+
+### 2026-12-22: Red table named assertions that a hanging await never reaches, and the touched connect doc was left out (#480, judge_design round 1, architecture)
+Design 7.1 bounds only T3. T1 and T2 `await client.closed` before releasing the held openShell or lock, and on the base
+(and under the "do not refuse #opening" mutant) nothing closes that socket, so both die as "Test timed out in 5000ms"
+with the blocker never released, not on the size/attached/destroyed or "not 1001" reds 7.2 lists. Under "remove check
+4" the socket is already CLOSING from closeAll, so no `attached` can be sent either. Section 6 also skipped the
+`connect` doc (registry.ts:67-71, "Attaches socket ... creating it when there is none"), which the new refusal makes false.
+Rule: Every await on a client event that a mutant or the base can leave pending is a bounded race that releases the
+blocker in `finally`, and each 7.2 red is walked against the mutant's real state; every doc of a function whose
+behaviour the design changes is listed in the docs section.
+
+### 2026-12-22: Design named a package lint command that runs nothing (#480, judge_design round 1, operations)
+Design 7.3 step 2 tells the tester to run `pnpm --filter @academy/workspace lint`. The workspace package has no `lint`
+script; pnpm prints "None of the selected packages has a "lint" script" and exits 0, so the step reports green without
+running Biome. Lint is the root `pnpm lint` (`biome check .`), as the #479 procedure had it. The host base run also says
+"killed by hand" with no bound, and the harness and its fix copy are described only as "two copies" of a scratchpad file.
+Rule: Run every command in a tester procedure once on the base and confirm it can fail; state bounds and kill steps for a
+process that is expected not to exit.
+
+### 2026-12-22: Dictated closeAll doc says a late shell "is killed", which the design's own F9 contradicts (#480, judge_design round 2, architecture)
+Section 1 (a) has the `closeAll` doc say "a shell that arrives after the close is killed without becoming a session".
+Check 4 only starts the kill (`#releaseShell` -> `startShellKill`, fire-and-forget), and F9 / section 5 say that on this
+exact path (kill within ms of `openShell`) KILL_SCRIPT can exit 3 before the wrapper wrote its pid file, so the shell
+survives until the next start's sweep (research 3b: 12/60 misses under load). The existing sentence next to it says
+"starts the kill of its shell" for the same reason. A faithful coder ships a doc that lies in the window the issue is about.
+Rule: Read every dictated comment against the design's own failure-mode and "what NOT to build" rows; a residual there
+means the comment says "starts"/"is released", never the absolute outcome.
+
+### 2026-12-22: Breakage table built from the research's URL grep, not from what the specs assert; the retry across the new redirect left undesigned (#531, judge_design round 1, architecture)
+Section 7.2 listed the specs that go to a lesson URL (research section 6) and marked the rest "expected to hold, run
+as is". It never grepped what they assert about the lesson page that #531 changes: the h1 and `<title>` become
+"Теория: <title>" and the lesson crumb becomes a link. So dashboard.spec.ts:368 and :423-424, several-courses.spec.ts
+E4 (:213 title, :215 two crumb links) and course-unreadable.spec.ts R1t (:169) go red unplanned, and the unit
+course-retry-focus.test.tsx (imports the bare LessonPage, :26, :248-270) breaks at C4, whose plan says unit tests pass.
+Behind course-unreadable R1 is a state transition the design never walked: "Повторить" on the bare URL's course error
+now ends in a 307 to a step URL, while RetryButton drops a flag set on another pathname (retry-button.tsx:56-58, 76-86),
+so ia.md R2's move to the lesson h1 is lost. The same section 3.11 says the idle stop line "leaves with the page",
+but Notifications lives in the persistent (app) layout and IdleWatcher reports continue, activity, `none` and stop
+through the same `onWarning(null)`, so neither the clear nor the stop detection is designed.
+Rule: For every page-wide change (title, h1, crumb, redirect), grep the e2e and unit tests for assertions on that
+property (`toHaveTitle`, h1 names with `exact`, crumb link lists, imports of the replaced page), not only for the URL;
+and for every new redirect, walk each existing control that reloads the redirected URL (retry, refresh) through it.
+
+### 2026-12-22: The URL-change migration table missed specs and misread which lesson a helper picks (#531, judge_design round 1, operations)
+The #531 design marked several-courses E4, course-unreadable R1t and dashboard's title walks "expected to hold",
+while each asserts the exact lesson `<title>` or h1 that A525-16 changes to "Теория: <title>". It said `pathOf` to
+the practice URL fixes terminal.spec and service-down.spec, but `terminalLessons().terminal` is the last lesson,
+legacy-rollout, which has a quiz, so its practice is gated for the seeded user, and passing the quiz first writes the
+lesson_progress row that E-echo asserts is absent. It sent handover.spec:89 to the practice URL, where the Card's bare
+link lands on theory. It gave Q8 a "navigator stacked" body on ccd-exam-format, a 6-question quiz that becomes
+ordinary mode with no navigator, under a title ci.yml:422 pins. It asked the tester for e2e JSON lines and a passed
+E-check-pass from isolated-stack.sh, whose main run has the list reporter only and a workspace without python3.
+Rule: For a URL or title change, grep every e2e assertion of the old URL, `toHaveTitle`, exact h1 name, crumb link
+list and `aria-current`, resolve each helper's lesson choice against the course and the new gate, and run every
+tester report step against the script's own reporter and image before listing it.
+
+### 2026-12-22: A new beforeAll, an end literal, an evidence source and a stop signal were not traced to their runtime (#531, judge_design round 2, operations)
+The #531 round-2 design has check-run.spec pass the seeded user's quiz in `beforeAll`, but the spec runs in mode
+"default", where Playwright starts a new worker after any failed test and runs `beforeAll` again; the second pass
+finds the quiz in review and fails every later test, E-check-pass included. It names E-check-pass's end text "two of
+two and the lesson passed", while status-line.ts gives `lessonPassedStatus` alone when every check passed, and that
+test runs only in CI. It asks the tester to read the R1t attachment from list-reporter output, which never prints a
+passed test's attachments (the JSON report holds them). It tells an idle stop on theory and quiz by a `none` read,
+which idleOf also returns for a running workspace the service has not re-adopted after a restart, so a restart under
+a shown warning prints a false "Окружение остановлено" line that the deduplicated next read never clears.
+Rule: For every new hook, literal, evidence source and signal, trace it once on its real runtime: worker restarts for
+hooks, the producing function for literals, the reporter's actual output for evidence, and every producer of the
+signal's value (including a service restart) for state detection.
+
+### 2026-12-22: A new test that changes the seeded user's quiz state was not walked against the leak scan's quiz step (#531, judge_design round 3, security)
+Round 3 has check-run.spec's `beforeAll` pass (or find closed) the seeded user's quiz on 00/03, and noted that leak.spec's
+practice scan must branch because of it, but kept leak.spec's quiz-step scan as "no explanation before a pass" with no
+branch. Both specs run as the seeded user against one database in CI's `pnpm test:e2e` (`ci.yml:410-415`), and with one
+worker `check-run.spec.ts` runs before `leak.spec.ts`. The quiz page reads the quiz on the server (`readLessonQuiz`), and
+a passed or closed view carries the explanations (`lib/quiz/view-data.ts:5`, `:88`), which `leak-fragments.ts:116-121`
+lists as forbidden. So the 00/03 leak test goes red on correct behaviour, and the likely ad-hoc fix weakens the guard.
+Rule: When a design changes the state of a shared fixture user, walk every spec that reads that user's pages (the leak
+scan first) through each state the change can leave, and state the scan's branch and its exemption per state.
+
+### 2026-12-22: The #530 seam section took one primitive from the frame contract and skipped the rest (#531, judge_design round 3, architecture)
+Round 3 added 7.6 "#530 seam" against the final #530 frame contract, but carried over only `ui/sheet.tsx`, the header
+buttons and the theme helper. Contract item 2 says `main.lesson-layout` stays a direct child of `[data-app-shell]` so
+the `:has(> .lesson-layout)` 100vh rule works "until #531 replaces the lesson page"; the practice prototype nests
+`.lesson-layout` in `main.step-main`, and `LessonLayout` renders `main#main` itself (`lesson-layout.tsx:215-219`), yet
+2.2 leaves `lesson-layout.tsx` unchanged, limits `globals.css` to dead rules and 7.3 says `lesson-layout.test` holds
+(its `main()` helper reads `#main`, :52-56). Followed as written, practice gets two `main#main` and loses its height
+chain. Contract item 3 also gives the rail's module line, `moduleUncountedLessonsNote` and `LESSON_STATUS` "import,
+not a copy"; 3.6 and `module-lessons.tsx` build their own and D3 says no copy exists.
+Rule: A seam section walks the partner's contract item by item and says, for each, what this design imports, changes
+or deletes; a layout move is traced to every CSS selector and component that assumes the old DOM parent.
+
+### 2026-12-22: A test literal said to "stay" at a value it does not hold (#531, judge_design round 3, operations)
+The check-run row of 7.3 says "`FAILED_RUN_TEXT = checksPassedStatus(1, 2)` stays". At 3bd0b3b `e2e/check-run-page.ts:36`
+holds `checksPassedStatus(0, 2)`, because the quiz is open today. Once the new `beforeAll` passes the quiz, a failing run
+ends on 1 of 2, so the literal must change; the breakage table lists `check-run-page.ts:61` and `:230` but not `:36`. A
+coder who follows "stays" keeps (0, 2) and every failing-run assertion of check-run.spec goes red.
+Rule: Before writing that a test literal "stays" or quoting its value, `grep -n` the literal at the base commit and quote
+the line; a literal whose input the design changes gets its own breakage row.
+
+### 2026-12-22: The gate reorders two writes that a derived flag compares, and the design never traced it (#531, judge_design round 4, operations)
+The quiz send writes the `lesson_progress` row (`lib/quiz/send.ts:148`, `insertLessonStarted`). ADR-0007 as amended
+by #150 reads that row as "started before" in `startEnvironment` (`lib/workspace/environment.ts:255`, `:311`), so a
+first `PUT W` answering `created` with the row present gives `isVolumeRecreated` and the F10 note "Рабочая папка не
+найдена, создано новое окружение из исходных файлов урока." (`lib/terminal/machine.ts:952`). Today the tabbed page
+peeks and starts the workspace on open (`machine.ts:493-496`), before any quiz send. With the gate every quiz plus
+practice lesson sends the quiz first, so every learner's first practice entry shows a false data-loss note. That
+includes S-env, the "lesson-practice starting/default after a pass" shots, check-run's fresh user and the leak
+open-practice users. No section of the design mentions it.
+Rule: When a design changes the order in which a user reaches two writes, grep each reader that derives state from
+one of them (here `readLessonStarted`) and walk the new first-visit order through it.
+
+### 2026-12-22: V2 removes a volume right after a check run, while the run's capture helper may hold it (#531, judge_design round 5, operations)
+The new V2 in volume-recreated.spec does one failing check run, closes the page and calls removeLessonWorkspace, which
+runs `docker rm -f` on the container and then a plain `docker volume rm` (lib/stack-workspace-objects.ts:298-299). Every
+finished run is followed by a detached transcript capture (driver.ts:208-211, transcript-capture.ts IS_CAPTURED), and
+the service reads it through a helper container that mounts the lesson volume (runtime.ts:215-249, "the helper goes
+before the volume, which it holds", :281-283). The e2e helper bypasses the service's helper lock, so the volume rm can
+meet the helper and fail with "volume is in use"; V1 never hit this because it runs no check. The design said V2 "runs
+where V1 runs" without tracing what a check run leaves behind on the objects the helper removes.
+Rule: When an e2e step removes Docker objects directly, list every service process that may still hold them after the
+preceding steps (capture helpers, detached jobs) and name the wait or the retry that excludes them.
 
 ### 2026-12-22: A timed-out run's duration used as the time the work took, and a comment whose sums do not add up (#493, judge_design round 1, architecture)
 The budget for the starter-walk guard starts from "p15 took 5,490 ms". p15 was the run where the guard timed out
