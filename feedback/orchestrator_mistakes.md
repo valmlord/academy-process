@@ -2777,3 +2777,18 @@ verdict line, so the hook kept its round 2 FAIL until a follow-up message.
 Rule: in a reconcile or any task that adds states to shipped pages, the first architect brief asks for the per-page
 walk table (every AC, Interactions and keyboard line x every new state) up front, not after a FAIL. Every judge brief
 ends with "end your reply with the exact verdict line PASS or FAIL alone on the last line".
+
+### 2026-12-22: An ADR issue already answered by merged amendments still took two design rounds on pointers (#133)
+#133 asked two questions that the #101 and #36 amendments of ADR-0007 had already answered (sticky `completed`,
+`not-passed`, rule 7 (b)); only the acceptance lines and one case allowed by omission were left. The pointer-only
+amendment still failed judge_design round 1 (1/3): it sent a newly shipped kind to #36's quiz-only point instead of rule
+4, cited rule 2 as a writer, and its header did not name the sentences it rewrote; the tester procedure used `\u`
+escapes that print nothing without a locale and a single-quoted pattern with an apostrophe. The architect had no shell
+in either round, so I dry-ran the revised step 2 and 3 commands myself before round 2, which passed 3/3; code passed
+3/3 in round 1. init refused again on the merged #525 process branch; `switch -c` from origin/main plus
+`branch --unset-upstream` let it pass.
+Rule: for an ADR issue older than the amendments around it, the researcher brief asks first which questions merged
+text already answers, and the architect brief asks that every pointer be checked against the cited rule's own scope
+(which kinds, which statuses) in a trace row, and that each header name the sentences it rewrites. When the architect
+has no shell, I dry-run its tester commands on the base before the judges see them. Cut the process branch with
+`switch --no-track -c` to skip the upstream step.

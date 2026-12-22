@@ -8115,3 +8115,27 @@ survives until the next start's sweep (research 3b: 12/60 misses under load). Th
 "starts the kill of its shell" for the same reason. A faithful coder ships a doc that lies in the window the issue is about.
 Rule: Read every dictated comment against the design's own failure-mode and "what NOT to build" rows; a residual there
 means the comment says "starts"/"is released", never the absolute outcome.
+
+### 2026-12-22: Tester procedure had a rehearsal that cannot go red and a pattern that breaks its own quoting (#133)
+Step 3 rehearses the typography guard with `printf '+x \u2014 y\n'`. In an agent zsh with no LANG/LC_ALL set this prints
+"character not in range" and nothing else, so the rehearsal ends exit=1 and never shows the guard firing. Step 2 says
+to run every pattern as `rg ... '<P>'`, but one pattern, `\(c\) the learner's `, has an apostrophe that ends the single
+quote. The design also put the ADR-0007 block at 21 added lines. It is 20, so the total is 33.
+Rule: Before handing over a tester procedure, run every command in it in an agent shell with an empty locale. Write
+non-ASCII test input as byte escapes (`\xe2\x80\x94`), quote each pattern so it survives its own characters, and take
+line counts from a simulated diff, not by hand.
+
+### 2026-12-22: A pointer-only amendment pointed to rules that do not say what it cites them for (#133, judge_design round 1, architecture)
+The design's D1 was "point to rules by name, paraphrase none", but three pointers were wrong. (1) Point 1, for "a kind
+that becomes counted", sends a `not-passed` row to #36's "Rule 7 step b" point. That point applies only "on the first
+start with quiz counted", and the one kind still unshipped is `hidden-task` (`shipped-kinds.ts`), so the pointer covers
+no future case. The rule that does is rule 4: "`not-passed` is recomputed ... may move it to `in-progress`". Trace row
+E walked only lessons with no quiz and never a `not-passed` row when `hidden-task` ships. (2) Point 3 says the quiz
+results are "written by rules 2, 6 and 7 (a)". Rule 2 only decides what counts and writes nothing. The send's record
+and row come from #36 point 2. (3) The header's "Item 10:" line says the amendment only "answers #133" and "states the
+one case". Point 3, though, rewrites item 5 "Sticky" and qualifies the item 4 additions, and the block has no
+"original stays above, this text wins once accepted" clause, which the other ADR-0007 amendments that rewrite a
+sentence carry (#345, #342, #377, #383, #75, #37).
+Rule: For every "(rule N)" or "(point N)" in dictated ADR text, open the cited rule and check two things: it says the
+thing it is cited for, and it applies to every case the sentence covers (each future kind too). The "Item 10:" line
+names every item the points change.
