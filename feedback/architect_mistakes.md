@@ -8088,3 +8088,48 @@ this file in commit 2 and says "no edit expected" in commit 3. The importer grep
 symbol, not tests that query the changed markup.
 Rule: When a commit adds an element to a shared region, grep the tests for unnamed role queries inside that region
 (`getByRole("<role>")` with no name) and assign each to that commit.
+
+### 2026-12-22: Dictated texts called an unmeasured window "measured" and left out the sweep for a pid file that appears after the bound (#542, judge_design round 1, architecture)
+Design 1.1 dictates the `KILL_PID_FILE_WAIT_ROUNDS` comment "why 5: the measured window is milliseconds", but the
+research (R5) says the open-to-pid latency under CPU load is not measured, and checks-exec I-c12 says `openShell`
+resolves before the shell process may exist. K4's ADR-0011 residual and the section 3 "file never appears" row say a
+shell whose file is missing 5 s after the kill "keeps running until the container stops"; when the file appears after
+the bound (the container stalled at its CPU limit, the very case the bound exists for), the tag is no longer live, so
+the next service start's sweep (#125) ends it. The ADR text would be false for the case that motivates the residual.
+Rule: Every number a dictated comment calls "measured" cites the measurement; every residual "until X" is walked against
+each later actor on the same file (here the startup sweep) before it is dictated.
+
+### 2026-12-22: Negative-run swap backs up whatever is on disk, so a rerun after a hard kill overwrites the fix's only copy (#542, judge_design round 1, operations)
+Design section 5 step 4 copies spec.ts to a fixed backup path, swaps in the base version and restores from an EXIT
+trap. The trap does run on a non-zero exit and on SIGTERM (measured), but not on SIGKILL: the run is then left with the
+base spec.ts in the worktree. A rerun copies that base file over `spec.ts.fixed`, swaps, runs the expected red test and
+prints `RESTORED-OK` with the fix gone from both places (reproduced on a dummy repo). The coder's work is uncommitted at
+tester time, so nothing else holds it. No preflight showed the file on disk was the fixed one.
+Rule: A swap-and-restore procedure first proves the file on disk is the version to keep (it differs from the swapped-in
+one), writes the backup to a path it refuses to overwrite, and says how to recover from the backup when the restore
+line is missing.
+
+### 2026-12-22: Round-2 residual split the cases by the file's state at the bound, so the general clause still covers the late file (#542, judge_design round 2, architecture)
+Round 2 added "a shell whose pid file appears more than 5 s after the kill started ... until the next service start's
+sweep ends it" but kept "a shell whose pid file is missing or empty when the wait ends ... keeps running until the
+container stops". A file written after the bound is missing (or, with the wrapper stalled between the truncate and the
+write, empty) when the wait ends, so the second clause still asserts the round-1 falsehood for it, and the section 3
+"Empty file" row has no stalled-write case. The fix added a specific clause instead of narrowing the general one.
+Rule: When a residual is split into cases, define the cases so they are disjoint (here by the file's final state:
+written later vs never written or learner-edited), and check each clause's condition against every other clause.
+
+### 2026-12-22: Language check scans whole files, and one of them already holds a Russian UI label (#542, judge_design round 2, operations)
+Section 5 step 8 runs `rg '[а-яА-ЯёЁ]'` over every changed file and expects `rg-exit=1`. K4 has the coder amend
+docs/adr/0011-browser-terminal.md, whose line 138 already quotes the UI label "Открыть здесь", so a correct
+implementation prints a match and `rg-exit=0`, and the tester reports the step red. With an empty file list (run
+before any change) the same command scans the whole repository.
+Rule: A language check in a tester procedure scans added lines (`git diff -U0 <base> | rg '^\+.*[а-яА-ЯёЁ]'`) plus
+untracked files, and is run once against the planned file list before the design is handed over.
+
+### 2026-12-22: Step 8's untracked-file scan breaks in zsh with two or more files (#542, judge_design round 3, operations)
+Section 5 step 8 runs `u=$(git ls-files --others --exclude-standard)` and then `rg ... $u`. The tester's Bash tool is
+zsh, which does not word-split an unquoted `$u`. With two untracked files rg gets one path holding a newline, exits 2
+with "No such file or directory", and a Russian line in either file is never reported. The step expects exit 1, and
+says nothing about exit 2. The command came from the round-2 operations finding and was adopted as it was.
+Rule: A file list in a tester command is passed NUL-separated (`git ls-files -z ... | xargs -0 rg`) or the command runs
+under `bash -c`. Test it in the tester's real shell with 0, 1 and 2+ files, one name with a space.

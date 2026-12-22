@@ -1560,3 +1560,10 @@ quiz in that same round, read stem alone against each option, and list every hit
 Design section 1 dictated main.ts:20-22 with the server close after the grace, while the same section arms an unref'd
 timer and calls `app.close()` at once. Three design rounds passed it; judge_code had to FAIL the shipped header.
 Rule: In judge_design, read every dictated step list with "then" against the design's own call order and await points.
+
+### 2026-12-22: Round 2 proposed a step 8 command tested only with zero untracked files (#542, judge_design round 3, operations)
+My round-2 fix for the language check put `$(git ls-files --others ...)` into an unquoted `$u`. I checked it in the
+empty case only. The tester's shell is zsh, which does not split `$u`, so two or more untracked files make rg exit 2
+and the scan never runs. The architect copied the command and round 3 had to fail it.
+Rule: A command proposed in a finding is run in the tester's shell (zsh here) with 0, 1 and 2+ inputs, one name with a
+space, before it goes in the report.
