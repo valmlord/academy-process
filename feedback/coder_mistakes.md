@@ -771,3 +771,14 @@ ECONNRESET / socket hang up, including a reset after the server answered. Playwr
 message-text match were not needed.
 Rule: A catch comment names the calls whose throws reach it and gives examples as "such as", never a closed list
 that only covers the case being fixed; before hand-writing a retry, check the library call's own options.
+
+### 2026-12-23: A module doc restated a channel guarantee the design had withdrawn (#39, judge_code round 1, architecture)
+services/workspace/src/checks/hidden-task.ts:34-39 says the result filter prints only four keys "so the agent's
+answer (`result`) never reaches the exec's stdout". Design 39 section 1 and the channel table of 1.2 (revs 5-7, after
+four judge rounds on exactly this class) say only that the filter never prints `result`: exec A's stdout is
+learner-writable, learner code in the exec can rewrite `agent.json` or write the stdout directly (H4). The same file's
+`agentOutcome` doc says the stdout is learner-writable, so the module contradicts itself, and the next reader takes a
+guarantee from the first comment that the ADR denies.
+Rule: A comment about a channel the design calls learner-writable says what the platform's own code writes there
+("the filter never prints X"), never what the channel holds; grep every new comment for `never`, `only`, `no ...`
+against the design's channel table before handing over.

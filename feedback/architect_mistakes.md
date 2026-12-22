@@ -8678,3 +8678,167 @@ writes every chunk. The green main run 51084809423 (4b4351d) has 60 `scanned ...
 `pnpm test:e2e` step log. So the PR evidence the design gave up on is in the CI log.
 Rule: A claim about what a tool prints in CI is checked in the installed tool's source or in a real CI job log
 (`gh run view <id> --log | grep`) before it goes in a design, never read off the config.
+
+### 2026-12-23: Rev 2 cut the runner's two-process mechanics and overstated the floor table (#39, judge_design round 1, security)
+Rev 1 said how the switch hands the run from exec A to exec B: `run.terminating = A.terminate(...)`, then on `clean`
+reset `terminating`, `process` and `isExecStartSent`, and `#failed` treats the new phases as started. Rev 2 shortened
+this to "terminate raced against the end" and dropped all of it. With today's code (runner.ts:529-532 returns when
+`run.terminating !== null`, :258-266 releases the slot on that result, :511 decides not-started by phase name) an
+implementation that keeps A's terminate in `run.terminating` never terminates exec B, releases the slot on A's old
+`clean` while verify and its learner children still run, and a defect during B's setup sends `not-started` after
+`started`. No test (R-h3 included) asserts B's cleanup. Separately, the 1.2 table said agent output never reaches the
+learner and task text never reaches web, while learner code in exec A can read `$s/agent.json` and the copy and write
+to `/tmp` (measurement C's own hook wrote there), and exec B's tar still holds the task file, which learner code in
+verify can print into the web message (ADR-0002 item 12 residual 1).
+Rule: When a revision shortens a lifecycle step, keep every state reset and guard interaction it relied on, and name
+the test that fails without each; a security table row is checked against every channel learner code has in each
+exec, not only the platform's own path.
+
+### 2026-12-23: Rev 2 reused exec A's decide path without its 5 s cap, and left standing ADR sentences and a test rewrite unchecked (#39, judge_design round 1, architecture)
+The runner arms the decide cap with `#after` and drops the handle (runner.ts:447-449); only `#finish` clears it. Rev 2
+reuses exec A's deciding phase, then switches to exec B with "no new timer" and never says to clear that cap, so a
+literal implementation ends every hidden-task run `no-result` `decide-cap` 5 s after exec A's output ended. The
+ADR-0010 amendment kept three item 14 sentences it falsifies: `stdout` "at most 64 KiB" (:270, the envelope reaches
+about 450 KiB), "the decision, at most 5 s from the end of the grader's output to the end line" (:287) and "runs the
+cleanup ... once" (:294); ADR-0002 item 12 Cleanup "called once per check" too. The 5.3 rewrite of V-hcc-2 writes
+`checks: []` into a `ready` `artifact` lesson, which the schema refuses ("ready practice lessons need checks"):
+measured, the test throws `UnexpectedFixtureReadError`. M6 names a budget fixture with only `is_error: true`, which
+the API-error row does not match, so the mutant survives. Section 11 missed #100's S1 (slot dir root-owned because
+the slot uid can chmod its own dir open) against the new uid-owned `<uid>.hidden` and its `chmod 700 "$r"`.
+Rule: When a design reuses an existing phase for a new continuation, list every timer and state field that phase arms
+and say where each is cleared or reset; when an amendment changes a run's shape, grep the amended items for every
+bound, size and count sentence ("at most", "once", "within") and amend each; run every dictated test rewrite once.
+
+### 2026-12-23: Rev 2's tester procedure, integration plan and copy lifecycle did not survive a run against the repo (#39, judge_design round 1, operations)
+Section 9.5 reuses the rehearsal's own log names (install-1, typecheck-1, lint-1 already exist in the scratch dir), so
+the tester overwrites the evidence it cites; the load rule's rerun command `pnpm --filter <pkg> exec vitest run <file>`
+uses the unit config, which finds no integration file (measured: "No test files found", exit 1), and it excuses any
+file the change "does not touch", which includes checks-route.int, the runner guard R4 relies on; the pass greps count
+"at least 10" over a union, so all of R-h1..R-h5 can be missing; the language check misses untracked files (measured).
+The new `hidden-task.int.test.ts` has no INSTANCE_LETTERS row (harness.ts:32-52), so global setup refuses the whole
+workspace integration suite, and its `cli` seam `$ACADEMY_CHECKS_DIR/fake-agent` goes through `shellQuote`, so the
+fake agent never runs. The copy in `<uid>.hidden` is removed only by exec B's run line, yet H6 says it stays only when
+"the cleanup did not run": it stays after every budget stop, agent error, copy failure (a partial copy on a full disk),
+switch failure, timeout, abort and stop. F9 says an OOM ends the container, while ADR-0010:63-66 records OOM kills of
+non-init processes (the CLI then exits 137 and verify runs). Exec A's stdout is capped at 64 KiB and table 1.3 has no
+row for a truncated CLI result. Measurement C gives no command that prints the run line from built code and does not
+bound the run at its own 150 s pass limit.
+Rule: Run every procedure command as written against the repo's configs and harness tables before freezing it, give
+the tester log names no rehearsal used, and for every file a run creates list each end of the run and who removes it.
+
+### 2026-12-23: Residual H2 claimed the platform never hands the task text to learner code (#39, judge_design round 2, security)
+Rev 3 1.2 says "only the task file is new to the lesson's grader material, and B does not get it" and "the platform
+never hands them the text". At a07a36d route.ts:83 gives every command check `checksOnly: null`, so lesson 08's
+`docker-static`, `visible-change-applied` and `visible-change-gate` already unpack the whole `checks/`, including
+`hidden-change/task.md` and `reference-change/` (the hidden change's reference solution), and `visible-change-gate`
+runs the learner's `make`. A copy left by a run that never reached verify is also readable by learner code of any
+later check in the same slot uid. Excluding the task file from exec B alone closes nothing while those paths stay.
+Rule: Before stating that grader material reaches learner code only through the new exec, list every existing tar and
+directory that carries it (every check kind of the same lesson, every later run of the same uid) and either close each
+path or name it in the residual.
+
+### 2026-12-23: Rev 3 moved the measurement C procedure into a git-ignored plan and named an unreachable red (#39, judge_design round 2, architecture)
+Rev 3's ADR-0002 amendment ends measurement C with "The commands and the greps are #39's design 9.5 step 10", and
+step 10 extracts the gate script from `plans/39-design.md` with `awk`. `plans/` is ignored (.gitignore:5), and the
+ADR's CLI bump procedure says "No probe script is committed, so the procedure lives here": after the merge a bump
+author has neither the script nor the pass greps. Rev 2's text was self-contained; the O10 rework regressed it. The
+same revision's M17 row names R-h2 red because "`terminating` null", but S10's `#finish` calls `#terminateOnce`,
+which then terminates exec A a second time and sets `terminating`, so the `finally` still marks the start untrusted
+and R-h2 stays green.
+Rule: A durable procedure an ADR mandates lives in the ADR or in a committed file the ADR names, never in plans/; and
+for every mutation, trace the mutated path through every later call that reads the field it changes before naming a
+test red.
+
+### 2026-12-23: Rev 4 put "the end line" in the floor's no-task-text list while its own H2 says verify prints stashes into it (#39, judge_design round 3, security)
+Rev 4 defined "platform output" to include the end line (design :147-149) and made "no platform output holds the task
+text or the agent's answer" a floor item (:162), repeated in the ADR Hidden-task execs sentence (:517-519, "no line
+or log line the service writes") and in H2 (:551-553, "the platform's own outputs (the end line, ...) carry no task
+text and no agent output"). The end line's envelope carries verify's stdout, and verify_hidden.py:328-330 and :345
+print the tail of the learner's `make -s build` and server output, so learner code (H2 stash, the agent's own change)
+can put both into it; the same H2 paragraph (:548-549) says exactly that. The floor row also lists
+`secondExecLogLine` as guaranteed and tested, while 9.3 (:866) leaves that line untested.
+Rule: Before a floor item names an output, trace every byte source of that output (envelope fields, verify's stdout
+and what verify prints from learner processes) and read it against every residual sentence of the same design; a
+floor item lists a test for every part it names.
+
+### 2026-12-23: Rev 4's ADR H2 refutes its own guarantee sentence in the same paragraph (#39, judge_design round 3, architecture)
+The ADR text of 6.1 H2 (design :548-549) says learner code can leave the task text and agent output in the copy,
+"where exec B's verify and the learner code it starts can print them into the end line web stores", and four lines
+later (:551-553) says #39 guarantees that "the platform's own outputs (the end line, ...) carry no task text and no
+agent output". The Hidden-task execs sentence (:517-519) and floor row :162 make the same absolute claim. Same defect
+as the security entry above, seen from the ADR side: a rewritten guarantee was not read against the residual
+sentences next to it.
+Rule: After rewriting a guarantee sentence in an ADR amendment, read it against every residual sentence of the same
+amendment; a guarantee about an output that relays learner-produced bytes names only what the platform itself puts
+there.
+
+### 2026-12-23: Rev 5 described exec A's stdout as only the filter's object while learner code can write into it (#39, judge_design round 4, architecture)
+Rev 5 added "Exec A's stdout is the filter's four keys of `agent.json`" (design :175) and kept "exec A's stdout is
+the object above, built from `agent.json`" (ADR text :548-549), "exec A's stdout is under 300 B" (:132-133) and "Row 2
+cannot occur from the filter ... it guards a filter fault" (:239). Learner code of exec A runs as the slot uid, the
+same uid as the run line's shell, and can open `/proc/<that shell's pid>/fd/1` and write any bytes into the exec's
+stdout pipe, bypassing the filter (measured on node:22.23.4-alpine: a child whose own stdout was a file wrote
+`RAW-LEARNER-BYTES` into a `docker exec -u 2000:2000` stdout). The same rescoping pass also listed only exec A's learner
+code as able to stash grader material in the copy root (ADR Scratch :508-509, section 11 :1045-1047), while H3 (:589-591)
+says verify's learner children can copy exec B's reference solution into the copy.
+Rule: When rescoping a sentence about what an output or directory holds, list every same-uid process that can write it
+(including through `/proc/<pid>/fd` of the writer the sentence names) and every residual that already says who writes
+there, and name all of them.
+
+### 2026-12-23: Rev 5 scoped the end line but kept exec A's stdout in the same guarantee, though the filter relays agent.json (#39, judge_design round 4, security)
+Rev 5 fixed R3-S1 for the end line only. The floor row (design :189), the ADR Hidden-task execs sentence (:546-548)
+and ADR H2 (:584-585) still say the service and the run lines put neither the task text nor the agent's answer into
+"exec A's stdout", while the same texts (:175, :548-549, H4 at :591) say exec A's stdout is the filter's four keys
+of `agent.json`, a file learner code in exec A can rewrite. The filter keeps any str value up to 64 characters in
+`subtype`, `is_error`, `terminal_reason`, `api_error_status`, so learner code that writes task text or a piece of
+`result` into those keys makes the run line print it (up to 4 x 64 characters). The service drops it all but the
+token, so nothing leaks today, but the sentence is the R3-S1 defect on a second relay.
+Rule: When a review finding scopes one relaying output, list every output in the same guarantee whose bytes are
+copied from a file or process learner code can write (filters and parsers included) and scope each the same way.
+
+### 2026-12-23: Rev 6 said only what a verify child writes after the removal stays, while exec B removes only `work` (#39, judge_design round 5, architecture)
+Rev 6 rewrote the copy lifecycle verify-exited row (design :371), ADR Scratch (:585-587) and ADR H6 (:686-688) so that
+after a verify exit the only thing left in `<uid>.hidden` is what a learner child of verify writes after exec B's
+`rm -rf "$r/work"`. Exec B's run line removes `$r/work` only, and `$r` is the slot uid's own 0700 dir, so anything
+the agent, learner code of exec A or verify's children wrote into the root beside `work` (`echo x > ../stash` from
+the copy) also stays until the next hidden-task run or `DELETE W` (measured with the run line's own commands:
+`ls -A "$r"` prints `stash`). The same pass made F17 say a missing filter gives row 8 "on every run" (e 137 is row 7,
+113/114 row 1), and the new channel table gives the end line's `exitCode` to exec A "when verify did not run" and to
+exec B, which overlap at exec B's 112 (S13 and F18: it is B's), as does ADR-0010's "verify's when verify ran, else
+exec A's" (:824).
+Rule: When a lifecycle sentence names what stays in a directory, read the remove command's exact path against every
+writer of the parent; when a failure-mode row says "every run", walk each earlier and competing row of the table.
+
+### 2026-12-23: Rev 6's "every learner-writable channel" table left out the egress proxy's log and /dev/shm (#39, judge_design round 5, security)
+Rev 6 fixed the round 4 class with one table (design :229-242) that claims "Every place of a hidden-task run that
+learner code can write, listed once". It has no row for the egress proxy's decision log: learner code of either exec
+reaches `egress:3128` (the CLI needs it), and the proxy logs the `target` of every CONNECT it refuses
+(services/workspace/src/egress/server.ts:144-151) to stdout, the host's log store (ADR-0014 item 11). The target is
+any `[a-z0-9-]` labels up to the 8 KiB header (policy.ts:22, server.ts:10); a hex-encoded task sentence parsed as a
+denied target (scratch probe j5-egress.ts). So a platform log can carry the task text learner code read (H2), while
+the floor title (:261) says "The platform writes no task text ... into its outputs" and "platform output" (:244) names
+only the workspace service's lines. The "Elsewhere" row (:242) names `/tmp` only, but `/dev/shm` is a 1777 tmpfs the
+slot uid writes (measured on academy-workspace:dev with --read-only --tmpfs /tmp --user 2000:2000), and the stderr
+row (:240) lists the CLI and learner code as writers, not the run lines' own commands (`cp -a`, `rm`) or verify.
+Rule: A table that claims to list every channel learner code can write is built from the container's mounts and its
+network peers (every compose service a workspace reaches and what that service logs), not only from the run lines.
+
+### 2026-12-23: Rev 7's F17 sends every non-share 137 to row 8, while 1.3, F9 and the ADR send any KILL to row 7 (#39, judge_design round 6, architecture)
+Rev 7 fixed the round 5 F17 finding as "row 7 when the share's KILL fired, row 1 on 113/114, otherwise row 8
+`agent-error`" (design :413). Row 7 matches "no R, `e` = 137", and the same design says a KILL from elsewhere gives
+137 too (1.3 measured note :363-364, F9 :405 "The CLI killed: `e` 137, `stopped`", the ADR exec A text :663-664 "or
+137 when a KILL ended the CLI, the share's or any other", D-list :563). So with a failed filter an OOM kill of the
+CLI, or learner code of exec A that sends KILL to it, is row 7 `stopped` and runs verify, not row 8 as F17 says.
+The fix copied the round 5 finding's one example cause instead of the row's own condition.
+Rule: When a failure-mode row names which outcome-table row a case reaches, state the table row's condition itself
+(here `e` 137, from any KILL), not the one cause that prompted the finding.
+
+### 2026-12-23: Rev 8 names "the rubric mentor exec's hooks" as learner code, but that exec runs with --bare (#39, judge_design round 7, security)
+Rev 8 added to the 1.2 copy-root row (:301) and the section 0 row (:31) "learner code of other checks of the same slot
+uid (command checks running the learner's `make`, the rubric mentor exec's hooks)". The rubric exec runs `--bare
+--strict-mcp-config` with cwd the slot dir and tools Read, Glob, Grep (mentor.ts:78-107); ADR-0002:957-958 says
+`--bare` "skips hooks" and measurement A (ADR-0002:1015-1029) passes only when the --bare run leaves no hook marker.
+The design's own 1.2 lead (:283-285) lists learner code only for exec A, command checks and exec B. The example was
+written without reading the exec it names.
+Rule: Every example of "who runs learner code" is checked against that exec's run line in the code and its ADR text
+before it goes into a channel row.

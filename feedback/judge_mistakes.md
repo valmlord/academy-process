@@ -1597,3 +1597,19 @@ false. README.md:171-173 (what E2E_COURSE_UNREADABLE does) and :260-263 (the iso
 class and were not named, so revision 2 fixed exactly my list and missed them.
 Rule: For a "stale description" finding, grep the whole repository (README and docs included) for the stage's switch and
 spec names and list every hit, not the first files that come to mind.
+
+### 2026-12-23: Round 1 S2 checked exec B's tar for the task file but not the lesson's command-check tars (#39, judge_design round 2, security)
+Round 1 asked to exclude `hidden-change/task.md` from exec B and widen H2 to exec A, without checking which other tars
+already carry it. Every command check of lesson 08 unpacks the whole `checks/` (route.ts:83 `checksOnly: null`), the
+task file and `reference-change/` included, and `visible-change-gate` runs learner code. Rev 3 then wrote a false
+"only the task file is new" sentence on top of my fix.
+Rule: For a "material X must not reach learner code" finding, enumerate every exec that unpacks X (all check kinds of
+the lesson, later runs of the same uid) before prescribing a fix for one exec.
+
+### 2026-12-23: Rounds 2-4 checked "no task text in platform outputs" against the service only, never the egress proxy (#39, judge_design round 5, security)
+The floor item "The platform writes no task text or agent answer into its outputs" exists since rev 4. Every round
+read it against runner, route and lines.ts and never against the other platform process a workspace talks to: the
+egress proxy logs every refused CONNECT target (egress/server.ts:144-151), a learner-chosen name, into the host log
+store. It reached round 5 only because rev 6 claimed a complete channel list.
+Rule: For a "platform writes no X into its outputs" item, list every platform process the workspace reaches (compose
+services on its networks) and what each logs from its input, in round 1.
