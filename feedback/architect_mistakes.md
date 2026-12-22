@@ -8524,3 +8524,11 @@ The same section also kept commit 2, step 9 (`rg -n '#458' design` expects the d
 orchestrator moved the docs table to #557, so a tester running it as written cannot pass step 9.
 Rule: Tester commands name the base by a fixed sha or `git merge-base HEAD origin/main` captured once (diffs use
 `--merge-base`), and section 7 is rewritten, not annotated, when a later decision drops a commit.
+
+### 2026-12-22: Red-proof command passed a literal `--` to vitest and ran the whole web suite (#464, judge_design round 1, operations)
+Section 5 told the tester to run `pnpm --filter @academy/web test -- components/lesson`. pnpm 10 forwards the `--`, so the
+script runs `vitest run -- components/lesson`, the path filter is ignored and all 158 files run. On the worktree that
+meant 4 unrelated red files (missing `nodemailer` in a stale install, a load-sensitive U-cr-inactivity timing test), so
+the proof's "CT-name-8 red, every other test green" could not be read. `pnpm --filter @academy/web test components/lesson`
+runs `vitest run components/lesson`: 11 files, 141 tests.
+Rule: Every test command a design hands to the tester is run once as written and its echoed command line and file count are checked.

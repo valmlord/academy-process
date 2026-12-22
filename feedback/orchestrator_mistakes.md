@@ -2848,3 +2848,11 @@ to a red proof that read a moving origin/main. Round 2 passed once the architect
 Rule: when I change a design's scope after it is written, send it back to the architect to rewrite every section
 that depends on the change before judge_design; an appended note does not count. A tester procedure that compares
 against a base pins the merge-base sha once and never names origin/main bare.
+
+### 2026-12-22: I forwarded a researcher's test command with a `--` pass-through, and it cost a design round (#464)
+The researcher gave `pnpm --filter @academy/web test -- components/lesson` and I put it into the architect brief
+unchanged. pnpm 10 passes `--` through, so vitest ignored the path and ran the whole web suite with unrelated reds;
+operations failed judge_design round 1 on it. Separately, the worktree's `.claude/` was still on an older task's empty
+process branch, so `init` refused until `git -C .claude switch -c <task branch>` created the branch in place.
+Rule: a filtered vitest command in a brief is `pnpm --filter <pkg> test <path>` with no `--`, and I run it once
+myself before the brief names it. Before `init` in a reused worktree, check `git -C .claude branch --show-current`.
