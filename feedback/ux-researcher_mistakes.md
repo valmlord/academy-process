@@ -2652,3 +2652,87 @@ focus on "Открыть квиз" either falls to "any other trigger" (focus to
 or focuses "Далее" by script, which on question Q is gone after the view change.
 Rule: When a flow adds a control with its own focus rule, grep every existing rule that enumerates focus targets
 or press targets in the same panel and extend it or state which rule wins.
+
+### 2026-12-22: #525 added a quiz mode with no summary view but kept "every other rule holds", and left top-bar "Главная" ways-on (judge_design round 1, usability)
+quiz.md:17-29 adds the ordinary mode (no pre-send summary, send on question Q) and then says "Every other rule of
+this file holds on the quiz step". The Sending lock (quiz.md:364-369: "a send is pressed in the summary", so no send
+finds "Далее" rendered) and "Which view shows" (:371-378: every answer finds the summary shown, the summary stays
+under a failed result) are written for the summary view only, so in ordinary mode nobody says what "Предыдущий
+вопрос" does during a send or what view sits under the failed result. A525-8 moves "Главная" out of the header,
+but ES9 (ia.md:1199), the not-found row (ia.md:1393), the Navigation model top-bar bullet (ia.md:1303-1311) and
+quiz.md F15.6 (:223) still send the learner to "Главная in the top bar", while frame-and-steps.md claims every
+superseded statement carries a pointer. The module's progress got two strings: "Пройдено уроков: N из M" in the
+rail (A525-10) and "N из M уроков" in the dashboard program (A525-14).
+Rule: When a decision removes a view or a control, grep its name ("summary", "Главная", "top bar") across
+design/flows and rewrite or point every sentence that assumes it; an umbrella "every other rule holds" is allowed
+only after each rule that names the removed piece has been checked. One figure gets one string on every page.
+
+### 2026-12-22: #525 flows gave new overlays, bars and navigations no focus, name or time-limit rule (judge_design round 1, accessibility)
+frame-and-steps.md adds a second Sheet ("Уроки модуля", A525-10) with no open focus, Esc return, name or `F6`
+rule (R3 "From #525" names only the "Меню" Sheet), and never says where focus is after "Далее", a rail step link
+or a Sheet link navigates: NV6 keeps focus on an element that stays, so whether the rail persists across steps
+decides between `body` and a focused "Далее" that now points one step further. The ordinary quiz mode puts the
+error summary in the question view, which quiz.md:543 and :905 call impossible, the new thin bar has no
+semantics, the gated "Далее" has no rule for the send that opens the gate, F36 drops the 2.2.1 idle warning on
+the theory and quiz steps that the one-page lesson used to show, and the new my-courses page has one way.
+Rule: For every new overlay, bar, page and navigation source in a flow delta, state focus in and out, the name,
+the `F6` and NV6 outcome, the 2.4.5 ways and every time limit that now runs while the learner is elsewhere.
+
+### 2026-12-22: #525 restated its own decisions in several files with different content, and its system work list missed implied changes (judge_design round 1, consistency)
+One decision, several copies that disagree: the attempt link of a lesson with no practice step is "with no
+`attempt`" (ia.md:1346-1347, progress.md:56), "`attempt` ignored" (frame-and-steps.md:480-481) and "row 7 also"
+(frame-and-steps.md:526), whose Shown cell still names the Теория tab; A525-6 says the exam screen is "unchanged
+except the renames" while F35.2, quiz.md and the Superseded table stack its navigator, and quiz.md cites A525-6 for
+that; A525-16 keeps "около N мин" "on the theory step only" while A525-15 and F32.1 show it; checks.md cites
+A525-17 for a rule A525-17 does not hold; A218-3 and the "Top bar by release" rule ("never a variant of its own")
+contradict A525-8 with no pointer and no Superseded row. The ui-designer list named the Dark-mode first bullet only,
+not the "App" bullet (light first paint on a dark OS), the Top bar rules, the two breakpoints, a Table for
+my-courses or the shadcn name of each planned component.
+Rule: Before handing over, grep every A<n>-id and every quoted label of the delta across design/flows and compare
+each copy's content with the decision, and walk design/system/README.md section by section against every decision
+that changes a drawn part, listing each section that changes in the work list with its shadcn name.
+
+### 2026-12-22: "Focus after a step change" left "Пройти квиз" with its old in-page focus move (#525, judge_design round 2, accessibility)
+The fix round classified every arrival after a step-page navigation in `frame-and-steps.md` "Focus after a
+step change" (:238-251), but "Пройти квиз" in the Проверки quiz check row, which from #525 is a link from the
+practice step to the quiz step (quiz.md:29-30, ia.md:197, F35 Entry :429-430), is in neither list. quiz.md:932-933
+and the Focus targets row :960 still say it "selects the Квиз tab, sets `?tab=quiz` and moves focus to the panel
+heading h2", a tab and a heading the quiz step does not have, with no #525 pointer and no Superseded row, while
+"every other arrival keeps NV6" (no move, `body`) and NV6 (ia.md:1183) forbids a move no rule names. Dev gets
+three answers for one press.
+Rule: When a decision turns an in-page control into a link to another page, grep its label across design/flows
+and give every rule that names its focus target (Focus targets rows, Loading, notice rows) a pointer to the new
+arrival rule, and put the control by name in that arrival rule.
+
+### 2026-12-22: #525 fix round widened the idle warning and the attempt link without walking the next step of each (judge_design round 2, usability)
+D7 put the idle warning on the theory and quiz steps (frame-and-steps.md:505-512, lesson-environment.md:471-472,
+A108-8), but F10.3 (lesson-environment.md:437-439) and R2 item 5 (ia.md:405-406, :427-429) still say what happens
+at the stop only through the status bar and its "Запустить снова", which those steps do not render: the warning
+vanishes with no state and no focus target. D12's "the row links its quiz step" (ia.md:1370-1371, progress.md:96-99)
+was applied to F18.3's own case, a lesson that lost its counted check in a deploy; for a lesson with no practice
+step that check is its quiz, so the link opens a step the lesson no longer has (not-found, A525-2). The rail's lesson
+links got a focus rule ("Focus after a step change") but no target, while F37.2 says the bare URL moves no focus.
+Rule: When a fix widens where a state shows or where a link points, walk the next step of that flow (the stop after
+the warning, the page the link lands on) on every page and lesson shape the widening adds, including the edge case
+the sentence itself names.
+
+### 2026-12-22: #525 fix round unified the course and module lines against the new text, not against what the dashboard ships (judge_design round 2, consistency)
+D1 asked for one string and one empty-case rule per figure. "Module and course lines" (frame-and-steps.md:202-224)
+gives the course line "Пройдено уроков: 0 из M" before any pass and makes both bars `aria-hidden="true"`, while the
+shipped dashboard reads "Пока нет пройденных уроков" (progress.md:135, ia.md:129, dashboard AC3) and carries the bars
+as named progressbars with `aria-valuetext` (progress.md:164, dashboard acceptance:116); neither has a pointer or a
+Superseded row. The module line shows the caption alone for a module with no counted lesson, against progress.md:189-194
+("shown exactly when ... C at least 1", "not on a "Доступен" row"), also unpointed. In quiz.md the ordinary-mode lock
+(:42-45) left out "Пройти заново", which sits on the view where the re-send is pressed, and the new marker on the exam
+"Pre-send summary" (:379) scopes to exam mode a paragraph that still holds "К вопросу 1", which A525-7 moved out of it.
+Rule: When a decision says "one string" or "one rule", grep the shipped flows and page acceptance for every form of
+that figure (empty case, first run, ARIA role) and every "exactly"/"only" rule about it, and point or keep each one;
+when scoping an old paragraph to one mode, re-read it for the renames and moves the new decisions already made.
+
+### 2026-12-22: #525 system-change list walked the README for the frame but not for the quiz renames (judge_design round 2, consistency)
+plans/525-learner-ui-design.md:57-84 lists README sections by line, but not the exam screen markup and footer rules
+that still carry "Назад", "Далее" and "К вопросу 1" in `.quiz-summary-retry` (README.md:763-764, :803-804, :857-861),
+which A525-7 renames and moves into the result block, nor the inventory rows that lose `account` with its "Мои курсы"
+section (Progress, Item, Card; account acceptance:52).
+Rule: Build the system-change list by grepping the README for every label, class and slug a decision renames, moves
+or removes, not only by walking the sections the new components touch.
