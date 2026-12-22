@@ -1561,6 +1561,25 @@ Design section 1 dictated main.ts:20-22 with the server close after the grace, w
 timer and calls `app.close()` at once. Three design rounds passed it; judge_code had to FAIL the shipped header.
 Rule: In judge_design, read every dictated step list with "then" against the design's own call order and await points.
 
+### 2026-12-22: Round 1 passed the closeAll doc's "a late shell is killed" against the design's own F9 (#480, judge_design round 2, architecture)
+Section 1 (a) "a shell that arrives after the close is killed without becoming a session" was in revision 1. I failed the
+missing connect doc and catch comment but did not read (a) against F9 and section 5, which say the kill on this path can
+miss the pid file and leave the shell running. The #156 entry above is exactly this rule; round 2 had to raise it.
+Rule: In judge_design, read each dictated comment sentence against every residual row of the same design (failure modes,
+what NOT to build) in round 1, not only for presence.
+
+### 2026-12-22: Round 1 passed an F31 `F6` landing that skips the root error (#536, judge_design round 2, usability)
+Round 1 checked F31's new keyboard sentence only for the unreadable-row case and passed it; it never put the root
+error state against "or on `main` itself when no row has a link", where the app lands on "Повторить".
+Rule: For every new keyboard or focus sentence, walk it through each error and empty state of the same flow.
+
+### 2026-12-22: Round 2 proposed a step 8 command tested only with zero untracked files (#542, judge_design round 3, operations)
+My round-2 fix for the language check put `$(git ls-files --others ...)` into an unquoted `$u`. I checked it in the
+empty case only. The tester's shell is zsh, which does not split `$u`, so two or more untracked files make rg exit 2
+and the scan never runs. The architect copied the command and round 3 had to fail it.
+Rule: A command proposed in a finding is run in the tester's shell (zsh here) with 0, 1 and 2+ inputs, one name with a
+space, before it goes in the report.
+
 ### 2026-12-22: Round 1 checked T5's mutation but never ran T5's own setup (#482, judge_design round 2, operations)
 Round 1 measured M5 and the preClose order, but did not run T5's first steps. Two `PUT W` on one key are serialised
 by the manager's per-key mutex (manager.ts:120), so T5's `callCount 2` wait can never pass; round 2 had to raise it.

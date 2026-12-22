@@ -253,3 +253,16 @@ says and is most likely false. The theory's own caveat ("препринт, а н
 true version.
 Rule: Do not turn "non-archival" or "no journal-ref" into "not reviewed". State the publication status the sources give
 (arXiv preprint; acceptance at a non-archival workshop claimed by the authors) and nothing about review they do not state.
+
+### 2026-12-22: task.md said the docs do not promise that an empty value cancels a shell key, but they say exactly that (#171, judge_content round 1, accuracy)
+
+02/04 task.md:47-48 justified "no ANTHROPIC_API_KEY name even with an empty value" by "документация не обещает, что
+`"ANTHROPIC_API_KEY": ""` отменяет ключ из терминала". settings-reference, `env`, "How env values interact with your shell"
+says: "To cancel a shell export, set the variable to `""`. Claude Code treats an empty value as unset for provider
+selection". The research quoted only the second sentence. The same lesson also teaches the empty value as "unset" for
+CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC (theory.md:84, quiz.yaml:17-18). What the docs leave open is only what an
+empty `ANTHROPIC_API_KEY` means for authentication precedence. The same paragraph in theory.md also called the
+approved key's win "молча", which no source says; the gateway troubleshooting table documents a startup warning when two
+credential sources are set.
+Rule: Before writing "документация не обещает X", grep the whole page for X's wording (here "cancel", `""`, "empty"), and
+quote the sentence that comes closest. Do not add adverbs ("молча", "всегда") that no source states.

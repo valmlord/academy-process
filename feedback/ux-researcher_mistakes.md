@@ -2736,3 +2736,41 @@ which A525-7 renames and moves into the result block, nor the inventory rows tha
 section (Progress, Item, Card; account acceptance:52).
 Rule: Build the system-change list by grepping the README for every label, class and slug a decision renames, moves
 or removes, not only by walking the sections the new components touch.
+
+### 2026-12-22: #536 change list missed three "the course name is a link" statements (#536, judge_design round 1, consistency)
+Item 1 makes the my-courses "Курс" cell plain text for a course that cannot be read. The design file grepped
+"course link" and "a link to each" but not "as a link" or "name link", so three absolute statements of the old rule
+were neither changed, listed for the author phase nor kept with a reason: `design/system/README.md:953-954` ("a row
+holds the course name as a link"), `design/system/components.html:346` ("the course name a link (500)") and
+`design/pages/my-courses/acceptance.md:39-41` Layout ("each row a course name link"). Item 4 also adds Skeletons to
+the dashboard notes without adding Skeleton to the dashboard Components table (`dashboard/acceptance.md:66-78`).
+Rule: For each changed rule, grep its phrasing variants (noun and verb forms: "a link", "as a link", "name link",
+"link to") across flows, README, components.html and every in-scope acceptance note, and when a decision brings a
+shadcn component onto a page, add it to that page's Components table.
+
+### 2026-12-22: #536 added a no-Card dashboard state but left F32's F6 landing on "the Card button" (#536, judge_design round 1, accessibility)
+Item 2 wrote "no Card" into F32 empty states (`frame-and-steps.md:424-426`) and item 4 a loading state with nothing
+focusable, but the F32 keyboard path three lines below (`frame-and-steps.md:430-431`) still says `F6` to `main` lands
+on "the Card button (or "Повторить")", and the change list gives no author-phase edit to the dashboard `F6` line
+(`dashboard/acceptance.md:111-113`) for the no-counted course, where the app lands on "Мои курсы" (the course summary
+link, `page.tsx:150`). The flow and the notes now contradict the built focus target.
+Rule: When a delta adds or names a state, re-read the same flow's Keyboard path and the page's `F6` line and state the
+landing for that state, from the app's DOM order.
+
+### 2026-12-22: #536 round 2 swept "Card button" but left dashboard AC10 and AC4 assuming a Card (#536, judge_design round 2, consistency)
+The round 2 sweep lists "Card button" as a searched phrase and says every hit is changed, listed or kept, yet
+`dashboard/acceptance.md:177` AC10 ("Tab reaches the Card button, "Мои курсы" and every lesson line") is in none of
+the three. The Interactions Tab line it points at now says "(when a Card shows)", so AC10, the line a tester runs,
+fails a correct app in item 2's own no-Card state. AC4 (`:166-167`, "exactly one line carries "Следующий урок", the
+Card's lesson") states the same Card-always rule for the program.
+Rule: A sweep that claims "each hit is changed, listed or kept" pastes its grep output with a disposition per hit;
+acceptance checks (AC lines) are read with the rule they summarize.
+
+### 2026-12-22: #536 fixed the per-state F6 landing for F32 but not for F31, and cited a retry the app lacks (#536, judge_design round 2, usability)
+Round 1 accessibility asked for the `F6` landing per state on the dashboard. The fix did F32, but the F31 sentence
+#536 itself added ("the first course link, or `main` itself when no row has a link") still sends the root error to
+`main` while the page and its acceptance notes land on "Повторить". The new retry-outcome paragraph in `ia.md` also
+says, "as built", that RO6 (the progress-error retry) moves focus to `main`, but the #525 dashboard has no progress
+retry at all.
+Rule: When a finding names a class of statement (per-state landing), apply it to every flow the task touched, and
+check every control a sentence cites "as built" against the rendered component before writing it.
