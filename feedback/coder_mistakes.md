@@ -742,3 +742,11 @@ ADR-0008's rewritten bullet accepts the uploaded Playwright traces for a public 
 retain-on-failure traces (playwright.config.ts:120), the same per-run seed password and cookies, as `e2e-handover-report`
 on `failure() || cancelled()`. A public reader gets that artifact too, and the ADR says nothing about it.
 Rule: When an ADR accepts a risk for an artifact, grep the workflow for every upload of the same paths and cover each one.
+
+### 2026-12-22: A new frame around shared components overflowed a row at 320 px (#531, found by the tester)
+The step frame (p-4) and the practice box border took 34 px from the practice pane, and the shared check row's
+`minmax(8rem,1fr)` title floor then pushed the status word 4 px past the row at 320 px. No unit test can see it
+(jsdom has no layout); only the e2e AC1 guard did, and it sat in a skipped project.
+Rule: when a change wraps existing components in new padding or borders, recompute the width budget of every
+min-width or minmax floor inside them at the smallest supported width (320 px) and name the e2e test that guards it.
+An e2e helper that waits on a browser scheduler (requestIdleCallback, rAF) always carries a timeout.
