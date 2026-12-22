@@ -2759,6 +2759,34 @@ query that picks an unnamed control from a region the change adds controls to. T
 `playwright test --list` and fails on 0 tests. When a nav link moves between landmarks, the brief names every e2e
 helper that filters links by landmark.
 
+### 2026-12-22: I ran init on the session's default branch, then found my branch name taken by another worktree (#480)
+I chained `git switch -c fix/480-terminal-open-at-sigterm origin/main` and `init TASK 480` in one command. The switch
+failed (the name was already checked out, with no commits, in the #479 worktree), and init still ran on
+`claude/sharp-nobel-06f056`, cut the process branch with that name, and warned only about the branch name. I had to
+pause the state (parked 480-1797943107), switch to `fix/480-open-shell-at-sigterm` and init again.
+Rule: create the task branch in its own command and check `git branch --show-current` before `init`; if the name is
+taken in another worktree (`git worktree list`), pick a new slug rather than touching that worktree.
+
+### 2026-12-22: A reconcile task took three judge_design rounds on missed acceptance lines, and one PASS was not recorded (#536)
+#536 matched the design to what #530 built (11 items, all "design follows app"). judge_design went 1/3, 1/3, 3/3. Every
+FAIL was the same class: a new state (a course that cannot be read, no Card, loading) made an older line wrong, and
+the line was not in the author list (README and gallery notes, Layout, Components, AC4/AC10, F6/Tab landings). Round 3
+passed only after the architect walked every AC, Interactions line and keyboard path of each page against every new
+state in a table. Separately, the round 3 consistency judge wrote PASS in its report file but its final reply had no
+verdict line, so the hook kept its round 2 FAIL until a follow-up message.
+Rule: in a reconcile or any task that adds states to shipped pages, the first architect brief asks for the per-page
+walk table (every AC, Interactions and keyboard line x every new state) up front, not after a FAIL. Every judge brief
+ends with "end your reply with the exact verdict line PASS or FAIL alone on the last line".
+
+### 2026-12-22: A chained Playwright project hid the terminal specs for three stack runs (#531)
+The terminal project depends on chromium, so every chromium failure (test bugs, then the S-draft stall) skipped
+check-run, bug-hunt, region-keys and environment-actions. Three runs passed with those specs never executed, and a
+320 px product overflow new with #531 stayed hidden until the terminal project was run on its own with `--no-deps`.
+An incremental `tsconfig.tsbuildinfo` also hid typecheck errors once.
+Rule: when the chromium project fails, have the tester run the dependent project with `--no-deps` on the same stack
+in the same round, so its evidence does not wait for the last flake; the full chained run is still the gate. Delete
+`apps/web/tsconfig.tsbuildinfo` before every typecheck that counts as evidence.
+
 ### 2026-12-22: Four design rounds for a 3-line script fix, three of them on text I dictated or a procedure I did not dry-run in the real shell (#542)
 The kill-script wait passed every judge from round 1 and never changed. Round 1 failed on a comment I briefed as
 "the measured window is milliseconds" (never measured) and on a residual written by the file's state when the wait
