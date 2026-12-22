@@ -8037,6 +8037,58 @@ waits for the grace before the close. The header exists to state the shutdown or
 Rule: A dictated comment that lists steps with "then" is checked against the code's await points; a timer that is armed
 and not awaited is written as "arm a deadline", never as a step the next one follows.
 
+### 2026-12-22: The course-list context wrapped only the page, not the header that reads it (#530, judge_design round 1, architecture)
+Section 3.1 and 3.2 put `FrameCoursesProvider` around `{children}` in `(app)/layout.tsx`, while `TopBar` (with
+`MenuSheet` -> `FrameNav`, which reads `useFrameCourses()`) is rendered beside it, outside the provider. The design
+still claims "the header's Sheet and the sidebar read the same value". Built as written, the "Меню" Sheet gets the
+context default (no courses, or a throw), and no planned test compares the Sheet's items with the sidebar's (AC9
+"the same items"), so the bug would ship green. Separately, section 9.3 listed the conformance report items without
+the destructive button contrast that ADR-0006 item 5 names.
+Rule: For every context a design adds, list each consumer and show it sits inside the provider in the layout tree;
+copy ADR-0006 item 5's report items verbatim into the conformance plan.
+
+### 2026-12-22: Spec edits moved "Главная" to the sidebar on pages that have none, and the commit series cannot build (#530, judge_design round 1, operations)
+Section 8.2 replaced the banner's "Главная" with `sidebarLink(page, "Главная")` in `dashboard.spec.ts` :370 and in
+`handover.spec.ts` `LINKS`, but both press it after arriving on a lesson page, which renders no sidebar; `handover.spec.ts`
+`arrive()` also clicks the dashboard course block's h2 link, which the design deletes. CI's e2e-handover job runs on this
+PR (`handover-scope.sh` matches `apps/web/*`) and the isolated command in 8.3 has no `--handover`, so the break shows
+only in CI. Section 11 commit 4 replaces `toCatalogView`/`toDashboardPage` shapes that the pages rewritten only in
+commits 5 and 7 still consume, and 3.5 requires `/courses` in the route list after commit 1, which adds no such page.
+Section 9.4 asks for three e2e mutation runs with no command, while the only allowed e2e venue is a full isolated run.
+Rule: For every locator a design moves, check each spec's starting page still renders it; run each commit's state
+through typecheck before promising it builds; give every check its command and the commit it runs after.
+
+### 2026-12-22: Consumer lists for the commit series came from a symbol grep, not a file-import grep (#530, judge_design round 2, architecture)
+The round-1 fix promised "each old reader/builder/type deleted in the commit that removes its last consumer
+(consumers named)", but section 11 commit 5 deletes `components/dashboard/course-progress.tsx` while
+`components/account/my-courses.tsx:4` still imports `courseLineText` from it until commit 6, so commit 5 does not
+typecheck. `lib/course/leak.test.ts` imports `toDashboardPage` (deleted in 6), `toCatalogView` and
+`readOtherCourses` (deleted in 7) and is named as a consumer nowhere, so commits 6 and 7 break too. The per-commit
+`git rebase --exec` gate would stop the push, after the series is already committed.
+Rule: Before naming the commit that deletes a file or export, grep for every importer of the file path and of each
+exported symbol (tests and e2e included) and assign each importer to a commit at or before the deletion.
+
+### 2026-12-22: Commit series still does not build, and the run-A failure grep ignores turbo's prefix (#530, judge_design round 2, operations)
+Section 11 commit 5 deletes `components/dashboard/course-progress.tsx` while `components/account/my-courses.tsx:4,100`
+imports `courseLineText` from it until commit 6. Commits 4 and 5 also change `NextLessonView` (`firstOutcome` added,
+`type`/`moduleTitle` removed) while the `toDashboardPage` section of `lib/course/view.test.ts` (:259-305, kept until
+commit 6) still `toEqual`s the old card and block shapes, and no commit lists that edit. Section 9.4 run A greps
+`'^ +[0-9]+\) \['`, but the isolated e2e stage runs `pnpm test:e2e` through turbo, which prefixes every line with
+`@academy/web:test:e2e: `, so the grep prints nothing on a real failing log (the same miss as the #180 entry above).
+Rule: For each commit, list every test expectation on a type that commit changes; anchor every log grep on a real
+log of the same harness, turbo prefix included.
+
+### 2026-12-22: A new banner button breaks an unnamed single-button query in a unit test (#530, judge_design round 3, operations)
+Section 11 commit 2 adds the theme toggle (a Radix Toggle, role `button`) to `components/top-bar.tsx`, and commit 3
+adds "Меню". `app/(app)/courses/course-retry-focus.test.tsx:121` finds the user menu by
+`within(screen.getByRole("banner")).getByRole("button")`, which throws "Found multiple elements with the role
+button" once the banner holds two buttons: 5 of its 11 tests go red (measured on a scratch copy of 3bd0b3b with a
+Toggle added to the top bar). The design names the e2e twin (`course-unreadable.spec.ts:297`) but lists no edit of
+this file in commit 2 and says "no edit expected" in commit 3. The importer grep found files that import a changed
+symbol, not tests that query the changed markup.
+Rule: When a commit adds an element to a shared region, grep the tests for unnamed role queries inside that region
+(`getByRole("<role>")` with no name) and assign each to that commit.
+
 ### 2026-12-22: Red table named assertions that a hanging await never reaches, and the touched connect doc was left out (#480, judge_design round 1, architecture)
 Design 7.1 bounds only T3. T1 and T2 `await client.closed` before releasing the held openShell or lock, and on the base
 (and under the "do not refuse #opening" mutant) nothing closes that socket, so both die as "Test timed out in 5000ms"
