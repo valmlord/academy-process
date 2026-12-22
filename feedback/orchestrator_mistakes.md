@@ -2848,3 +2848,13 @@ to a red proof that read a moving origin/main. Round 2 passed once the architect
 Rule: when I change a design's scope after it is written, send it back to the architect to rewrite every section
 that depends on the change before judge_design; an appended note does not count. A tester procedure that compares
 against a base pins the merge-base sha once and never names origin/main bare.
+
+### 2026-12-22: judge_design took three rounds on the tester procedure, never on the gate (#528)
+Security passed every round; every architecture and operations finding was in sections 6.0/6.3 of the design: the
+restore baseline had no noclobber or preflight (r1), diffs used a moving origin/main (r1), isolated-stack runs had no
+name or refusal rule (r1), the pass criteria grepped `FAIL` while the script prints `NP ... FAIL` probe lines on every
+green run (r2), one hard expect stopped the second leak scan (r2), and noclobber log names blocked every retry (r2).
+Round 3 passed after the local base isolated run was dropped (CI is the authority) and only the red-proof run stayed.
+Rule: the architect brief for any task with an isolated-stack run says from the start: CI proves green, the local run
+is only the red proof, its criteria are anchored script result lines (`^<PREFIX> (TEARDOWN )?FAIL `) checked against a
+real log, every attempt writes a new log name, and both scans of a two-channel leak check are soft.
