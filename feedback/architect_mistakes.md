@@ -8267,6 +8267,245 @@ says nothing about exit 2. The command came from the round-2 operations finding 
 Rule: A file list in a tester command is passed NUL-separated (`git ls-files -z ... | xargs -0 rg`) or the command runs
 under `bash -c`. Test it in the tester's real shell with 0, 1 and 2+ files, one name with a space.
 
+### 2026-12-22: A timed-out run's duration used as the time the work took, and a comment whose sums do not add up (#493, judge_design round 1, architecture)
+The budget for the starter-walk guard starts from "p15 took 5,490 ms". p15 was the run where the guard timed out
+(orchestrator_mistakes.md, #455: "timing out in 1 of 20 after runs (p15-after, 5490 ms)"; research 3b: "the failing
+p15 run"). vitest stopped the body at 5,000 ms, and 5,490 is the reported duration with hooks, so the guard's time
+under that load is unknown and longer. The 75.3x slowdown, the 8.9 s projection, the 3.4x headroom and the 0.4 s
+trigger all inherit that lower bound but are stated as measurements. The proposed comment also does not add up from
+its own numbers: it gives 81 ms and 35 ms (116 ms) but its 1.62x uses the probe total of 118 ms, which it never
+states (116 / 72.9 = 1.59), and it gives "about 0.1 s" quiet (the vitest-report median, 101 ms) next to a 0.4 s
+trigger it calls 3.4x today (3.4x is relative to the probe's 118 ms; 0.4 / 0.1 is 4x). Design section 4 also wrote
+"#106 saw 5 s timeouts in this file at load 52-54", while #106 recorded the timeouts at load 8-54 and 52-54 as the
+load where the suite passed 6/6 with a 60 s timeout.
+Rule: before deriving from a timing, check whether that run passed; a timed-out duration is a lower bound and is
+written as one. Every derived number in a comment must be recomputable from the numbers in that same comment, from
+one measurement basis.
+
+### 2026-12-22: Per-test budgets cited the local 60 s gate as backstop, and the fallback rerun forwards nothing (#493, judge_design round 1, operations)
+Section 3 said heavier load is covered by the local gates' `--testTimeout=60000` (#106). vitest 5.0.5 takes
+`options.timeout ?? runner.config.testTimeout` (run.BPv-BBRv.js:2647), so an `it(name, fn, ms)` budget beats the CLI
+flag: under that gate the two tests drop from 60 s to 30/15 s. The 7d fallback `pnpm --filter @academy/workspace test
+-- --testTimeout=60000` runs `vitest run -- --testTimeout=...` on pnpm 10.28, and vitest ignores everything after
+`--` (with `--testTimeout=1` all 1461 tests passed). Control (b)'s "duration above 5000 ms" is not printed by the
+default reporter on a pass, and the done-when swap ("20/20 with the real timeouts") was never stated for the PR body.
+Rule: Before naming a timeout backstop, check which setting wins in the runner's source; run every fallback command
+with a value that must fail (`--testTimeout=1`) to prove the flag arrives; run each success line's command once and
+quote its output.
+
+### 2026-12-22: A passing run cited as proof without the course size it ran on (#493, judge_design round 2, architecture)
+Round 2 calls 60 s "that proven gate budget" (comment), "proved sufficient under heavier load than p15" (section 4),
+and says the comment "records the course size the budget was set against (88 YAML files, 40 starters)" (section 3).
+The proof is #106's 6/6 at load 52-54 (architect_mistakes.md:1634-1641), run at e469b09 on 2026-11-10, before #503
+(2026-12-17) brought the course to 88 YAML files and 40 starters. Research "Constraints" says the guard's work grows
+with the course, so the pass proves 60 s at that load on that older course only; nothing was measured under load at
+88/40. The comment also calls p15 "#493's p15 run", while p15 was a run of #455's batch (orchestrator_mistakes.md:2436)
+that #493 reports. Same class as round 1's lower-bound lesson: a fact was kept and its condition dropped.
+Rule: A passing run is written with every condition its result depends on (load, timeout and the size of the work it
+ran on); never attach today's size to a budget that was proven on an earlier one.
+
+### 2026-12-22: Dictated `}, LOADED_HOST_TIMEOUT_MS);` is not biome's format, so the lint gate fails (#493, judge_design round 2, operations)
+Section 6 dictates two one-line edits, `  });` to `  }, LOADED_HOST_TIMEOUT_MS);`, and section 10 counts them as 2
+changed lines, citing `checks.test.ts:120` and `egress/server.test.ts:608` as the same form. Those pass numeric
+literals (`}, 2_000);`), which biome keeps hugged. With an identifier as the third argument, `biome format` on the
+designed file rewrites both calls to the expanded `it(\n name,\n async () => {...},\n LOADED_HOST_TIMEOUT_MS,\n);`
+form and re-indents both bodies (about 45 lines), so step 7d `pnpm lint` exits non-zero on the diff as written. The
+repo's own named-constant precedent (`main.int.test.ts:343`, `terminal.int.test.ts:434`) already uses the expanded
+form.
+Rule: Before dictating an exact code edit, run the repo formatter on a copy with the edit applied and dictate its output.
+
+### 2026-12-22: Verification step 7d asserts a line-width check that the unchanged file already fails (#493, judge_design round 3, operations)
+Step 7d says `awk 'length > 100' services/workspace/test/unit/course/starter-walk.test.ts` prints nothing. At e9a59c5,
+line 19 (the `FIXTURE_WRITE_BATCH` comment, from #494) is 101 characters, so the command prints it before and after the
+change, and the tester must send a correct change back to the orchestrator. biome does not rewrap comments, so `pnpm
+lint` stays green and never showed it. The line was in rounds 1-3 and no round ran it on the base commit.
+Rule: Run every success-line command of the verification plan on the base commit first; a check meant for new lines is
+scoped to the diff (`git diff -U0 | grep '^+' | awk 'length > 101'`) or names the pre-existing hits it allows.
+
+### 2026-12-22: Moved a parameter before a defaulted one and dictated a base run that then times out (#481, judge_design round 1, architecture)
+K8 puts `signal` before `timeoutMs` in `runShellSweep` and changes shell-sweep.test.ts:155 to pass
+`undefined, SHORT_TIMEOUT_MS`. Step 4 swaps src to b64c495 and keeps the tests, so the base reads `undefined` as
+`timeoutMs`, takes the 6 s default and the test hits vitest's 5 s timeout, against the design's own
+"grep -c 'Test timed out' prints 0". U-engine-abort (nine 1 s rows) and a runtime-abort test that constructs the
+new error class have the same blind spot: fix tests run against base sources.
+Rule: For every test line a design changes or adds, run it in your head against the base sources (old signatures,
+missing exports, defaults) and check it fails by assertion within the runner's timeout.
+
+### 2026-12-22: Tester procedure left out the integration suite for an adapter change to the SIGTERM path (#481, judge_design round 1, operations)
+The design changes `call()` in src/docker/engine.ts (every Docker call) and main.ts's `shutdown`, but section 9
+runs only unit, typecheck, lint and scratch harnesses. CI's db job runs `pnpm test:integration`, whose
+main.int.test.ts (I-main, I-main-sigterm) and shell-sweep.int.test.ts (I-main-sweep) spawn dist/main.js against
+real Docker and assert exit 0 after SIGTERM: exactly the path this fix edits. tester.md step 5 asks for it when
+adapters change.
+Rule: When a design touches a Docker or DB adapter or main.ts, its tester procedure builds and runs that package's
+`test:integration` and names the tests that cover the changed path.
+
+### 2026-12-22: Abort log lines drop the workspace id that the replaced warn carried (#481, judge_design round 1, operations)
+Section 3 rethrows `OperationAbortedError` out of `#idleStop`, the reconcile per-container catch and
+`sweepWorkspace`, so the only line is the pass wrapper's `aborted at <operation>`, e.g. `idle sweep: aborted at
+stop container`. Engine operation strings carry no id, while base logged `idle stop failed: <id>`. After a
+shutdown the operator cannot tell which container may still be stopping or running.
+Rule: When an error is rethrown past the catch that knew the entity, the line that finally logs it still names
+the entity (workspace or container id).
+
+### 2026-12-22: Integration step's test-name check cannot pass as written (#481, judge_design round 2, operations)
+Section 9 step 7 expects `grep -E 'I-main:|I-main-sigterm|I-main-sweep' S/int-fix.log` to show the three tests
+passed, but `pnpm --filter @academy/workspace test:integration` uses vitest's default reporter, which in a piped run
+prints file and test counts only (the design's own `S/int-base-full.log` has no test name). The fallback "append
+`--reporter=verbose` after `--`" is silently dropped: pnpm forwards the literal `--` and vitest ignores everything
+after it (measured: `test:integration -- --reporter=verbose <2 files>` ran all 19 files in 235 s with no names).
+`pnpm --filter @academy/workspace test:integration --reporter=verbose` (no `--`) prints the names (measured, 15 s
+with the two files).
+Rule: Every expected output a procedure greps for is checked against a real log produced by that exact command,
+including the fallback flags.
+
+### 2026-12-22: "Not covered, listener count 0" for Fastify's second server without reading its listen code, and an untested guard left off the not-tested list (#482, judge_design round 1, architecture)
+Design F13 says neither the plugin nor the new marker listens on the second server Fastify opens for
+`WORKSPACE_HOST=localhost`, so upgrades there stay normal requests. fastify 5.12.8 lib/server.js:206 does
+`secondaryServer.on('upgrade', mainServer.emit.bind(mainServer, 'upgrade'))`: every upgrade there is re-emitted on
+the main server, so the marker records it and the fix ends its refusals too, and after `preClose` an upgrade there is
+emitted into a main server with no listener and gets no answer (base behaviour, unchanged). Section 1.2 therefore
+misses a path the change touches. Separately, the `request.ws !== true` skip in the onResponse hook has no mutation
+and is not on the "not tested, deliberately" list, while a cheap distinguishing assertion exists
+(`serverSocket.writableEnded === false` on a plugin-destroyed refusal such as an unauthenticated `/healthz` upgrade).
+Rule: Before claiming a library opens a path the change does not reach, read the library code that creates it; every
+branch the design adds is either in the mutation table or on the not-tested list with its reason.
+
+### 2026-12-22: Mutation M5 (drop `resume()`) is not caught by the test the design names (#482, judge_design round 1, operations)
+Section 7 says deleting `socket.resume()` turns T2 red because the timer closes the socket and `readableEnded` stays
+false. T2's client sends only the request head, and bytes that come with the head go into the upgrade's `head`
+buffer, not the socket's queue. Measured with the research's own strategy script on macOS (Node 22.23.1) and in
+node:22.23.4-alpine: `end()` alone with such a client closes the server socket in 1-8 ms with `readableEnded`
+true. Only bytes the client writes after the upgrade (for example one byte in its first `data` handler) keep the
+FIN unread without `resume()`. The research table already showed it ("end() only | normal client | closed").
+Rule: For every mutation row, check that the named test's input reaches the mutated line's effect: re-read the
+research's own measurement for the mutated variant with exactly that test's client behaviour.
+
+### 2026-12-22: Dictated header splice duplicates text, and three added branches are neither mutated nor listed (#482, judge_design round 2, architecture)
+Section 5 says main.ts lines 24-35 become the new block and lines 36-39 stay. The new block ends with
+"(ADR-0013 item 9). A terminal's", and the unchanged line 36 begins "// item 9). A terminal's socket is
+waited for", so following the design literally prints "item 9). A terminal's" twice. Separately, round 1
+asked that every added branch be in the mutation table or on the not-tested list; revision 2 added only
+M8, and the `if (socket.destroyed) return` early exit, the WeakMap `delete` on use (D7) and the timer's
+`.unref()` are still in neither (F7 even says "covered by T4", which cannot see a missing `unref`).
+Rule: When dictating a replacement for a line range, quote the first unchanged line after it and read the
+splice; when a judge names one untested branch, list every added branch against the mutation table, not only the named one.
+
+### 2026-12-22: Pin test T5 dictates a wait that the manager's per-key lock makes impossible (#482, judge_design round 2, operations)
+Design 6 T5 has clients A and B both send `PUT W` on the same workspace and waits for `callCount 2` before the close.
+`WorkspaceManager.ensure` takes `mutex.run(this.lockKey(key), ...)` before `readCourse` (manager.ts:120-121), so B's
+read starts only after A's gate is released, and `vi.waitFor(callCount 2)` times out on base and on the fix alike.
+Measured with a scratch copy of T5: same key stops at `expected 1 to be 2`; with B on `user-2` it is green on base
+and on a prototype of the fix (A gets `[200, 503]`) and red under M7 (`[200]` only).
+Rule: For every dictated test step that waits for a concurrent call count, check the code path for locks, queues or
+single-flight on that key, and give each concurrent request its own key when they must run at once.
+
+### 2026-12-22: Not-tested reason claims the suite sees a throw that Fastify swallows (#482, judge_design round 3, architecture)
+Section 6 justifies leaving the no-entry return in `endIfRefusedUpgrade` unmutated with "without it every ordinary
+request would throw in `onResponse`, which the whole existing suite would show". Fastify's hook runner catches a
+throwing `onResponse` hook (fastify lib/hooks.js:241-245) and hands it to `onResponseCallback`, which only logs
+"request errored" (lib/log-controller.js:65-66); the response is already sent and no test goes red. Only the
+`frameworkErrors` `finish` listener would throw uncaught. The typecheck reason alone was correct and sufficient.
+Rule: Every "a test or the suite would show it" in a not-tested reason names the test and the path by which the
+failure reaches it; check how the framework handles a throw at that hook before claiming it surfaces.
+
+### 2026-12-22: "No test would see" claimed while the design's own clause names a path existing tests drive (#482)
+Revision 4 of plans/482-design.md section 6 says removing the no-entry return in `endIfRefusedUpgrade` is seen
+by no test, and in the same sentence says the `frameworkErrors` `finish` listener would throw. errors.test.ts:252
+and :263 inject `%zz` URLs into `frameworkErrors` without an upgrade, so there is no WeakMap entry; a probe on
+fastify 5.12.8 shows the listener's TypeError rejects `app.inject` ("Cannot read properties of undefined (reading
+'destroyed')"), so both tests go red. The onResponse half of the reason is true; the conclusion is not.
+Rule: When a not-tested reason concedes a path that throws, grep the suite for tests that drive that path before
+writing "no test would see it".
+
+### 2026-12-22: Rewritten not-tested reason still claims no test sees the removal, while an uncaught throw fails vitest (#482, judge_design round 4, architecture)
+Revision 4 of section 6 says of the no-entry return in `endIfRefusedUpgrade`: "No test would see its removal",
+then names the uncaught throw from the `frameworkErrors` `finish` listener as if it were harmless. The fastify
+citations (lib/hooks.js:241-245, lib/reply.js:1019-1020, lib/log-controller.js:65-66) are accurate for the
+`onResponse` path. But errors.test.ts:252 and :263 inject `%zz` URLs that reach `frameworkErrors` with no record;
+light-my-request 6.8.0 emits `finish` synchronously in `Response.end` (lib/response.js:129), the listener reads
+`.destroyed` of `undefined`, and the TypeError escapes as an uncaught exception. Measured with a scratch vitest
+file reproducing that path: the test passes, vitest reports "Errors 1 error" and exits 1, so `turbo run test`
+in 8.2 goes red. The removal is caught by the existing suite through that path, not invisible.
+Rule: When a not-tested reason says a removal is invisible, follow every path that reaches the code (each entry
+point, real server and inject), and treat an uncaught exception during a vitest run as a red run.
+
+### 2026-12-22: Revision 5 note quotes vitest output it never measured on the real suite (#482, judge_design round 5, security)
+The new section 6 note says the TypeError from the `frameworkErrors` `finish` listener "escapes as an uncaught
+exception" and that vitest reports "Errors 1". Measured on a scratch copy of services/workspace with the lookup
+unguarded: errors.test.ts passes 30/30, vitest prints "Vitest caught 2 unhandled errors", classifies both as
+"Unhandled Rejection", reports "Errors  2 errors" and exits 1 (baseline exits 0). The conclusion (red run) is right;
+the mechanism and the quoted count were copied from the round-4 one-test probe, not from the suite the note cites.
+Rule: Any tool output a design quotes is measured against the exact files it names, not copied from a judge's probe.
+
+### 2026-12-22: A manual destructive DDL step named no target database (#543, judge_design round 1, security)
+Section 11 asks the tester to force a hidden lesson_progress "by hand through a scratch tsx script against t31". The
+helper's gates (switch, destructive decision, web container of a non-owner project, fresh-user identity check) bind the
+DDL to the stack only inside the spec; a scratch script needs none of them, and in this checkout the root .env
+DATABASE_URL names the owner's database on localhost:5432. The design also names DatabaseIsNotStackError without saying
+its message must not quote DATABASE_URL, which locally can carry the owner's password into the Playwright report.
+Rule: Every destructive step a design hands to a person or a script names its target by something only the disposable
+stack has (`docker compose -p <project> exec db psql`), never by a URL from the environment; and every new error about a
+connection says what it must not print.
+
+### 2026-12-22: Listed the comments its own change would falsify, but only in apps/web (#543, judge_design round 1, architecture)
+Section 1 fixes three header comments that name "the two specs" (course-stage.ts, stack-web-container.ts,
+playwright.config.ts), but the same claim sits in ci.yml above the course_unreadable step ("The specs change only a web
+container of the compose project", false once frame-states.spec.ts renames lesson_progress) and in isolated-stack.sh
+(:10-11 and :419 list the stage's specs; :457 says the specs change the course root only). The design also justified
+two new spec files by "a file-level test.use / test.skip would change every test of dashboard.spec.ts", while
+Playwright scopes both to a test.describe, and the design's own frame-states.spec.ts uses that.
+Rule: When a change widens what a stage does, grep every file that runs or describes the stage (ci.yml, isolated-stack.sh,
+configs) for the old spec names and claims; and a reason given for a deviation from the issue is checked against the
+library's docs and the design's own sections.
+
+### 2026-12-22: Wrote a tester run plan that t31 cannot execute and a mutation run that cannot attribute (#543, judge_design round 1, operations)
+Section 11 asks for the all-done results "in e2e.json", but isolated-stack.sh runs `pnpm test:e2e` without CI, so the
+config's reporter is "list" (playwright.config.ts:23,114-116) and no e2e.json is written. Its forced-leftover check
+hides the table "by hand, then reruns the gated stage", but isolated-stack.sh has no entry point that reruns one stage
+and tears the stack down on EXIT. Run A applies every sweep mutation at once, while the dashboard all-done page renders
+the shared course-line count form (page.tsx:148) that S-AD-C's mutation widens, so S-AD-D goes red whatever its End
+Card mutation does. The two new always-run restore commands also run the ALTER with no lock_timeout or step timeout.
+Rule: For every evidence item and rerun in a tester plan, name the exact command and output file of the stage script
+and check the script and config actually produce it; mutations applied in one run must each land on an element the
+other mutated tests do not render.
+
+### 2026-12-22: Claimed a grep found "no Markdown doc" while its own pattern matches README.md (#543, judge_design round 2, architecture)
+Section 6.2 of revision 2 says the grep `course-states|course-unreadable and|E2E_COURSE_UNREADABLE|...` over README.md
+found no Markdown doc, but README.md:171-173 matches E2E_COURSE_UNREADABLE and says the switch "runs
+course-unreadable.spec.ts, which makes course.yaml unreadable inside that stack's web container"; after commit 4 the
+same switch also renames lesson_progress in the DATABASE_URL database. README.md:260-263 lists the isolated-stack.sh
+--e2e lines and gains progress-restore. apps/web/lib/disposable-stack.test.ts:61-73 says it is "what ci.yml gives the
+course-unreadable step", which commit 4 extends with DATABASE_URL. The 11.3 leftover check also left the spec's flag
+semantics open, so its expected lines pass whether or not the stage-level restore repairs a hidden table.
+Rule: Run the grep you cite and paste its hit list; a "found nothing in X" claim is checked by rerunning it. A check meant
+to prove a restore works must expect output that only a still-broken state at the restore's start can produce.
+
+### 2026-12-22: Rev-2 tester plan still not runnable as written in three places (#543, judge_design round 2, operations)
+`plans/543-design.md` 2.2 mA4/mA5 write `className={cn(...)}` into `courses/[courseId]/page.tsx`, which does not import
+`cn` (lib/utils.ts), so run A as written fails the web image build and costs a full isolated run. 11.2 sends the tester to
+`test-results/course-unreadable/<test>/` for the `focused-element` attachment, but a body attachment is never written
+there (Playwright 1.64.1 `normalizeAndSaveAttachment` copies only `path` attachments; a text body is printed in the list
+failure output and kept in the JSON report). 11.3 expects `T31 OK progress-restore`, a line the restore prints whether or
+not it found the table hidden: with the flag kept until a successful undo, the next test's afterEach renames it back, so
+the check cannot show that the always-run restore repaired anything.
+Rule: Before handing a tester a temporary edit, compile it in your head against the file's imports; name evidence where
+the tool really writes it; a check of a repair step must expect a line only the repair of a broken state prints.
+
+### 2026-12-22: Tester plan read "the script's final exit 0" through a pipe into tee (#543, judge_design round 3, operations)
+Section 11.0 runs `bash isolated-stack.sh t31 --e2e 2>&1 | tee <log>` and 11.1 requires "the script's final exit 0".
+The tester's shell (zsh, no pipefail) reports tee's status, so a run where an unlisted stage printed `T31 FAIL ...`
+(web-log, fixture-root, e2e) would still read as exit 0, and 11.1 checks only a few named stage lines.
+Rule: When a plan captures a command through a pipe, it writes the command's own exit status into the captured log
+(`{ cmd 2>&1; echo "exit=$?"; } | tee log`) and names that line as the evidence.
+
+### 2026-12-22: Mutation located by a line whose text is not unique, and a wrong claim about the GitHub step shell (#543, judge_code round 1, notes)
+Design 2.1/2.3 placed mutation B4 at "(dashboard)/page.tsx:99", but the same `<Link href={MY_COURSES_PATH} ...>` also
+sits at :150, so a tester applying it by text got an ambiguous match and had to pick by context. Design 4.2 said
+GitHub runs steps with `bash -e -o pipefail`; a step with no `shell:` runs `bash -e {0}`, without pipefail.
+Rule: A temporary edit handed to the tester names text that occurs once in the file (or the neighbouring line that makes
+it unique). A claim about how CI runs a step is checked against the runner docs or the workflow's `shell:` setting.
+
 ### 2026-12-22: Test plan repeats the #542 restore and language-check defects and leaves the isolated run unnamed (#528, judge_design round 1, operations)
 Section 6 writes `git diff > "$SCRATCH/pre.patch"` with no guard against overwriting, no check that the tree holds no
 mutation, and no recovery step. M-E1 keeps a mutation in the tree for a whole isolated e2e run, so a tester killed
