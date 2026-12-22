@@ -2858,3 +2858,15 @@ Round 3 passed after the local base isolated run was dropped (CI is the authorit
 Rule: the architect brief for any task with an isolated-stack run says from the start: CI proves green, the local run
 is only the red proof, its criteria are anchored script result lines (`^<PREFIX> (TEARDOWN )?FAIL `) checked against a
 real log, every attempt writes a new log name, and both scans of a two-channel leak check are soft.
+
+### 2026-12-22: I spawned the researcher while the pipeline was still at init (#407)
+After `init PROJECT 407` I spawned dev/researcher.md at once and advanced `researcher` and `architect` back to back
+only when it returned, so the state shows a 3 s researcher phase. The architecture judge flagged it in judge_design r1.
+Rule: advance to a phase before spawning its role, never after; check `status` shows the phase first.
+
+### 2026-12-22: main gained a capped e2e step during the task, and the merged comment sum went false (#407)
+I fetched main only at the commit phase. #558 had meanwhile added "lesson_progress visible again" (2 min cap) to the
+e2e job, so after the merge the dictated ci.yml comments ("72.75 in all") were 2 min short, and the pipeline allows
+no way back from commit to coder; the fix went into a HOTFIX pipeline on the same branch.
+Rule (restating #106): `git fetch` and compare origin/main with the base before the coder and before the tester; when
+the design dictates a sum over ci.yml steps, re-sum it from the merged file before `commit`.
