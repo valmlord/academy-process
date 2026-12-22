@@ -8036,3 +8036,30 @@ Design section 1 dictated main.ts:20-22 "end terminal sessions with 1001, give W
 waits for the grace before the close. The header exists to state the shutdown order, and it now states a wrong one.
 Rule: A dictated comment that lists steps with "then" is checked against the code's await points; a timer that is armed
 and not awaited is written as "arm a deadline", never as a step the next one follows.
+
+### 2026-12-22: Red table named assertions that a hanging await never reaches, and the touched connect doc was left out (#480, judge_design round 1, architecture)
+Design 7.1 bounds only T3. T1 and T2 `await client.closed` before releasing the held openShell or lock, and on the base
+(and under the "do not refuse #opening" mutant) nothing closes that socket, so both die as "Test timed out in 5000ms"
+with the blocker never released, not on the size/attached/destroyed or "not 1001" reds 7.2 lists. Under "remove check
+4" the socket is already CLOSING from closeAll, so no `attached` can be sent either. Section 6 also skipped the
+`connect` doc (registry.ts:67-71, "Attaches socket ... creating it when there is none"), which the new refusal makes false.
+Rule: Every await on a client event that a mutant or the base can leave pending is a bounded race that releases the
+blocker in `finally`, and each 7.2 red is walked against the mutant's real state; every doc of a function whose
+behaviour the design changes is listed in the docs section.
+
+### 2026-12-22: Design named a package lint command that runs nothing (#480, judge_design round 1, operations)
+Design 7.3 step 2 tells the tester to run `pnpm --filter @academy/workspace lint`. The workspace package has no `lint`
+script; pnpm prints "None of the selected packages has a "lint" script" and exits 0, so the step reports green without
+running Biome. Lint is the root `pnpm lint` (`biome check .`), as the #479 procedure had it. The host base run also says
+"killed by hand" with no bound, and the harness and its fix copy are described only as "two copies" of a scratchpad file.
+Rule: Run every command in a tester procedure once on the base and confirm it can fail; state bounds and kill steps for a
+process that is expected not to exit.
+
+### 2026-12-22: Dictated closeAll doc says a late shell "is killed", which the design's own F9 contradicts (#480, judge_design round 2, architecture)
+Section 1 (a) has the `closeAll` doc say "a shell that arrives after the close is killed without becoming a session".
+Check 4 only starts the kill (`#releaseShell` -> `startShellKill`, fire-and-forget), and F9 / section 5 say that on this
+exact path (kill within ms of `openShell`) KILL_SCRIPT can exit 3 before the wrapper wrote its pid file, so the shell
+survives until the next start's sweep (research 3b: 12/60 misses under load). The existing sentence next to it says
+"starts the kill of its shell" for the same reason. A faithful coder ships a doc that lies in the window the issue is about.
+Rule: Read every dictated comment against the design's own failure-mode and "what NOT to build" rows; a residual there
+means the comment says "starts"/"is released", never the absolute outcome.
