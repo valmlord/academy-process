@@ -1590,3 +1590,10 @@ Round 4's finding said the throw "escapes as an uncaught exception" and vitest r
 a single-test scratch file. The architect copied both into revision 5. On the real errors.test.ts the two `%zz` tests
 give "Errors  2 errors", both "Unhandled Rejection". The extra round was spent on wording a judge supplied.
 Rule: When a finding quotes tool output, say which file produced it, or measure on the real file the design will cite.
+
+### 2026-12-22: Round 1 A1 named the stage's shell and config comments but not README.md (#543, judge_design round 2, architecture)
+My round-1 A1 listed ci.yml, isolated-stack.sh and playwright.config.ts as the comments the gated stage change makes
+false. README.md:171-173 (what E2E_COURSE_UNREADABLE does) and :260-263 (the isolated-stack --e2e lines) are in the same
+class and were not named, so revision 2 fixed exactly my list and missed them.
+Rule: For a "stale description" finding, grep the whole repository (README and docs included) for the stage's switch and
+spec names and list every hit, not the first files that come to mind.
