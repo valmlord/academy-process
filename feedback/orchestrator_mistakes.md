@@ -2670,3 +2670,15 @@ rules, but nobody ran a length and position scorer until the student phase, wher
 still passed 5 of 8 quizzes.
 Rule: for a module with quizzes, the design phase includes the option table with lengths and key positions, and I
 run the quiz scorer on it before judge_design, so form problems are fixed before the judges spend a round on them.
+
+### 2026-12-15: Four design rounds, and a line budget the code then passed by a quarter (#462)
+judge_design took four rounds (0/3, 0/3, 1/3, 3/3). Round 1 found a reset that the design made fail where the base
+succeeded, and timings taken from two runs where ADR-0010 already recorded a wider range. Rounds 2 and 3 found sentences
+about which call waits behind a read (an inspect, not the remove), a removal that leaked anonymous volumes for an image
+with VOLUME, and a test half nobody had watched go red. The design estimated 1,478 changed lines; the code came to
+1,843, all of the overage in tests (a stub daemon of 90 lines, longer fixtures). The coder also found that the design's
+"a capture after a reset answers no-container" was false: both objects are gone, so it answers 404 as on the base.
+Rule: when a design replaces one Docker object path with another, the first architect brief asks for the old path's
+recorded measurements (ADR amendments, earlier issues) to be quoted before new ones are taken, and for each claimed
+answer of a public call after a destructive call to be traced through the code, not inferred. A test estimate over 50%
+of a line budget gets 30% headroom, or the cut list is applied before judge_design rather than after the coder.
