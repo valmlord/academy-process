@@ -735,3 +735,12 @@ around it with `onOpenAutoFocus`, but left the false claim in the primitive. The
 imports for its own Sheet, so a reader of `sheet.tsx` is told focus goes to a link and gets the close button.
 Rule: When a library behaviour you measured contradicts a comment or design claim, fix every comment that states the
 claim (grep the claim's words across the diff), above all in shared primitives another task imports.
+
+### 2026-12-22: OperationAbortedError doc names only one of the two places that set `subject` (#481, judge_code round 1, architecture)
+services/workspace/src/errors.ts:219-221 says `subject` is the id "when the catch that rethrew it knew one". Two of the
+places that set it are not catches: reconcile.ts:129 (`throwIfAborted(signal, "apply", container.containerId)` at the
+loop head) and manager.ts:282 (`throwIfAborted(signal, "lock", due.id)` inside the lock task) pass the id directly, as
+design 1 says ("checks made where the id is in scope pass it directly"). A reader who trusts the doc looks only at the
+per-item catches and misses two sources of the abort line's id.
+Rule: A doc comment that says where a field comes from lists every place that sets it; grep the constructor and
+helper calls before writing "when X".
