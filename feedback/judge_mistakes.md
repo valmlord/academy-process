@@ -1579,3 +1579,14 @@ empty case only. The tester's shell is zsh, which does not split `$u`, so two or
 and the scan never runs. The architect copied the command and round 3 had to fail it.
 Rule: A command proposed in a finding is run in the tester's shell (zsh here) with 0, 1 and 2+ inputs, one name with a
 space, before it goes in the report.
+
+### 2026-12-22: Round 1 checked T5's mutation but never ran T5's own setup (#482, judge_design round 2, operations)
+Round 1 measured M5 and the preClose order, but did not run T5's first steps. Two `PUT W` on one key are serialised
+by the manager's per-key mutex (manager.ts:120), so T5's `callCount 2` wait can never pass; round 2 had to raise it.
+Rule: For every new test the design dictates, run its arrange steps in a scratch test once, not only the mutations.
+
+### 2026-12-22: Round 4 described a one-test probe's output as if it were the suite's (#482, judge_design round 5, security)
+Round 4's finding said the throw "escapes as an uncaught exception" and vitest reports "Errors 1 error", measured on
+a single-test scratch file. The architect copied both into revision 5. On the real errors.test.ts the two `%zz` tests
+give "Errors  2 errors", both "Unhandled Rejection". The extra round was spent on wording a judge supplied.
+Rule: When a finding quotes tool output, say which file produced it, or measure on the real file the design will cite.
