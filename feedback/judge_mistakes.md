@@ -1555,3 +1555,8 @@ d3, 2.4 Q2 d2, 2.4 Q5 d3, 3.1 Q1 d1, 3.2 Q4 (all three distractors), 3.4 Q4 (d2,
 architect's 13.8 list copied my partial scope, and the design took a third round.
 Rule: When a round introduces an option test (stem exclusion, theme split, clause grep), apply it to every item of every
 quiz in that same round, read stem alone against each option, and list every hit; never only the items that changed.
+
+### 2026-12-22: Design rounds passed a dictated "give peers 2 s to answer, then close the server" (#479, judge_code round 1, architecture)
+Design section 1 dictated main.ts:20-22 with the server close after the grace, while the same section arms an unref'd
+timer and calls `app.close()` at once. Three design rounds passed it; judge_code had to FAIL the shipped header.
+Rule: In judge_design, read every dictated step list with "then" against the design's own call order and await points.
