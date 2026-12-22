@@ -2602,6 +2602,20 @@ Rule: when CI is the only evidence, the architect brief already names, checked i
 event that produces the run (a new push or update-branch, never a re-run), the exact step and the line it prints on a
 green run, and the number from `--list` of that step's exact command. A line number I forward is one I grepped.
 
+### 2026-12-18: A brief stated a base branch's CI state I had read an hour earlier (#521)
+My architect brief said #519 stays red until this branch's token re-copy lands. #522 had merged the same re-copy into
+docs/517-quiz-visual while research ran, so the design planned a commit that a rebase would drop, and operations failed
+round 1 on it. The same brief left the ADR-0006 item 5 widths (375 and 1280) out, so the architect planned shots at
+1440 and 375 only.
+Rule: right before each architect brief, `git fetch` and re-read the state of every PR or branch the brief names; for a
+page under design/pages/, the brief quotes ADR-0006 item 5 (widths, deviations list) next to any width the task asks for.
+
+### 2026-12-21: Visual differences came in four batches because no brief asked for one measured comparison (#521)
+The tester compared shots by eye and each round found a few more differences: four, then two, then four, each with its
+own coder run and stack run. One pass that compared computed size, gap, colour and font of every quiz element against
+the prototype found the rest at once.
+Rule: for a page with a prototype, the first coder brief asks for a measured element-by-element comparison in every
+drawn state, and the brief says up front which size of difference is fixed and which is only listed.
 ### 2026-12-18: A full design round on a product fix the task's scope did not need (#36 AC68 follow-up)
 Research showed the AC68 red came from the CI job alone: e2e-handover starts web without the workspace service, and
 the runner's resolver hung on `workspace`, queueing web's DB connects. My architect brief still asked for a product
@@ -2656,6 +2670,18 @@ rules, but nobody ran a length and position scorer until the student phase, wher
 still passed 5 of 8 quizzes.
 Rule: for a module with quizzes, the design phase includes the option table with lengths and key positions, and I
 run the quiz scorer on it before judge_design, so form problems are fixed before the judges spend a round on them.
+
+### 2026-12-15: Four design rounds, and a line budget the code then passed by a quarter (#462)
+judge_design took four rounds (0/3, 0/3, 1/3, 3/3). Round 1 found a reset that the design made fail where the base
+succeeded, and timings taken from two runs where ADR-0010 already recorded a wider range. Rounds 2 and 3 found sentences
+about which call waits behind a read (an inspect, not the remove), a removal that leaked anonymous volumes for an image
+with VOLUME, and a test half nobody had watched go red. The design estimated 1,478 changed lines; the code came to
+1,843, all of the overage in tests (a stub daemon of 90 lines, longer fixtures). The coder also found that the design's
+"a capture after a reset answers no-container" was false: both objects are gone, so it answers 404 as on the base.
+Rule: when a design replaces one Docker object path with another, the first architect brief asks for the old path's
+recorded measurements (ADR amendments, earlier issues) to be quoted before new ones are taken, and for each claimed
+answer of a public call after a destructive call to be traced through the code, not inferred. A test estimate over 50%
+of a line budget gets 30% headroom, or the cut list is applied before judge_design rather than after the coder.
 
 ### 2026-12-22: I asked a role with no shell to run the validator (#355)
 The lesson-author brief told it to run `pnpm content:validate` and a grep. lesson-author has only

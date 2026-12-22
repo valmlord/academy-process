@@ -7811,6 +7811,27 @@ prints expected=29, which the stated rule reads as a mismatch.
 Rule: When a count is the evidence, take the expected number from `playwright test --list` of the exact CI command,
 dependency projects included, and write that number into the plan.
 
+### 2026-12-18: #521 design missed ADR-0006 evidence and deviation rules
+Shots were planned at 1440/375 while ADR-0006 item 5 requires 375 and 1280; no "Design deviations" list with follow-up DESIGN issues was planned; the no-env bar's client state was not seeded from the server-known tab (hydration flash); the phase table put "К вопросу 1" and navigator "К отправке" in the wrong From states; §13 kept a PR split the orchestrator had ruled out.
+Rule: before handing over a design for a page with design/pages/<slug>/, check it against ADR-0006 item 5 (widths, deviations list) and seed every client state the server already knows.
+
+### 2026-12-18: Design kept a token re-copy commit already merged into the base branch, no rebase plan after a squash-merged base (#521, judge_design round 1, operations)
+The design planned commit 1 as the token re-copy while #522 had already put the same six lines on
+origin/docs/517-quiz-visual (c1f80e0), and said "merge after #519" without the rebase --onto that a squash-merged base
+PR needs, so the PR would keep #519's commits and design files in its diff.
+Rule: Before fixing a commit series, `git fetch` and compare HEAD with the base branch's tip, and state the rebase step for a base PR that will be squash-merged.
+
+### 2026-12-18: Round 2 load row, required prop and e2e split checked against neither the flow text nor the callers (#521, judge_design round 2, architecture)
+The phase table sends a load of an open quiz with a result to the summary, while quiz.md "Which view shows" says
+anything but a stored view shows question 1 and AC127 says a reload after an answered send shows question 1. Commit
+3 makes `hasEnvironment` a required LessonTabs prop, but checks-tab.test.tsx:145 and lesson-tabs.test.tsx:15 render
+LessonTabs and are typechecked, and the commit list edits neither (section 11 names pane-switch and lesson-layout
+tests, which never render it). Q3 moves to the new flow only in commit 5, so commits 3 and 4 break it. Q7 covers one
+of the three presses AC126 lists.
+Rule: For every load/initial row of a state table, quote the flow's "which view shows" text; for a new required
+prop, `grep -rn "<Component"` and put every hit in the same commit; for each commit that changes a flow, list every
+existing e2e test that walks that flow; for an AC that enumerates cases, the test covers each case or the deviation
+list names the missing one.
 ### 2026-12-18: A DNS-first lookup for the DB host sends `localhost` and hosts-file names to the network's resolver (#36 AC68 follow-up, judge_design round 1, security)
 Design section 1 puts `Resolver#resolve4` (c-ares, which reads no `/etc/hosts`) before `dns.lookup` for every DB host
 name and falls back only when DNS gives no answer (F1, F3: "c-ares answer wins"). The repo's own dev URL is
@@ -7851,3 +7872,100 @@ warns about the missing dist/cli.js), so 43 of 138 test files fail to load with 
 '@academy/lesson-schema/schema'" whatever globals.css holds. After `pnpm exec turbo run build --filter='@academy/web^...'`
 the same command gives 138 files / 2695 tests passed. The rule at line ~3608 of this file already says this.
 Rule: Every filtered pnpm test/build/exec step in a tester plan is preceded by `pnpm exec turbo run build --filter='<pkg>^...'`.
+
+### 2026-12-15: A command dictated for the production VPS had no disk check, no cleanup trap and a probe that cannot fail (#462, judge_design round 1, security)
+Section 8.4 hands Stepan a script for the VPS that writes 1000 MB to the Docker data disk, the disk that also holds the
+database volume, without checking free space, under `set -eu` with no `trap`: any failed step exits with `r462-w`
+(`sleep infinity`, no limits) and the 1 GB volume left behind, while the text says it "removes them". Its helper probe
+is silent on failure (`curl -s`, `>/dev/null`): a refused helper create or an API version the daemon rejects makes the
+archive 404 at once, and the exec create then answers fast, which reads as the expected "tens of milliseconds" result.
+The same design also says a mistaken start of the helper "gets no more than a workspace's own exec gets" while the
+helper has no cgroup limits and runs the image's ENTRYPOINT first, and that a busy reset loses "nothing running" while
+`manager.remove` drops the start record before the call, so the next check stops the container.
+Rule: A command for a production host checks free space before it writes, cleans up in a `trap` on every exit, and
+fails loudly on every HTTP call it relies on; every probe in it is run once with its target missing to show it can
+report a failure. An isolation or loss sentence is checked against every field of the spec and every line the caller
+runs before the call.
+
+### 2026-12-15: A per-workspace mark with one untested exit, and ADR text that dropped the worst measured case (#462, judge_design round 1, architecture)
+Section 2.4 sets the `#capturing` mark before the first await and clears it in `openProjects`' catch and in `close()`,
+and step 2 also clears it on the `no-container` return. No U-hx row, no mutant and no section 12 claim covers that
+return, although a leaked mark makes every later `DELETE W` of that workspace answer `workspace-busy` until a restart.
+The replacement text for ADR-0010 item 8 and ADR-0013 item 10 says removing the helper after an early end waits "about
+2 s", and section 3.4 bounds the shutdown drain by it, while the ADR text being replaced records 8-11 s for the same
+release (#327). The ADR-0013 item 7 addition says no user-lock holder "waits for a lock that a check needs", while
+section 4 row 12 says the capture's container inspect can wait behind a stop.
+Rule: For every in-memory mark, list each exit of the function that sets it (returns as well as throws) and give each a
+test row and a mutant. A replacement ADR sentence keeps or cites every measurement the replaced sentence held, and is
+checked against the design's own timeout table.
+
+### 2026-12-15: New 409, VPS command and gates judged on the happy path only (#462, judge_design round 1, operations)
+The design turns `DELETE W` during a capture into 409 `workspace-busy` and justified it with "a capture of up to 120 MB
+took under 1 s", while the issue's own table has 3.5-12.4 s at 500 MB-1 GiB and the base waits for the read and
+succeeds; web gives up after 3 tries in 1.5 s. The AC7 command pauses the read 4 s, so it prints 3.6 s at 10 MB (the
+issue measured under 0.1 s), cannot tell a failed helper create from a working one, and leaves its objects on any
+failed step. G2's break (an unused import) passes `biome check`; G5 assumes a committed branch, and on the usual
+uncommitted tree it tests the fixed source and `git restore` discards the harness edit; its `rc=1` is also what vitest
+returns with no test file. The gates assume an installed worktree with `lesson-schema/dist` built.
+Rule: A new error answer is compared with what the base does for the same request at every size the issue measured.
+Every procedure literal (VPS command, gate, break) is run once on its pass case and once on a broken case before it goes
+into the design, on the tree state the pipeline actually has at that step.
+
+### 2026-12-15: DELETE W's helper inspect waits for the read, but the texts say the container goes at once (#462, judge_design round 2, architecture)
+Round 2 orders `DELETE W` as: inspect container, volume and helper, then remove container, helper, volume. A container
+inspect takes Docker's per-container lock, which a streaming archive holds (the issue's premise, P3: 8.2-9.4 s), so
+the helper inspect waits for the whole read before anything is removed. Section 3.2 still says "the container goes at
+once [M: 113 ms]", the stalled row and F13 say the container is gone and the helper and volume stay after a 503, claim
+1 of section 12 counts the forced container remove as not waiting, and the ADR-0010 item 8 text says DELETE "removes
+the helper while the archive streams" citing P17, a probe that sent the remove directly. Reconcile's `#gcInspect`
+waits the same way, outside the helper lock. The ADR-0007 text also says the old waits "now apply only to DELETE W",
+while table 4b has the next capture and reconcile waiting too, up to 19.0 s, not the 11 s it lists.
+Rule: For every sequence of Docker calls the design dictates, walk each call in order against the locks Docker holds
+at that moment (inspect included), and cite a measurement only for the sequence it actually ran. Every "only" in a
+dictated ADR text is checked against the design's own wait tables.
+
+### 2026-12-15: Helper removal without `v` leaves the image's anonymous volumes on every capture (#462, judge_design round 2, security)
+Round 2 creates and force-removes one helper container per capture from the workspace container's image, and section
+2.2 marks its disk cost "[INF] one created container's metadata and an empty writable layer". An image that declares
+`VOLUME` gets an anonymous volume at create time, filled with the image's content at that path, and
+`DELETE /containers/<id>?force=true` without `v=true` leaves it (measured, judge round 2: throwaway image with
+`VOLUME /data`, a never-started helper as in 2.1; the anonymous volume held `/data/f` after the forced remove; with
+`v=true` it was gone and the named workspace volume stayed). `WORKSPACE_IMAGE` can be any image (the premise of round
+1's `Entrypoint: []` fix), so a learner who runs checks repeatedly adds one volume per capture to the disk that holds
+the database volume. The base leaks the same once per workspace; the design multiplies it per capture.
+Rule: For every Docker object the design creates per request, list what Docker creates with it (anonymous volumes
+from image `VOLUME`, network endpoints, exec instances) and state how each goes away; an "[INF]" cost line is
+measured with an image that has the feature, not only with the default image.
+
+### 2026-12-15: S1 printed as literal but stopped at its first step, and DELETE W timed from single calls (#462, judge_design round 2, operations)
+Round 2 printed S1 as "literal commands" and marked it "not rehearsed". It cannot get past startup.
+`WORKSPACE_SERVICE_SECRET` is 30 characters and `config.ts` requires 32, so the service exits and the `until curl`
+readiness loop spins forever. `jq -r .workspace.containerId` reads a field that the flat `PUT W` body
+(`routes.ts:21-32`) does not have, so the fixture is never written. In the same round, section 3.2 says
+`DELETE W` removes the container "at once [113 ms]" during a capture and that the stalled case leaves "the
+container gone". Both come from a direct container remove. The designed sequence inspects the helper first, and an
+inspect of a container waits while its own archive streams (judge measured 13.8 s during a paused helper read). So
+nothing is removed until the read ends, and the stalled case leaves everything in place, as on the base.
+Rule: An unrehearsed literal command is still checked line by line against the code it calls: config rules,
+response fields, names, and every loop's exit. A timing claim for a composed path is derived from that path's real
+call order, not from a single measured call.
+
+### 2026-12-15: A mutant table claimed a typecheck and a double red that the design's own types and test order rule out (#462, judge_design round 3, architecture)
+Section 9 says every mutant in `src/` builds through `tsc`, but the design itself makes `dockerode.d.ts` declare
+`remove(options: { force: boolean; v: boolean })` with `v` required, so H20 ("the engine passes only `force`") is a
+TS2345 error; P26 rehearsed only H18's call shape. The same change leaves the doc comment one line above it,
+"`v` is never passed, so a remove never takes a volume", false, and section 11 counts that file as +1/-1. Section 7
+and cut 6 justify folding I-462-container-gone into I-462-start with "H1 reds both halves", but the row's first half
+fails first under H1 and `valueOrFail` throws, so the second half (the only AC4 assertion) is never seen red.
+Rule: For each mutant, write the mutated line against the declared types and the test's step order, and claim red
+only for an assertion the test reaches under that mutant; when a declaration changes, reread the comment beside it.
+
+### 2026-12-15: Gates rehearsed on a clean stand-in only: a destructive restore and a stale id list (#462, judge_design round 3, operations)
+Section 13's G1 and G2 show red by appending to `src/docker/runtime.ts` and restore with `git checkout --` of that
+file. The gates run on the finished tree before the commit phase, where runtime.ts holds the coder's uncommitted
++122/-15 lines, so the restore throws the fix away; P22 rehearsed it at b6c9a15, where the file was unchanged. Round 3
+added U-engine-remove-v (the only test that `v=true` reaches Docker's query) but left G3's id list as it was ("G1-G4
+did not change"), so G3 passes with that test absent.
+Rule: Rehearse every gate's break and restore on a tree with uncommitted edits in the touched file, restoring from a
+copy made before the break, never from git; when section 8 gains a test id, add it to every gate that lists ids in the
+same round.
