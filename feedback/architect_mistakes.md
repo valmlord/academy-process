@@ -8000,6 +8000,43 @@ text and the I1 coder could move the cap inside the ready branch.
 Rule: When a design moves a rule between documents, list each clause with its scope (status, kind) before and after,
 and keep two clauses with different scopes as two sentences.
 
+### 2026-12-22: A library option dictated without reading its installed type, and its normal-operation consequences walked for one case per code (#479, judge_design round 1, architecture)
+The design put `closeTimeout` as an object-literal property of `websocketOptions.options` and claimed in section 4 that
+"`@types/ws` types the option". `@types/ws` 8.18.2 `ServerOptions` (index.d.ts:329-353) has no `closeTimeout`, and
+`WebSocketServerOptions` extends it, so the literal fails `tsc` with an excess-property error. Section 2 also said a
+4001'd socket "is no longer the browser's current socket" and a retry "lands in the same end state": for a takeover by
+another tab the 4001'd socket is that tab's current one, so a 1006 makes it retry and take the session back, and a
+retry after a 4000 turned 1006 opens a new shell instead of the exited state. The 6.1 bundle (esbuild, ESM output of
+CJS ws/fastify) also crashes at load on `require` of node builtins unless a `createRequire` banner is added.
+Rule: For every option a design passes to a library, read the installed `.d.ts` that types that position as well as
+the runtime source; for a change of close or timeout behaviour, walk every close code against the client's reaction
+in each of its senders' scenarios (same tab, other tab, renewal) before writing "changes nothing"; smoke-run every
+bundle a procedure builds on the host before dictating the container run.
+
+### 2026-12-22: Tester procedure ran package scripts by `pnpm --filter` on a fresh worktree without the `^build` (#479, judge_design round 1, operations)
+Section 6 has `pnpm install --frozen-lockfile`, then `pnpm --filter @academy/workspace test` and `typecheck`. The
+service imports `@academy/lesson-schema/schema`, whose exports point only at `dist/`, git-ignored and absent in the
+worktree; turbo's `test`/`typecheck` carry `dependsOn: ["^build"]`, a plain `pnpm --filter` does not. Steps 2, 3 and 5
+fail on module resolution before any test of the change runs. The same rule is already in this file for #30-era seeds.
+Rule: A tester procedure that runs a package script outside turbo builds that package's workspace dependencies first
+(`pnpm exec turbo run build --filter=<pkg>^...`), or runs the step through turbo.
+
+### 2026-12-22: Tester step expects an empty language grep over a package that legitimately holds Russian strings (#479, judge_design round 2, operations)
+Section 5 step 7 says `rg '[а-яА-ЯёЁ]' services/workspace` prints nothing. On the base tree (3bd0b3b) it prints 38 lines
+in grader/bug_hunt.py, test/unit/checks/bug-hunt-course.test.ts and bug-hunt-grader.test.ts: learner-facing grader
+messages from #504, correct by design. A tester following the step reports a failure the change did not cause, or learns
+to ignore the step.
+Rule: Run every check a tester procedure dictates on the base tree before writing its expected output; scope a language
+grep to the files the change touches.
+
+### 2026-12-22: Dictated shutdown step list puts the server close after the grace it runs alongside (#479, judge_code round 1, architecture)
+Design section 1 dictated main.ts:20-22 "end terminal sessions with 1001, give WebSocket peers
+`TERMINAL_SHUTDOWN_CLOSE_MS` to answer, then close the server". The same design arms an unref'd timer and calls
+`app.close()` at once, so the HTTP drain and the plugin's preClose start immediately and run during the 2 s; nothing
+waits for the grace before the close. The header exists to state the shutdown order, and it now states a wrong one.
+Rule: A dictated comment that lists steps with "then" is checked against the code's await points; a timer that is armed
+and not awaited is written as "arm a deadline", never as a step the next one follows.
+
 ### 2026-12-22: The course-list context wrapped only the page, not the header that reads it (#530, judge_design round 1, architecture)
 Section 3.1 and 3.2 put `FrameCoursesProvider` around `{children}` in `(app)/layout.tsx`, while `TopBar` (with
 `MenuSheet` -> `FrameNav`, which reads `useFrameCourses()`) is rendered beside it, outside the provider. The design

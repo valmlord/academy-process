@@ -2721,6 +2721,28 @@ walk draws, plus the walk to click before returning. When acceptance notes are r
 of design/ for inbound cites to the old AC numbers and state ids, remapped in the same pass. Every fix brief asks for
 the decision x restatement table and the next-step walk, from round 1.
 
+### 2026-12-22: The tier was set from the issue label, and a re-tier left a parked state (#354)
+The issue carried `tier:task`, so I ran `init TASK 354` before the researcher sized it. The researcher counted about
+200 lines in 4 files (most of it tests), which is PROJECT. The pipeline has no re-tier command, so I ran `pause` and
+`init PROJECT 354`; the phases are the same, but the paused TASK state stays parked in the worktree until Stepan's
+sync removes it. The issue's own scope (six key-format tests, four split limit tests, an ADR amendment) already made
+the test lines alone exceed 100.
+Rule: for an issue that lists its tests by name, count them before `init` and pick the tier from the total including
+test lines, not from the `tier:` label. If a re-tier is still needed, say in the notes and the PR body that a parked
+state of the old tier is left for the sync.
+
+### 2026-12-22: My architect brief recommended a library-wide option before anyone checked its scope and types (#479)
+The first #479 architect brief recommended `closeTimeout` on the ws server as "the smallest fix". The researcher had
+already written that it applies to every close, not only the shutdown, but I read that as harmless. judge_design
+round 1 failed on it twice: `@types/ws` 8.18.2 does not type the option (TS2353), and a server-wide bound turns a
+slow 4001/4000 peer into a 1006 drop that the browser retries, so a taken-over tab grabs the session back and an
+exited shell reopens. Round 2 moved to a shutdown-only unref'd terminate timer and passed. Round 3 was spent on a
+tester grep scoped to the whole package, which matched existing Russian grader strings.
+Rule: before recommending a fix in a brief, check two things myself: whether the option is in the installed type
+definitions (grep the .d.ts), and which code paths besides the bug's own it changes (every close code, not only the
+one in the issue). Prefer the option scoped to the failing path. Scope any "prints nothing" check in a tester
+procedure to the files the change touches, and dry-run it on the base before judge_design.
+
 ### 2026-12-22: Four design rounds on the commit series, and two e2e breaks no typecheck could see (#530)
 judge_design went 1/3, 1/3, 2/3, 3/3. After round 1 (a context provider that missed the header Sheet) every failure was
 the commit series or the test plan: a deletion one commit ahead of its last importer, a reshaped type a kept test still

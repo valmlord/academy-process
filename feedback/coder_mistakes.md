@@ -719,6 +719,14 @@ while those caps add up to 30 + 15 + 1 + 5 + 20 = 71 s; it holds only for a PUT 
 Rule: After cutting or moving an ADR text, grep src/ and test/ for every citation of it (`rg 'ADR-000N item M as
 amended by #<n>'`) and repoint each; a comment that claims a sum under a bound adds the actual constants.
 
+### 2026-12-22: Test comment renamed the design's `wsHandler` to "the route's handler", which is false (#479, judge_code round 1, architecture)
+Design section 4 says ws writes the 101 before `wsHandler` runs. drain.test.ts:338 says "before the route's handler
+runs". The route declares both `handler` (the 404 for a plain GET, never run for an upgrade) and `wsHandler`, and
+@fastify/websocket replaces `handler` with a wrapper that calls `wss.handleUpgrade`, which writes the 101 (index.js:194-198).
+So under either reading of "the route's handler" the 101 is written during it, not before it.
+Rule: When a comment names a callback of a library-wrapped route, use the property name the code uses (`wsHandler`), and
+copy the design's identifier instead of paraphrasing it.
+
 ### 2026-12-22: The shared Sheet's comment kept a focus claim the coder had disproved one file over (#530, judge_code round 1, architecture)
 `components/ui/sheet.tsx:13-14` says the close button is "last in DOM so Radix's auto-focus lands on the first
 link". Radix FocusScope auto-focus runs `focusFirst(removeLinks(...))`, so it skips links and lands on the close
