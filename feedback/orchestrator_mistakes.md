@@ -2743,6 +2743,22 @@ definitions (grep the .d.ts), and which code paths besides the bug's own it chan
 one in the issue). Prefer the option scoped to the failing path. Scope any "prints nothing" check in a tester
 procedure to the files the change touches, and dry-run it on the base before judge_design.
 
+### 2026-12-22: Four design rounds on the commit series, and two e2e breaks no typecheck could see (#530)
+judge_design went 1/3, 1/3, 2/3, 3/3. After round 1 (a context provider that missed the header Sheet) every failure was
+the commit series or the test plan: a deletion one commit ahead of its last importer, a reshaped type a kept test still
+asserted, then a unit helper that took "the only banner button" while the new commits add two. Collapsing the series
+into coarse commits by layer, with my own file-import grep of every deleted file and symbol, ended the first class;
+the last needed a grep for unnamed queries in the region a change adds controls to. In the coder phase the pages commit
+typechecked and passed unit tests but Playwright listed 0 tests (specs imported text helpers from modules that import
+next/link), and the first stack run failed on a handover sampler that counted only header links while "Главная" moved
+to the sidebar. The process worktree of the reused folder was also still on a merged task's branch; a no-track
+`switch -c` from origin/main let init pass.
+Rule: for a UI change that deletes or reshapes shared code, the first architect brief asks for coarse commits by layer
+and an importer list per deleted file and symbol (unit, e2e and test helpers included), and for a grep of every test
+query that picks an unnamed control from a region the change adds controls to. The per-commit check also runs
+`playwright test --list` and fails on 0 tests. When a nav link moves between landmarks, the brief names every e2e
+helper that filters links by landmark.
+
 ### 2026-12-22: A reconcile task took three judge_design rounds on missed acceptance lines, and one PASS was not recorded (#536)
 #536 matched the design to what #530 built (11 items, all "design follows app"). judge_design went 1/3, 1/3, 3/3. Every
 FAIL was the same class: a new state (a course that cannot be read, no Card, loading) made an older line wrong, and
