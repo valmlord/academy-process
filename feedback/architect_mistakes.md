@@ -8321,3 +8321,40 @@ change, and the tester must send a correct change back to the orchestrator. biom
 lint` stays green and never showed it. The line was in rounds 1-3 and no round ran it on the base commit.
 Rule: Run every success-line command of the verification plan on the base commit first; a check meant for new lines is
 scoped to the diff (`git diff -U0 | grep '^+' | awk 'length > 101'`) or names the pre-existing hits it allows.
+
+### 2026-12-22: Moved a parameter before a defaulted one and dictated a base run that then times out (#481, judge_design round 1, architecture)
+K8 puts `signal` before `timeoutMs` in `runShellSweep` and changes shell-sweep.test.ts:155 to pass
+`undefined, SHORT_TIMEOUT_MS`. Step 4 swaps src to b64c495 and keeps the tests, so the base reads `undefined` as
+`timeoutMs`, takes the 6 s default and the test hits vitest's 5 s timeout, against the design's own
+"grep -c 'Test timed out' prints 0". U-engine-abort (nine 1 s rows) and a runtime-abort test that constructs the
+new error class have the same blind spot: fix tests run against base sources.
+Rule: For every test line a design changes or adds, run it in your head against the base sources (old signatures,
+missing exports, defaults) and check it fails by assertion within the runner's timeout.
+
+### 2026-12-22: Tester procedure left out the integration suite for an adapter change to the SIGTERM path (#481, judge_design round 1, operations)
+The design changes `call()` in src/docker/engine.ts (every Docker call) and main.ts's `shutdown`, but section 9
+runs only unit, typecheck, lint and scratch harnesses. CI's db job runs `pnpm test:integration`, whose
+main.int.test.ts (I-main, I-main-sigterm) and shell-sweep.int.test.ts (I-main-sweep) spawn dist/main.js against
+real Docker and assert exit 0 after SIGTERM: exactly the path this fix edits. tester.md step 5 asks for it when
+adapters change.
+Rule: When a design touches a Docker or DB adapter or main.ts, its tester procedure builds and runs that package's
+`test:integration` and names the tests that cover the changed path.
+
+### 2026-12-22: Abort log lines drop the workspace id that the replaced warn carried (#481, judge_design round 1, operations)
+Section 3 rethrows `OperationAbortedError` out of `#idleStop`, the reconcile per-container catch and
+`sweepWorkspace`, so the only line is the pass wrapper's `aborted at <operation>`, e.g. `idle sweep: aborted at
+stop container`. Engine operation strings carry no id, while base logged `idle stop failed: <id>`. After a
+shutdown the operator cannot tell which container may still be stopping or running.
+Rule: When an error is rethrown past the catch that knew the entity, the line that finally logs it still names
+the entity (workspace or container id).
+
+### 2026-12-22: Integration step's test-name check cannot pass as written (#481, judge_design round 2, operations)
+Section 9 step 7 expects `grep -E 'I-main:|I-main-sigterm|I-main-sweep' S/int-fix.log` to show the three tests
+passed, but `pnpm --filter @academy/workspace test:integration` uses vitest's default reporter, which in a piped run
+prints file and test counts only (the design's own `S/int-base-full.log` has no test name). The fallback "append
+`--reporter=verbose` after `--`" is silently dropped: pnpm forwards the literal `--` and vitest ignores everything
+after it (measured: `test:integration -- --reporter=verbose <2 files>` ran all 19 files in 235 s with no names).
+`pnpm --filter @academy/workspace test:integration --reporter=verbose` (no `--`) prints the names (measured, 15 s
+with the two files).
+Rule: Every expected output a procedure greps for is checked against a real log produced by that exact command,
+including the fallback flags.

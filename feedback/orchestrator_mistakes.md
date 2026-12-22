@@ -2809,3 +2809,18 @@ failed on a whole-file width check that a pre-existing 101-char line already tri
 Rule: before judge_design of a timeout change, check how a per-test value combines with every gate flag (read the
 runner's source), run the formatter over the exact dictated diff applied to a scratch copy, run every success line
 of the design's checks on the base commit, and brief the architect that a timed-out run is only a lower bound.
+
+### 2026-12-22: Two design rounds spent on tester commands nobody had run as written, and a TASK that was PROJECT-sized (#481)
+judge_design went 1/3, 2/3, 3/3. The architecture itself passed every round; each failure was the test procedure. Round 1:
+a parameter reorder in `runShellSweep` made the planned base-red run hit vitest's 5 s timeout, and no step ran the
+integration suite although `call()` in engine.ts (every Docker request) and `shutdown` changed. Round 2: step 7 piped the
+default reporter (no test names) and its fallback `-- --reporter=verbose` is dropped by pnpm with the file filters. My
+brief had asked for dry runs "of every command you can", and the architect dry-ran the base suite but not the base-red
+run with the new tests swapped in, nor the integration greps. The parent brief also said TASK, and I ran `init TASK`
+before sizing; the design came to about +157/-66 src in 10 files (PROJECT by the table). I kept TASK because the phases
+are identical and a re-tier only leaves a parked state; the PR body says so.
+Rule: when a fix changes a path every request goes through (an engine `call()`, a shutdown handler), the first architect
+brief names the integration suite as a tester step. The brief asks the architect to run every tester command exactly as
+written, including the base-red run with the new tests in place and each grep against the log it will read, and to
+attach the outputs. For a bug fix that threads a parameter through a port, the adapter and an engine, count those layers
+before `init` and pick PROJECT when they exceed three files.
