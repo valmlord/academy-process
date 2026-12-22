@@ -7999,3 +7999,11 @@ branch) and separately requires `ready` lessons to declare it. ADR-0015 item 5 (
 text and the I1 coder could move the cap inside the ready branch.
 Rule: When a design moves a rule between documents, list each clause with its scope (status, kind) before and after,
 and keep two clauses with different scopes as two sentences.
+
+### 2026-12-22: Red-proof command passed a literal `--` to vitest and ran the whole web suite (#464, judge_design round 1, operations)
+Section 5 told the tester to run `pnpm --filter @academy/web test -- components/lesson`. pnpm 10 forwards the `--`, so the
+script runs `vitest run -- components/lesson`, the path filter is ignored and all 158 files run. On the worktree that
+meant 4 unrelated red files (missing `nodemailer` in a stale install, a load-sensitive U-cr-inactivity timing test), so
+the proof's "CT-name-8 red, every other test green" could not be read. `pnpm --filter @academy/web test components/lesson`
+runs `vitest run components/lesson`: 11 files, 141 tests.
+Rule: Every test command a design hands to the tester is run once as written and its echoed command line and file count are checked.

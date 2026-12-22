@@ -2720,3 +2720,11 @@ Rule: when pages form one walk (lesson steps), the first author brief names one 
 walk draws, plus the walk to click before returning. When acceptance notes are rewritten, the brief asks for a grep
 of design/ for inbound cites to the old AC numbers and state ids, remapped in the same pass. Every fix brief asks for
 the decision x restatement table and the next-step walk, from round 1.
+
+### 2026-12-22: I forwarded a researcher's test command with a `--` pass-through, and it cost a design round (#464)
+The researcher gave `pnpm --filter @academy/web test -- components/lesson` and I put it into the architect brief
+unchanged. pnpm 10 passes `--` through, so vitest ignored the path and ran the whole web suite with unrelated reds;
+operations failed judge_design round 1 on it. Separately, the worktree's `.claude/` was still on an older task's empty
+process branch, so `init` refused until `git -C .claude switch -c <task branch>` created the branch in place.
+Rule: a filtered vitest command in a brief is `pnpm --filter <pkg> test <path>` with no `--`, and I run it once
+myself before the brief names it. Before `init` in a reused worktree, check `git -C .claude branch --show-current`.
