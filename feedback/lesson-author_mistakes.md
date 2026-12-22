@@ -241,3 +241,15 @@ only the premise; the fix is the course's own inference.
 Rule: Before you widen a source sentence into "no X", "only Y" or "the docs advise", grep the API docs for the
 opposite. Keep the SDK or row qualifier that a quote carries, and name the page each quote really comes from. Label
 your own inferences as course inferences, not vendor guidance.
+
+### 2026-12-22: Quiz explanation called Snowball "препринт без рецензии" though it is listed as accepted at a workshop (#353, judge_content round 2, accuracy)
+
+03/05 quiz.yaml:76 (what-sources-support) added "Snowball это препринт без рецензии". The arXiv Comments say "accepted
+at the FAGEN Workshop (Failure Modes in Agentic AI), ICML 2026", the FAGEN site runs a submission portal with a deadline
+and "notifications by May 25", and the ICML 2026 virtual page of the workshop lists the paper with an OpenReview forum.
+So it went through the workshop's selection; "non-archival" says only that the venue does not publish proceedings, not
+that nothing was reviewed. Whether and how it was refereed is not verifiable, so "без рецензии" asserts what no source
+says and is most likely false. The theory's own caveat ("препринт, а не рецензируемая статья", journal-ref absent) is the
+true version.
+Rule: Do not turn "non-archival" or "no journal-ref" into "not reviewed". State the publication status the sources give
+(arXiv preprint; acceptance at a non-archival workshop claimed by the authors) and nothing about review they do not state.
