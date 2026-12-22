@@ -718,3 +718,12 @@ doc says a red run's worst case "(PUT, the entered wait, the held caps and this)
 while those caps add up to 30 + 15 + 1 + 5 + 20 = 71 s; it holds only for a PUT and an entered wait as measured.
 Rule: After cutting or moving an ADR text, grep src/ and test/ for every citation of it (`rg 'ADR-000N item M as
 amended by #<n>'`) and repoint each; a comment that claims a sum under a bound adds the actual constants.
+
+### 2026-12-22: The shared Sheet's comment kept a focus claim the coder had disproved one file over (#530, judge_code round 1, architecture)
+`components/ui/sheet.tsx:13-14` says the close button is "last in DOM so Radix's auto-focus lands on the first
+link". Radix FocusScope auto-focus runs `focusFirst(removeLinks(...))`, so it skips links and lands on the close
+button wherever it sits. The coder found this and wrote it in `components/frame/menu-sheet.tsx:18-19`, which works
+around it with `onOpenAutoFocus`, but left the false claim in the primitive. The primitive is the shared API #531
+imports for its own Sheet, so a reader of `sheet.tsx` is told focus goes to a link and gets the close button.
+Rule: When a library behaviour you measured contradicts a comment or design claim, fix every comment that states the
+claim (grep the claim's words across the diff), above all in shared primitives another task imports.

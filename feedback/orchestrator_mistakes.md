@@ -2720,3 +2720,19 @@ Rule: when pages form one walk (lesson steps), the first author brief names one 
 walk draws, plus the walk to click before returning. When acceptance notes are rewritten, the brief asks for a grep
 of design/ for inbound cites to the old AC numbers and state ids, remapped in the same pass. Every fix brief asks for
 the decision x restatement table and the next-step walk, from round 1.
+
+### 2026-12-22: Four design rounds on the commit series, and two e2e breaks no typecheck could see (#530)
+judge_design went 1/3, 1/3, 2/3, 3/3. After round 1 (a context provider that missed the header Sheet) every failure was
+the commit series or the test plan: a deletion one commit ahead of its last importer, a reshaped type a kept test still
+asserted, then a unit helper that took "the only banner button" while the new commits add two. Collapsing the series
+into coarse commits by layer, with my own file-import grep of every deleted file and symbol, ended the first class;
+the last needed a grep for unnamed queries in the region a change adds controls to. In the coder phase the pages commit
+typechecked and passed unit tests but Playwright listed 0 tests (specs imported text helpers from modules that import
+next/link), and the first stack run failed on a handover sampler that counted only header links while "Главная" moved
+to the sidebar. The process worktree of the reused folder was also still on a merged task's branch; a no-track
+`switch -c` from origin/main let init pass.
+Rule: for a UI change that deletes or reshapes shared code, the first architect brief asks for coarse commits by layer
+and an importer list per deleted file and symbol (unit, e2e and test helpers included), and for a grep of every test
+query that picks an unnamed control from a region the change adds controls to. The per-commit check also runs
+`playwright test --list` and fails on 0 tests. When a nav link moves between landmarks, the brief names every e2e
+helper that filters links by landmark.
