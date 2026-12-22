@@ -2799,3 +2799,15 @@ is "a step gives up", ask the architect from round 1 for one rule split by the f
 with every residual derived from it. Keep tester checks free of file lists passed to a command (list and count
 instead), dry-run every tester block in the zsh Bash tool with 0, 1 and 2+ inputs, and use `mv` instead of `rm` in
 any `bash -c` block.
+
+### 2026-12-22: I spawned the researcher while the pipeline was still at init (#407)
+After `init PROJECT 407` I spawned dev/researcher.md at once and advanced `researcher` and `architect` back to back
+only when it returned, so the state shows a 3 s researcher phase. The architecture judge flagged it in judge_design r1.
+Rule: advance to a phase before spawning its role, never after; check `status` shows the phase first.
+
+### 2026-12-22: main gained a capped e2e step during the task, and the merged comment sum went false (#407)
+I fetched main only at the commit phase. #558 had meanwhile added "lesson_progress visible again" (2 min cap) to the
+e2e job, so after the merge the dictated ci.yml comments ("72.75 in all") were 2 min short, and the pipeline allows
+no way back from commit to coder; the fix went into a HOTFIX pipeline on the same branch.
+Rule (restating #106): `git fetch` and compare origin/main with the base before the coder and before the tester; when
+the design dictates a sum over ci.yml steps, re-sum it from the merged file before `commit`.

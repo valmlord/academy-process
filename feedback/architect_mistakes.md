@@ -7478,6 +7478,16 @@ Rule: Apply the dictated change to a scratch copy and run every tester check lit
 handing the design over; an issue comment with figures names the base sha, stack command, each hold's mechanism, the
 load per item, and carries any non-shipped patch inline.
 
+### 2026-12-22: K2 isolation probe targets a hard-coded grader path the uid row never ties to the real grader (#407, judge_design round 1, security)
+Design 5 K2 step 4 matches only the suffix `checks/h[o]ld-check[.]sh` in `/proc/*/cmdline` and reads the uid; step 5
+then probes the literal `/workspace/.academy-grader/2000/checks`. Section 12 claims the match "rules out a probe against
+a slot that is not the grader's", but nothing ties the probed path to the path the grader actually runs from. If the
+scratch root or the checks dir moves (`GRADER_SCRATCH_ROOT`, `CHECK_SCRIPT`'s `d=`) to a place uid 1000 can read, the
+probe hits a non-existent path, `ls` and `cat` both fail, and the row `probe-denied-unread` passes while the real checks
+dir is readable: the guard reports isolation exactly when it is gone. Absent and denied give the same exit code.
+Rule: An isolation probe reads the protected path from the live object it protects (the grader's own cmdline or
+environment) or matches the full path in the oracle, so a moved target fails the test instead of passing as "denied".
+
 ### 2026-12-15: Issue comment and design sentences copied from research without recomputing them from the JSONL (#449, judge_design round 1, architecture)
 Recomputed from the raw JSONL: the announcer changed in the first dashboard frame in 15 of 18 held1s runs, not 18 (3
 in the next frame, 1-12 ms later); after "Повторить" the shipped build sent only a full prefetch (2/2), not "a segment
@@ -8266,3 +8276,30 @@ with "No such file or directory", and a Russian line in either file is never rep
 says nothing about exit 2. The command came from the round-2 operations finding and was adopted as it was.
 Rule: A file list in a tester command is passed NUL-separated (`git ls-files -z ... | xargs -0 rg`) or the command runs
 under `bash -c`. Test it in the tester's real shell with 0, 1 and 2+ files, one name with a space.
+
+### 2026-12-22: Key decision claimed the grader match "proves the checks dir exists at probe time" for a path it never matched (#407, judge_design round 1, architecture)
+Section 12 justifies K2 step 4 with "path match on `checks/hold-check.sh` ... proves the checks dir exists at probe time
+and rules out a probe against a slot that is not the grader's". The match is on a suffix, and step 5 probes the literal
+`/workspace/.academy-grader/2000/checks`; the grader's real cmdline holds the full path
+(`CHECK_SCRIPT` `d="$s/checks"`, `s="/workspace/.academy-grader/$u"`), which the design never compares. A moved scratch
+root makes both probe halves fail with ENOENT, which prints the same `probe-denied-unread` as EACCES, so K2 cannot go red
+on the case it exists for. Same defect the security judge recorded above, found independently from the "can the spec
+fail" side.
+Rule: Before a design says a step "proves" a precondition of a later step, name the exact value the later step uses and
+show where the earlier step's oracle contains it; a suffix match proves nothing about the prefix.
+
+### 2026-12-22: Job timeout sum added two step caps to a figure that counts capped steps only (#407, judge_design round 1, operations)
+Section 6 kept `timeout-minutes: 75` with "59.75 + 3 + 10 = 72.75 < 75". The 59.75 of ci.yml:281-284 is the sum of step
+caps on the cache-miss path; it leaves out every uncapped step, which took about 8.5 min in run 51093452416
+(`pnpm test:e2e` 318 s, `compose up --build` 74 s, playwright install 20 s, course-unreadable 21 s, service-down 11 s,
+several-courses 14 s, web recreate 10 s, others). With the two new caps the same path is about 81 min, so the job can
+be cancelled first and the `if: failure()` artifact steps do not run. The ci.yml:165-166 and :281-284 comments, which
+list the caps "59.75 in all", were left as they are and become false with the new steps.
+Rule: A job timeout argument adds the new caps to the existing cap list and the measured time of every uncapped step,
+and the design edits every ci.yml comment that enumerates the caps.
+
+### 2026-12-22: Tester language check fails on the design's own K1 title and diffs against a moving origin/main (#407, judge_design round 1, operations)
+Section 15's last static line must print nothing, but section 5 dictates the K1 title with "Время вышло", which that
+line prints. It also uses `git diff origin/main`, which after a fetch turns main's later edits into `+` lines (the
+#343 judge entry). A correct implementation fails the tester's own pass rule.
+Rule: Run every tester check of the design against the design's own dictated text, and diff with `--merge-base`.
