@@ -45,3 +45,11 @@ lock.ts`), which chains each task on the key's tail, so a task queued first runs
 chain into the residuals and the ADR text.
 Rule: When a finding says one task gets a lock before another, read the lock's implementation and state its
 ordering guarantee with file:line.
+
+### 2026-12-05: Quiz-order inventory covered theory.md only, missed the task.md step lists (#224)
+R7 listed seven theory.md lines that put the quiz after the practice, but not the task.md lines that do the same:
+"Пройдите квиз" as the last work step (03/04:61, 03/05:44, 05/05:26) and the time budgets that list "квиз: около 10
+минут" after the practice items (03/01:11, 03/04:10, 03/05:11, 05/01:10, 05/05:10). Under the gate task.md is shown
+only after the quiz is finished, so these lines become wrong, and the design sized the migration from R7.
+Rule: When a decision changes the order of lesson parts, grep every learner-facing file (theory.md and task.md) of
+every affected lesson for the moved part, not only the file where the order was first noticed.
