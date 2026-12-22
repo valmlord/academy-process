@@ -1572,3 +1572,10 @@ what NOT to build) in round 1, not only for presence.
 Round 1 checked F31's new keyboard sentence only for the unreadable-row case and passed it; it never put the root
 error state against "or on `main` itself when no row has a link", where the app lands on "Повторить".
 Rule: For every new keyboard or focus sentence, walk it through each error and empty state of the same flow.
+
+### 2026-12-22: Round 2 proposed a step 8 command tested only with zero untracked files (#542, judge_design round 3, operations)
+My round-2 fix for the language check put `$(git ls-files --others ...)` into an unquoted `$u`. I checked it in the
+empty case only. The tester's shell is zsh, which does not split `$u`, so two or more untracked files make rg exit 2
+and the scan never runs. The architect copied the command and round 3 had to fail it.
+Rule: A command proposed in a finding is run in the tester's shell (zsh here) with 0, 1 and 2+ inputs, one name with a
+space, before it goes in the report.
