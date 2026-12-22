@@ -8266,3 +8266,12 @@ with "No such file or directory", and a Russian line in either file is never rep
 says nothing about exit 2. The command came from the round-2 operations finding and was adopted as it was.
 Rule: A file list in a tester command is passed NUL-separated (`git ls-files -z ... | xargs -0 rg`) or the command runs
 under `bash -c`. Test it in the tester's real shell with 0, 1 and 2+ files, one name with a space.
+
+### 2026-12-22: Dictated comment named a config flag as enough to send a Full prefetch (#489, judge_design round 1, architecture)
+Design 1.1 dictated "only prefetch={true}, a FULL router.prefetch or experimental dynamicOnHover sends one" and cited
+links.js:245 as "only under process.env.__NEXT_DYNAMIC_ON_HOVER". The guard at links.js:243 is
+`process.env.__NEXT_DYNAMIC_ON_HOVER && unstable_upgradeToDynamicPrefetch`, and link.js:324/340 pass that argument only
+from a Link's `unstable_dynamicOnHover === true`. The flag alone upgrades no hover, so the comment lists a necessary
+condition as a trigger next to two sufficient ones.
+Rule: For every "X sends/does Y" a dictated comment states, read the whole condition at the cited line and every
+caller's argument to it, and name all the conditions that must hold together.
