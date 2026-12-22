@@ -1579,3 +1579,10 @@ empty case only. The tester's shell is zsh, which does not split `$u`, so two or
 and the scan never runs. The architect copied the command and round 3 had to fail it.
 Rule: A command proposed in a finding is run in the tester's shell (zsh here) with 0, 1 and 2+ inputs, one name with a
 space, before it goes in the report.
+
+### 2026-12-22: Round 1 A1 named the stage's shell and config comments but not README.md (#543, judge_design round 2, architecture)
+My round-1 A1 listed ci.yml, isolated-stack.sh and playwright.config.ts as the comments the gated stage change makes
+false. README.md:171-173 (what E2E_COURSE_UNREADABLE does) and :260-263 (the isolated-stack --e2e lines) are in the same
+class and were not named, so revision 2 fixed exactly my list and missed them.
+Rule: For a "stale description" finding, grep the whole repository (README and docs included) for the stage's switch and
+spec names and list every hit, not the first files that come to mind.
