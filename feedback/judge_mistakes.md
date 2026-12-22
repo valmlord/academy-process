@@ -1597,3 +1597,10 @@ false. README.md:171-173 (what E2E_COURSE_UNREADABLE does) and :260-263 (the iso
 class and were not named, so revision 2 fixed exactly my list and missed them.
 Rule: For a "stale description" finding, grep the whole repository (README and docs included) for the stage's switch and
 spec names and list every hit, not the first files that come to mind.
+
+### 2026-12-23: Round 1 checked PL1's count for action queueing but not for prefetches of the same path (#563, judge_design round 2, operations)
+Round 1 failed PL1 because queued server actions hide during the hold, but did not ask what else hits the held path. A
+refresh re-prefetches visible links, the rail's self link included, and `isRefreshOf` counts those as refreshes, so
+round 2 had to raise it on the reworked step 7.
+Rule: When a finding touches a request counter, enumerate every request class the counter's predicate matches before
+proposing the fix.

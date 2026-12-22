@@ -102,3 +102,11 @@ promise evidence nobody can read.
 Rule: Before deferring any evidence to CI, grep .github/workflows for the spec file and the switch it needs, and name
 the exact CI step that produces it; if none does, say the evidence is missing and how to get it (a local run once
 Docker builds), not "CI".
+
+## 2026-12-23: dark app shots caught buttons mid colour transition (#563, judge_code round 3)
+What happened: the shot helper switched the theme to dark and took the screenshot at once. Buttons have a 150 ms
+background-colour transition (components/ui/button.tsx), so the dark shots showed light fills with dark-scheme text.
+The judge accepted it as an evidence gap, not a product defect, but the dark shots did not show the real button fills.
+Rule: after switching the colour scheme or theme for a shot, wait for transitions to settle (or emulate
+prefers-reduced-motion / disable transitions for the shot) before taking it, and check one computed background
+against the dark token before trusting the set.
