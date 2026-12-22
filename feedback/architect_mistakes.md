@@ -8559,3 +8559,31 @@ command" and retry the pair every 10 minutes: the redirect refuses the existing 
 retry prints `exit=1` over the old STOP log (measured in bash and zsh).
 Rule: A pass/fail pattern for a script's log is checked against a real log of a passing run (here the script's own
 `<PREFIX> FAIL ` / `<PREFIX> RESULT OK` lines), and a log written with noclobber gets a new name per attempt.
+
+### 2026-12-22: A file swap/restore procedure whose guards print but do not stop (#492, judge_design round 1, security)
+Design 5.3 saved machine.ts to `$SCRATCH/492-machine.fixed.ts` with `cp -n`, then overwrote it with the base. Its guards
+(`test ! -e ... && echo SAVE-OK`, `cmp ... && echo SAVED`) only print: run as one block, a stale copy from an earlier run
+or an unset `$SCRATCH` (`cp` to `/492-machine.fixed.ts` fails) still lets `git show >| "$F"` run, and the restore puts the
+stale copy (or nothing) back. Measured in a scratch repo: the fix was replaced by the stale file and `RESTORED-OK` was
+printed. The design's own mutation step reuses the same save path, so its guard trips on the second use by construction.
+Rule: A procedure that overwrites an uncommitted file aborts on a failed guard (`set -eu`, `: "${SCRATCH:?}"`, `|| exit 1`
+before the overwrite), uses a fresh save path per swap, and is run once in a scratch repo with a stale copy and an unset
+variable before it goes in the design.
+
+### 2026-12-22: The red-run swap overwrote the fix after its own save guard failed (#492, judge_design round 1, operations)
+Design 5.3 wrote "no SAVE-OK: stop" and "no SAVED" as comments, but every line ran unconditionally, so the `git show`
+swap ran anyway. Simulated in zsh: with SCRATCH empty the uncommitted fix was replaced by base and nothing restored it;
+with a stale copy from an earlier run the restore printed `restored=1` and `RESTORED-OK` over the older content. The
+mutation step then reused "the same guarded steps", whose guard stops by design once the copy exists, and the green
+rerun reused 492-green-1.log, which `tee` truncates (noclobber does not cover tee) before the counts are compared.
+Rule: A destructive step in a tester block runs only through `&&` from the check that makes it safe (or `set -e` with
+`${SCRATCH:?}`), each run writes its own log and save file name, and the block is simulated once with the guard failing.
+
+### 2026-12-22: A new code comment cites a spec row for more than the row says (#492, judge_design round 1, architecture)
+Comment C2 says "checks.md B30 counts the attach read as a re-read". B30 names only the read after a 409 attach (B5-B7)
+and the read after a held reconnect (B13). The attach read after a `started` answer (B4), the one BL9k tests on a page
+with a known baseline, is named by B29 ("the read after a start answer"), and B29 applies only after B28. Section 2a
+quoted B30 precisely; the comment shortened it into a claim the row does not make, so a reader who checks B30 finds the
+justification missing for the very case the scope decision adds.
+Rule: A comment that cites a spec row says only what that row says; when the rule rests on several rows, name each row
+with the case it covers, and check the comment against the row text, not against the design's own summary of it.
