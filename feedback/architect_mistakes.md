@@ -8596,3 +8596,11 @@ Section 15's last static line must print nothing, but section 5 dictates the K1 
 line prints. It also uses `git diff origin/main`, which after a fetch turns main's later edits into `+` lines (the
 #343 judge entry). A correct implementation fails the tester's own pass rule.
 Rule: Run every tester check of the design against the design's own dictated text, and diff with `--merge-base`.
+
+### 2026-12-23: Run plan falls back to t32 but greps only `^T31` (#467, judge_design round 1, operations)
+Section 11.3 says to rerun with t32 when the log has `T31 STOP`, then judges the run by `grep -c '^T31 RESULT OK'` and
+`grep '^T31 FAIL '`. isolated-stack.sh prints its lines with `PREFIX=$(printf '%s' "$run" | tr a-z A-Z)` (:68), so a
+green t32 run has no `T31 RESULT OK` line and the pass rule reports it red; run B's expectations name `T31` only. With
+several worktree sessions sharing t31 and t32, the fallback path is a likely one.
+Rule: Every log pattern in a run plan uses the run's own prefix (`<PREFIX>` = the run name upper-cased), on every
+fallback path the plan offers.
