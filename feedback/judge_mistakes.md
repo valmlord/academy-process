@@ -1567,3 +1567,8 @@ missing connect doc and catch comment but did not read (a) against F9 and sectio
 miss the pid file and leave the shell running. The #156 entry above is exactly this rule; round 2 had to raise it.
 Rule: In judge_design, read each dictated comment sentence against every residual row of the same design (failure modes,
 what NOT to build) in round 1, not only for presence.
+
+### 2026-12-22: Round 1 passed an F31 `F6` landing that skips the root error (#536, judge_design round 2, usability)
+Round 1 checked F31's new keyboard sentence only for the unreadable-row case and passed it; it never put the root
+error state against "or on `main` itself when no row has a link", where the app lands on "Повторить".
+Rule: For every new keyboard or focus sentence, walk it through each error and empty state of the same flow.
