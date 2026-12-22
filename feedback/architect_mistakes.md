@@ -8678,3 +8678,13 @@ writes every chunk. The green main run 51084809423 (4b4351d) has 60 `scanned ...
 `pnpm test:e2e` step log. So the PR evidence the design gave up on is in the CI log.
 Rule: A claim about what a tool prints in CI is checked in the installed tool's source or in a real CI job log
 (`gh run view <id> --log | grep`) before it goes in a design, never read off the config.
+
+### 2026-12-23: Tester procedure skipped the lesson-schema build and ran isolated-stack.sh in a tree with no .git (#372, judge_design round 1, operations)
+Section 8 steps 2-4 run `pnpm --filter @academy/web test` and vitest on six files in a worktree where
+packages/lesson-schema/dist does not exist (git-ignored, built only by turbo's ^build); course-pages.test.tsx fails to
+load with `Failed to resolve import "@academy/lesson-schema/schema"`, so the red set and "PG2/PG4 still pass" cannot
+come out as written. Step 5 runs isolated-stack.sh in a `git archive | tar -x` export, and the script's line 71
+(`git rev-parse --show-toplevel` under `set -euo pipefail`) exits 128 there before any stage. The step also gated a
+shared slot on `docker compose ls`, which showed neither t31 nor t32 while both were held by other sessions.
+Rule: Every command of a tester procedure is run once in the target tree (fresh worktree, archive export) before the
+design is handed in; a shared slot is used only when the orchestrator assigns it, never by a self-check.

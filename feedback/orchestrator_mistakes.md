@@ -2892,3 +2892,13 @@ on both new branches, since a task branch must not track `main`.
 Rule: in a reused worktree, first run `pipeline-advance.sh worktrees "<path>"` and check
 `rev-list --count origin/main..HEAD` in `.claude/` is 0; only then cut the new process branch from `origin/main`,
 unset its upstream, and init. Any finding or a nonzero count: stop and ask Stepan.
+
+### 2026-12-23: A judge_design round-2 vote was never recorded, and the gate let the round through (#372)
+Round 1 was security PASS, architecture PASS, operations FAIL. In round 2 all three judges were spawned in one
+message and all three returned PASS, but `judge_votes` holds no round-2 architecture vote (agent a4d5653686c9886e7);
+only security and operations were recorded. The phase still advanced, so the gate most likely counted
+architecture's round-1 PASS. The code judge caught it reading the state, not me. The round-2 PASS was real (its
+report is in the transcript), so the result stands, but the gate did not prove it.
+Rule: after every judge round, before advancing, read `pipeline-advance.sh status` and check that each judge of
+this round has a vote with this round's agent id; if one is missing, say so in the PR body. The gate itself
+(votes keyed by agent, not by round) is a PIPELINE fix for Stepan.
