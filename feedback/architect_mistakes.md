@@ -8266,3 +8266,85 @@ with "No such file or directory", and a Russian line in either file is never rep
 says nothing about exit 2. The command came from the round-2 operations finding and was adopted as it was.
 Rule: A file list in a tester command is passed NUL-separated (`git ls-files -z ... | xargs -0 rg`) or the command runs
 under `bash -c`. Test it in the tester's real shell with 0, 1 and 2+ files, one name with a space.
+
+### 2026-12-22: Accepted a leak-scan coverage loss on a false claim about layer 1, and left the chunk loss unmeasured (#205, judge_design round 1, security)
+Design 3.1 accepted that leak.spec stops scanning practice-page action answers "because the unit scan in
+apps/web/test/fragment-scan.ts covers served strings by construction". fragment-scan.ts:171-173 says the opposite: its
+inventory is hand-wired, a newly composed string "is missed here until it is added (e2e still scans the real bodies)",
+and it holds no check-state strings at all. No other spec scans those answers (quiz.spec scans only page.content() for
+explanations). Design 3.3 left practice-only client chunks "unmeasured" although the no-JS HTML lists their URLs and
+the test can check whether each was captured and fetch the rest.
+Rule: Before accepting a coverage loss in a defence layer, read the other layer's own scope comment and grep every spec
+that could cover the lost surface; a loss that can be measured or closed in the same test file is measured or closed,
+not recorded as information.
+
+### 2026-12-22: "Comments that become false" left out the file header that the accepted coverage loss falsifies (#205, judge_design round 1, architecture)
+Design section 3 accepts that the practice step's action answers (and maybe its own client chunks) are no longer
+scanned, yet section 6 does not list leak.spec.ts:40-41, which says "every same-origin text body a signed-in learner
+receives on each page kind is scanned". A learner with JavaScript receives those bodies on the practice step, so the
+coder would ship a false header and nothing in the design tells him to touch it.
+Rule: When a design states a loss (section "what is lost"), grep the touched file for every "every", "all" and "each"
+claim about that scope and put each hit in the comment list with its new wording.
+
+### 2026-12-22: Tester plan assumed installed deps and a persistent shell, claimed the slot in a private folder (#205, judge_design round 1, operations)
+Section 9 starts at the build with no `pnpm install --frozen-lockfile`. The worktree has no apps/web/node_modules:
+`playwright test --list` exits 254 ("Command playwright not found"), and typecheck "passes" only as a turbo cache replay
+(FULL TURBO); with `--force` it fails TS2688. Every block uses `$S` set once, but each tester Bash call is a new shell,
+so `> $S/list.txt` writes `/list.txt` (read-only file system). The t32 claim goes to the worktree's git-ignored plans/,
+which no other session reads; the shared notes folder already holds a stale t32 claim in 205-notes.md. The green rule
+"leak tests appear as passed" has no count, so skipped tests would also show the guard at 0.
+Rule: Dry-run every non-stack block of the tester plan in a fresh shell per block in the target worktree; start with the
+install, set every variable inside each block, claim slots in the shared notes folder, and give exact pass counts.
+
+### 2026-12-22: Dictated coverage comments name "one gap" while other practice bodies are scanned nowhere (#205, judge_design round 2, security)
+Round 2 fixed the action-answer residual, but the section 6 header text says every same-origin text body a learner
+receives "is scanned ..., with one gap" (the practice action answers), and the fragment-scan.ts text says e2e scans the
+served bodies "except the practice step's server action answers". The check-run event stream
+(`/api/courses/.../attempts/<id>/events`, opened on practice mount when the initial state names a running attempt,
+lib/check-bar/machine.ts:254-256, and after every check run) is not in leak.spec's TEXT_TYPE and is never read, and
+neither are the terminal socket frames or text/css. Those gaps predate #205, but the new wording claims exclusivity, so a
+reader takes the stream as covered. This is the #121 class: a dictated "only" comment without a counter-example grep.
+Rule: Before dictating a comment that names the gaps of a scan, list every body the page kind can receive (actions, RSC,
+fetch/SSE routes, sockets, every content type) against the capture filter, and either name each unread one or drop the
+count.
+
+### 2026-12-22: Chunk coverage claimed "covered, the test fails otherwise" on a regex whose name class was left open (#205, judge_design round 2, architecture)
+Section 1 dictates "the matches of `static/chunks/<name>.js`" and a non-empty control; section 3.3 then says every chunk
+the practice HTML names is in the capture "and the test fails otherwise". The built practice manifest names
+`3v1p-ng2qfwlo.js`, `1_ewvycdf14q_.js`, `08pus-_c7gzbv.js`. A coder who writes `[a-z0-9]+` drops every name with `-` or
+`_` (the `static/chunks/` anchor fails at the `-`), the list stays non-empty from the other names, and the test is green
+with those chunks never scanned. The dictated parenthesis in the leak.spec header ("environment peek and start, terminal
+open, check-state reads") also leaves out readAgentKeyStatus, which machine.ts:491-506 posts on every mount.
+Rule: When a design's coverage claim rests on a pattern, dictate the pattern itself (bounded by delimiters, not by an
+allowlist of name characters), run it over the real build's names, and give a control that goes red when the pattern
+is too narrow, not only when it matches nothing.
+
+### 2026-12-22: Green-run greps written from the --list format, not from a real isolated-stack log (#205, judge_design round 2, operations)
+Section 9 step 5 counts `grep -E '✓.*\[chromium\] › leak\.spec\.ts:'` and expects 99. The --list output names the file
+relative to testDir (`leak.spec.ts:392`), but the list reporter in the full `pnpm test:e2e` run prints
+`[chromium] › e2e/leak.spec.ts:...` (530-e2e-final.log: 43 such lines, 0 for the design's regex), so a correct run
+reports 0 and fails. The same step expects `grep -c 'T32 OK e2e'` to be 1, but every green log also has
+`T32 OK e2e-cleanup`, so it is 2.
+Rule: Every grep in a pass rule is run against a real log of the same script (a past isolated-stack log in a scratchpad)
+before handover, and a stage name is matched whole (`grep -cx`), never as a prefix.
+
+### 2026-12-22: Round 3 fixed the header parenthesis and dictated a new closed parenthesis in the guard message (#205, judge_design round 3, architecture)
+Round 2 failed the leak.spec header for a parenthesis that read as the full list of practice actions. Round 3 put "such
+as" into the comments, but the new dictated guard message reads "a practice-page server action (peek, start,
+check-state or agent-key read) was posted (#205)", and 9.6 greps that literal, so the coder cannot reword it. The
+practice page also posts openTerminal, restartEnvironment and readEnvironmentIdle (environment-region.tsx:66) to its own
+URL, and the guard counts them. The section 1 rationale "every practice-page action (peek, start, openTerminal,
+readLessonCheckState, readAgentKeyStatus)" leaves out readEnvironmentIdle in the same way.
+Rule: When a round fixes a closed-list parenthesis, grep the whole design for every other "(a, b or c)" list in dictated
+text (comments, messages, test names, tester greps), check each one against the code's full set, and write "such as"
+or the complete set.
+
+### 2026-12-22: Section 7 stated a reporter fact from the config's reporter list, not from Playwright or a CI log (#205, judge_design round 3, operations)
+Round 3 added "GitHubReporter does not echo passing tests' stdout, so a green CI job does not show the `practice
+actions posted: 0` lines". GitHubReporter alone is silent, but in Playwright 1.64.1 createReporters
+(playwright/lib/runner/index.js:5417-5422) prepends a dot reporter when no configured reporter prints to stdio, and
+github, html and json with an outputFile all return false. With CI set that is DotReporter, whose onStdOut (:3363-3366)
+writes every chunk. The green main run 51084809423 (4b4351d) has 60 `scanned ... characters` lines in its
+`pnpm test:e2e` step log. So the PR evidence the design gave up on is in the CI log.
+Rule: A claim about what a tool prints in CI is checked in the installed tool's source or in a real CI job log
+(`gh run view <id> --log | grep`) before it goes in a design, never read off the config.

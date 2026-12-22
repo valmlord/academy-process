@@ -750,3 +750,15 @@ The step frame (p-4) and the practice box border took 34 px from the practice pa
 Rule: when a change wraps existing components in new padding or borders, recompute the width budget of every
 min-width or minmax floor inside them at the smallest supported width (320 px) and name the e2e test that guards it.
 An e2e helper that waits on a browser scheduler (requestIdleCallback, rAF) always carries a timeout.
+
+### 2026-12-22: A catch comment listed the failures it handles as two reset cases (#205, judge_code round 1, architecture)
+The onRoute fix in apps/web/e2e/leak.spec.ts:170-172 says the catch is reached when the page went away "or the fetch
+failed for good (a server action on a stale socket, or a GET whose one retry failed too)". The catch takes every
+throw of route.fetch, response.text() and route.fulfill: a server action failing for any reason, and a GET failing
+with no reset at all (refused connection, the fetch timeout), which is never retried. The helper above it is named
+`isStaleSocketReset` and justified by "a GET failing that way was never served", but it matches every
+ECONNRESET / socket hang up, including a reset after the server answered. Playwright 1.64.1 already has
+`route.fetch({ maxRetries })`, which retries exactly ECONNRESET by error code, so the 13 hand-written lines and the
+message-text match were not needed.
+Rule: A catch comment names the calls whose throws reach it and gives examples as "such as", never a closed list
+that only covers the case being fixed; before hand-writing a retry, check the library call's own options.
