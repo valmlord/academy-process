@@ -735,3 +735,10 @@ around it with `onOpenAutoFocus`, but left the false claim in the primitive. The
 imports for its own Sheet, so a reader of `sheet.tsx` is told focus goes to a link and gets the close button.
 Rule: When a library behaviour you measured contradicts a comment or design claim, fix every comment that states the
 claim (grep the claim's words across the diff), above all in shared primitives another task imports.
+
+### 2026-12-22: Public-repo trace acceptance named one of two trace artifacts (#468, judge_code, operations)
+ADR-0008's rewritten bullet accepts the uploaded Playwright traces for a public repository but covers only `e2e-report`
+("uploaded only on failure"). The `e2e-handover` job (ci.yml:657-664) uploads `apps/web/test-results` with the same
+retain-on-failure traces (playwright.config.ts:120), the same per-run seed password and cookies, as `e2e-handover-report`
+on `failure() || cancelled()`. A public reader gets that artifact too, and the ADR says nothing about it.
+Rule: When an ADR accepts a risk for an artifact, grep the workflow for every upload of the same paths and cover each one.
