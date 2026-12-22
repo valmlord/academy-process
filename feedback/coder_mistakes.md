@@ -718,3 +718,11 @@ doc says a red run's worst case "(PUT, the entered wait, the held caps and this)
 while those caps add up to 30 + 15 + 1 + 5 + 20 = 71 s; it holds only for a PUT and an entered wait as measured.
 Rule: After cutting or moving an ADR text, grep src/ and test/ for every citation of it (`rg 'ADR-000N item M as
 amended by #<n>'`) and repoint each; a comment that claims a sum under a bound adds the actual constants.
+
+### 2026-12-22: A new frame around shared components overflowed a row at 320 px (#531, found by the tester)
+The step frame (p-4) and the practice box border took 34 px from the practice pane, and the shared check row's
+`minmax(8rem,1fr)` title floor then pushed the status word 4 px past the row at 320 px. No unit test can see it
+(jsdom has no layout); only the e2e AC1 guard did, and it sat in a skipped project.
+Rule: when a change wraps existing components in new padding or borders, recompute the width budget of every
+min-width or minmax floor inside them at the smallest supported width (320 px) and name the e2e test that guards it.
+An e2e helper that waits on a browser scheduler (requestIdleCallback, rAF) always carries a timeout.
