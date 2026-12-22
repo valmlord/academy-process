@@ -8506,6 +8506,15 @@ GitHub runs steps with `bash -e -o pipefail`; a step with no `shell:` runs `bash
 Rule: A temporary edit handed to the tester names text that occurs once in the file (or the neighbouring line that makes
 it unique). A claim about how CI runs a step is checked against the runner docs or the workflow's `shell:` setting.
 
+### 2026-12-22: Dictated comment named a config flag as enough to send a Full prefetch (#489, judge_design round 1, architecture)
+Design 1.1 dictated "only prefetch={true}, a FULL router.prefetch or experimental dynamicOnHover sends one" and cited
+links.js:245 as "only under process.env.__NEXT_DYNAMIC_ON_HOVER". The guard at links.js:243 is
+`process.env.__NEXT_DYNAMIC_ON_HOVER && unstable_upgradeToDynamicPrefetch`, and link.js:324/340 pass that argument only
+from a Link's `unstable_dynamicOnHover === true`. The flag alone upgrades no hover, so the comment lists a necessary
+condition as a trigger next to two sufficient ones.
+Rule: For every "X sends/does Y" a dictated comment states, read the whole condition at the cited line and every
+caller's argument to it, and name all the conditions that must hold together.
+
 ### 2026-12-22: Red proof and language check read a moving origin/main; section 7 kept the dropped docs commit (#458, judge_design round 1, operations)
 Section 7 step 6 builds the base file with `git show origin/main:$f` and step 8 diffs `git diff -U0 origin/main`. The
 refs are shared by about twenty worktrees, so any session's fetch moves origin/main during the task. Measured in a
