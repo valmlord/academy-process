@@ -2848,3 +2848,11 @@ to a red proof that read a moving origin/main. Round 2 passed once the architect
 Rule: when I change a design's scope after it is written, send it back to the architect to rewrite every section
 that depends on the change before judge_design; an appended note does not count. A tester procedure that compares
 against a base pins the merge-base sha once and never names origin/main bare.
+
+### 2026-12-23: A judge's non-blocking wording note passed to the author as an edit, outside the approved text (#134)
+judge_design round 3 passed with a non-blocking note to write "either of the first two" in C9. I put it in the
+author brief, the product-designer applied it, and judge_ux round 1 failed consistency on it: the applied text no
+longer matched the approved C9, and in context "the first two" read as the two reasons. One extra judge round.
+Rule: after judge_design passes, the author applies the approved text verbatim. A non-blocking note that changes
+approved wording goes back through the architect and the design text, or is dropped; it never goes into the author
+brief alone.
