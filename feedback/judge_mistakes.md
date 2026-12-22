@@ -1597,3 +1597,10 @@ false. README.md:171-173 (what E2E_COURSE_UNREADABLE does) and :260-263 (the iso
 class and were not named, so revision 2 fixed exactly my list and missed them.
 Rule: For a "stale description" finding, grep the whole repository (README and docs included) for the stage's switch and
 spec names and list every hit, not the first files that come to mind.
+
+### 2026-12-23: Round 1 checked where the revoked cookie lives, not what the server does with it (#570, judge_design round 2, operations)
+Round 1 failed E-keep-401 because a same-context sign-out empties the jar, and stopped there. The server side of the
+same request (Better Auth deleting the cookie through nextCookies, Next re-rendering the page and redirecting) was not
+traced, so rev 2 fixed the jar and round 2 had to fail the arrange again.
+Rule: When a finding is about an e2e arrange that produces an error answer, trace that answer through the server's
+auth hooks and the framework's response handling too, not only the client side.

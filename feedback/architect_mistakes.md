@@ -8242,6 +8242,18 @@ the next service start's sweep (#125) ends it. The ADR text would be false for t
 Rule: Every number a dictated comment calls "measured" cites the measurement; every residual "until X" is walked against
 each later actor on the same file (here the startup sweep) before it is dictated.
 
+### 2026-12-23: New answer rows walked from a kept connection only; the press from SE, the press window and unmount left out (#570, judge_design round 1, architecture)
+The #570 design special-cased a press from state SE for the 401 answer (KA2) but not for the 409 (KA3). There, with no
+connection to keep, the page stays in a dead session-expired state, although a 409 proves the session valid and the
+base reopened the terminal. KP0 does not say what it does to an open #486 status-action press window. An "Open here"
+ticket held through the call then makes `#enterSessionExpired` show the pressed state, not the current one that MK-7
+and MK-9 promise. The new overlays outlive `unmount()`, so the status getter wraps the unmount snapshot a second time.
+That falsifies the dictated `#maintain` doc. Tester step 7c's "exactly these fail" list left out the #486 MM-1 rows
+that the same design rewrites, and they are red on base.
+Rule: For every new answer row, walk each state the press is allowed from (`isEnvironmentRunning` lists them, SE whose
+shown runs included) and each piece of #486 state still open at the press (press window, flags), plus `unmount`. Every
+test the design edits goes into the base-red list with its base result.
+
 ### 2026-12-22: Negative-run swap backs up whatever is on disk, so a rerun after a hard kill overwrites the fix's only copy (#542, judge_design round 1, operations)
 Design section 5 step 4 copies spec.ts to a fixed backup path, swaps in the base version and restores from an EXIT
 trap. The trap does run on a non-zero exit and on SIGTERM (measured), but not on SIGKILL: the run is then left with the
@@ -8678,3 +8690,38 @@ writes every chunk. The green main run 51084809423 (4b4351d) has 60 `scanned ...
 `pnpm test:e2e` step log. So the PR evidence the design gave up on is in the CI log.
 Rule: A claim about what a tool prints in CI is checked in the installed tool's source or in a real CI job log
 (`gh run view <id> --log | grep`) before it goes in a design, never read off the config.
+
+### 2026-12-23: E-keep-401 revokes the session from a second page of the same context, which also empties the held request's cookie (#570, judge_design round 1, operations)
+Section 7 holds the restart's server action in the browser, signs out "through the user menu" on a second page of
+the same context, then continues the held route and expects B37's 401. The cookie jar is shared by the context and
+the sign-out action clears the cookie in it, and Chromium attaches cookies when a continued route is actually sent,
+not when it was paused: a probe with Playwright 1.64.1 (hold a POST, clear the cookie from a second page of the same
+context, `route.continue()`) showed `request.headers().cookie` set while paused and no Cookie header at the server.
+So the released restart reaches proxy.ts without a session cookie and gets its 307 to /sign-in, never the data
+layer's 401. #486's design had already named the working route ("revoke the session server-side while the page keeps
+its cookie"); the research marked it "not tried". The same section's `release()` "unroutes and continues", and
+`page.unroute` hands a held route on, so a `continue()` after it throws "Route is already handled!".
+Rule: An e2e step that changes auth state mid-request runs in a separate context (or through an API call with the
+cookie) from the page under test, and its arrange steps are probed once before the design is handed over.
+
+### 2026-12-23: The fix for a double wrap was described as "unwrapped once" in a row that goes into the code header (#570, judge_design round 2, architecture)
+Rev 2 fixed round 1's nested unmount snapshot by having `#baseStatus()` return `#unmountedStatus` first. Section 0
+and row KE4 then say the getter returns that snapshot "unwrapped once". Nothing is unwrapped: the snapshot is the
+wrapped status (`starting` with `connection`, or the KE session-expired status), and the getter returns it as it was
+taken, with only `withAgentKeyNote` applied, as KP9 itself says ("keeps it as it was"). Section 2 copies the section 1
+rows into the machine.ts header comment one line per row, so a faithful coder writes a false mechanism into the code.
+Rev 2 also says #486 rev 2 "had no status-action window", which it had (486-design.rev2.md:12, :35, :55).
+Rule: Before handing over, read every row and sentence a fix adds against the code path it describes, word by word.
+Wrapped, unwrapped, cleared, kept: each verb is a claim about the code. A row that goes into a header comment is a
+dictated comment.
+
+### 2026-12-23: E-keep-401's revocation was probed in the browser jar only, never on the server's answer (#570, judge_design round 2, operations)
+Rev 2 moved the sign-out to a second context and its E0b-1 probe checked that the held action still carries the cookie,
+against a fake http server. Nobody checked what the real app does with a revoked cookie inside a server action. Better
+Auth's getSession deletes the session cookie on a null session (session.mjs:153-156), nextCookies writes that through
+`cookies().set` (next-js.mjs after-hook), and Next 16 then re-renders the page in the action's answer
+(action-handler.js:926), where the lesson page's requireSession (page.tsx:48) redirects to sign-in. A minimal Next
+16.4.5 app showed it: the action that expires the cookie lands the page on /signin, the same action without the cookie
+write leaves it in place. E-keep-401 cannot pass as designed, and its failure would read as the fix's, not the arrange's.
+Rule: An e2e arrange that makes a real server answer differently (401, refused, expired) is probed against the real
+framework path the answer takes (auth library hooks, framework re-render, redirects), not only against a stub server.
