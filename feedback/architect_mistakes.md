@@ -7176,6 +7176,47 @@ to delete the only pointer from the residual to its fix.
 Rule: After a placeholder is replaced, reread every command that searches for it, and run each "finds nothing" gate
 against the exact text the design orders to write.
 
+### 2026-12-14: The shutdown table had one row for upgraded sockets, the accepted terminal, and none for a refused upgrade (#466, judge_design round 1, security)
+Section 1 says an upgraded socket is ended by `terminals.closeAll()` and then `ws`, and the dictated main.ts header says the
+close ends "every HTTP connection left". An upgrade answered with 401 is neither. Node frees its parser at the upgrade, so
+`closeAllConnections()` does not see it; it emits no `request`, so it is not in the map; `ws` never owned it. The plugin
+destroys such a socket in `onResponse` only when its own `onRequest` hook set `request.ws`, and the root auth hook, added
+first, answers before that hook runs (@fastify/websocket index.js:145-159, app.ts:77). So a client without the secret can
+hold the close. Traced in source, not run; the existing 401 test reads only the status through `injectWS`.
+Rule: For every kind of socket a design hands to another owner, list each outcome of the handover (accepted, refused by
+each hook, bad URL, answered while closing) and name who destroys the socket in each, before writing "every" or "only".
+
+### 2026-12-14: The test rules take the result from `app.close()` and then assert the client's bytes (#466, judge_design round 1, operations)
+Section 7 says the result of each test is `Promise.race([closing, 2 s cap])` and T1, T2 and T4 then assert the whole answer
+at the client. Client and server share one process: `app.close()` resolves on the server's socket close, before the client
+socket's `data` event has run. Implemented as written, the three tests were red on the correct code in 7 of 7 runs (the last
+answer missing), the same three that M2 and M6 must turn red, so they could not tell the mutation from the fix. With a wait
+for the client socket's own `close` before the content asserts they were green in 44 of 44 runs.
+Rule: When a test asserts what a client received, its design names the client-side event to wait for; a server-side promise
+does not say that the client has read anything.
+
+### 2026-12-15: "Handed to the system" was taken for "the client gets it", but the container's exit drops the system's buffers (#466, judge_design round 2, operations)
+Revision 2 closes a kept-alive socket with `destroySoon()` at the response's `finish` and says "answered in full" and "adds no
+such cut". In a container the process is the last user of the network namespace: it exits right after `finish`, Docker
+removes the namespace, and the bytes still in the kernel's send buffer are gone, without a FIN or a reset. A pooled client
+reading a 40 MiB transcript at 7 MiB/s lost 0.5 to 3.5 MiB in 6 of 6 docker stop runs and then waited on an open socket. On
+the base the same client got the whole file, because the kept-alive socket held the process. With the namespace kept
+alive by another container the file was whole, which is why the host runs and `trunc2.mjs` (its client shares the process)
+did not show it.
+Rule: When a design makes a process exit sooner, follow the last byte past the process: state who still holds it at the exit
+(kernel buffer, network namespace, volume) and measure with a slow reader in another container under `docker stop`.
+
+### 2026-12-15: The dictated header ends connections "when none is left" of responses the rule does not track (#466, judge_design round 3, security)
+Revision 3's main.ts header says the close waits for the response of every request the service has begun to handle, and
+"When none is left, it ends the service's side of every connection still open, except a terminal's". Its own 6.1 table puts
+U5 (an upgrade request to an ordinary route, e.g. `PUT W` with upgrade headers) under the first sentence, and 1b says U5
+leaves the map in `preParsing`, before its handler runs. So with a U5 in progress and a silent connection open, the
+`preClose` immediate half-closes the silent connection while the U5 response is still being produced: the header's order is
+false, and so are 6.1's "A U5 still in progress is the sentence before" and section 1's "stays open while another answer is
+still being produced".
+Rule: When a dictated text names the condition on which code acts, state the condition over the set the code checks (the
+map), and walk every row the design moved out of that set against it.
+
 ### 2026-12-14: The seeded view's freeze and restore had no test, and a consumer's comment about null became false (#445, judge_design round 1, architecture)
 The issue names two properties as its design call: the first read is frozen, and the rows follow the machine after
 `restore()`. Section 1 answers both in its case table, but every CW test passes one stable `initial` and a fresh read id, so
@@ -7185,6 +7226,652 @@ consumer, `actionsDisabledReason` in status-line.ts, still says "null until the 
 says leak.spec "expects exactly those rows", but Playwright's `toContainText(array)` accepts a subset of the located rows.
 Rule: Each case of a design's case table gets a test id or the words "not tested"; when a shared value's meaning changes,
 grep every consumer's comments too; read an assertion's documented semantics before writing "exactly".
+
+### 2026-12-15: Recorded a reachable mutant as equivalent against the research (#425, judge_design round 1, architecture)
+Section 10 marked M52 (drop `view.state === null &&` from the Alert condition) equivalent with "isStateUnreadable is
+true only while state is null". The research (plans/425-research.md:145) and check-rows.tsx:35-36 say the opposite:
+any failed read after a good one (`#onReadAnswer` else branch) sets it with state kept, e.g. B34 end-unreadable. Under
+M52 the Alert shows in B34 and no test goes red; the term the AC needs was left untested, and U17 skipped the case.
+Rule: Before calling a mutant equivalent, find every writer of each field the argument names and check it against the
+research; a surviving mutant on a reachable path gets a test, not a note.
+
+### 2026-12-15: The #458 hand-over put the F2 re-set on the press of the aria-disabled button (#425, judge_design round 1, operations)
+Section 13 and the hand-over text told #458 to hook the F2 re-set into `retry()` "before that return", i.e. on a press of
+"Повторить" after the 401. checks.md "The 401 rule" (:462-467), B35 (:456) and AC115 (f) define the re-set for the press
+whose pending read brings the 401 while the alert already showed at the press; after the expiry later presses do
+nothing (B35, R1). Posted as written, the text sends #458 to break B35 and R1.
+Rule: Before writing a hand-over to a neighbour issue, quote the spec sentence that defines the behaviour handed over
+and name the code point that matches its trigger, not the nearest code point that mentions the same control.
+
+### 2026-12-15: Two tester gates claimed more than they check (#425, judge_design round 1, operations)
+G1 says "the change equals the reference files" but only cmp's the 14 reference paths: a change to any other file
+prints nothing (measured). G8 says "no Cyrillic in a comment" but matches only lines that start with a comment and
+skips the test files: `const x = 1; // <Cyrillic>` printed nothing (measured).
+Rule: For every gate, plant the failure its label names in a place the command does not look (another file, a
+trailing comment) and either widen the command or narrow the label.
+
+### 2026-12-15: A comment gave one cause's reason for an outcome with two causes (#425, judge_design round 2, architecture)
+The `dropped` outcome has two causes (`#takeRetryAnswer`: the session already expired, or another read left B28 first),
+and the `RetryReadOutcome` doc names both. The comment over `RETRY_TARGET_IDS` in check-state-error.tsx, and the design's
+1.3 focus row, justify `dropped: null` with the second cause only ("a read before it has already moved focus by B29").
+After a stream 401 with the retry pending (RT6a, RT6b, O7) no read left B28 and nothing moved focus; focus stays by B35.
+Rule: When a comment explains how an outcome is handled, list the outcome's producers and give the reason for each.
+
+### 2026-12-15: The #458 hand-over narrowed the 401 re-set to the press whose own read brings it (#425, judge_design round 2, operations)
+Design section 13 says the F2 re-set for "Повторить" is for "the press made before the 401 whose own read brings it" and
+calls a retry answer after the expiry "not the read that brought the 401". checks.md "The 401 rule" (:462-467) says
+"whichever pending request brings the 401", AC115 (f) applies "as above" to "Повторить", and the "as above" clause and
+#458's own test list name a visibility read pending before the press. In that case (dispatch order: the earlier
+visibility read is answered 401 first) the retry is `dropped`, and the hand-over tells #458 to react only to
+`"unauthenticated"`, so the re-set would be missed. The text followed my round-1 finding's own narrow wording.
+Rule: A hand-over that restates a spec rule quotes its trigger whole ("whichever pending request") and lists every
+request that can bring the event while the press is pending, not only the press's own.
+
+### 2026-12-15: The Q5 switch counted the #359 precedent as 149 lines; its commit changed 553 (#425, judge_design round 2, operations)
+Section 7 Q5 lists four #359 files (149 lines) and gives "about +300". `git show --numstat beeac2e` gives 541 + 12:
+e2e-read-hold.test.ts 130, startup.test.ts 84, startup.ts 27, the ADR 35, compose.test.ts 25, check-image-migrations.sh
+18, README 14, isolated-stack.sh 13, ci.yml 9 and more were left out; with a spec the switch is near +670, over 1500.
+Rule: Size a switch from the precedent commit's `--numstat`, not from the files named in its title.
+
+### 2026-12-15: The section 13 list of requests that can bring the 401 left out the start answer (#425, judge_design round 3, architecture)
+Round 3 rewrote section 13 as "the requests that can bring that 401" while a retry is pending: the retry read, a
+visibility or restore read, the stream, an end or attach read. B35 (checks.md:456) names three kinds: the stream, any
+check-state read, "or the start answer to "Проверить"". A press of "Повторить" while a start is pending is reachable
+(the Alert stays in starting; RT3d and RT9 press it there), and so is one while the refusal read is pending. The start
+or refusal read is answered 401 first, `onSessionExpired` fires, the retry ends `dropped`. The hand-over text and the
+replacement comment for #458 carry the same short list, so #458 would test one kind fewer than the spec names.
+Rule: Build such a list from the spec's own enumeration (B35's kinds) and every request the machine issues
+(`startCheck`, each `#read` purpose, `openStream`, `retryRead`), then check each against the phases where the press is
+possible.
+
+### 2026-12-15: The section 14 needs list still left out three #359 files present on main (#425, judge_design round 3, operations)
+Round 3 said the follow-up's needs list was completed "each checked against main". Of the 20 files in
+`git show --stat beeac2e` it still has no item for apps/web/lib/disposable-stack.test.ts (its `CI_E2E_ENV` and
+`CI_COURSE_UNREADABLE_ENV` are a hand mirror of the e2e job's `COMPOSE_FILE`, and ci.yml:170-172 on main says so next to
+the value the list tells the follow-up to change), apps/web/lib/startup-node.ts (passes the variable into
+`runStartup`, `readHoldEnv`), and the tests of the hook site (dashboard-page.test.tsx, dashboard-retry-focus.test.tsx).
+Rule: Map a precedent commit to a needs list file by file from its `--stat`, and give each file an item or a reason.
+
+### 2026-12-15: The #458 press record claims every refused press is one with its read pending (#425, judge_design round 4, architecture)
+Section 13.2 says "A press the machine refuses while not expired is a press while its read is pending (Q-8), whose record
+is already set", and the recipe (also in the live #458 comment) records every press "where check-bar-panel.tsx calls
+`retryRead()`, while not expired". `retryRead()` (ref machine.ts:319-328) also refuses when `#state !== null`, and the tab
+draws the Alert from the layout's `checkView`, which the bar copies in an effect (check-bar-panel.tsx:165-167) after its
+own render, so a press can reach the machine after a visibility, attach, end or retry read has left B28 and before the tab
+re-renders. That press issues no read, so no `onRetryOutcome` ever clears its record, and any later 401 of the bar (a
+stream opened by a run started minutes later) re-sets F2's alert, which "The 401 rule" forbids for a 401 that answers no
+press.
+Rule: Before stating which presses a guard refuses, list every term of the guard and check each against what the caller
+can see at the press, including a render that lags the machine.
+
+### 2026-12-15: The retry read marks the followed run's unseen end as seen (#425, judge_code round 1, architecture)
+`#takeRetryAnswer` sets `#baseline = knownBaseline(answer.state)` in every phase, also in following, reconnecting and
+ending, where it publishes the view only. When that read finds the followed run a1 already finished, the baseline becomes
+a1 although the page never showed a1's end. If the end read then fails (end-unreadable, B34) or the reconnect cycle gives
+up (stream-failed, B15), a later visibility read that finds a1 ended is B11 and announces nothing, so the page stays in
+summary 3 until "Переподключиться". checks.md B34 says a later successful read shows the end text, and checks.md:373-378
+says B11 cannot occur in summary 3. Measured in a scratch clone: the same sequence without the retry ends in `ended`.
+Section 2 rows "ending | any" and "reconnecting | ... the cycle decides" were checked only on the happy branch.
+Rule: For every field a new path writes, walk each later failure branch (end read fails, cycle gives up) and check the
+spec's promise for that branch still holds with the new value.
+
+### 2026-12-15: A client-side bound that frees the pool client left two server-side consequences unstated (#454, judge_design round 1, security)
+The design adds pg's `query_timeout`, after which pg-pool removes the client and opens a new connection while the
+server backend keeps running or waiting (section 1.3, R7). It did not state that such backends are no longer counted
+by the pool's `max`: on base a lock-waiting statement kept its client, so web's server sessions were capped by the
+pools; now each statement cut during a lock wait longer than 20 s leaves a backend outside every pool, and so does each
+half-open event, so they accumulate toward Postgres's `max_connections` (100 by default, shared with migrations at the
+next start). It also tabled the "COMMIT applied, answer lost" case (R11) only for the result writer, whose retry is
+idempotent through `check_results_pkey`; the start transaction has no retry and no driver after a start-failed, so a
+lost start COMMIT leaves a `running` attempt that no driver or run deadline finishes and that answers `check-running`
+until the next web start.
+Rule: When a change makes a client give up while the server may continue, list for every writer what is left on the
+server (sessions, locks, applied rows) and what bounds it, including the connection count against `max_connections`.
+
+### 2026-12-15: A per-statement client bound was written as a whole-transaction bound, and an ADR sentence it falsifies was missed (#454, judge_design round 1, architecture)
+pg arms `query_timeout` per `Client.query` call, so a db.transaction gives up at most twice the bound after its last
+statement was issued; the time of its earlier statements (a result writer's INSERT, then a row lock wait just under
+the bound) adds. The design still wrote "a transaction rejects after up to 40 s", "a transaction up to 5 s plus 2T",
+"a write rejects at the latest after the query timeout" and "now a wait of at most 40 s per write" into the constant's
+comment, createDb's doc, run-deadline.ts and the ADR, and the ADR said the timer runs from when a statement "was sent",
+which contradicts the queued rollback it relies on. The ADR #376 point "a statement on a connection whose server does
+not answer still has no bound set by this project" (0007:985-989), a hit of the design's own `no bound` grep, was in
+neither the replaced nor the checked list. The same round also dictated `QueryTimeoutError(cause: Error)` for a call
+site whose value is `unknown` with "no `as` added", left R9 with neither a test id nor "not tested", and ran web-side
+mutant reds (M2, M9) without rebuilding the `dist` web reads.
+Rule: State a library timer's bound for the unit it arms on (per call, from when it is issued) and derive any
+transaction or write bound from it with the other statements' time added; run the design's own ADR grep before handing
+over and put every hit in a list; type-check every dictated signature against its call sites; rebuild a package's
+`dist` after each mutant when a consumer reads it.
+
+### 2026-12-15: DERIVED mutant red sets and failure-table cells were contradicted by the first build (#454, judge_design round 1, operations)
+Built literally, M2 (`QUERY_TIMEOUT_MS = 1_000`) also turned I-idle-2 red, although section 1.4 of the same design says
+I-idle-2 relies on the 20 s bound, and turned 87 of 224 web integration tests red (the admin `DROP DATABASE ... WITH
+(FORCE)` of `apps/web/test/integration/db.ts` runs through createDb defaults; the 2 s lock_timeout tests G3, I-start-3,
+I-sw-6, I-dl-6 and recompute (e) logged query-timeout instead of lock-timeout), where the table said "at least I-rd-10".
+The failure table said "nothing logged" for R2 and R9 and "unchanged" pool counts for R13; the runs printed `LOG: could
+not receive data from client: Connection reset by peer` (R2, when the network returns), `LOG: unexpected EOF on client
+connection with an open transaction` (R9, when the lock is granted) and 0/0/0 for R13 (pg-pool drops the client after any
+pool.query error, base included). I-qt-4's base red was a TypeError, not the quoted "the transaction resolved".
+Rule: For a mutant that changes a shared default, list every caller of that default (test helpers included) and every
+test that relies on it per the design's own text before writing the red set; for each db log line or pool count cell,
+name the server event at both the timeout and the recovery, or mark the cell "not measured".
+
+### 2026-12-15: The COMMIT that times out and then succeeds was left out of a client-side bound's failure table (#454, judge_design round 2, security)
+Round 2 tabled a COMMIT whose answer is lost (R11, R11b: the queued rollback gives up too) and a callback statement that
+ends between T and 2T (R10: callback error, no code). It missed the COMMIT that ends between T and 2T, as on a network
+that recovers within 40 s or a slow commit: drizzle runs `rollback` after the commit's rejection
+(`drizzle/node-postgres/session.js:183-190`), it succeeds on the live connection, and drizzle rethrows the commit's own
+DrizzleQueryError, which is not a callback rejection, so releasingTransaction wraps it in QueryTimeoutError while the
+write is committed and the client is reused. The dictated texts then state the wrong outcome: the QueryTimeoutError doc
+names only the begin and the rollback as the cause, and the ADR and log.ts paragraphs say a transaction statement that
+ends between the two bounds "rejects with its own error and no code".
+Rule: For a per-statement client timeout inside a transaction, table each of begin, callback statement, COMMIT and
+rollback times out, and for each one both "answer never comes" and "answer comes before the next bound"; say per case
+whether the write applied, which error the caller sees and whether the connection is reused.
+
+### 2026-12-15: Dictated docs said every timed-out statement rejects with the new error and loses its client (#454, judge_design round 2, architecture)
+The round 2 design tabled R10 (a callback statement that ends between T and 2T: the call rejects with the callback's
+own code-less error and the same backend is reused, MEASURED 1/1/0 same pid) and I-qt-4 asserts "not
+QueryTimeoutError". Its dictated texts still said, with no scope: "a statement whose answer has not come back within
+it rejects, and pg-pool removes its client" (QUERY_TIMEOUT_MS comment), "before it rejects with QueryTimeoutError and
+its client is removed from the pool" (the queryTimeoutMs option doc), "A statement ... rejects with QueryTimeoutError,
+and pg-pool removes its client" (createDb doc), "the pool closes that connection" (ADR point and log.ts operator
+paragraph). Inside db.transaction a statement that gives up rejects to the callback with drizzle's error over pg's
+code-less error, never QueryTimeoutError; the client is discarded only when the rollback gives up too, and is reused in
+R10 and when a timed-out COMMIT ends before its rollback's bound. The design's own failure table contradicted its docs.
+Rule: After filling the failure table, reread every dictated sentence of the form "a statement ... rejects with X and
+its client is Y" against each table row, and scope it to the path (pool.query or db.transaction) and the rows where it
+holds.
+
+### 2026-12-15: M2's red set still left out I-rd-10, and the tester procedure skipped the workspace build (#454, judge_design round 2, operations)
+Round 1's O3 and A5 named the M2 red set as wrong and A5 named I-rd-10 as one of the tests that only looks survived
+without a dist rebuild. The round 2 design still listed M2's web integration reds as "87 of 224, CREATE/DROP DATABASE
+or one of G3, I-start-3, I-sw-6, I-dl-6, recompute (e)". The r1 build's own M2-webi.json has I-rd-10 red, and the
+round 2 build measured 6 of 224 red (those five plus I-rd-10) with no CREATE/DROP failure, so "about 87" was one
+loaded run, not a property of the mutant. The procedure also ran `pnpm --filter @academy/db typecheck` and `build` on
+$W and on fresh `git archive` trees, where packages/lesson-schema/dist does not exist: both print TS2307 and exit
+non-zero, because only turbo (CI) runs `^build` first.
+Rule: Copy a mutant's red set from the measured JSON (every failed title), mark counts that depend on load as such
+with both runs' numbers, and start every tester tree with the dependency build CI uses
+(`pnpm exec turbo run build --filter='@academy/db^...'` or `--filter='@academy/web^...'`).
+
+### 2026-12-15: #454 round 3, the accepted start residual named only the query-timeout path
+The ADR amendment (design 5.9) rescoped every "answer lost" sentence for R11c, but its two sentences about the
+start orphan describe only the half-open path. The "only while" point says the start's case is logged "as a
+start-failed record (query-timeout)", and the residual says "Before #454 the lost-answer case was left behind a start
+that never settled". A COMMIT that applied and whose loss the kernel then reports to the socket (a reset) makes
+releasingTransaction reject with TransactionConnectionLostError (08006, `client.ts:165-167`), which `log.ts`'s class 08
+rule logs connection-failure, and the start leaves the same running attempt, on base and after #454. Follow-up #485
+names that path in its first list. An operator who greps the records the ADR names misses those orphans, and the ADR
+and the issue it points to disagree on what the residual is.
+Rule: When a residual is stated for an outcome (here: a start whose COMMIT applied while it rejected), enumerate every
+rejection path that reaches the outcome (each error class and log class), on base and after the change, and check the
+text against the follow-up issue that will replace it.
+
+### 2026-12-15: #454 round 3 fixed "rejects with QueryTimeoutError" in errors.ts only, and gated comment-only files on added lines only (judge_design round 3, architecture)
+Design 5.2 rewrote the StatementConnectionLostError doc because "on the statement path QueryTimeoutError is the cause
+under drizzle's error, not the rejection itself", but the same sentence stayed in the queryTimeoutMs option doc, the
+createDb doc ("A statement outside db.transaction ... rejects with QueryTimeoutError", followed by "Inside
+db.transaction such a statement rejects with drizzle's error over ...", which tells the reader the outside case is not
+drizzle's error), the ADR's first New point and the F1 draft. db.execute rejects with DrizzleQueryError over
+QueryTimeoutError (I-qt-1 asserts it), so a caller who trusts the doc writes an instanceof check that never matches;
+the package's own docs (errors.ts StatementConnectionLostError, wrapStatementRejections) already say "drizzle wraps
+this error in DrizzleQueryError". Separately, the "comment lines only" gate of section 8 step 9 filters added lines
+only; a re-wrap that also deletes a code line (tried: removing `return { kind: "duplicate" };` from result.ts) passes
+it, and the gate has no positive control while every other gate there has one.
+Rule: When a round fixes a sentence for a reason, grep every sibling for the same reason (here: the outer rejection
+of a drizzle statement) and fix them all; a gate that claims "only X changed" checks removed lines as well as added
+ones and is watched going red once.
+
+### 2026-12-15: #454 round 4 adopted a new client-disposition sub-case without sweeping the sentences it contradicts (judge_design round 4, architecture)
+Round 4 added to note 6 the rollback sub-case: a COMMIT that answers just before 2T leaves the client's status `I`, so
+`client.ts:170-172` releases it as reusable with the rollback still in flight, although the call rejects with
+QueryTimeoutError at 2T. The round 4 sweep (5.11 e) re-ran only the outer-error and start-orphan patterns. The
+sentences about what happens to the client were not re-read, and four of them now contradict the note: the
+QUERY_TIMEOUT_MS comment (1.4, "its client is discarded unless that statement ended and the rollback succeeded within
+the second bound"), the createDb doc (5.1, "the call rejects with QueryTimeoutError up to twice that ... and its client
+is discarded. When the statement ends and the rollback succeeds ..., the client is reused"), the ADR's first New point
+(5.9, "the transaction rejects with QueryTimeoutError up to 40 s ... and the pool closes its connection") and the F1
+draft. The 4.3 operator paragraph already had the right rule ("except after a COMMIT that answered before its rollback
+gave up"). A reader of the shipped comment or ADR expects a fresh connection after such a rejection, while the next
+call's begin queues behind the old rollback on the same connection.
+Rule: When a round adopts a new case, sweep for every property the case states (here: error type, log class AND
+client disposition), not only for the property the finding was about; the sweep patterns of earlier rounds
+("discarded", "closes", "reused") are re-run on every round that adds a case.
+
+### 2026-12-15: Kept "until the next web start" in run-deadline.ts while the ADR amendment replaced the same sentence (#454, judge_code round 1, architecture)
+Design 5.7a dictated a rewritten run-deadline.ts comment ending "one that never settles keeps the attempt running
+until the next web start", and the 5.11 sweep marked it "checked unchanged" because R34-14 as amended by #342 scopes
+every such ADR sentence. But the same design's 5.9 R34-15 point replaced that exact ADR sentence ("A write that never
+settles keeps the attempt `running` until the next web start") with "until the startup sweep of a later web start at
+which its lesson is visible finishes it", and 5.7c fixed the identical phrase in start.ts as "not always true"
+(SEC-r3-1 b): the sweep skips an attempt of a lesson not visible at that start (stale-sweep.ts:123-130). A code
+comment is not scoped by an ADR amendment, so the shipped comment says the attempt stops running at the next web start
+in a state where it does not, and contradicts the ADR text of the same PR.
+Rule: When a design replaces a sentence in the ADR for a stated reason, grep the code comments it dictates or keeps for
+the same phrase and apply the same replacement; a sibling fixed in one file is fixed in all.
+
+### 2026-12-15: Tester checks not run on the clean tree, and an issue comment that cannot be reproduced (#449, judge_design round 1, operations)
+Tester check 1 expects `git diff --stat` to show `9 ++++++---` (6 added, 3 removed), but the new comment keeps lines
+78-79 byte for byte, so git shows `5 ++++-` (4 added, 1 removed, line 80 only) and a correct change fails the check.
+Check 5 says `pnpm --filter web typecheck` passes after `pnpm install --frozen-lockfile`; in the worktree it exits 1
+(TS2307 for `@academy/db` and `@academy/lesson-schema/schema`), because `--filter` skips turbo's `^build`, the #320
+lesson. The issue comment draft gives no load for item 3 and item 4 (research has them) or for the shipped request
+counts of item 2 (run 1, load 16-27), and does not say how the holds were made: the 1 s release timed from the page's
+click event (run 1 showed a Node-timed release moves first frames by up to about 400 ms), the 1.5 s session hold, which
+is a research-only patch outside the repo, the stack command and the probe, whose only copies sit in a session
+scratchpad.
+Rule: Apply the dictated change to a scratch copy and run every tester check literally in the task worktree before
+handing the design over; an issue comment with figures names the base sha, stack command, each hold's mechanism, the
+load per item, and carries any non-shipped patch inline.
+
+### 2026-12-15: Issue comment and design sentences copied from research without recomputing them from the JSONL (#449, judge_design round 1, architecture)
+Recomputed from the raw JSONL: the announcer changed in the first dashboard frame in 15 of 18 held1s runs, not 18 (3
+in the next frame, 1-12 ms later); after "Повторить" the shipped build sent only a full prefetch (2/2), not "a segment
+and a full prefetch"; the run-1 anomaly was 1 of 6 lesson-page runs (1 of 18 held1s runs), not "1 of 18 lesson-page
+runs". "What not to build" says the server actions posted to / were seen only at load 17-50 and are in the issue
+comment; runs 3 and 4 (load 2.5-16) have them in 6 of 24 m1 runs and 32 of 120 matrix runs, all from the lesson page,
+the probe records only requests whose path is /, so "none on the variant" is not evidence, and the issue comment never
+mentions them. The new code comment and the design issue give figures with no run count ("came by 102 ms", "median 31
+vs 32 ms"), and the design issue says a held prefetch "no longer delays" the dashboard where none was sent.
+Rule: Recompute every figure and every "N of M" in a draft from the raw data before handing it over, give each figure
+its run count, and check what the probe could record before writing "none seen".
+
+### 2026-12-15: Issue comment's method left out how item 2 and the variant matrix were driven (#449, judge_design round 2, operations)
+The r1 "Method" paragraph gives the stack, the hold of item 1 and the two diffs, but not what research "Prefetch
+states" and 2a record: on the variant the probe pressed 1500 ms after hydration because no prefetch exists for
+`isPrefetchReady` to wait for (the repo's handover.spec.ts would time out on the 24 document-load cases, so a reader
+cannot get the claimed 120/120 with it); "stale" was page.clock.install() plus clock.fastForward("06:00"); touch was
+hasTouch with CDP touchStart then touchCancel; "Повторить" needed theory.md made unreadable in the web container; and
+the request kinds and observation windows. plans/ is gitignored and the probe lives in the scratchpad, so the comment is
+the only durable record and these runs cannot be repeated from it.
+Rule: A method written for reproduction names every trigger and every deviation from the repo's own specs that a
+reported figure depends on; check it by asking, per table row, "could I get this row with only the repo and this text?"
+
+### 2026-12-15: New framing sentences in the r1 issue comment were checked against one item, not every case they cover (#449, judge_design round 2, architecture)
+Every figure in r1 recomputes from the JSONL, but two sentences added for O3/O4 are false for cases they cover. "Runs:
+... 4 shipped, items 2 and 4 again": run 4 repeated AC68's 120-run matrix (item 2b, and item 3's cost) and item 4, not
+item 2's per-case request table (load, hover, touch, "Повторить"), whose shipped control is run 1 only; run 4 is also
+item 3's source and is not named for it. "shipped as is, and a variant with only prefetch={false} added": both web
+images carried the research-only session-read hold in lib/session.ts, as the comment's own <details> says ("applied to
+both builds").
+Rule: For each summary sentence (run lists, build descriptions, "only", "as is"), list every item, table row and build
+it covers and check it against each; a summary added in a fix round gets the same trace as a figure.
+
+### 2026-12-15: The new #426 sentence in the r2 issue comment was checked against the aborted runs only (#449, judge_design round 3, architecture)
+r2 added "#426's failure (a full prefetch of / in flight at the press that then fails) was not reproduced either: the
+shipped "aborted" runs sent no full prefetch". By that parenthetical the path did occur on the shipped build: in run 3,
+17 of 18 item-1 runs with the 1 s release, and in run 4, 13 of 36 held document-load matrix runs, the full prefetch of
+/ was in flight at the press (atActivation inFlight 1) and ended net::ERR_ABORTED 9-24 ms after its release, with no
+empty title in any frame. The parenthetical also misstates #426: its four failing runs had the target's prefetch start
+after the click (56-304 ms) and aborted by the test, 0 of 105 with the prefetch started before the click, and the
+failure is an empty document.title. The sweep did not give the sentence a row because it was new.
+Rule: A sentence added in a fix round gets a sweep row like any other; check a comparison with another issue against
+that issue's own body, and check "not reproduced" against every mode of every run that could exercise the path.
+
+### 2026-12-15: The r3 fix of "this paragraph is the only record" still named too little (#449, judge_design round 4, architecture)
+r3 changed C15 to "so the method paragraphs here are the only record of what they did", because the method had grown
+to four paragraphs. The item leads of the same comment also record what the probe did and are not in those paragraphs:
+item 1's case mix ("Главная" by click 4 times and "Академия" by Enter twice per page, never released twice), item 2's
+"2 runs per case", the matrix's "40 cases x 3" and item 4's "5 arrivals x 2 per cell". So "only" was false again, for
+items 1, 2 and 4. The sweep row checked the new wording against the method's paragraph count, not against every part of
+the comment that describes the probe.
+Rule: When a fix narrows or widens what "the only record" (or any "only") points at, list every place in the text that
+holds the thing it counts, and prefer naming the whole container ("this comment") over a part of it.
+
+### 2026-12-15: "this comment is the only record" checked inside the comment only (#449, judge_design round 5, architecture)
+r4 widened C15 to "so this comment is the only record of what they did", and the sweep row said "none outside the
+comment is published". The design issue drafted in the same plan (section 3) is published too and records what the probe
+did: "2 runs per case", "120 of 120 runs (3 per case; ... the document-load cases ran without one)", "With item 1's hold
+routes installed", "18 runs, release at 1 s", "6 runs, never released", "read held 3 s". The commit message and the
+code comment, both in the repo, record "released 1 s after the click" and "18 of 18 runs". Round 4's rule (name the
+whole container) was applied to one container while the plan itself ships four texts. Three rounds went to one
+"only" clause that the sentence does not need.
+Rule: An "only record" or "nowhere else" claim is checked against every text the plan publishes (issue comment, design
+issue, commit message, code comment) and every attachment; if a clause keeps failing and carries no information the
+reader needs, drop it instead of re-scoping it.
+
+### 2026-12-15: Dictated "why" comments carried numbers their own research contradicts (#455, judge_design round 1, architecture)
+Design 1.2 dictated "The guard makes 4,724 awaited fs calls; one at a time they cost up to 3.5 s ... while libuv's pool
+runs four at once". 3.5 s (3468 ms) is the whole test under load, YAML and zod included, and 257 of the 4,724 calls are
+readEveryCourse's, which stays sequential; the walks the change overlaps took 754-2199 ms (research 2, and design 1.2's
+own Times paragraph). Design 1.1 dictated "One `pack.entry` per entry cost 2-5 s of CPU"; research 2 measured 2151-5430 ms
+of wall time, and its CPU-vs-wall probe shows 1130 ms of CPU for 2692 ms of wall. The dictated summarizer also books a
+failure of the named test itself as "<file> (file failed to run)" in OTHER-AFTER.
+Rule: Before dictating a comment with a number, put the research line it comes from beside it and check that the number
+measures the same span (wall or CPU, which phase) the sentence says; prefer no count that grows with the course.
+
+### 2026-12-15: Load-proof summarizer counted a repeated pair as new evidence, and the batch had no disk stop (#455, judge_design round 1, operations)
+Design 8.7's read_log appends every `pair N complete` line to a list and uses its length as n, and the runner appends
+to progress.log and overwrites p<NN>-<arm>.json on a rerun. A progress.log with pair 1 logged complete 20 times over
+R0's one real pair printed `VERDICT A1=PASS A2=PASS A3=PASS` with exit 0. The design gives no procedure after exit 3 or
+a STOPPED batch, so rerunning `1 20` (the obvious move) double-counts every pair already done. The batch also had no
+free-space check although the clone, `.next` and turbo cache live on a 88 %-full disk, and 7.2 claimed the gate after a
+20 s cool-down "mostly measures other sessions" when the 1-minute average keeps about 72 % of our own run's load then
+(R0 pair 1: 20.63 at the end of the before run, 15.07 at the start of the after run).
+Rule: A summarizer that turns log lines into a sample size refuses duplicate ids (ERROR, exit 2), the design states how
+a partial batch resumes (new ids only, never a reused one), and every long batch has a free-space stop next to its load gate.
+
+### 2026-12-15: E-nav holds every RSC GET "sent after the click" but releases only the ones seen so far (#451, judge_design round 1, architecture)
+Section 5.2 step 2 holds every GET with `rsc: 1` to the course path sent after the click, "prefetch or not", step 5
+waits for any one of them, and step 7 releases the list as it is then. Nothing turns the hold off, so a request that
+arrives after step 7 is held until the `finally`. A hover prefetch of the breadcrumb (Playwright's click hovers first)
+can satisfy step 5 before the navigation's own request; Next 16.4.5 sends that request separately (segment cache:
+`navigateToUnknownRoute` or `navigateUsingPrefetchedRouteTree`, `app-router-state.js:73-110`) and waits for an
+in-flight prefetch before committing (`e2e/held-navigation.ts` note on `render-tree.js:671-690`). If the navigation
+request lands after step 7, the fixed build never commits and the test goes red without a bug. The repo's own helpers
+(`held-navigation.ts`) already tell the navigation request (`rsc: 1`, no `next-router-prefetch`) from prefetches.
+Rule: A browser-side hold in an e2e names the exact request class it holds (by the headers the repo's helpers already
+use), says when the hold is armed and when it is disarmed, and the wait before a release waits for the request that
+release must free, not for any member of a wider class.
+
+### 2026-12-15: The fix left RetryButton's `id` doc describing the bug, and the design had no AC73 row list (#473, judge_design round 1, architecture)
+The design moves lesson-text's error target from the button to the new h2 and keeps `id={retryId}` as an e2e hook, but
+`lesson-text.tsx` is the only caller that passes `id`, and its doc at `retry-button.tsx:120` says "for a composition whose
+error target is the button itself". After the fix no composition is, so the comment is false and still recommends the very
+pattern #473 removes; "retry-button.tsx is not touched" was taken to cover its comments too. The design also mapped no AC73
+sentence to a test: `<title>` unchanged is not mentioned at all, and the hidden-panel and Safari-press sentences are answered
+only in the research, so the tester's Design conformance block has nothing to copy. AC106 (a text error "Повторить" during a
+held Back, FU34) names the same control and gets no row either.
+Rule: When a fix changes what a prop is used for, grep every caller of that prop and reread the prop's doc; a frozen file can
+still need a doc line. Every design for a page with acceptance notes lists each AC sentence it touches with its test id or
+"not tested, because ...".
+
+### 2026-12-15: The browser-evidence step and the test commands were not runnable as written (#473, judge_design round 1, operations)
+Design 4.3 has the tester "re-run the research's scratch repro on the fixed tree", but the scratch spec's keyboard #2 step
+presses Enter wherever the last failure left focus and awaits the refresh; with the fix that is the h2, Enter starts no
+retry, and the test hangs to Playwright's 30 s timeout. The spec only logs, so on an unfixed tree it still reports
+"6 passed", and the scratch clone at 283d6e6 cannot get the coder's uncommitted fix by git, so nothing ensured the stack
+image was built from the fixed file. Section 5 said the answer may be queued "before or after the press"; refreshRetriedPage
+throws RetryAnswerNotQueuedError after it (measured). The typecheck command `exec tsc --noEmit` fails on a fresh tree
+without `next typegen` (PageProps/LayoutProps), the worktree has no node_modules, and lint was "whichever CI runs".
+Rule: Every command and evidence run a design hands the tester is either rehearsed as written or written as CI runs it
+(`pnpm lint`, `pnpm typecheck`, `pnpm test`, with install and preconditions named); an evidence run asserts the new
+behaviour so it goes red on the old tree, and names how the fixed source reaches the tree it builds.
+
+### 2026-12-15: The focused vitest command fails on a fresh install, and the clone tweak omits its exit (#473, judge_design round 2, operations)
+Revision 2 section 8 gives `pnpm install --frozen-lockfile` then `pnpm --filter @academy/web exec vitest run
+components/lesson/lesson-text.test.tsx`. On a fresh clone at 283d6e6 that run fails before any test with "Failed to
+resolve import @academy/lesson-schema/schema": the package exports only `dist/`, which is gitignored and built by turbo's
+`^build` dependency, which `pnpm test` gets and a direct `exec vitest` does not. The red-first order of section 5 uses the
+same command. Section 7 item 5 says the clone's `run_e2e_stages` "returns into the script's teardown", but a `return`
+resumes the main script into the probes and red runs; the rehearsed clone needed a second edit, `exit "$status"` after
+`run_e2e_stages`, which the design does not name.
+Rule: A focused command that bypasses turbo names the `^build` it skips (`pnpm --filter @academy/lesson-schema build`)
+and is run once on a fresh clone; a clone-only script tweak is given as the diff that was rehearsed, not as prose.
+
+### 2026-12-15: Section 8's real-browser measurement named no stack, URL or sign-in (#474, judge_design round 1, security)
+The design pinned E9 to `isolated-stack.sh t31|t32`, but its section 8 asks for a "before and after" Chromium
+measurement on the repo course's lesson page without saying which running app serves it or how the browser signs in.
+The isolated stack tears down at the end of its run and has no keep mode, so the only app with the repo course that is
+up "before the change" is the owner's `academy` stack, and signing in there or starting a local web needs the owner's
+credentials or the root `.env` (BETTER_AUTH_SECRET). A step that cannot run inside the given constraints invites a run
+outside them.
+Rule: Every measurement or test step in a design names the stack it runs on (an `isolated-stack.sh` slot, or a static
+HTML probe that needs no app), the URL source and the credential source (the stack's generated seed); a step that has
+none of these is rewritten or dropped.
+
+### 2026-12-15: The unit test's named red assertion cannot go red (#474, judge_design round 1, architecture)
+Design 5.1 makes `getAllByRole("listitem", { hidden: true })` length 3 the assertion that goes red on the old
+markup ("expected 3, received 5"). The old separator `li` carries `role="presentation"`, and Testing Library takes an
+explicit role over the implicit one, so that query returns 3 on the old markup too (measured: @testing-library/dom
+10.4.2 with jsdom 30.1.3 on the old 5-`li` markup, `hidden: true` 3, default 3, `li` elements 5). The test still goes
+red, but only at assertion 4, and the design's red evidence names a failure the coder will never see. The claim came
+from the research and was carried over unmeasured while every layout claim was measured.
+Rule: Every assertion a design names as the red guard is run against the old markup in a probe before the design
+cites it; an explicit `role` on an element changes what a role query counts.
+
+### 2026-12-15: The red-proof step dictates a failure output that the run cannot print (#474, judge_design round 1, operations)
+Operations measured the same defect as the architecture entry above, on its own: 3 list items with and without
+`hidden: true` on the old markup. The operational cost is in 5.1's procedure. The coder must "paste both outputs" and
+compare them with "fails at assertion 1 with expected length 3, received 5". The real red run fails at assertion 4,
+so either the coder reports a mismatch or a tester accepts a red run that does not match the plan. The e2e red proof
+in 5.2 was probed and matches: stub separator 2 at 54 of 56 widths, long-name course 0.
+Rule: A red-proof step that names the failing assertion and its message quotes a probe run on the old markup, the
+same way the e2e red proof does.
+
+### 2026-12-15: The run plan leaves no way to take the ADR-0006 app screenshots (#474, judge_design round 2, architecture)
+The diff changes the lesson page, which has `design/pages/lesson/`, so the tester owes a Design conformance section
+(ADR-0006 item 5: app and prototype at 375 and 1280, light and dark, every relevant AC marked). Revision 2 says
+"Run: only `isolated-stack.sh t31 --e2e`" and "No measurement runs against any app outside these two runs", and never
+mentions the conformance section, `--design-shots=<dir>` (isolated-stack.sh:7, :517-523, design-shots.spec.ts, which
+shoots the stub lesson at 375 and 1280 in both schemes) or the ACs the breadcrumb touches (lesson AC76, F22.1 at
+acceptance.md:308, the Components row at :423). Followed literally, the tester can either skip conformance (a judge_code
+FAIL) or take the shots on an app the design rules out.
+Rule: When the diff touches a page under `design/pages/`, the design names the conformance run (the isolated slot with
+`--design-shots=<absolute dir>`) and lists every AC that grep finds for the component, and its "only this run" wording
+includes that flag.
+
+### 2026-12-15: The mentor's safety from learner config was argued by tool reachability, not by what the CLI starts (#37, judge_design round 1, security)
+Design D2, F17 and R7 accept that `enabledPlugins` / `extraKnownMarketplaces` (and skills, agents) from the learner's
+`--add-dir` work dir are loaded and call them "unreachable" because `--tools "Read,Glob,Grep"` has no Skill/Agent tool and
+`--disallowedTools "mcp__*"` blocks MCP calls. A plugin's MCP server (stdio command) is a process the CLI starts at session
+start to list its tools, whatever the permission rules say; it would run learner-chosen code as the slot uid with
+`ANTHROPIC_API_KEY` in its env, beside `$s/checks`, and with the CLI's stdout fd reachable, so it could print a forged
+passing result JSON. The facts file never says that `--bare` skips plugins or MCP servers (only "hooks, plugin sync"),
+the integration rows use a fake CLI, and D6 ("the mentor runs no learner code") rests on the unmeasured claim.
+Rule: When learner-controlled config reaches an agent CLI, list everything that config can make the CLI start (MCP and
+LSP servers, plugin binaries, helpers like apiKeyHelper, statusLine), not only what the model can call, and measure on
+the image with a planted marker that none of them runs.
+
+### 2026-12-15: The real agent CLI was measured as the image user, but runs as a slot uid with no passwd entry (#37, judge_design round 1, architecture)
+The facts file measured `/opt/claude/bin/claude -p ... --bare` with `docker run --rm --network none -e HOME=/tmp`, which
+runs as the image's `USER 1000:1000` (passwd entry `learner`) on a writable rootfs. The design runs it as slot uid
+2000-2003, which has no passwd entry (identity.ts:85-86), on a read-only rootfs, with cwd and HOME in the 0700 slot dir.
+Every planned test uses a fake CLI, the isolated e2e image has no CLI (D10) and the owner run is optional and after the
+deploy, so a CLI that crashes or prints a non-JSON line under those conditions makes every rubric run an uncounted
+`mentor: no-verdict` and nothing before the merge can show it.
+Rule: When a design runs a real binary under conditions its tests replace with a fake, measure the real binary once in
+the exact exec shape (uid, rootfs mode, env, cwd, generated argv) before relying on its output contract.
+
+### 2026-12-15: Mutant M5 "route skips redaction" was matched to a test that need not touch the route (#37, judge_design round 1, architecture)
+Design step 3 defines U-redact as "an end line holding the key and its JSON-escaped form leaves only the marker", which
+a test of the existing `AgentKeyRedactor` alone satisfies. Written that way, M5 (the route forgets to wrap the sink)
+leaves U-redact green, and U-route checks only `withAgentKey`.
+Rule: For each mutant, the red test named must call the code the mutant edits; say which entry point the test drives.
+
+### 2026-12-15: New service env vars dictated without reading the tests that pin compose, defaults and the VPS rules (#37, judge_design round 1, operations)
+Design D8/step 4 has compose pass `${WORKSPACE_MENTOR_MODEL:-}` with "empty = default", while U-compose
+(`services/workspace/test/unit/compose.test.ts:140-151`) requires every `${VAR:-x}` to equal `CONFIG_DEFAULTS[VAR]`
+and counts exactly 10 compared defaults, and pins the whole environment block. Step 3 adds the keys to config.ts and
+step 4 adds compose and .env.example, so step 3 is red on U-compose and U-env-example although the plan says each
+commit is green. The VPS rule grammar for the budget was left open, and `deploy.py` stops web before `compose up`, so a
+value the VPS accepts and the service refuses is an outage at deploy (the reason `config.py:24-26` repeats the key's
+length).
+Rule: For every new env var, grep the tests that read CONFIG_VARIABLES/CONFIG_DEFAULTS, compose and RULES, dictate the
+exact compose form and the shared value grammar, and put config, compose and .env.example in one commit.
+
+### 2026-12-15: The probe script's positive control has no bound, and its one measured run hung (#37, judge_design round 2, operations)
+Step 7 makes `mentor-cli-probe.sh learner-config` a merge gate and the F5 bump procedure: "run once with cwd = slot
+dir ..., once as the positive control; exits 0 only if the control left at least one marker". Measurement A, cited in
+the same design, records the control as "hung > 2 min (killed)", and the design gives the control run no time bound, so
+the script as designed never ends. A bound added on the host (`timeout docker run --rm ...`) is no fix either: the
+markers live in the container's `/tmp` and go with `--rm`, so the control would show none and the gate would always
+stop the work. Rehearsed: `timeout -s KILL 30` around the CLI inside the container gives exit 137 after 30 s and lists
+marker-apikeyhelper, marker-settings-hook and marker-top-mcp.
+Rule: For a script that repeats a measurement, read each measured row's outcome (hung, killed, exit code) and write the
+bound and where it runs (inside the container when the evidence lives there) into the design.
+
+### 2026-12-15: Walk procedure's only answer to a known Docker Hub outage was BLOCKED (#223, judge_design round 1, operations)
+Design 9.3 recorded that the daemon got EOF fetching `docker/dockerfile:1` and told the tester to report BLOCKED,
+with a half-sentence about a dev-server fallback beside it. The outage was still there at review time, so the walk
+(W2-W13) and 9.4's isolated-stack.sh could not run at all. Only the web Dockerfile carries the syntax directive; the
+workspace Dockerfile already builds with the daemon's built-in frontend, and a compose override pointing web's
+`build.dockerfile` at a scratch copy without line 1 built both images offline in 33 s.
+Rule: When a rehearsal hits an environment failure, find and rehearse a runnable fallback for the same evidence
+before handing over; BLOCKED is for failures with no workaround, not for the first one seen.
+
+### 2026-12-15: The form mapping names an error code the endpoint never sends (#223, judge_design round 1, architecture)
+Design 5 maps 400 `INVALID_EMAIL` to the malformed-email field error on sign-up and change-email. In BA 1.7.14 those
+bodies (and request-password-reset, send-verification-email) declare `z.email()`, so better-call rejects a malformed
+address before the handler with 400 `VALIDATION_ERROR` (better-call error.mjs:123-131); sign-up.mjs:151's
+`INVALID_EMAIL` is unreachable. The browser's `type=email` accepts `anna@localhost`, `a@b`, `a.@example.com`, which
+zod 4.6.7 refuses (probed), so those inputs pass the client check and land on a code no row maps. No design row
+said what an unmapped refused code shows either.
+Rule: Every error code a design maps is traced to the throw that sends it for that request path (body schema first),
+and every response mapping has a row for "any other refused code".
+
+### 2026-12-15: Grader tests spawn whatever `python3` the host has, and one row needs 3.11+ (#75, judge_design round 1, operations)
+Design section 11 spawns a bare `python3` with the caller's PATH and says the grader uses "the stdlib of Python 3.12".
+On the machine the tester runs on, `python3` is /usr/bin/python3 3.9.6: it has no int digit limit, so
+`json.loads` takes a 5000-digit number and the G11 row "integer over Python's digit limit" must go red in T2/T3,
+while CI (3.12) stays green. Any 3.10+ syntax in the grader would turn every G test red on that host too.
+Rule: A test that runs an external interpreter names its minimum version and either picks that interpreter or fails with a clear message, and no expected result may depend on a version-only behaviour of an unpinned interpreter.
+
+### 2026-12-15: Crash guard and moved e2e assertion that cannot go red (#75, judge_design round 1, architecture)
+F4 names P1 as the guard against a grader crash, and the P1 row says it is red on "a crash path". P1 asserts only
+the exit set {0,1,3}, empty stdout on exit 1 and the header on exit 3. An uncaught Python exception exits 1 with
+empty stdout and the traceback on stderr, so it passes P1. The harness never reads stderr. A crash on malformed input
+turns an uncounted format error (exit 3) into a counted attempt, and nothing would see it. PG3's new "no region named
+checkRegionHeading" is the E-ac103 line the e2e loses, but course-pages.test.tsx mocks both `CheckBarSlot`
+(returns null) and `readFirstCheckState` (resolves null) at :72-75, so no mutant of the gate can turn it red.
+Rule: For every test a design names as the guard of a failure mode, write down what the failure looks like on the
+channels the test reads (exit code, stdout, stderr, DOM with the mocks in place). If the failure and a correct outcome
+look the same there, change the assertion.
+
+### 2026-12-15: Conformance AC list left out the ACs of the hunks and tests the design edits (#35 catalog statuses, judge_design round 1, architecture)
+Section 6 lists AC3, AC5, AC7, AC9 and AC12. The page.tsx hunk the design rewrites sits under comments citing AC8
+and AC18, and its `Promise.all` now runs the progress read on the course-error branch too (AC15, AC16, AC18 from
+#220). The design edits course-retry-focus.test.tsx, which is the catalog AC18 guard (its header says so), and
+changes several-courses.spec.ts:169, the E3 test of AC11 and AC14, whose Tab order includes the prerequisite links
+that progress can now remove. None of these ACs has a row, so the tester would copy a short list again (#409, #445).
+Rule: Before handing over a conformance list, grep every file and test the design edits for `AC<n>` and give each
+AC found a row, even when the answer is "unchanged, guarded by <test>".
+
+### 2026-12-17: Quiz answer-key guard planned as a string canary in `correct` (#36, judge_design round 1, security)
+The design guarded "correct never reaches the browser before pass" with a CANARY string in the fixture's
+`correct` list. `correct` holds option ids, the QuizFile refinement requires every one to be an option id, and
+option ids are sent to the browser as the answer vocabulary. So the canary either appears in a correct view
+(the test fails on good code and gets dropped) or the fixture is not a valid QuizFile (the view is never built
+and the test passes vacuously). The 24-char e2e fragments cannot see short ids either, so the key leak had no
+guard that could fail.
+Rule: A leak guard for a value that is also public in another role (ids, indices, order) is structural or
+differential (views of two quizzes differing only in that value are equal), never a string canary.
+
+### 2026-12-17: "Shipping quiz only changes evaluations written from now on" with a startup recompute in place (#36, judge_design round 1, operations)
+Design section 2 D1 said there is no recompute and shipping the kind affects only new writes. The web start
+recomputes every lesson_progress row (lib/progress/recompute.ts, ADR-0007 rule 7 step b), and the research
+had noted it. With quiz counted, a stored not-passed lesson whose command check is closed and whose quiz is
+untouched derives in-progress, so the first start of the new image moves it from not-passed to in-progress
+with no learner action (probe: base derives not-passed, the section 4 rules derive in-progress). Only the
+completed case was pinned (I-q11). Separately, section 7's list of tests that change missed
+e2e/lesson.spec.ts:230-231 (exact tab list on the first lesson, which has a quiz) and
+course-pages.test.tsx PG3 (10.4 ran `vitest run lib components`, not app/).
+Rule: When a change alters what a rule counts, say what the startup recompute does to each stored status on
+the first start and pin each transition with a recompute integration test; measure the red-test list over
+the whole suite (`pnpm test` and the e2e specs that assert exact tab or count lists), not chosen folders.
+
+### 2026-12-17: Client state of the quiz panel placed in an unmounting Radix tab (#36, judge_design round 1, architecture)
+Section 6 puts the controlled QuizPanel (answers and the QuizView a send returns) inside a new TabsContent of
+lesson-tabs.tsx. Those TabsContent carry no forceMount, and Radix unmounts inactive tab content, so switching to
+Задание or Проверки and back (or "Пройти квиз") remounts the panel from the page-load QuizView: unsent answers are
+lost (quiz.md "Requirements for #36" item 9, AC54 last clause, not in the gap list) and after an answered send the
+panel shows the old attempt number, whose next send is refused as "квиз изменился в другой вкладке". Separately,
+5.3 b (insertLessonStarted) runs before the refused/invalid branches, so an invalid or crafted first send writes
+enrollment and an in-progress lesson_progress row against grid row 10 and the ADR-0007 #36 item 2 "writes nothing";
+and check-run-page.ts / check-run.spec.ts edits sit in commit 3 while quiz ships in commit 2.
+Rule: For every client component placed in a tab panel, say where its state lives across an unmount (Radix
+unmounts inactive TabsContent); write nothing (progress row included) before the last refuse/invalid branch; put
+every test a shipped-set change turns red into the commit that changes the set.
+
+### 2026-12-17: Commit-2 e2e red list missed the unscoped check row locator (#36, judge_design round 2, operations)
+Section 7.1 built the e2e list of commit 2 by grepping specs and helpers for counts, tab lists and status texts, not
+for locators that assume one counted check. check-run.spec.ts:91-100 `openCheckRow` uses
+`page.locator("[data-check-row]")` and `"[data-check-row] + div"` with toBeVisible and click. Counting the quiz gives
+intro-cost-economics two check rows (check-rows.tsx:45-46 renders counted checks only), and a Playwright probe with
+two rows fails "strict mode violation: locator('[data-check-row]') resolved to 2 elements". E-check-fail (:117) and
+E-check-pass (:234) go red in commit 2 and stay red after commit 3, which still shows the quiz row in Проверки.
+Rule: When a change adds counted checks to a lesson an e2e spec uses, grep every spec and helper for unscoped
+selectors of per-check elements (`[data-check-row]`, row panels) as well as for count texts, and put each edit in the
+commit that adds the check.
+
+### 2026-12-17: Evidence plan relied on a re-run of #503's CI to test code merged after it (#217, judge_design round 1, operations)
+The design's two-course proof was "#503's CI re-run after merge". A GitHub re-run reuses the GITHUB_SHA and
+GITHUB_REF of the original event, so a re-run of #503's pull_request run checks out the old merge commit of
+e1663ce into the old main, without D1, and E1 fails the same way. Only a new pull_request event (main merged into
+#503's branch, or a push to it) builds a merge commit that holds the fix.
+Rule: When evidence depends on another PR's CI seeing a change merged later, plan a new run on an updated head
+(update the branch, then read the new run's SHA), never a re-run of an existing run.
+
+### 2026-12-17: Evidence plan named reporter outputs that a green CI run does not keep (#217, judge_design round 2, operations)
+Section 4 (V1) and section 8 said to read "E1 ran and passed, expecting two ids" from the github annotations or
+`apps/web/test-results/course-unreadable.json`. The github reporter names no passed test (playwright.config.ts:114), the
+e2e-report artifact holding that JSON is uploaded only `if: failure()` (ci.yml:543-552), and no reporter records the
+expected array of a passing assertion. On the green run the plan needs, none of the named sources exists.
+Rule: For every evidence source an evidence plan names, check in ci.yml that it is printed or uploaded on a passing run,
+and say how each claimed value (count, ids) is read from it.
+
+### 2026-12-17: Green-run count criterion left out the setup project (#217, judge_design round 3, operations)
+Round 3 made E1's proof "course-unreadable report counts prints unexpected=0 skipped=0 with expected equal to the
+number of tests in course-unreadable.spec.ts plus course-states.spec.ts". Those files hold 15 + 13 = 28 tests, but the
+chromium project depends on setup (playwright.config.ts:129), so the run and its JSON stats also count
+auth.setup.ts: `--list` prints "Total: 29 tests in 3 files", and #503's red run had 28 passed + 1 failed. A green run
+prints expected=29, which the stated rule reads as a mismatch.
+Rule: When a count is the evidence, take the expected number from `playwright test --list` of the exact CI command,
+dependency projects included, and write that number into the plan.
+
+### 2026-12-18: #521 design missed ADR-0006 evidence and deviation rules
+Shots were planned at 1440/375 while ADR-0006 item 5 requires 375 and 1280; no "Design deviations" list with follow-up DESIGN issues was planned; the no-env bar's client state was not seeded from the server-known tab (hydration flash); the phase table put "К вопросу 1" and navigator "К отправке" in the wrong From states; §13 kept a PR split the orchestrator had ruled out.
+Rule: before handing over a design for a page with design/pages/<slug>/, check it against ADR-0006 item 5 (widths, deviations list) and seed every client state the server already knows.
+
+### 2026-12-18: Design kept a token re-copy commit already merged into the base branch, no rebase plan after a squash-merged base (#521, judge_design round 1, operations)
+The design planned commit 1 as the token re-copy while #522 had already put the same six lines on
+origin/docs/517-quiz-visual (c1f80e0), and said "merge after #519" without the rebase --onto that a squash-merged base
+PR needs, so the PR would keep #519's commits and design files in its diff.
+Rule: Before fixing a commit series, `git fetch` and compare HEAD with the base branch's tip, and state the rebase step for a base PR that will be squash-merged.
+
+### 2026-12-18: Round 2 load row, required prop and e2e split checked against neither the flow text nor the callers (#521, judge_design round 2, architecture)
+The phase table sends a load of an open quiz with a result to the summary, while quiz.md "Which view shows" says
+anything but a stored view shows question 1 and AC127 says a reload after an answered send shows question 1. Commit
+3 makes `hasEnvironment` a required LessonTabs prop, but checks-tab.test.tsx:145 and lesson-tabs.test.tsx:15 render
+LessonTabs and are typechecked, and the commit list edits neither (section 11 names pane-switch and lesson-layout
+tests, which never render it). Q3 moves to the new flow only in commit 5, so commits 3 and 4 break it. Q7 covers one
+of the three presses AC126 lists.
+Rule: For every load/initial row of a state table, quote the flow's "which view shows" text; for a new required
+prop, `grep -rn "<Component"` and put every hit in the same commit; for each commit that changes a flow, list every
+existing e2e test that walks that flow; for an AC that enumerates cases, the test covers each case or the deviation
+list names the missing one.
+### 2026-12-18: A DNS-first lookup for the DB host sends `localhost` and hosts-file names to the network's resolver (#36 AC68 follow-up, judge_design round 1, security)
+Design section 1 puts `Resolver#resolve4` (c-ares, which reads no `/etc/hosts`) before `dns.lookup` for every DB host
+name and falls back only when DNS gives no answer (F1, F3: "c-ares answer wins"). The repo's own dev URL is
+`postgres://academy:academy@localhost:5432/academy` (.env.example:10), used by `pnpm dev` and `pnpm seed` through
+createDb. Today `localhost` comes from the hosts file; with the design it is answered by whatever DNS server the
+developer's network gives, and resolvers that answer every name (NXDOMAIN redirection, captive portals, a hostile Wi-Fi)
+would send the DB connection, with the user name, all queries and data, and a cleartext password if that server asks
+for one, to a remote host. No TLS is in use to catch it. T2 even encodes the assumption by stubbing the resolver to fail
+for `localhost`. The same order silently overrides any operator pin of the DB host in `/etc/hosts` or `extra_hosts`.
+Rule: When a design swaps the system resolver for another one, list each source the system resolver consults before
+DNS (hosts file, RFC 6761 `localhost`, search list) and keep every name those sources answer off the new path, with a
+test whose DNS stub answers a different address for that name.
+
+### 2026-12-18: "No cache" claimed for a c-ares Resolver without pinning whether Node turns c-ares's query cache off (#36 AC68 follow-up, judge_design round 1, architecture)
+Design K5 and F8 say the new DB host lookup keeps "no cache, no state", and section 2 rejects "cache the DB address"
+because a recreated `db` container with a new address would cost a 5 s connect timeout. The lookup goes through a
+`dns.Resolver` (c-ares). c-ares has had a TTL-honouring query cache, on by default, since 1.23, and Docker's embedded
+DNS answers container names with TTL 600. Whether Node 22.23.4 turns that cache off for its channels is not among the
+assumptions a-e of section 0, not pinned by a source line, test or measurement, and the A/B never recreates `db`. If
+the cache is on, the design has the exact stale-address failure it used to reject an alternative, for up to 10 min.
+Rule: When a design states that a library path holds no cache or state, and that property is the reason an
+alternative is rejected, list it as an assumption and pin it from the installed runtime's source or a measurement.
+
+### 2026-12-18: Design stated a c-ares timeout bound and an A/B plan without running either (#36, judge_design round 1, operations)
+The AC68 design said `new dns.Resolver({ timeout: 1_000, tries: 1 })` gives up "at most 1 s", leaving 4 s of the 5 s
+connect bound. In node:22.23.4-alpine the first queries in a process time out at 1991 and 2003 ms (Node's c-ares
+timer ticks once a second), and a first query whose event loop is blocked for 1.2 s or more times out although the
+answer arrived. The A/B also named the researcher's harness without its inputs: loop5.sh runs the deleted
+`ac68-diag` spec unless the plan item names `handover`, stack2.sh:597 needs DIAG_COMMIT under `set -u`, and the base
+side's checkout was not described.
+Rule: A timing bound in a design is measured on the target image before it is written, and a measurement plan that
+reuses a harness names every input that harness reads and the spec it runs.
+
+### 2026-12-18: Tester evidence ran a filtered web test in a fresh worktree without building its workspace deps (#520, judge_design round 1, operations)
+plans/520-token-recopy-design.md "Tester evidence" goes from `pnpm install --frozen-lockfile` straight to
+`pnpm --filter @academy/web test` and calls it green. In a fresh worktree @academy/lesson-schema has no dist (install
+warns about the missing dist/cli.js), so 43 of 138 test files fail to load with "Cannot find package
+'@academy/lesson-schema/schema'" whatever globals.css holds. After `pnpm exec turbo run build --filter='@academy/web^...'`
+the same command gives 138 files / 2695 tests passed. The rule at line ~3608 of this file already says this.
+Rule: Every filtered pnpm test/build/exec step in a tester plan is preceded by `pnpm exec turbo run build --filter='<pkg>^...'`.
 
 ### 2026-12-15: A command dictated for the production VPS had no disk check, no cleanup trap and a probe that cannot fail (#462, judge_design round 1, security)
 Section 8.4 hands Stepan a script for the VPS that writes 1000 MB to the Docker data disk, the disk that also holds the

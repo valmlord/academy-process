@@ -383,3 +383,75 @@ pressed "at least 1 s later" the commit has run, so the source reading predicts 
 fixes (ii) alone would still fail it. AC109 in the same file names both defects its step walks.
 Rule: For each "expected to fail (known defect X)", walk the check's history against every defect in the list, not
 only the one its title is about, and name each defect the walk meets or exclude it in words (as AC105 does).
+
+### 2026-12-15: AC121 set up a 409 with "a run started" and did not say where (#456, judge_ux round 1, usability)
+AC121 checks a restart or reset refused because a run is going: "a run started, then "Перезапустить окружение"".
+`lesson-environment.md` F11 error states and `ia.md` R1 give the 409 only for a run this page does not know of
+(started in another tab, #34 lock); a run this page started makes both items `aria-disabled` "Дождитесь окончания
+проверки", so the press does nothing and the check cannot be carried out. The AC's own "attaches as B7" only makes
+sense for such a run, but the setup step never says so, while AC117 next to it spells out every precondition.
+Rule: For an AC on a server refusal, name in the setup the precondition the flow gives for that refusal (here: the run
+started in another browser tab of the same lesson) and check that the control is enabled on this page under it.
+
+### 2026-12-15: AC121's fixture holds a "check-state push" the flows do not have (#456, judge_ux round 2, consistency)
+The round-2 setup of AC121 keeps this page unaware of the other tab's run with "the fixture holding the check-state
+push". No such push exists: `checks.md` "Which tabs re-read" says a tab with no live result stream learns of a run only
+by its own check-state reads, and the visibility re-read is the one that would attach (B8) and disable both "Действия"
+items before the press. The code has a per-run result stream only (`apps/web/lib/check-bar/machine.ts`). A tester
+looking for the push finds nothing to hold, and a tab switch to start the run would trigger the re-read that the AC
+needs not to happen.
+Rule: A setup that holds or injects a mechanism names it in the flows' own words and with the flow row that defines
+it; grep the flows for the term before writing it.
+
+### 2026-12-15: AC121's second window of the same lesson takes over this page's terminal (#456, judge_ux round 3, consistency)
+The round-3 setup starts the other run with "Проверить" in a second browser window of the same lesson. That window
+mounts its own environment panel, whose terminal machine connects on mount (`apps/web/components/environment/environment-panel.tsx`
+`machine.mount()`), and a lesson has one terminal session that the newest connection takes (`lesson-environment.md`
+F9 "Taken over", ADR-0011 items 5 and 6; close code `takenOver` 4001 in `apps/web/lib/terminal/protocol.ts`). So
+before the press this page is in "Терминал открыт в другой вкладке." with its socket closed, and the AC's own
+expectations ("the terminal attached", the WebSocket object the same before and after, the status bar on
+"Окружение работает" at the answer) cannot hold. AC120 (b) next to it uses exactly this takeover on purpose.
+Rule: A setup step that opens the same lesson elsewhere also opens its terminal; trace every side effect of the
+setup step (terminal, check bar, idle watcher, notifications) against the expected end state, not only the one
+mechanism the previous finding was about.
+
+### 2026-12-15: same AC121 takeover, found independently by usability (#456, judge_ux round 3, usability)
+Usability reached the entry above on its own, through the reproducibility check: a tester following AC121 sees
+"Терминал открыт в другой вкладке." before the press (F8.2 "the Терминал tab connects" on load of the second window;
+`apps/web/lib/terminal/machine.ts` close code `takenOver` sets state TO), so the AC fails on a correct build.
+Rule: Before handing over a setup, walk it once as the tester would, step by step, and write down the page state
+after each step; the expected end state must follow from that walk, not from the mechanism being fixed.
+
+### 2026-12-15: the account delete AlertDialog got its own markup and spacing (#223, judge_ux round 1, consistency)
+`design/pages/account/prototype.html:154-169` wraps the dialog content in `form.account-form` (a page class with
+`gap: var(--space-4)`) and the title and description in a `div`. `.alert-dialog-footer` keeps its own
+`margin-top: var(--space-6)`, so the buttons sit `space-4 + space-6` (2.5rem) below the field, while every other
+AlertDialog (lesson reset and budget, `components.html`) has `space-6` before the footer. The new variant (a password
+Field inside the dialog) was also not added to the AlertDialog "Variants in v1" cell of `design/system/README.md`,
+whose "Used on" cell was updated to name account.
+Rule: When a page needs a new form of an inventory component, keep the parts and spacing of its existing markup
+(no page layout class on the component's own children) and add the variant to the inventory row in the same change.
+
+### 2026-12-17: The failed-attempt summary made "send again" the primary and the 375 view change hid the progress strip (#517, judge_ux round 1, usability)
+After a failed attempt the pre-send summary keeps "Отправить ответы" in the default (filled) variant and draws
+"К вопросу 1" as a small outline button, although quiz.md "Pre-send summary" adds "К вопросу 1" precisely because
+the next press would re-send the same answers and spend an attempt. Separately, the `#state-quiz-exam` shots start
+at the header strip, but a real "Далее" at 375 px scrolls the new heading to the top under the sticky
+"Урок / Окружение" switch, so "Отвечено D из Q" and the clock are off screen on every question after the first.
+Rule: Give the designed next step the primary variant on each screen, and check every view change by pressing it
+at 1440 and 375, not only the hash state the script scrolls into place.
+
+### 2026-12-17: Quiz-only lesson's other tabs show no check bar, against AC131 (#517, judge_ux round 2, usability)
+AC131 and the new `quiz.md` rule say the check bar is gone only while Квиз is selected and shows "Пройти квиз" on
+every other tab. In `#state-quiz-exam` pressing "Теория" or "Проверки" keeps the check bar hidden at 1440 and 375,
+because `.check-bar` lists the exam states in its `data-state` exclusion regardless of the tab; the "Проверки" tab
+also reads "Проверки, идёт проверка", taken from the L1 sample, on a lesson that has no running check.
+Rule: When a rule depends on the selected tab, press each tab in the prototype and check the region it governs.
+
+### 2026-12-17: The blocked send in the exam hides the error summary's title under the sticky strip at 375 px (#517, judge_ux round 3, usability)
+The sticky strip came with a scroll-margin rule (README "a focused or linked target is never hidden under the
+strip"), and view changes now scroll before focusing. The blocked send still calls a bare `summary.focus()`
+(prototype.html:4114). In mock exam A with 22 questions unanswered the error summary is taller than the pane at
+375x812, so the browser scrolls it the least distance: its top lands 300 px above the strip's bottom edge and the
+learner sees a mid-list of links with no "Ответьте на все вопросы: осталось 22".
+Rule: Every focus move under the sticky strip, not only view changes, scrolls its target's top to the start; test it with a target taller than the pane.

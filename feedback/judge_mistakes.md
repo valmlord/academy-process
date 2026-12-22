@@ -1464,9 +1464,94 @@ that case; the same lines measured a link at a parent of the path. The architect
 measured" for the parent case, which cost round 2.
 Rule: When a finding corrects a "measured / not measured" claim, list every case the cited measurement covers.
 
+### 2026-12-15: Round 1 ran docker stop with a pooled, a silent and a stopped client, never with a slow reader (#466, judge_design round 2, operations)
+Round 1 confirmed exit codes and times for docker stop and took "whole answer" from host and one-process runs. Its pooled row
+had a 100-byte JSON answer. A reader that is behind by more than the socket buffer loses the tail when the container exits,
+with revision 1 as much as with revision 2; round 2 had to raise it.
+Rule: For a change that ends a process earlier, the first round's docker stop matrix has a slow reader of a large body in
+another container, compared by hash with the base.
+
 ### 2026-12-15: judge_design passed a conformance list without AC21 and AC113 to AC115 (#445, judge_code round 1, architecture)
 Design section 8 listed eight ACs. The reference check-bar-slot.tsx cites AC21, and AC115 of acceptance.md names the check
 rows of #424 in its own text. The #409 rule above (grep the reference files for `AC<n>`) was not applied in either round,
 and the tester copied the short list.
 Rule: In judge_design, also grep acceptance.md for the issue number, its parent issues and the component's name, and
 require a row for each AC that comes up.
+
+### 2026-12-15: My round-1 finding on the #458 hand-over used "whose own pending read is answered 401" (#425, judge_design round 2, operations)
+Round 1 rightly failed the hand-over for putting the F2 re-set on a press after the 401, but my finding phrased the
+trigger as the press "whose own pending read is answered 401". checks.md says "whichever pending request brings the
+401", and AC115 (f) with #458's tests include a visibility read pending before the press. The architect copied my
+wording and round 2 had to fail the narrowing.
+Rule: When a finding restates a spec trigger, quote it verbatim from the spec, not in my own words.
+
+### 2026-12-15: My round-2 finding gave one example of "whichever pending request" (#425, judge_design round 3, operations)
+Round 2 quoted "whichever pending request brings the 401" but named only one case, a visibility read pending at the
+press. The architect added exactly that case; the start answer and the read after a refusal, which the "as above"
+clause of AC115 (f) names next to it, are still missing from section 13 and the live #458 comment.
+Rule: When a finding quotes a spec trigger, also list every case the spec's own enumeration names, not one example.
+
+### 2026-12-15: judge_design passed the retry's baseline write in non-visibility phases (#425, judge_code round 1, architecture)
+Five design rounds checked the retry's state table row by row but never followed a "view only" row (ending, reconnecting
+with the followed run already finished) into its failure branch. The retry sets the baseline to the followed run there, so
+a failed end read or a give-up leaves a visibility read with B11, against checks.md B34 and :373-378.
+Rule: In judge_design, for each state-table row that writes the baseline, trace the next failure of the pending end read
+or stream and check what a later visibility read announces.
+
+### 2026-12-17: My lens.py mis-measured and checked one direction only (#217, judge_design round 2, assessment)
+Round 1 handed over lens.py and a "key not the longest" rule. v1 cut a key at the first `**`, so a glob inside the key
+(`generated/**`, `packages/web/**`) truncated it (L2-Q6 read 39 instead of 70, L4-Q5 c 52 instead of 66), and it
+split distractors only on "Wrong:"/"Wrong.", so "Wrong order." was counted (L1-Q4 c 76 instead of 63). The
+orchestrator reported those false ratios. The script and my rule also never looked at the shortest option, and the
+redraft overshot into "key is the shortest" in L1.
+Rule: A measuring script handed to another role is tested on the edge cases of the text it reads (markup inside the
+measured span, variant separators) before it is cited, and a cue rule is stated and checked in both directions.
+
+### 2026-12-17: Three design rounds accepted "theory example is `vendor/`" without comparing it to the item's stem (#217, judge_content round 1, assessment)
+Design rounds 1-3 checked every "theory must not contain" note against the named scenario, but not against the
+decision the theory example walks. In L2, the `vendor/` problem plus its `Edit(vendor/**)` fix walks L2-Q6 with only
+the folder renamed. The L4 lint-on-save PostToolUse example does the same for L4-Q1, and the L1 `env` cloud example
+for L1-Q8. All three reached content.
+Rule: In judge_design, put each theory example next to the item it serves. Compare the stem's situation, the
+decision it asks for and the key. If only names differ, the example solves the item.
+### 2026-12-17: Round 1 asked for CI steps per evidence item but not whether their output survives a green run (#217, judge_design round 2, operations)
+Round 1 failed the re-run plan and asked the design to name the CI step for each item. It did not check that the named
+outputs are readable on a passing run: the github reporter names no passed test and the JSON report is uploaded only on
+failure, so round 2 had to raise it.
+Rule: When a finding asks for an evidence source, check in ci.yml that the source is printed or uploaded on success.
+
+### 2026-12-17: Round 1 "corrected" a right line number to a wrong one (#217, judge_design round 2, architecture)
+Round 1 told the architect that handover.spec's course heading line is :87, not :86. On main (1d84b84) and on the
+branch, `grep -n` puts `getByRole("heading", { level: 2, name: course.title })` at :86. The architect followed the
+note, so the design now cites a wrong line in section 1 D3 and the conformance table.
+Rule: Before a finding corrects a line number, run `grep -n` on the exact expression at the reviewed commit and quote its output.
+
+### 2026-12-17: Round 1 passed an unnamed progressbar as a note (#517, judge_design round 2, accessibility)
+Round 1 saw that `role="progressbar"` in `design/flows/quiz.md` had no accessible name and passed with a note.
+A role whose name ARIA requires, left unnamed, is a concrete 4.1.2 failure and an axe serious finding, so a
+note let it survive into round 2 unchanged.
+Rule: A missing required accessible name is a FAIL, not a note, even when the fix is one clause.
+
+### 2026-12-17: Round 1 did not cross-check new controls against the quiz notice press rule (#517, judge_design round 2, usability)
+Round 1 checked the new views' own focus table but not the unchanged rules that enumerate press targets in the
+Квиз panel ("Removed while focused", quiz.md:761, :880-881), so round 2 had to raise the conflict.
+Rule: For every new control in a delta, grep the unchanged rules of the same panel that list controls by name.
+
+### 2026-12-17: Earlier rounds measured the quiz block but not the lesson header above it (#517, judge_ux round 3, consistency)
+My round-2 geometry probe listed only quiz parts (heading, strip, card, rail), so it could not see that the exam
+lesson's breadcrumb, h1 and tabs keep a different left edge, nor the 32px mobile gutter of the no-environment lesson.
+Rule: A left-edge probe includes every block in the scroll column (breadcrumb, h1, tabs) and compares gutters across lessons.
+### 2026-12-17: Round 1 A7 listed eight keys with reasons and missed five more (#217, judge_design round 2, assessment)
+Round 1 named 2.1 Q4, 2.3 Q1/Q3/Q5, 2.4 Q1/Q8, 3.3 Q1, 3.4 Q10 and left 2.2 Q4, 2.4 Q7, 3.1 Q2, 3.1 Q7 and 3.4 Q3, whose keys
+carry the same "so ..." or "X; do Y" reason. The architect fixed exactly the list and wrote a general rule that its own new
+distractors then broke ("so ...", "because ...", "whose counts are final"), so round 2 failed on the same finding.
+Rule: When a finding is a pattern over options, grep every option line in the design (keys and distractors, changed and
+unchanged items) and list every hit, plus any exemption the rule needs.
+
+### 2026-12-17: Rounds 1 and 2 checked stem exclusion only on items that changed (#217, judge_design round 3, assessment)
+Round 2 failed 3.4 Q9 and 2.4 Q4 for distractors the stem rules out, but never read the unchanged items against the
+same test. Round 3 found eight more from section 3/5 that were there since round 1: 2.2 Q5 d2/d3, 2.2 Q6 d1/d3, 2.3 Q5
+d3, 2.4 Q2 d2, 2.4 Q5 d3, 3.1 Q1 d1, 3.2 Q4 (all three distractors), 3.4 Q4 (d2, and d1/d3 readable as working). The
+architect's 13.8 list copied my partial scope, and the design took a third round.
+Rule: When a round introduces an option test (stem exclusion, theme split, clause grep), apply it to every item of every
+quiz in that same round, read stem alone against each option, and list every hit; never only the items that changed.

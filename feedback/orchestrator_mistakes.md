@@ -2393,6 +2393,284 @@ ADR-0006 item 5 wants a DESIGN issue behind each one.
 Rule: the tester line for a page with design/pages/<slug>/ reads "answer every AC id of acceptance.md, row or reason, and
 paste the empty id diff", never "each AC of design section N"; the design issue is diffed against the PR's departures list.
 
+### 2026-12-15: A decision asked for a judge round the tier's gate cannot run (#425, judge_code round 2)
+After judge_code round 1 I put to Stepan that the checks.md/acceptance.md amendment ships as a docs commit in the dev PR
+and is reviewed by the three design judges. phase-gate.sh refuses design judges in tier PROJECT ("not a judge of tier
+PROJECT"), so the decision could not be carried out and went back to Stepan, holding the commit phase. ADR-0006 also wants
+design changes on main before dev implements them, which a docs commit inside the dev PR does not give.
+Rule: before offering Stepan an option that names a role or judge round, check `agent_gates` and the tier's judges in
+pipeline.json; a design/ text change found in a dev task is offered as its own DESIGN issue merged first, not as a commit
+in the dev PR.
+
+### 2026-12-15: Five design rounds on how a client-side timeout ends each transaction state (#454)
+#454 added pg's query_timeout. The runtime was measured green by the operations judge's literal build in round 1 and never
+changed, but judge_design took five rounds (0/3, 0/3, 1/3, 2/3, 3/3), all on sentences about what a rejection is and what
+happens to the client. Each round found one more state the texts had not split: inside vs outside db.transaction, the
+callback statement, a COMMIT that answers between T and 2T (applied while web reports a failure, which needed Stepan's
+decision), the 08006 loss that wins over the timer, a rollback cut at 2T after a late COMMIT. My rework briefs asked for a
+sweep of the phrases the judges named, so each round fixed those and the next found a sibling in a state nobody had
+listed. judge_code then failed once on one more sentence of the same family (run-deadline.ts, "until the next web start").
+Rule: when a change adds a timer to a library call that can fire inside a protocol sequence (begin, statement, commit,
+rollback), the first architect brief asks for the full state grid first: every step of the sequence crossed with
+no answer, late answer, answer near the second bound, and a loss the kernel reports, each cell with the rejection, the
+client's fate and what was applied, traced to source lines. Every dictated sentence is then checked against that grid,
+not against the judges' phrase list.
+
+### 2026-12-15: Six design rounds on the wording of an issue comment, while the measurements and the code passed at once (#449)
+#449 was a measurement task with a one-comment code change. Two judges recomputed every figure from the raw data in round 1
+and the code passed judge_code 3/3 in round 1, but judge_design took six rounds, all on the draft comment for the issue:
+r1 copied research figures unchecked (announcer frame, run counts, a "1 of 18" that was 1 of 6) and left out load and
+method; r2 had two false summary sentences ("run 4 repeated item 2", "shipped as is"); r3 added an optional #426 sentence
+that was false; r4, r5 each re-scoped one "only record" claim and the next judge found it false one container further out
+(the method paragraphs, then the comment, then all four published texts). Rounds 3-6 each needed an approval from the
+orchestrator or Stepan. My rework briefs relayed each finding and asked for a sweep, but a sweep of the comment's own
+sentences, not of every absolute word across every text the plan publishes.
+Rule: when a design publishes text (an issue comment, a design issue, a commit message), the first architect brief asks
+for two tables before judge_design: one row per published sentence with its source, and one row per absolute word (only,
+all, every, no, none, nothing, both, each, again, as is) with the set it ranges over and its proof, where any claim about
+records, publication or the repo is checked against every published text and attachment. A clause that fails twice is
+dropped, not re-scoped. Optional sentences are not added in a rework.
+
+### 2026-12-15: The commit subject kept a claim the batch then refuted (#455, judge_code round 1, operations)
+Commit 869eece was written before the tester's batch with the subject "keep two unit tests inside the timeout under
+combined load". The batch then showed the walk guard timing out in 1 of 20 after runs (p15-after, 5490 ms), and the
+orchestrator accepted that residual, but the subject was left as it was. A squash merge carries it to main as the
+record, and the next person who sees the walk guard flake reads that it was fixed.
+Rule: when a verdict accepts a residual, reread the commit subject, the body and the PR title against the measured result
+and reword any claim the evidence does not support before `pr`.
+
+### 2026-12-15: judge_design took three rounds on the tester's commands and clone tweak, not on the fix (#473)
+The fix was two lines and its unit test was rehearsed red/green before round 1, but the design also carried a browser
+evidence procedure, a clone-only isolated-stack.sh tweak and CI commands that nobody had run: round 1 failed on a
+non-asserting evidence spec and a false queue-order claim, round 2 on a focused vitest command that needs the
+lesson-schema dist on a fresh install and on tweak prose that said `return` where the rehearsed diff exits. The
+product change itself never failed a design round.
+Rule: before judge_design, rehearse every command and every clone tweak the design hands to the tester on a fresh
+clone (`pnpm install --frozen-lockfile` included), and put the rehearsed diff in the design, not prose about it.
+
+### 2026-12-15: An unmeasured research claim and a missing conformance step cost #474 two extra design rounds (#474)
+judge_design passed 3/3 only in round 3 (the third round approved by the parent orchestrator). Round 1 failed 0/3: the
+unit test's named red guard (`getAllByRole("listitem", { hidden: true })`) is 3 on the old markup too, because the old
+separator `li` carries role="presentation"; the researcher stated it and the architect copied it, neither measured it.
+Security also failed the before/after browser measurement, which named no stack and could only run against the owner's
+`academy` stack. Round 2 failed on architecture: the run plan left no way to take the ADR-0006 app screenshots, though
+the change touches a page with design/pages/lesson/. My architect brief asked for an e2e and a measurement but never for
+the conformance step. The size also grew from the issue's TASK estimate to 4 files, 202+/18- (product +14/-14).
+Rule: an architect brief for a change to a page with design/pages/<slug>/ names `--design-shots` on the isolated runs
+and the conformance section of tester.md step 7 from the start. Any measurement the brief asks for names the stack,
+URL and credential source (an isolated-stack run, never the owner stack). A red guard copied from research is
+measured against the old code before the design goes to the judges.
+
+### 2026-12-15: My architect brief said "keep it compact" and the rewrite lost the bounds the research had (#450)
+The research proposal for LD1's Why bounded the empty `main` to the build #334 started from and worded #302's premise
+safely ("focus does not renew it"). My architect brief asked for a compact cell and listed only my own corrections, so
+the first rewrite dropped both, and judge_design round 1 went 1/3 on them plus AC68's "page prefetch" term, which the
+#350 entry already named.
+Rule: when a design phase rewrites a cell the research already drafted, the brief says which clauses of the draft are
+load-bearing (build and end bounds, attributions, defined terms) and must survive any shortening, and names every
+prior mistake entry about the same terms.
+
+### 2026-12-15: My default for a pending window said "as today" without reading today's code (#456)
+In judge_design round 1 I gave the architect a default for the Терминал panel while a restart or reset call is pending:
+"behaves as F8.2 does today (aria-busy, keys dropped)". On main that window is the "starting" view, not busy
+(status-view.ts:81-88). The default was a new state, it described the return for one pre-press state only and had no
+exit for the 409 or a start failure, and judge_design round 2 went 0/3 on it. Option B (no busy window) needed a round
+past the cap. In judge_ux the AC121 setup then took two more rounds: a "check-state push" that does not exist, then a
+second browser window that takes the terminal over.
+Rule: a default I write into a brief that changes what the learner sees is checked against main's code first and comes
+with every state it starts from and every outcome it ends in; a test setup in an AC is walked against the flows' one
+terminal session and "Which tabs re-read" before the judges see it.
+
+### 2026-12-15: #223 page prototypes drawn with 26 states, then cut to six on request
+The first author brief said "short acceptance notes" but set no limit on prototype states; the account page came back
+with 26 states and the auth pages with 9-12 each, and the parent session asked to cut them before judge_ux. The cut
+broke one cross-page link (account to a removed sign-in state) and needed a second fix pass.
+Rule: when the requester wants a minimal product, the first author brief names the state budget per page (for
+example default, busy, saved, field-error, server-error, one confirm) and says the rest are one line in the notes;
+after any cut, grep every prototype for `#state-` links into the cut page.
+
+## 2026-12-15 #217: a quiz with a "pick the longest option" pass found by the orchestrator, not by a role
+After the author phase, the correct option was the longest in 26 of 38 items (9 of 10 in L05), so a learner
+passed L02 and L05 by length alone. No brief asked for it and the practice-designer's own checks missed it; a
+ten-line count script caught it before the student phase. In judge_content an L01 theory example also solved a
+quiz item's exact case, found only in round 2.
+Rule: every practice-designer brief for quiz items asks for the longest/shortest/position counts per quiz and
+a grep of each quiz's prompt numbers against the lesson's theory, and the orchestrator runs both counts before
+the student phase.
+
+### 2026-12-15: A seam promised to a parallel task was not checked when that task landed first (#37)
+
+The #37 design added a fail-closed kind dispatch in web (`endOfKind`) and said "#75 adds its bug-hunt case". #75 merged
+first and shipped no web dispatch, so after the rebase every bug-hunt exit end would have become `mentor: no-verdict`.
+The coder who resolved the conflict caught it only because the brief asked to look beyond the conflict markers.
+Rule: when a parallel task lands before yours, the rebase brief names every promise either design made to the other
+(seams, "they add X") and asks for each to be verified in the merged code, with a test that goes red without it.
+
+### 2026-12-15: #223 design round 1 failed on an offline Docker build nobody had tried and on a body-validation code (#223)
+The architect could not build images (Docker Hub EOF from the daemon on the `# syntax=` frontend fetch) and left the
+tester a "report BLOCKED" fallback; operations failed it. Architecture failed the answer mapping: Better Auth bodies
+with `z.email()` answer 400 VALIDATION_ERROR before the handler, so the mapped INVALID_EMAIL never arrives. Round 2
+passed 3/3 after a full per-form answer table and a rehearsed offline build (Dockerfile copy without line 1, extra
+compose file, BUILDX_BAKE_ENTITLEMENTS_FS=0). Code passed 3/3 in round 1.
+Rule: for a form-heavy auth change, the first architect brief asks for one table per form of every status and code the
+endpoint can send, body validation included, measured on the running base. When the daemon cannot reach Docker Hub,
+the brief names the offline-build wrapper from the start and asks for it to be rehearsed before judge_design.
+
+### 2026-12-15: The first design round failed on the host Python version I could have checked in one command (#75)
+The design ran a Python grader from vitest with a bare `python3`. My architect brief said "vitest tests that run the
+Python grader (python3 -I)" and I rehearsed only the `pnpm deploy` packaging before judge_design. On the owner Mac
+`python3` resolves to /usr/bin/python3 3.9.6, while CI and the lesson image are 3.12, so operations failed round 1 on
+a test row that relied on 3.12 behaviour. `which -a python3 python3.12` would have shown it before the round.
+Rule: when a design runs an interpreter or tool from the host (tests, scripts), the brief names the version the
+target runs and I check `which -a` and `--version` on this Mac before judge_design, and put the result in the design.
+
+### 2026-12-15: The diff came in at 1163 lines against an 800 budget the design estimated at 830 (#35)
+The architect estimated ~330 product and ~500 test lines; the coder landed ~500 and ~660, mostly view.test.ts (304
+against 170) and view.ts doc comments (146 against 70). The first planned cut removed the only test guarding the FB5
+focus line. The orchestrator accepted one PR in two commits.
+Rule: when a design's estimate is already within 5% of the budget, the architect brief asks for the split point up front
+(for example the read module and its tests as one PR), not for a cut list of tests to drop.
+
+### 2026-12-15: My brief named "the CI e2e job" as the fallback for design shots that CI never takes (#35 catalog follow-up)
+The architect brief said that if the local isolated stack cannot build, "the CI e2e job is the evidence (as PR #502)".
+The design and the test report copied it for the design shots too, but ci.yml never sets `E2E_DESIGN_SHOTS_DIR` and
+design-shots.spec.ts skips without it, so judge_code round 1 failed 2/3 on a promise no CI run could keep.
+Rule: a fallback for evidence names the exact CI step and the env it needs, checked in ci.yml before the brief goes
+out; design shots come only from `isolated-stack.sh --design-shots`, and when that cannot run they are an open gap.
+
+### 2026-12-17: A practice grader needed three content rounds on one class: random draws that skip a branch (#217 m04-05)
+
+The module 05 MCP grader passed judge_design 3/3, but judge_content failed it twice on the same shape: a
+random choice decided which branch of a requirement got tested (the method of an R10 request, then a
+bad-_meta request whose missing `name` masked the missing _meta check), so a server that skipped one branch
+passed some seeds. The quiz side went the other way: setting the cheater scope for quizzes at the first
+student rerun (in-scope cue classes vs residuals such as elimination by stem facts) ended that loop in one
+more pass.
+Rule: in a practice-designer brief, require every randomized choice that selects a requirement branch to
+cover every branch on every run, every negative request to carry exactly one error, and one attacker per
+"skip branch X" with 20/20 runs, before the student phase. Fix the quiz cheater scope at the first cheater
+run that finds a cue, not after the rerun.
+
+### 2026-12-17: Quiz briefs asked for length and position balance only, so strawman distractors cost two extra passes (#217, modules 06-07)
+My practice-designer brief for the m06-07 quizzes named option-length caps and answer positions but not what a
+distractor must be. The student cheater then found hedge and absolute words only in distractors ("since" in 13
+distractors and 0 keys) and, in a judgement pass, 17 of 26 module 06 items with three options a generalist dismisses
+at a glance ("Delete the suite", "Leave it"). Two more quiz passes and a second student round followed, and the
+reworked near-misses then produced four of the six judge_content round 1 findings (a distractor made true by the
+rework, a reason that also hit the key).
+Rule: the first quiz brief asks for distractors that are near-misses wrong only by a fact the lesson teaches, with
+surface markers (hedges, absolutes, "since") spread over keys and distractors, and asks the student brief for a
+generalist judgement pass from round 1. After any distractor rework, the author re-reads each changed option against
+the key's own explanation: a reason that also holds for the key, or a dropped "only", is a new second key.
+
+### 2026-12-17: A resumed judge's verdict is a duplicate vote, so round 2 ran twice (#36)
+After judge_design round 1 failed 0/3 I sent round 2 to the same three judge agents with SendMessage. All three
+returned PASS, but judge-handback.sh logged each as `vote-dup` and the gate still read the round 1 FAILs, so I had to
+spawn three fresh judges for an official round 2 (which then failed 2/3 on a new finding the resumed operations judge
+had not looked for). The resumed round cost three agent runs and gave no countable vote.
+Rule: every judge round, a narrow one included, spawns fresh judges with the role file and the previous round's
+findings in a notes file; never resume a judge to re-vote. Spawn them with the session cwd in the worktree: from the
+notes folder phase-gate.sh refuses them ("needs an active pipeline").
+
+### 2026-12-17: The product size came in at about 1600 lines against a design estimate of 884 (#36)
+Commits 1 and 2 landed near their estimates, but commit 3 (the UI: panel, question, session hook, wrappers, load
+view) took about 1000 product lines against 444; the design sized each component by its happy path and the panel
+also carries the refused block, the blocked summary, focus handling and the result group the acceptance notes draw.
+The #35 entry already saw the same overrun in a page task. I accepted the size for the MVP rather than spend a trim
+round.
+Rule: for a UI commit, the architect brief asks for an estimate per drawn state and per AC the commit implements,
+not per component, and the coder brief sets a hard stop: report before writing past 1.3x the estimate.
+
+### 2026-12-17: My round-3 fix list contradicted itself, and three theory examples mirrored their items through judge_design (#217 module 08)
+The r2 findings I wrote for the architect said both "require no flag of any kind" and "keep the three allowed flags",
+so the architect had to pick one and say so. judge_design passed three theory examples that were a quiz item's own
+scenario with one noun changed (L2 `vendor/` vs Q6 `generated/`, L4 lint hook vs Q1, L1 cloud `env` vs Q8); the
+design even claimed "none of them matches a Q scenario". judge_content round 1 failed on them. Separately, the
+content-researcher and curriculum-architect have no Write tool, so every research and design pass came back as
+chat text that I had to save into plans/; one shell write by the researcher was blocked by the path-string guard.
+Rule: before a findings file goes to an author, read it for rules that conflict with each other and state the one
+that wins. In a design brief, ask the architect to put each theory example next to the stem of every item on the
+same mechanism and confirm a different decision is walked through. Expect plans/ outputs as chat text from roles
+without Write and save them verbatim with the BEGIN/END markers.
+
+### 2026-12-17: Four design rounds on an evidence plan I could have pinned before the brief (#217 multi-course e2e)
+The design itself (three test files, about 20 LOC) passed every round. Every FAIL came from the evidence plan: round 1
+promised "#503's CI re-run" (a re-run keeps the old GITHUB_SHA), round 2 read E1's result from reporters that record
+nothing on a green run, round 3 counted 28 tests where the chromium project adds auth.setup.ts for 29. Round 2 also
+carried a wrong line number (:87) that I forwarded from a judge without a grep.
+Rule: when CI is the only evidence, the architect brief already names, checked in ci.yml and playwright.config.ts: the
+event that produces the run (a new push or update-branch, never a re-run), the exact step and the line it prints on a
+green run, and the number from `--list` of that step's exact command. A line number I forward is one I grepped.
+
+### 2026-12-18: A brief stated a base branch's CI state I had read an hour earlier (#521)
+My architect brief said #519 stays red until this branch's token re-copy lands. #522 had merged the same re-copy into
+docs/517-quiz-visual while research ran, so the design planned a commit that a rebase would drop, and operations failed
+round 1 on it. The same brief left the ADR-0006 item 5 widths (375 and 1280) out, so the architect planned shots at
+1440 and 375 only.
+Rule: right before each architect brief, `git fetch` and re-read the state of every PR or branch the brief names; for a
+page under design/pages/, the brief quotes ADR-0006 item 5 (widths, deviations list) next to any width the task asks for.
+
+### 2026-12-21: Visual differences came in four batches because no brief asked for one measured comparison (#521)
+The tester compared shots by eye and each round found a few more differences: four, then two, then four, each with its
+own coder run and stack run. One pass that compared computed size, gap, colour and font of every quiz element against
+the prototype found the rest at once.
+Rule: for a page with a prototype, the first coder brief asks for a measured element-by-element comparison in every
+drawn state, and the brief says up front which size of difference is fixed and which is only listed.
+### 2026-12-18: A full design round on a product fix the task's scope did not need (#36 AC68 follow-up)
+Research showed the AC68 red came from the CI job alone: e2e-handover starts web without the workspace service, and
+the runner's resolver hung on `workspace`, queueing web's DB connects. My architect brief still asked for a product
+fix in packages/db first, so round 1 went 0/3 on a DNS-first resolver (localhost to the network's DNS, a 1-2 s wait
+per connect, an unpinned c-ares cache). The orchestrating session then chose a CI-only compose override, which passed
+design 3/3 and code 3/3 in one round each. The A/B stopped at 48 per side (base 26, fix 0) on a host IPv6 outage, and
+the orchestrating session accepted it with the PR's CI run as the rest. An operations judge also ran a read-only
+exec in the owner's `academy` web container, which the brief had not forbidden in words.
+Rule: when research shows the trigger exists only in a test environment, ask the deciding session for the scope
+(test environment vs product) before the architect brief and name the cheapest option first. Every judge and tester
+brief says "never touch compose project `academy`, not even a read-only exec".
+
+### 2026-12-17: Copy I dictated in a fix brief cost a design round, and flow fixes hit the phase gate in judge_ux (#517)
+In judge_design round 1 I handed the architect exact Russian strings ("Ответы сохранены.", "Попытка не закрыта")
+and both clashed with words the ia.md glossary reserves; round 2 failed on them. In judge_ux the stakeholder asked for
+a layout rule (quiz-only lesson without the "Окружение" pane, check bar hidden on Квиз) that belongs in the flows, but
+ux-researcher may run only up to judge_design, so the product-designer had to edit the flows.
+**How to apply:** in a fix brief give the decision and let the role write the copy, with "check every new word
+against the ia.md glossary" in the brief. Before judge_design ends, look at the sample data's lesson shape (environment
+or not, which checks) and settle the layout rules it implies, because after author no flow role can run.
+
+### 2026-12-17: Visual quality was judged only once real screenshots reached the judges (#517)
+Judges reading HTML had passed the old quiz that looked like raw HTML. In #517 every judge_ux round read Playwright
+screenshots at 1440 and 375 in both themes, and the authors self-checked with the same tool; that is what found the
+missing environment-less layout, the off-screen progress strip at 375 and two left edges.
+**How to apply:** for any page work, give authors and judges a screenshot script and a list of states, and state in the
+judge brief that "looks unfinished", "wall of text" and "unclear what to do next" may FAIL.
+
+### 2026-12-18: My architect brief forwarded a filtered test command without the upstream build (#520)
+The researcher listed `pnpm install --frozen-lockfile` then `pnpm --filter @academy/web test` for a fresh worktree, and
+I passed both into the architect brief unchanged. A filtered script skips turbo's `^build`, so lesson-schema had no dist
+and operations failed judge_design round 1 on a step that would have gone red for a reason unrelated to the change.
+Rule: in a fresh worktree every brief that names a filtered pnpm test or build also names
+`pnpm exec turbo run build --filter='<pkg>^...'` before it.
+
+### 2026-12-17: Eight content rounds on quiz option wording, two of them lost to a whole-file sweep (#217 module 09)
+The mock exams (70 items) passed design 3/3 and accuracy early, but judge_content took eight rounds, almost all on
+option-form cues: length ranks I had not asked to be measured beyond longest/shortest (3rd-longest key in 12/25),
+then word-count ranks, then key-only stem echoes and shared key-pair words. Each pedagogy round found two to six new
+cues. Round 7 told the fixer to sweep all 70 items against the judge's rule: 40 items were reworded, the round went
+0/3 with new echoes, broken word caps and an accuracy regression ("extended thinking"), and round 8 had to restore
+the round-6 wording rebuilt from the fixer's transcript, because nothing had been snapshotted.
+Rule: for quiz items, the first practice-designer brief already names every measurable cue with its cap (length rank
+in chars, chars without backticks and words, ties both ways; Select TWO rank pairs; key-only form, clause and stem
+echo by root; near-twin diffs) and the check scripts; before every fix round copy the quiz files to the scratchpad as
+that round's baseline and give judges the diff; fix rounds touch only the named items, never a whole-file sweep.
+
+### 2026-12-17: judge_design for modules 02-03 of seven-twenty needed five rounds (#217)
+Round 1 and 2 went 0/3, round 3 and 4 went 2/3, mostly on quiz form: distractors ruled out by their own stem, the key
+being the longest option, and two forced content lines found only in round 4. The architect brief listed the quiz
+rules, but nobody ran a length and position scorer until the student phase, where picking the second-longest option
+still passed 5 of 8 quizzes.
+Rule: for a module with quizzes, the design phase includes the option table with lengths and key positions, and I
+run the quiz scorer on it before judge_design, so form problems are fixed before the judges spend a round on them.
+
 ### 2026-12-15: Four design rounds, and a line budget the code then passed by a quarter (#462)
 judge_design took four rounds (0/3, 0/3, 1/3, 3/3). Round 1 found a reset that the design made fail where the base
 succeeded, and timings taken from two runs where ADR-0010 already recorded a wider range. Rounds 2 and 3 found sentences
