@@ -2774,3 +2774,54 @@ says, "as built", that RO6 (the progress-error retry) moves focus to `main`, but
 retry at all.
 Rule: When a finding names a class of statement (per-state landing), apply it to every flow the task touched, and
 check every control a sentence cites "as built" against the rendered component before writing it.
+
+### 2026-12-23: A focus definition keyed on the status word, and a reduced-motion reason the words do not give (#472, judge_design round 1, accessibility)
+R1b defined "a newer result with no raw error" as "any word but "Сбой проверки, попытка не засчитана"". A passed
+command check whose newer result is a runner error shows "Пройдено" with the sticky-pass note and keeps
+"Подробности" (`check-row-view.ts` panelItems, checks.md:166), so B9/B14/B17/B31 read through R1b would remove the
+button and move focus that the app leaves on it. I3 said the word next to `running` and `running-still` tells the
+live run from the snapshot, but both carry "Идёт проверка" (progress.md A72-6, A72-8; the tab's ", идёт проверка").
+Rule: Define a focus case by the data the app tests (result status and raw error), never by the status word, and
+check every "the word tells them apart" claim against the actual copy of both places.
+
+### 2026-12-23: "Until X" rules that hold on one path only (#472, judge_design round 1, usability)
+O3 said a row left in "Идёт" keeps the word with its time stopped "until a read or a reconnect shows the run's
+end". It also changes when the page follows another run (B7, B8: `machine.ts` #follow clears the rows for a new
+id), the very path the same plan's R4 relies on, and its time runs again when the page follows the same run again
+(rows-state.ts, the plan's own O2). R1a and AC25 said a newer runner error keeps "Подробности" and focus on it, but
+on the usual path (a followed run) the button unmounts at the queued event (`check-row-view.ts` queued/running
+panel is the counter only) and focus goes to the row button; only a read that brings the newer result directly
+keeps it. R2 said the rows keep their words "until the run's first event" while the attach read (#takeRun) and
+B31's read that finds a run going can change them first.
+Rule: For every "until", "keeps" or "stays" sentence, list each machine transition that touches the thing (clear,
+follow, takeRun, endRun, unmount) and either name it in the sentence or scope the sentence to the paths it holds on;
+cross-check against the plan's other items.
+
+### 2026-12-23: Copied the app's grid floor into proto.css without the wrap it depends on (#472)
+The design moved `.check-row-trigger` to `minmax(7rem, 1fr)` "as the app" and gave the app's reason (with `1fr`
+a long status word narrows the title to a letter per line). That effect and the fix both rest on the title's
+`wrap-anywhere` (`check-rows.tsx:115`), which `.check-row-title` in `proto.css` does not have. With a fixed 7rem
+floor and no wrap, a title word wider than 7rem (".claude/settings.json" in the lesson prototype) overflows into
+the status column, and the new comment describes a prototype behaviour that cannot happen. The same rule also
+gives the history rows (`.history-plain`) the floor, which the design did not mention.
+Rule: When a design copies one app value into proto.css, copy every app property that value relies on (and name
+every selector the rule shares), then read the stated reason against the prototype's own CSS.
+
+### 2026-12-23: "Exactly" over a condition the app does not test, and a walk table that read a reason as a builder (#472, judge_design round 2, usability)
+R4 defined the empty text as showing "exactly while the page holds no row of a run it follows" and the read's
+data. The app tests any run row (`check-rows.tsx:47-50`, `attemptChecks.length === 0`), and before the bar mounts
+the rows come from the load's running attempt with no run followed (`initial-view.ts:17`), the very case the same
+plan's O1 describes; so for a lesson's first run R4 says the text shows where the app hides it. The walk table also
+kept acc:2922 ("its reason and re-set are #458's, FU38") and ia.md:378's "In the app: FU38 (#458)" as "builder
+names" while C3 says #560 and #499 built the reason, so both now contradict C3a and C3d.
+Rule: A definition that says "exactly" copies the app's condition term by term and is read against every other
+item of the same plan; a line kept in a walk table is re-read for each claim it makes, not only the one the item fixes.
+
+### 2026-12-23: Repeated an app comment's width measure as a design fact without measuring it (#472, judge_design round 2, accessibility)
+P1c wrote into README that 7rem "still leaves the longest status word room on the practice step at 320px",
+citing the app's comment (check-rows.tsx:106-110, "needs about 52"). The longest word is "запускалась" in "Не
+запускалась": 83.7px at text-sm in system-ui, measured in lesson-practice/prototype.html at 320px with P1a and
+P1b applied. The row's content box is 220px, so 20 + 12 + 112 + 12 = 156 leaves 64px, and the word runs about
+20px into the row's padding and 3px past the list border. The app has the same geometry and font stack.
+Rule: A width or fit claim about 320px is measured in the prototype (with the edit applied) for the longest
+value the element can hold, never copied from a code comment.

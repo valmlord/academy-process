@@ -1597,3 +1597,16 @@ false. README.md:171-173 (what E2E_COURSE_UNREADABLE does) and :260-263 (the iso
 class and were not named, so revision 2 fixed exactly my list and missed them.
 Rule: For a "stale description" finding, grep the whole repository (README and docs included) for the stage's switch and
 spec names and list every hit, not the first files that come to mind.
+
+### 2026-12-23: Round 1 passed the walk table's "builder name" reading of acc:2922 (#472, judge_design round 2, usability)
+C3 was in round 1 and its walk table kept acc:2922 ("its reason and re-set are #458's, FU38") and did not list
+ia.md:378 ("In the app: FU38 (#458)"). Round 1 did not grep "FU38" across design/ against C3's new text, so round 2
+had to raise two lines that C3 leaves contradicted.
+Rule: For a "stale after #N" item, grep the issue and FU ids it retires across design/ and read every hit for each
+claim it makes (reason, re-set, builder), not only the lines the item edits.
+
+### 2026-12-23: Round 1 passed P1's "7rem leaves the longest status word room" without measuring it (#472, judge_design round 2, accessibility)
+The sentence was in round 1's P1 README text. Round 1 raised the missing overflow-wrap (C1) but took the width
+claim from the app's comment. Measured in round 2, "запускалась" needs 83.7px where 64px are left on the
+practice step at 320px.
+Rule: In judge_design, every 320px fit claim is measured in the prototype for the longest value, not read.
