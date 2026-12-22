@@ -2848,3 +2848,17 @@ to a red proof that read a moving origin/main. Round 2 passed once the architect
 Rule: when I change a design's scope after it is written, send it back to the architect to rewrite every section
 that depends on the change before judge_design; an appended note does not count. A tester procedure that compares
 against a base pins the merge-base sha once and never names origin/main bare.
+
+### 2026-12-23: Three design rounds and one code round for an ADR-only task, each on a fact the design could have checked (#186)
+ADR-0016 (bug-hunt code evidence) went judge_design 1/3, 1/3, 3/3 and judge_code 2/3, 3/3. The direction (opt-in key
+version 2, legacy-hunt only) never changed. Round 1 failed on reading the key version from key.json before the format
+check (an invariant the grader tests pin with key: null) and on a rollout section that gave only the forward order.
+Round 2 failed on the fix itself: a run-text argument that widened a port every check kind uses, and a fault exit
+code (1) that no log could tell apart from a miss. judge_code then failed two dictated sentences that three design
+rounds had passed: one line range cited for two symbols, and "no code" said of a starter that ships code. Separately,
+the hook recorded no vote for one round-2 code judge (no log line at all), so the round had to be re-run for that judge.
+Rule: when an ADR changes what a grader or service reads, the first architect brief lists the invariants its tests
+pin (grep the test files for the comment that states them) and asks for the revert order, stored-progress carry-over
+and how an operator sees each new fault. Ask the architect to cite each symbol at its own line and to check every
+"has no X" claim against the directory listing. After a judge round, compare the hook's recorded votes with the
+judges' reports before advancing; re-run a judge whose vote is missing instead of voting inline.

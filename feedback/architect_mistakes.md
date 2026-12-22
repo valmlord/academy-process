@@ -8524,3 +8524,62 @@ The same section also kept commit 2, step 9 (`rg -n '#458' design` expects the d
 orchestrator moved the docs table to #557, so a tester running it as written cannot pass step 9.
 Rule: Tester commands name the base by a fixed sha or `git merge-base HEAD origin/main` captured once (diffs use
 `--merge-base`), and section 7 is rewritten, not annotated, when a later decision drops a commit.
+
+### 2026-12-22: ADR-0016 reads the key before the format check without listing what pins "before the key is opened" (#186, judge_design round 1, architecture)
+Design item 6 and section 8 make bug_hunt.py read `version` from key.json before the format check, and list only the
+module docstring (bug_hunt.py:3-5) as text to change. The invariant is pinned elsewhere: bug-hunt-grader.test.ts:220-228
+runs the whole format-error block with no key.json ("a grader that opens the key before the format checks crashes",
+call sites :308, :345, :379, :396), docs/check-exit-codes.md:20 says "before it opens the key", and bug_hunt.py:135-136
+says nothing has touched the key. A faithful coder turns that block red. The same ADR's Consequences claim that
+bug-hunt-course.test.ts catches a starter edit that moves evidence lines, while the test never opens a starter file
+other than findings.json and the design's own F5 says it cannot.
+Rule: When a design weakens an invariant, grep the repo for its wording ("before the key", "opens the key") and for
+tests built to enforce it, and list each with its new form; every "X checks Y" in dictated ADR text names the line of
+X that reads Y.
+
+### 2026-12-22: ADR-0016 rollout named the forward order only, not revert order, progress carry-over or a reachable evidence table (#186, judge_design round 1, operations)
+F2 orders dev before content, but nothing says that a `git revert` of the dev PR alone, with the version 2 key in main,
+makes answer-key.ts (`version: z.literal(1)`, :20) refuse legacy-hunt on every run. Locally `./course` is bind-mounted
+live into the old service image (docker-compose.yml:93) while web bakes task.md at build (apps/web/Dockerfile:36), so a
+pull without rebuilding both shows one format and grades another. The ADR and the content issue are silent on what
+ADR-0007 keeps across the key change: counted failures, closures (keyed by check id and kind, ADR-0007 item 6) and
+passes carry over, which is safe only if the check id stays `legacy-hunt`. The content issue body points at
+"plans/186-design.md section 5", and /plans/ is gitignored, so the content task's worktree has no such file.
+Rule: For a two-step rollout, state the revert order and the local rebuild step beside the forward order, state what
+stored progress carries over and which ids must not change, and put every table a follow-up issue needs in the issue
+body, never a path under plans/.
+
+### 2026-12-23: A new counted platform fault was given exit 1 and "a line on stderr" that no log ever sees (#186, judge_design round 2, operations)
+Revision 2 made a missing, unknown or mismatched `--key-version` exit 1 "with a line on stderr", counted. Check stderr
+reaches neither a log nor web (services/workspace/src/checks/lines.ts:6-9, runner.ts:142 forwards stdout only), and the
+service's end log line records `exit=1` exactly as for an ordinary miss. A service regression would spend learners'
+attempts and write final closures with no signal anywhere until someone complains.
+Rule: For every new fault path, trace where its diagnostic actually lands (log line, stored row) and give it a signal
+an operator can grep, such as a dedicated counted exit code, instead of relying on stderr.
+
+### 2026-12-23: ADR-0016 rev 2 widened the runner port for one kind and listed the test churn without grepping it (#186, judge_design round 2, architecture)
+Revision 2 sends the key version as `--key-version N` on the run text, so `checksTarReader` and
+`CheckRunnerOptions.readChecksTar` (runner.ts:66, :688) return `{ tar, run }` for every kind, mentor runs included,
+and the runner executes a run text that differs from the stored `check.run`. A third file in the bug-hunt tar, written
+by `bugHuntChecksItems` from the same parse and read beside key.json (bug_hunt.py:219), keeps the runner kind-agnostic
+and the run text constant; its cost is the ADR-0002 #75 sentence "the checks tar holds only bug_hunt.py and key.json"
+(0002:933-934). The ADR's Alternatives do not weigh it. The "stubs change" list named capture-vs-check, checks-route and
+terminal, which pass the real `checksTarReader` and need no change, and missed checks-tar.test.ts (:69, :76, :87) and
+answer-key.test.ts K3 (:203-204), which use the result as a Buffer. The new course guard iterates the real course,
+which holds no version 2 key until the content PR, so the dev issue's "watch red: push one range end past the file"
+has no key to push.
+Rule: Before a design changes a shared port's shape for one kind, list the kind-local alternatives in the ADR with
+their real cost; derive every "files that change" list from a grep of the symbol's call sites; and a guard that loops
+over course data names the fixture it is watched red on in the PR that adds it.
+
+### 2026-12-23: Dictated ADR-0016 text put two symbols under one line range and called a starter with code "no code" (#186, judge_code round 1, architecture)
+The Alternatives bullet on the run-text argument cites "`CheckRunnerOptions.readChecksTar`, `checksTarReader` in
+`services/workspace/src/checks/runner.ts:688-690`". 688-690 is `checksTarReader` only; `readChecksTar` is at :66 (the
+round-2 architecture entry above already gave ":66, :688"). Item 10 says modules 00 lesson 04 and 01 lesson 06 "have no
+code to point at", and the Alternatives repeat "Two lessons have no code". 01/06's starter holds only findings.json and
+transcript.md, but 00/04's starter ships `invoice-service/` (src, migrations, tests, Makefile); what 00/04 lacks is a
+code line that contradicts its findings, which are session actions (context bloat, lost instruction, no verification).
+Both reached the tester verbatim and could not be fixed downstream, because the ADR text is dictated.
+Rule: Before dictating ADR text, give each cited symbol its own file:line read with `grep -n` at HEAD, and check every
+"has no X" claim against the actual files of each lesson it names, phrasing the reason by the property that decides
+(here: no starter line contradicts the finding), not by a literal absence that one lesson does not have.
