@@ -2777,3 +2777,12 @@ verdict line, so the hook kept its round 2 FAIL until a follow-up message.
 Rule: in a reconcile or any task that adds states to shipped pages, the first architect brief asks for the per-page
 walk table (every AC, Interactions and keyboard line x every new state) up front, not after a FAIL. Every judge brief
 ends with "end your reply with the exact verdict line PASS or FAIL alone on the last line".
+
+### 2026-12-22: A chained Playwright project hid the terminal specs for three stack runs (#531)
+The terminal project depends on chromium, so every chromium failure (test bugs, then the S-draft stall) skipped
+check-run, bug-hunt, region-keys and environment-actions. Three runs passed with those specs never executed, and a
+320 px product overflow new with #531 stayed hidden until the terminal project was run on its own with `--no-deps`.
+An incremental `tsconfig.tsbuildinfo` also hid typecheck errors once.
+Rule: when the chromium project fails, have the tester run the dependent project with `--no-deps` on the same stack
+in the same round, so its evidence does not wait for the last flake; the full chained run is still the gate. Delete
+`apps/web/tsconfig.tsbuildinfo` before every typecheck that counts as evidence.
