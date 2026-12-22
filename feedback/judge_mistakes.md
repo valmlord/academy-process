@@ -1572,3 +1572,10 @@ what NOT to build) in round 1, not only for presence.
 Round 1 checked F31's new keyboard sentence only for the unreadable-row case and passed it; it never put the root
 error state against "or on `main` itself when no row has a link", where the app lands on "Повторить".
 Rule: For every new keyboard or focus sentence, walk it through each error and empty state of the same flow.
+
+### 2026-12-22: Round 1 A1 named the stage's shell and config comments but not README.md (#543, judge_design round 2, architecture)
+My round-1 A1 listed ci.yml, isolated-stack.sh and playwright.config.ts as the comments the gated stage change makes
+false. README.md:171-173 (what E2E_COURSE_UNREADABLE does) and :260-263 (the isolated-stack --e2e lines) are in the same
+class and were not named, so revision 2 fixed exactly my list and missed them.
+Rule: For a "stale description" finding, grep the whole repository (README and docs included) for the stage's switch and
+spec names and list every hit, not the first files that come to mind.

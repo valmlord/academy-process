@@ -8115,3 +8115,71 @@ survives until the next start's sweep (research 3b: 12/60 misses under load). Th
 "starts the kill of its shell" for the same reason. A faithful coder ships a doc that lies in the window the issue is about.
 Rule: Read every dictated comment against the design's own failure-mode and "what NOT to build" rows; a residual there
 means the comment says "starts"/"is released", never the absolute outcome.
+
+### 2026-12-22: A manual destructive DDL step named no target database (#543, judge_design round 1, security)
+Section 11 asks the tester to force a hidden lesson_progress "by hand through a scratch tsx script against t31". The
+helper's gates (switch, destructive decision, web container of a non-owner project, fresh-user identity check) bind the
+DDL to the stack only inside the spec; a scratch script needs none of them, and in this checkout the root .env
+DATABASE_URL names the owner's database on localhost:5432. The design also names DatabaseIsNotStackError without saying
+its message must not quote DATABASE_URL, which locally can carry the owner's password into the Playwright report.
+Rule: Every destructive step a design hands to a person or a script names its target by something only the disposable
+stack has (`docker compose -p <project> exec db psql`), never by a URL from the environment; and every new error about a
+connection says what it must not print.
+
+### 2026-12-22: Listed the comments its own change would falsify, but only in apps/web (#543, judge_design round 1, architecture)
+Section 1 fixes three header comments that name "the two specs" (course-stage.ts, stack-web-container.ts,
+playwright.config.ts), but the same claim sits in ci.yml above the course_unreadable step ("The specs change only a web
+container of the compose project", false once frame-states.spec.ts renames lesson_progress) and in isolated-stack.sh
+(:10-11 and :419 list the stage's specs; :457 says the specs change the course root only). The design also justified
+two new spec files by "a file-level test.use / test.skip would change every test of dashboard.spec.ts", while
+Playwright scopes both to a test.describe, and the design's own frame-states.spec.ts uses that.
+Rule: When a change widens what a stage does, grep every file that runs or describes the stage (ci.yml, isolated-stack.sh,
+configs) for the old spec names and claims; and a reason given for a deviation from the issue is checked against the
+library's docs and the design's own sections.
+
+### 2026-12-22: Wrote a tester run plan that t31 cannot execute and a mutation run that cannot attribute (#543, judge_design round 1, operations)
+Section 11 asks for the all-done results "in e2e.json", but isolated-stack.sh runs `pnpm test:e2e` without CI, so the
+config's reporter is "list" (playwright.config.ts:23,114-116) and no e2e.json is written. Its forced-leftover check
+hides the table "by hand, then reruns the gated stage", but isolated-stack.sh has no entry point that reruns one stage
+and tears the stack down on EXIT. Run A applies every sweep mutation at once, while the dashboard all-done page renders
+the shared course-line count form (page.tsx:148) that S-AD-C's mutation widens, so S-AD-D goes red whatever its End
+Card mutation does. The two new always-run restore commands also run the ALTER with no lock_timeout or step timeout.
+Rule: For every evidence item and rerun in a tester plan, name the exact command and output file of the stage script
+and check the script and config actually produce it; mutations applied in one run must each land on an element the
+other mutated tests do not render.
+
+### 2026-12-22: Claimed a grep found "no Markdown doc" while its own pattern matches README.md (#543, judge_design round 2, architecture)
+Section 6.2 of revision 2 says the grep `course-states|course-unreadable and|E2E_COURSE_UNREADABLE|...` over README.md
+found no Markdown doc, but README.md:171-173 matches E2E_COURSE_UNREADABLE and says the switch "runs
+course-unreadable.spec.ts, which makes course.yaml unreadable inside that stack's web container"; after commit 4 the
+same switch also renames lesson_progress in the DATABASE_URL database. README.md:260-263 lists the isolated-stack.sh
+--e2e lines and gains progress-restore. apps/web/lib/disposable-stack.test.ts:61-73 says it is "what ci.yml gives the
+course-unreadable step", which commit 4 extends with DATABASE_URL. The 11.3 leftover check also left the spec's flag
+semantics open, so its expected lines pass whether or not the stage-level restore repairs a hidden table.
+Rule: Run the grep you cite and paste its hit list; a "found nothing in X" claim is checked by rerunning it. A check meant
+to prove a restore works must expect output that only a still-broken state at the restore's start can produce.
+
+### 2026-12-22: Rev-2 tester plan still not runnable as written in three places (#543, judge_design round 2, operations)
+`plans/543-design.md` 2.2 mA4/mA5 write `className={cn(...)}` into `courses/[courseId]/page.tsx`, which does not import
+`cn` (lib/utils.ts), so run A as written fails the web image build and costs a full isolated run. 11.2 sends the tester to
+`test-results/course-unreadable/<test>/` for the `focused-element` attachment, but a body attachment is never written
+there (Playwright 1.64.1 `normalizeAndSaveAttachment` copies only `path` attachments; a text body is printed in the list
+failure output and kept in the JSON report). 11.3 expects `T31 OK progress-restore`, a line the restore prints whether or
+not it found the table hidden: with the flag kept until a successful undo, the next test's afterEach renames it back, so
+the check cannot show that the always-run restore repaired anything.
+Rule: Before handing a tester a temporary edit, compile it in your head against the file's imports; name evidence where
+the tool really writes it; a check of a repair step must expect a line only the repair of a broken state prints.
+
+### 2026-12-22: Tester plan read "the script's final exit 0" through a pipe into tee (#543, judge_design round 3, operations)
+Section 11.0 runs `bash isolated-stack.sh t31 --e2e 2>&1 | tee <log>` and 11.1 requires "the script's final exit 0".
+The tester's shell (zsh, no pipefail) reports tee's status, so a run where an unlisted stage printed `T31 FAIL ...`
+(web-log, fixture-root, e2e) would still read as exit 0, and 11.1 checks only a few named stage lines.
+Rule: When a plan captures a command through a pipe, it writes the command's own exit status into the captured log
+(`{ cmd 2>&1; echo "exit=$?"; } | tee log`) and names that line as the evidence.
+
+### 2026-12-22: Mutation located by a line whose text is not unique, and a wrong claim about the GitHub step shell (#543, judge_code round 1, notes)
+Design 2.1/2.3 placed mutation B4 at "(dashboard)/page.tsx:99", but the same `<Link href={MY_COURSES_PATH} ...>` also
+sits at :150, so a tester applying it by text got an ambiguous match and had to pick by context. Design 4.2 said
+GitHub runs steps with `bash -e -o pipefail`; a step with no `shell:` runs `bash -e {0}`, without pipefail.
+Rule: A temporary edit handed to the tester names text that occurs once in the file (or the neighbouring line that makes
+it unique). A claim about how CI runs a step is checked against the runner docs or the workflow's `shell:` setting.
