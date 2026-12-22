@@ -8012,6 +8012,122 @@ text and the I1 coder could move the cap inside the ready branch.
 Rule: When a design moves a rule between documents, list each clause with its scope (status, kind) before and after,
 and keep two clauses with different scopes as two sentences.
 
+### 2026-12-22: A library option dictated without reading its installed type, and its normal-operation consequences walked for one case per code (#479, judge_design round 1, architecture)
+The design put `closeTimeout` as an object-literal property of `websocketOptions.options` and claimed in section 4 that
+"`@types/ws` types the option". `@types/ws` 8.18.2 `ServerOptions` (index.d.ts:329-353) has no `closeTimeout`, and
+`WebSocketServerOptions` extends it, so the literal fails `tsc` with an excess-property error. Section 2 also said a
+4001'd socket "is no longer the browser's current socket" and a retry "lands in the same end state": for a takeover by
+another tab the 4001'd socket is that tab's current one, so a 1006 makes it retry and take the session back, and a
+retry after a 4000 turned 1006 opens a new shell instead of the exited state. The 6.1 bundle (esbuild, ESM output of
+CJS ws/fastify) also crashes at load on `require` of node builtins unless a `createRequire` banner is added.
+Rule: For every option a design passes to a library, read the installed `.d.ts` that types that position as well as
+the runtime source; for a change of close or timeout behaviour, walk every close code against the client's reaction
+in each of its senders' scenarios (same tab, other tab, renewal) before writing "changes nothing"; smoke-run every
+bundle a procedure builds on the host before dictating the container run.
+
+### 2026-12-22: Tester procedure ran package scripts by `pnpm --filter` on a fresh worktree without the `^build` (#479, judge_design round 1, operations)
+Section 6 has `pnpm install --frozen-lockfile`, then `pnpm --filter @academy/workspace test` and `typecheck`. The
+service imports `@academy/lesson-schema/schema`, whose exports point only at `dist/`, git-ignored and absent in the
+worktree; turbo's `test`/`typecheck` carry `dependsOn: ["^build"]`, a plain `pnpm --filter` does not. Steps 2, 3 and 5
+fail on module resolution before any test of the change runs. The same rule is already in this file for #30-era seeds.
+Rule: A tester procedure that runs a package script outside turbo builds that package's workspace dependencies first
+(`pnpm exec turbo run build --filter=<pkg>^...`), or runs the step through turbo.
+
+### 2026-12-22: Tester step expects an empty language grep over a package that legitimately holds Russian strings (#479, judge_design round 2, operations)
+Section 5 step 7 says `rg '[а-яА-ЯёЁ]' services/workspace` prints nothing. On the base tree (3bd0b3b) it prints 38 lines
+in grader/bug_hunt.py, test/unit/checks/bug-hunt-course.test.ts and bug-hunt-grader.test.ts: learner-facing grader
+messages from #504, correct by design. A tester following the step reports a failure the change did not cause, or learns
+to ignore the step.
+Rule: Run every check a tester procedure dictates on the base tree before writing its expected output; scope a language
+grep to the files the change touches.
+
+### 2026-12-22: Dictated shutdown step list puts the server close after the grace it runs alongside (#479, judge_code round 1, architecture)
+Design section 1 dictated main.ts:20-22 "end terminal sessions with 1001, give WebSocket peers
+`TERMINAL_SHUTDOWN_CLOSE_MS` to answer, then close the server". The same design arms an unref'd timer and calls
+`app.close()` at once, so the HTTP drain and the plugin's preClose start immediately and run during the 2 s; nothing
+waits for the grace before the close. The header exists to state the shutdown order, and it now states a wrong one.
+Rule: A dictated comment that lists steps with "then" is checked against the code's await points; a timer that is armed
+and not awaited is written as "arm a deadline", never as a step the next one follows.
+
+### 2026-12-22: The course-list context wrapped only the page, not the header that reads it (#530, judge_design round 1, architecture)
+Section 3.1 and 3.2 put `FrameCoursesProvider` around `{children}` in `(app)/layout.tsx`, while `TopBar` (with
+`MenuSheet` -> `FrameNav`, which reads `useFrameCourses()`) is rendered beside it, outside the provider. The design
+still claims "the header's Sheet and the sidebar read the same value". Built as written, the "Меню" Sheet gets the
+context default (no courses, or a throw), and no planned test compares the Sheet's items with the sidebar's (AC9
+"the same items"), so the bug would ship green. Separately, section 9.3 listed the conformance report items without
+the destructive button contrast that ADR-0006 item 5 names.
+Rule: For every context a design adds, list each consumer and show it sits inside the provider in the layout tree;
+copy ADR-0006 item 5's report items verbatim into the conformance plan.
+
+### 2026-12-22: Spec edits moved "Главная" to the sidebar on pages that have none, and the commit series cannot build (#530, judge_design round 1, operations)
+Section 8.2 replaced the banner's "Главная" with `sidebarLink(page, "Главная")` in `dashboard.spec.ts` :370 and in
+`handover.spec.ts` `LINKS`, but both press it after arriving on a lesson page, which renders no sidebar; `handover.spec.ts`
+`arrive()` also clicks the dashboard course block's h2 link, which the design deletes. CI's e2e-handover job runs on this
+PR (`handover-scope.sh` matches `apps/web/*`) and the isolated command in 8.3 has no `--handover`, so the break shows
+only in CI. Section 11 commit 4 replaces `toCatalogView`/`toDashboardPage` shapes that the pages rewritten only in
+commits 5 and 7 still consume, and 3.5 requires `/courses` in the route list after commit 1, which adds no such page.
+Section 9.4 asks for three e2e mutation runs with no command, while the only allowed e2e venue is a full isolated run.
+Rule: For every locator a design moves, check each spec's starting page still renders it; run each commit's state
+through typecheck before promising it builds; give every check its command and the commit it runs after.
+
+### 2026-12-22: Consumer lists for the commit series came from a symbol grep, not a file-import grep (#530, judge_design round 2, architecture)
+The round-1 fix promised "each old reader/builder/type deleted in the commit that removes its last consumer
+(consumers named)", but section 11 commit 5 deletes `components/dashboard/course-progress.tsx` while
+`components/account/my-courses.tsx:4` still imports `courseLineText` from it until commit 6, so commit 5 does not
+typecheck. `lib/course/leak.test.ts` imports `toDashboardPage` (deleted in 6), `toCatalogView` and
+`readOtherCourses` (deleted in 7) and is named as a consumer nowhere, so commits 6 and 7 break too. The per-commit
+`git rebase --exec` gate would stop the push, after the series is already committed.
+Rule: Before naming the commit that deletes a file or export, grep for every importer of the file path and of each
+exported symbol (tests and e2e included) and assign each importer to a commit at or before the deletion.
+
+### 2026-12-22: Commit series still does not build, and the run-A failure grep ignores turbo's prefix (#530, judge_design round 2, operations)
+Section 11 commit 5 deletes `components/dashboard/course-progress.tsx` while `components/account/my-courses.tsx:4,100`
+imports `courseLineText` from it until commit 6. Commits 4 and 5 also change `NextLessonView` (`firstOutcome` added,
+`type`/`moduleTitle` removed) while the `toDashboardPage` section of `lib/course/view.test.ts` (:259-305, kept until
+commit 6) still `toEqual`s the old card and block shapes, and no commit lists that edit. Section 9.4 run A greps
+`'^ +[0-9]+\) \['`, but the isolated e2e stage runs `pnpm test:e2e` through turbo, which prefixes every line with
+`@academy/web:test:e2e: `, so the grep prints nothing on a real failing log (the same miss as the #180 entry above).
+Rule: For each commit, list every test expectation on a type that commit changes; anchor every log grep on a real
+log of the same harness, turbo prefix included.
+
+### 2026-12-22: A new banner button breaks an unnamed single-button query in a unit test (#530, judge_design round 3, operations)
+Section 11 commit 2 adds the theme toggle (a Radix Toggle, role `button`) to `components/top-bar.tsx`, and commit 3
+adds "Меню". `app/(app)/courses/course-retry-focus.test.tsx:121` finds the user menu by
+`within(screen.getByRole("banner")).getByRole("button")`, which throws "Found multiple elements with the role
+button" once the banner holds two buttons: 5 of its 11 tests go red (measured on a scratch copy of 3bd0b3b with a
+Toggle added to the top bar). The design names the e2e twin (`course-unreadable.spec.ts:297`) but lists no edit of
+this file in commit 2 and says "no edit expected" in commit 3. The importer grep found files that import a changed
+symbol, not tests that query the changed markup.
+Rule: When a commit adds an element to a shared region, grep the tests for unnamed role queries inside that region
+(`getByRole("<role>")` with no name) and assign each to that commit.
+
+### 2026-12-22: Red table named assertions that a hanging await never reaches, and the touched connect doc was left out (#480, judge_design round 1, architecture)
+Design 7.1 bounds only T3. T1 and T2 `await client.closed` before releasing the held openShell or lock, and on the base
+(and under the "do not refuse #opening" mutant) nothing closes that socket, so both die as "Test timed out in 5000ms"
+with the blocker never released, not on the size/attached/destroyed or "not 1001" reds 7.2 lists. Under "remove check
+4" the socket is already CLOSING from closeAll, so no `attached` can be sent either. Section 6 also skipped the
+`connect` doc (registry.ts:67-71, "Attaches socket ... creating it when there is none"), which the new refusal makes false.
+Rule: Every await on a client event that a mutant or the base can leave pending is a bounded race that releases the
+blocker in `finally`, and each 7.2 red is walked against the mutant's real state; every doc of a function whose
+behaviour the design changes is listed in the docs section.
+
+### 2026-12-22: Design named a package lint command that runs nothing (#480, judge_design round 1, operations)
+Design 7.3 step 2 tells the tester to run `pnpm --filter @academy/workspace lint`. The workspace package has no `lint`
+script; pnpm prints "None of the selected packages has a "lint" script" and exits 0, so the step reports green without
+running Biome. Lint is the root `pnpm lint` (`biome check .`), as the #479 procedure had it. The host base run also says
+"killed by hand" with no bound, and the harness and its fix copy are described only as "two copies" of a scratchpad file.
+Rule: Run every command in a tester procedure once on the base and confirm it can fail; state bounds and kill steps for a
+process that is expected not to exit.
+
+### 2026-12-22: Dictated closeAll doc says a late shell "is killed", which the design's own F9 contradicts (#480, judge_design round 2, architecture)
+Section 1 (a) has the `closeAll` doc say "a shell that arrives after the close is killed without becoming a session".
+Check 4 only starts the kill (`#releaseShell` -> `startShellKill`, fire-and-forget), and F9 / section 5 say that on this
+exact path (kill within ms of `openShell`) KILL_SCRIPT can exit 3 before the wrapper wrote its pid file, so the shell
+survives until the next start's sweep (research 3b: 12/60 misses under load). The existing sentence next to it says
+"starts the kill of its shell" for the same reason. A faithful coder ships a doc that lies in the window the issue is about.
+Rule: Read every dictated comment against the design's own failure-mode and "what NOT to build" rows; a residual there
+means the comment says "starts"/"is released", never the absolute outcome.
+
 ### 2026-12-22: Breakage table built from the research's URL grep, not from what the specs assert; the retry across the new redirect left undesigned (#531, judge_design round 1, architecture)
 Section 7.2 listed the specs that go to a lesson URL (research section 6) and marked the rest "expected to hold, run
 as is". It never grepped what they assert about the lesson page that #531 changes: the h1 and `<title>` become

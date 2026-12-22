@@ -719,6 +719,30 @@ while those caps add up to 30 + 15 + 1 + 5 + 20 = 71 s; it holds only for a PUT 
 Rule: After cutting or moving an ADR text, grep src/ and test/ for every citation of it (`rg 'ADR-000N item M as
 amended by #<n>'`) and repoint each; a comment that claims a sum under a bound adds the actual constants.
 
+### 2026-12-22: Test comment renamed the design's `wsHandler` to "the route's handler", which is false (#479, judge_code round 1, architecture)
+Design section 4 says ws writes the 101 before `wsHandler` runs. drain.test.ts:338 says "before the route's handler
+runs". The route declares both `handler` (the 404 for a plain GET, never run for an upgrade) and `wsHandler`, and
+@fastify/websocket replaces `handler` with a wrapper that calls `wss.handleUpgrade`, which writes the 101 (index.js:194-198).
+So under either reading of "the route's handler" the 101 is written during it, not before it.
+Rule: When a comment names a callback of a library-wrapped route, use the property name the code uses (`wsHandler`), and
+copy the design's identifier instead of paraphrasing it.
+
+### 2026-12-22: The shared Sheet's comment kept a focus claim the coder had disproved one file over (#530, judge_code round 1, architecture)
+`components/ui/sheet.tsx:13-14` says the close button is "last in DOM so Radix's auto-focus lands on the first
+link". Radix FocusScope auto-focus runs `focusFirst(removeLinks(...))`, so it skips links and lands on the close
+button wherever it sits. The coder found this and wrote it in `components/frame/menu-sheet.tsx:18-19`, which works
+around it with `onOpenAutoFocus`, but left the false claim in the primitive. The primitive is the shared API #531
+imports for its own Sheet, so a reader of `sheet.tsx` is told focus goes to a link and gets the close button.
+Rule: When a library behaviour you measured contradicts a comment or design claim, fix every comment that states the
+claim (grep the claim's words across the diff), above all in shared primitives another task imports.
+
+### 2026-12-22: Public-repo trace acceptance named one of two trace artifacts (#468, judge_code, operations)
+ADR-0008's rewritten bullet accepts the uploaded Playwright traces for a public repository but covers only `e2e-report`
+("uploaded only on failure"). The `e2e-handover` job (ci.yml:657-664) uploads `apps/web/test-results` with the same
+retain-on-failure traces (playwright.config.ts:120), the same per-run seed password and cookies, as `e2e-handover-report`
+on `failure() || cancelled()`. A public reader gets that artifact too, and the ADR says nothing about it.
+Rule: When an ADR accepts a risk for an artifact, grep the workflow for every upload of the same paths and cover each one.
+
 ### 2026-12-22: A new frame around shared components overflowed a row at 320 px (#531, found by the tester)
 The step frame (p-4) and the practice box border took 34 px from the practice pane, and the shared check row's
 `minmax(8rem,1fr)` title floor then pushed the status word 4 px past the row at 320 px. No unit test can see it

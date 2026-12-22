@@ -180,3 +180,11 @@ the rail .quiz now starts at that column's left edge, as proto.css:1288 and READ
 .quiz[data-layout="rail"] (components.html:1039) still says the .quiz is "centred as one block", which is the
 round-3 behaviour that caused the x=32 vs x=200 split, so a dev reading the gallery would rebuild the defect.
 Rule: When a layout rule moves, grep the old wording ("centred", the old selector) in README, proto.css comments and every components.html gallery-note, and fix them in the same change.
+
+### 2026-12-22: README step-end rule says "not while a question is shown", the drawn failed state shows one (#525, judge_ux round 2, consistency)
+design/system/README.md:919-920 places the quiz `.step-end-nav` "after the review list or the result, not while a
+question is shown", but frame-and-steps.md A525-10, lesson-quiz notes and AC10, and the prototype's `failed` state
+draw it after question 6's card when that view carries the result block. A dev following the README would drop the
+step end in `failed`.
+Rule: When a system rule restates a flow decision, copy its exact condition ("a question with no result block") and
+check it against every drawn state that uses the component.

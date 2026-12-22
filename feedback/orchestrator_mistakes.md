@@ -2706,6 +2706,78 @@ Rule: before a brief asks a role to run a command, check the role's tools; give 
 roles that have Bash, and keep `pnpm content:validate` in the validate phase. For a wording sweep,
 the researcher reads every hit of the issue's "Done when" grep in both courses, not just the listed lines.
 
+### 2026-12-22: Three rounds in each design gate, and the first prototype pass drew the main walk across two unrelated lessons (#525)
+judge_design went 0/3, 0/3, 3/3, and judge_ux went 0/3, 1/3, 3/3. Every design round failed on restatements: a rule
+reversed in the new flow file but still stated, without a pointer, in ia.md, quiz.md or an acceptance note. Each fix
+round then found the next step of its own change unwalked: the idle stop after the warning moved to new pages, the
+attempt link for a lesson with no quiz. The briefs that worked asked for a decision x file:line table and a
+one-line walk of what happens right after each change. In judge_ux round 1 the quiz prototype drew a quiz-only lesson
+of the other course, so "Далее" from theory looped through unrelated pages. No brief had named one sample lesson for
+the three step pages, and the two designers working in parallel each picked their own. A system README line also kept
+an older placement rule than the flow it restated, and rewriting the dashboard and catalog notes broke about 20
+inbound AC and #state- cites across design/.
+Rule: when pages form one walk (lesson steps), the first author brief names one sample lesson that every page of the
+walk draws, plus the walk to click before returning. When acceptance notes are rewritten, the brief asks for a grep
+of design/ for inbound cites to the old AC numbers and state ids, remapped in the same pass. Every fix brief asks for
+the decision x restatement table and the next-step walk, from round 1.
+
+### 2026-12-22: The tier was set from the issue label, and a re-tier left a parked state (#354)
+The issue carried `tier:task`, so I ran `init TASK 354` before the researcher sized it. The researcher counted about
+200 lines in 4 files (most of it tests), which is PROJECT. The pipeline has no re-tier command, so I ran `pause` and
+`init PROJECT 354`; the phases are the same, but the paused TASK state stays parked in the worktree until Stepan's
+sync removes it. The issue's own scope (six key-format tests, four split limit tests, an ADR amendment) already made
+the test lines alone exceed 100.
+Rule: for an issue that lists its tests by name, count them before `init` and pick the tier from the total including
+test lines, not from the `tier:` label. If a re-tier is still needed, say in the notes and the PR body that a parked
+state of the old tier is left for the sync.
+
+### 2026-12-22: My architect brief recommended a library-wide option before anyone checked its scope and types (#479)
+The first #479 architect brief recommended `closeTimeout` on the ws server as "the smallest fix". The researcher had
+already written that it applies to every close, not only the shutdown, but I read that as harmless. judge_design
+round 1 failed on it twice: `@types/ws` 8.18.2 does not type the option (TS2353), and a server-wide bound turns a
+slow 4001/4000 peer into a 1006 drop that the browser retries, so a taken-over tab grabs the session back and an
+exited shell reopens. Round 2 moved to a shutdown-only unref'd terminate timer and passed. Round 3 was spent on a
+tester grep scoped to the whole package, which matched existing Russian grader strings.
+Rule: before recommending a fix in a brief, check two things myself: whether the option is in the installed type
+definitions (grep the .d.ts), and which code paths besides the bug's own it changes (every close code, not only the
+one in the issue). Prefer the option scoped to the failing path. Scope any "prints nothing" check in a tester
+procedure to the files the change touches, and dry-run it on the base before judge_design.
+
+### 2026-12-22: Four design rounds on the commit series, and two e2e breaks no typecheck could see (#530)
+judge_design went 1/3, 1/3, 2/3, 3/3. After round 1 (a context provider that missed the header Sheet) every failure was
+the commit series or the test plan: a deletion one commit ahead of its last importer, a reshaped type a kept test still
+asserted, then a unit helper that took "the only banner button" while the new commits add two. Collapsing the series
+into coarse commits by layer, with my own file-import grep of every deleted file and symbol, ended the first class;
+the last needed a grep for unnamed queries in the region a change adds controls to. In the coder phase the pages commit
+typechecked and passed unit tests but Playwright listed 0 tests (specs imported text helpers from modules that import
+next/link), and the first stack run failed on a handover sampler that counted only header links while "Главная" moved
+to the sidebar. The process worktree of the reused folder was also still on a merged task's branch; a no-track
+`switch -c` from origin/main let init pass.
+Rule: for a UI change that deletes or reshapes shared code, the first architect brief asks for coarse commits by layer
+and an importer list per deleted file and symbol (unit, e2e and test helpers included), and for a grep of every test
+query that picks an unnamed control from a region the change adds controls to. The per-commit check also runs
+`playwright test --list` and fails on 0 tests. When a nav link moves between landmarks, the brief names every e2e
+helper that filters links by landmark.
+
+### 2026-12-22: I ran init on the session's default branch, then found my branch name taken by another worktree (#480)
+I chained `git switch -c fix/480-terminal-open-at-sigterm origin/main` and `init TASK 480` in one command. The switch
+failed (the name was already checked out, with no commits, in the #479 worktree), and init still ran on
+`claude/sharp-nobel-06f056`, cut the process branch with that name, and warned only about the branch name. I had to
+pause the state (parked 480-1797943107), switch to `fix/480-open-shell-at-sigterm` and init again.
+Rule: create the task branch in its own command and check `git branch --show-current` before `init`; if the name is
+taken in another worktree (`git worktree list`), pick a new slug rather than touching that worktree.
+
+### 2026-12-22: A reconcile task took three judge_design rounds on missed acceptance lines, and one PASS was not recorded (#536)
+#536 matched the design to what #530 built (11 items, all "design follows app"). judge_design went 1/3, 1/3, 3/3. Every
+FAIL was the same class: a new state (a course that cannot be read, no Card, loading) made an older line wrong, and
+the line was not in the author list (README and gallery notes, Layout, Components, AC4/AC10, F6/Tab landings). Round 3
+passed only after the architect walked every AC, Interactions line and keyboard path of each page against every new
+state in a table. Separately, the round 3 consistency judge wrote PASS in its report file but its final reply had no
+verdict line, so the hook kept its round 2 FAIL until a follow-up message.
+Rule: in a reconcile or any task that adds states to shipped pages, the first architect brief asks for the per-page
+walk table (every AC, Interactions and keyboard line x every new state) up front, not after a FAIL. Every judge brief
+ends with "end your reply with the exact verdict line PASS or FAIL alone on the last line".
+
 ### 2026-12-22: A chained Playwright project hid the terminal specs for three stack runs (#531)
 The terminal project depends on chromium, so every chromium failure (test bugs, then the S-draft stall) skipped
 check-run, bug-hunt, region-keys and environment-actions. Three runs passed with those specs never executed, and a

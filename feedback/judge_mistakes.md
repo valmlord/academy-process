@@ -1555,3 +1555,20 @@ d3, 2.4 Q2 d2, 2.4 Q5 d3, 3.1 Q1 d1, 3.2 Q4 (all three distractors), 3.4 Q4 (d2,
 architect's 13.8 list copied my partial scope, and the design took a third round.
 Rule: When a round introduces an option test (stem exclusion, theme split, clause grep), apply it to every item of every
 quiz in that same round, read stem alone against each option, and list every hit; never only the items that changed.
+
+### 2026-12-22: Design rounds passed a dictated "give peers 2 s to answer, then close the server" (#479, judge_code round 1, architecture)
+Design section 1 dictated main.ts:20-22 with the server close after the grace, while the same section arms an unref'd
+timer and calls `app.close()` at once. Three design rounds passed it; judge_code had to FAIL the shipped header.
+Rule: In judge_design, read every dictated step list with "then" against the design's own call order and await points.
+
+### 2026-12-22: Round 1 passed the closeAll doc's "a late shell is killed" against the design's own F9 (#480, judge_design round 2, architecture)
+Section 1 (a) "a shell that arrives after the close is killed without becoming a session" was in revision 1. I failed the
+missing connect doc and catch comment but did not read (a) against F9 and section 5, which say the kill on this path can
+miss the pid file and leave the shell running. The #156 entry above is exactly this rule; round 2 had to raise it.
+Rule: In judge_design, read each dictated comment sentence against every residual row of the same design (failure modes,
+what NOT to build) in round 1, not only for presence.
+
+### 2026-12-22: Round 1 passed an F31 `F6` landing that skips the root error (#536, judge_design round 2, usability)
+Round 1 checked F31's new keyboard sentence only for the unreadable-row case and passed it; it never put the root
+error state against "or on `main` itself when no row has a link", where the app lands on "Повторить".
+Rule: For every new keyboard or focus sentence, walk it through each error and empty state of the same flow.
