@@ -2799,3 +2799,13 @@ is "a step gives up", ask the architect from round 1 for one rule split by the f
 with every residual derived from it. Keep tester checks free of file lists passed to a command (list and count
 instead), dry-run every tester block in the zsh Bash tool with 0, 1 and 2+ inputs, and use `mv` instead of `rm` in
 any `bash -c` block.
+
+### 2026-12-22: Four design rounds for a 16-line timeout change, each on a fact I could have checked first (#493)
+The #493 fix (one test file, two per-test timeouts and a comment) took four judge_design rounds. Round 1 failed on a
+budget derived by scaling a run that had timed out (5,490 ms is a lower bound, not a time) and on the claim that the
+local 60 s gate backs it up, while vitest lets a per-test timeout win over `--testTimeout`. Round 2 failed on the
+dictated `}, IDENT);` form, which biome expands, and on a pass cited without the course size it ran on. Round 3
+failed on a whole-file width check that a pre-existing 101-char line already trips. Each was a one-command check.
+Rule: before judge_design of a timeout change, check how a per-test value combines with every gate flag (read the
+runner's source), run the formatter over the exact dictated diff applied to a scratch copy, run every success line
+of the design's checks on the base commit, and brief the architect that a timed-out run is only a lower bound.
