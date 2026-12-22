@@ -8088,3 +8088,58 @@ this file in commit 2 and says "no edit expected" in commit 3. The importer grep
 symbol, not tests that query the changed markup.
 Rule: When a commit adds an element to a shared region, grep the tests for unnamed role queries inside that region
 (`getByRole("<role>")` with no name) and assign each to that commit.
+
+### 2026-12-22: A timed-out run's duration used as the time the work took, and a comment whose sums do not add up (#493, judge_design round 1, architecture)
+The budget for the starter-walk guard starts from "p15 took 5,490 ms". p15 was the run where the guard timed out
+(orchestrator_mistakes.md, #455: "timing out in 1 of 20 after runs (p15-after, 5490 ms)"; research 3b: "the failing
+p15 run"). vitest stopped the body at 5,000 ms, and 5,490 is the reported duration with hooks, so the guard's time
+under that load is unknown and longer. The 75.3x slowdown, the 8.9 s projection, the 3.4x headroom and the 0.4 s
+trigger all inherit that lower bound but are stated as measurements. The proposed comment also does not add up from
+its own numbers: it gives 81 ms and 35 ms (116 ms) but its 1.62x uses the probe total of 118 ms, which it never
+states (116 / 72.9 = 1.59), and it gives "about 0.1 s" quiet (the vitest-report median, 101 ms) next to a 0.4 s
+trigger it calls 3.4x today (3.4x is relative to the probe's 118 ms; 0.4 / 0.1 is 4x). Design section 4 also wrote
+"#106 saw 5 s timeouts in this file at load 52-54", while #106 recorded the timeouts at load 8-54 and 52-54 as the
+load where the suite passed 6/6 with a 60 s timeout.
+Rule: before deriving from a timing, check whether that run passed; a timed-out duration is a lower bound and is
+written as one. Every derived number in a comment must be recomputable from the numbers in that same comment, from
+one measurement basis.
+
+### 2026-12-22: Per-test budgets cited the local 60 s gate as backstop, and the fallback rerun forwards nothing (#493, judge_design round 1, operations)
+Section 3 said heavier load is covered by the local gates' `--testTimeout=60000` (#106). vitest 5.0.5 takes
+`options.timeout ?? runner.config.testTimeout` (run.BPv-BBRv.js:2647), so an `it(name, fn, ms)` budget beats the CLI
+flag: under that gate the two tests drop from 60 s to 30/15 s. The 7d fallback `pnpm --filter @academy/workspace test
+-- --testTimeout=60000` runs `vitest run -- --testTimeout=...` on pnpm 10.28, and vitest ignores everything after
+`--` (with `--testTimeout=1` all 1461 tests passed). Control (b)'s "duration above 5000 ms" is not printed by the
+default reporter on a pass, and the done-when swap ("20/20 with the real timeouts") was never stated for the PR body.
+Rule: Before naming a timeout backstop, check which setting wins in the runner's source; run every fallback command
+with a value that must fail (`--testTimeout=1`) to prove the flag arrives; run each success line's command once and
+quote its output.
+
+### 2026-12-22: A passing run cited as proof without the course size it ran on (#493, judge_design round 2, architecture)
+Round 2 calls 60 s "that proven gate budget" (comment), "proved sufficient under heavier load than p15" (section 4),
+and says the comment "records the course size the budget was set against (88 YAML files, 40 starters)" (section 3).
+The proof is #106's 6/6 at load 52-54 (architect_mistakes.md:1634-1641), run at e469b09 on 2026-11-10, before #503
+(2026-12-17) brought the course to 88 YAML files and 40 starters. Research "Constraints" says the guard's work grows
+with the course, so the pass proves 60 s at that load on that older course only; nothing was measured under load at
+88/40. The comment also calls p15 "#493's p15 run", while p15 was a run of #455's batch (orchestrator_mistakes.md:2436)
+that #493 reports. Same class as round 1's lower-bound lesson: a fact was kept and its condition dropped.
+Rule: A passing run is written with every condition its result depends on (load, timeout and the size of the work it
+ran on); never attach today's size to a budget that was proven on an earlier one.
+
+### 2026-12-22: Dictated `}, LOADED_HOST_TIMEOUT_MS);` is not biome's format, so the lint gate fails (#493, judge_design round 2, operations)
+Section 6 dictates two one-line edits, `  });` to `  }, LOADED_HOST_TIMEOUT_MS);`, and section 10 counts them as 2
+changed lines, citing `checks.test.ts:120` and `egress/server.test.ts:608` as the same form. Those pass numeric
+literals (`}, 2_000);`), which biome keeps hugged. With an identifier as the third argument, `biome format` on the
+designed file rewrites both calls to the expanded `it(\n name,\n async () => {...},\n LOADED_HOST_TIMEOUT_MS,\n);`
+form and re-indents both bodies (about 45 lines), so step 7d `pnpm lint` exits non-zero on the diff as written. The
+repo's own named-constant precedent (`main.int.test.ts:343`, `terminal.int.test.ts:434`) already uses the expanded
+form.
+Rule: Before dictating an exact code edit, run the repo formatter on a copy with the edit applied and dictate its output.
+
+### 2026-12-22: Verification step 7d asserts a line-width check that the unchanged file already fails (#493, judge_design round 3, operations)
+Step 7d says `awk 'length > 100' services/workspace/test/unit/course/starter-walk.test.ts` prints nothing. At e9a59c5,
+line 19 (the `FIXTURE_WRITE_BATCH` comment, from #494) is 101 characters, so the command prints it before and after the
+change, and the tester must send a correct change back to the orchestrator. biome does not rewrap comments, so `pnpm
+lint` stays green and never showed it. The line was in rounds 1-3 and no round ran it on the base commit.
+Rule: Run every success-line command of the verification plan on the base commit first; a check meant for new lines is
+scoped to the diff (`git diff -U0 | grep '^+' | awk 'length > 101'`) or names the pre-existing hits it allows.
