@@ -2683,6 +2683,18 @@ recorded measurements (ADR amendments, earlier issues) to be quoted before new o
 answer of a public call after a destructive call to be traced through the code, not inferred. A test estimate over 50%
 of a line budget gets 30% headroom, or the cut list is applied before judge_design rather than after the coder.
 
+### 2026-12-05: A computed-number brief caught a data fact the research missed (#224)
+The #224 architect listed every guessing rate the ADR states as a formula with inputs, plus a precondition the
+script had to assert on the 18 quiz files before computing. The script found two `multiple` questions with a
+one-option key, outside the model the cap of 3 rests on; the research inventory had counted options but not key
+sizes. judge_design r1 then failed 0/3 on texts the inventory also missed (task.md steps that order the quiz after
+practice) and on an ADR-0007 rule 5 interaction. Separately, I spawned the researcher while the state was still in
+`init`; the advance to `researcher` came after its report.
+Rule: for an ADR that restates a numeric analysis, the architect writes formulas and inputs, the orchestrator
+computes them by script with the model's preconditions asserted on the real files, and a failed precondition goes
+back to the architect before the judges. A course inventory for a contract change greps every learner-facing file
+of the affected lessons, not only the file kind named in the issue. Advance to a phase before spawning its role.
+
 ### 2026-12-22: I asked a role with no shell to run the validator (#355)
 The lesson-author brief told it to run `pnpm content:validate` and a grep. lesson-author has only
 Read, Write, Edit, Glob, Grep and WebFetch, so it reported "validator NOT RUN" and checked with the
