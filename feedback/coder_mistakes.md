@@ -726,3 +726,12 @@ runs". The route declares both `handler` (the 404 for a plain GET, never run for
 So under either reading of "the route's handler" the 101 is written during it, not before it.
 Rule: When a comment names a callback of a library-wrapped route, use the property name the code uses (`wsHandler`), and
 copy the design's identifier instead of paraphrasing it.
+
+### 2026-12-22: The shared Sheet's comment kept a focus claim the coder had disproved one file over (#530, judge_code round 1, architecture)
+`components/ui/sheet.tsx:13-14` says the close button is "last in DOM so Radix's auto-focus lands on the first
+link". Radix FocusScope auto-focus runs `focusFirst(removeLinks(...))`, so it skips links and lands on the close
+button wherever it sits. The coder found this and wrote it in `components/frame/menu-sheet.tsx:18-19`, which works
+around it with `onOpenAutoFocus`, but left the false claim in the primitive. The primitive is the shared API #531
+imports for its own Sheet, so a reader of `sheet.tsx` is told focus goes to a link and gets the close button.
+Rule: When a library behaviour you measured contradicts a comment or design claim, fix every comment that states the
+claim (grep the claim's words across the diff), above all in shared primitives another task imports.
