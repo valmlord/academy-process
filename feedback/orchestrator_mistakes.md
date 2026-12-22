@@ -2858,3 +2858,14 @@ Round 3 passed after the local base isolated run was dropped (CI is the authorit
 Rule: the architect brief for any task with an isolated-stack run says from the start: CI proves green, the local run
 is only the red proof, its criteria are anchored script result lines (`^<PREFIX> (TEARDOWN )?FAIL `) checked against a
 real log, every attempt writes a new log name, and both scans of a two-channel leak check are soft.
+
+### 2026-12-23: The local red proof lost an hour to shared isolated stacks, and the CI red landed on the wrong step once (#447)
+The tester's three `isolated-stack.sh t31 --e2e` attempts were all void: another session's run on the same name passed
+the preflight seconds later and recreated or removed the containers (#467, nervous-einstein); t32 was taken the same
+way. The preflight is a check, not a lock. Moving the red proof to CI (a test-only commit on a draft PR, the fix pushed
+after that run concluded) worked, but run 1 failed at "after focus", not at the designed growth step: the test focused
+while the real environment was still starting, and the start itself pushed the button out. A rerun of the same commit
+failed at the designed step. The test never waited for the environment to be running before its precondition.
+Rule: when both isolated run names are busy, prefer the CI red proof from the start (test-only commit, wait for the run
+to conclude, a cancelled run is no proof). An e2e red proof that grows content on a page with a live environment
+waits for the environment's settled state before the focus, so the only growth after the focus is the test's own.
