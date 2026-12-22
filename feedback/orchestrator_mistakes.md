@@ -2759,6 +2759,14 @@ query that picks an unnamed control from a region the change adds controls to. T
 `playwright test --list` and fails on 0 tests. When a nav link moves between landmarks, the brief names every e2e
 helper that filters links by landmark.
 
+### 2026-12-22: I ran init on the session's default branch, then found my branch name taken by another worktree (#480)
+I chained `git switch -c fix/480-terminal-open-at-sigterm origin/main` and `init TASK 480` in one command. The switch
+failed (the name was already checked out, with no commits, in the #479 worktree), and init still ran on
+`claude/sharp-nobel-06f056`, cut the process branch with that name, and warned only about the branch name. I had to
+pause the state (parked 480-1797943107), switch to `fix/480-open-shell-at-sigterm` and init again.
+Rule: create the task branch in its own command and check `git branch --show-current` before `init`; if the name is
+taken in another worktree (`git worktree list`), pick a new slug rather than touching that worktree.
+
 ### 2026-12-22: A reconcile task took three judge_design rounds on missed acceptance lines, and one PASS was not recorded (#536)
 #536 matched the design to what #530 built (11 items, all "design follows app"). judge_design went 1/3, 1/3, 3/3. Every
 FAIL was the same class: a new state (a course that cannot be read, no Card, loading) made an older line wrong, and
