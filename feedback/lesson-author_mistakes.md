@@ -266,3 +266,41 @@ approved key's win "молча", which no source says; the gateway troubleshooti
 credential sources are set.
 Rule: Before writing "документация не обещает X", grep the whole page for X's wording (here "cancel", `""`, "empty"), and
 quote the sentence that comes closest. Do not add adverbs ("молча", "всегда") that no source states.
+
+### 2026-12-23: A fact refresh grew one alias bullet into a version-history paragraph and added an untaught term (#580, judge_content round 1, pedagogy)
+
+02/03 theory.md:98-110 went from five lines to thirteen: the quote, the ANTHROPIC_DEFAULT_MODEL distinction, a five-provider
+list, CLI 2.1.311 vs v2.1.354 history and an EU/APAC caveat whose "там могут остаться Opus 5.5 и Sonnet 4.5" puts an `opus`
+fact into a sentence about `sonnet`. The #571 decision allows current behaviour plus one line for an older difference. In
+02/02 theory.md:113-115 the new Resumable bullet used "подпись `thinking`", which no lesson introduces, and the field name
+`incomplete: true`, next to a practice whose own status is `"incomplete"`, without saying the practice never sends it.
+Rule: After a refresh, re-read each touched bullet as the learner: one current fact, at most one line for an old or
+edge case, nothing the quiz and practice do not need. Every new term is either defined in place or left out, and a new
+field whose name matches a practice value says whether the practice uses it.
+
+### 2026-12-23: Student fix counted the placement rules of a mid-conversation system message as "two" (#581, judge_content round 1, accuracy)
+
+02/01 theory.md:55-57 now says "Условий два": not the first element of `messages`, and right after a `user` turn. The
+Limitations section of Mid-conversation system messages and tool changes lists more: the message "precedes an `assistant`
+turn or ends the array", "isn't between a `tool_use` block and its `tool_result`", and may also follow "an `assistant`
+turn that ends in a server tool result". A learner who puts a `user` message right after the system message meets both
+stated conditions and gets a 400. The research sheet did not cover this line; the count was added while applying the
+student's "split the two conditions" note without re-reading the page's Limitations list, although the page is in
+`sources`.
+Rule: A count ("условий два", "три случая") is a closed-list claim. Before writing it, open the section of the source
+that lists the conditions, count its bullets, and either list them all or drop the number.
+
+### 2026-12-23: 5.5 vs 5.6 note listed two differences as the whole set and asserted what the exam guide names (#583, judge_content round 1, accuracy)
+
+04/02 theory.md:28-31 says the exam guide "стоят Opus 5.5 и Sonnet 5.5" and that 5.5 and 5.6 "Отличаются effort по
+умолчанию ... и калибровка уровней effort". Nobody read the guide PDF (research Open questions; reference.md names no
+model versions), so the first part is unverified. The second reads as the complete list, while the release notes of
+2026-12-21 say code for Sonnet 5.5 "can break on Claude Sonnet 5.6, for example, if it turns thinking off or edits a
+conversation's system prompt, tools, or earlier messages", and lesson 01 of the same module teaches that `between_tools`
+works only on Sonnet 5.5. The student flagged the "only difference" reading; the fix added one item instead of opening the
+list. Separately, 04/01 quiz.yaml:73 kept "thinking текущего хода входит в этот лимит" on a rewritten line, though the
+new context-and-caching table says only "The current request" counts toward `max_tokens` (earlier requests of the turn:
+No), and theory.md:96 already says "текущего запроса".
+Rule: A "differs in X and Y" sentence between model generations is a closed list: either take it from a source that lists
+the differences or write "например" and point to the migration notes. Do not state what an unread source contains. When a
+source moves from per-turn to per-request wording, grep the lesson for the old unit ("хода") on every line you touch.

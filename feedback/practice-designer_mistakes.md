@@ -597,6 +597,16 @@ replies to the no-result call only with exit 1 (and task.md:183 says so). A wrap
 Rule: When a learner-visible contract row (brief, task, theory) gains a case, the grader exercises that case in the same
 change, the task text describing the check is updated, and a wrapper that ignores the new case is run and must fail.
 
+### 2026-12-23: The length rebalance of 02 made the student's theory-overlap cheat pass (#584, judge_assessment round 1)
+To break the rank-3 length rule the designer edited single words in 02 Q1 d ("try lower effort" to "try lower effort
+levels") and Q2 b ("Haiku 5.5, then move up" to "Haiku 5.5; move up"). Both edits raised the keyed option's share of
+words found in theory.md. The student's own ovl.mjs (unigram overlap, top 1 / top 2) went from 3/6 on main to 5/6 on
+the branch, which meets passScore 0.8. Tie-aware, the Latin-word fraction passes with P 0.50 per attempt (3 attempts),
+and a 5-letter-prefix variant passes with P 1.00. Length attacks were rerun after the rebalance, overlap attacks were not.
+Rule: After any option rewording, rerun every attack class the student report lists (length in chars and words,
+overlap with theory, position), tie-aware, on the edited files, and add a prefix-stem overlap variant for English
+options against a theory that quotes the docs.
+
 ### 2026-12-23: Mock B Q7 kept a docs-backed distractor and Q18 gained a stem clause that gives the key away (#575, judge_content round 1, assessment)
 Q7 option c (defer all 38 tools, add tool search) lost its false "400" reason, and the only reason left is "names do not
 change". The Tool search page says "Claude's ability to pick the right tool degrades once you exceed 30-50 available
