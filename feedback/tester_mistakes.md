@@ -117,6 +117,9 @@ The preflight checks objects only; it is not a lock.
 Rule: Before starting an isolated stack, check both that no `academy-<run>` objects exist and that `ps` shows no
 `isolated-stack.sh <run>` process from any worktree; recheck two minutes after start that the only such
 processes are yours. On a collision, kill only your own run (no teardown) and tell the other session to rerun.
+Update #653: `isolated-stack.sh` now takes a per-slot claim (`/tmp/academy-isolated-stack-<uid>-<run>.lock`) and a
+second run of the same slot stops with `STOP <run> is claimed by ...`. Runs from worktrees without #653 take no claim and
+are not seen, so the `ps` check above stays until every worktree running stacks is on a main that has #653.
 
 ## 2026-12-23: dark app shots caught buttons mid colour transition (#563, judge_code round 3)
 What happened: the shot helper switched the theme to dark and took the screenshot at once. Buttons have a 150 ms
