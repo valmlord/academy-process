@@ -1670,6 +1670,52 @@ AC115 (f) still say only "Проверки завершены" holds over it. Th
 rows that state the same order as an exception, so the merge round had to raise it.
 Rule: When a review checks a precedence order, grep every "unless"/"stays where it holds" sentence that restates it.
 
+### 2026-12-23: Round 1 checked where the revoked cookie lives, not what the server does with it (#570, judge_design round 2, operations)
+Round 1 failed E-keep-401 because a same-context sign-out empties the jar, and stopped there. The server side of the
+same request (Better Auth deleting the cookie through nextCookies, Next re-rendering the page and redirecting) was not
+traced, so rev 2 fixed the jar and round 2 had to fail the arrange again.
+Rule: When a finding is about an e2e arrange that produces an error answer, trace that answer through the server's
+auth hooks and the framework's response handling too, not only the client side.
+
+### 2026-12-23: Round 1 dictated `set -e` shell for the stack claim without running it in the tester's shell (#649, judge_design round 2, operations)
+My round-1 O1/O3 text gave `set -eu; mkdir ... && printf ...; echo CLAIMED` style blocks and reasoned about `set -e`
+semantics. In round 2, running the same lines directly in the Bash tool showed errexit is ignored there altogether,
+so every `set -eu` block in section 8 fails open; the architect copied the premise from my finding.
+Rule: Before a judge dictates or accepts a fail-closed shell fragment, it runs the fragment's failure path as a Bash
+tool call itself, not only under `bash -c`/`zsh -c`.
+
+### 2026-12-23: Round 1 accepted a test.fail() red-proof readout without checking Playwright writes it (#673, judge_design round 2, operations)
+Rev 1 already said "read the failure messages in the log's report or in apps/web/test-results/" for R1 and R3. My
+round-1 finding fixed which assertion R3 fails at, but never asked whether an expected failure prints anything; under
+the list reporter and retain-on-failure it prints and keeps nothing, so round 2 had to raise it.
+Rule: When a procedure reads evidence from a reporter or artifact, check in the pinned tool's source that the
+outcome in question actually produces that output, in the same round.
+
+### 2026-12-23: Round 1 passed a wrapped Playwright error whose text carried the request's cookie (#673, judge_code round 1, security)
+a896e78's StartStubError wrapped `String(error)` of a throw from `route.fetch` and kept it as `cause`. Playwright
+1.64.1 appends a "Call log:" to that message listing every request header, and the armed action's headers carry the
+test user's session cookie, so a failed stub would print the token in the CI job log and the uploaded e2e report.
+`progress-read-fault.ts:24` already states this exact class ("the Playwright report prints a message and its cause").
+I passed round 1 without asking what the wrapped text contains; the tester found it while proving the architecture fix.
+Rule: When a diff puts a caught error's text or `cause` into a message, assertion or log, read what the thrower's
+message holds (for Playwright network calls: the call log with headers) and require only a sanitized first line.
+
+### 2026-12-23: Round 1 prescribed "a detected run/spec mismatch = 0" without generating honest runs to test it on (#632, judge_content round 2, assessment)
+Round 1's assessment fix 1 asked for 0 on a mismatch and fix 2 for comparing "only lines printed by the api binary",
+but named no honest outputs those rules must still accept. The designer bound them to the test count in the spec
+and to `log.*`/`fmt.Fprint*` calls; a three-project Playwright config, a looped `test(...)` and a `slog` healthcheck
+are honest and now score 0. Round 2 had to raise them.
+Rule: A judge fix that turns a mismatch into 0 lists the honest variants it must not catch (tool defaults, other
+print APIs, parametrised forms), runs one of each, and says so in the finding.
+
+### 2026-12-23: Rounds 1-2 tested the 06 count rule only on green runs piped through a non-terminal (#632, judge_content round 3, assessment)
+Round 2 asked for the count rule to accept the three-project init config and loops, and checked it on passing runs.
+Neither round fed it a failed run (which the 1-band names) or a test that prints, and the designer's measurement ran
+without a pty, where the `line` reporter keeps its progress lines. In the learner's terminal they are erased, and a
+`console.log` leaves header lines that break the count; a failed run breaks "N passed". Round 3 had to raise both.
+Rule: When a band names a case (a failed test, no paste), feed that case through every 0 rule above it; measure
+reporter output in a sized pty as well as a pipe before accepting a "measured" claim about what a terminal shows.
+
 ### 2026-12-23: Rounds 1-2 accuracy passed "2023-06-01 accepts only the defaults" without reading the table row (#577, judge_content round 3, accuracy)
 06/02 theory.md:109-110 was in the round-1 diff. The Thinking configuration "Sampling parameters" table it cites gives
 `top_p` "Only 0.99" and `top_k` "None" for 4.7 and later, and a 400 for `temperature` with `top_p` even at defaults.

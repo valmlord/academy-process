@@ -597,6 +597,178 @@ replies to the no-result call only with exit 1 (and task.md:183 says so). A wrap
 Rule: When a learner-visible contract row (brief, task, theory) gains a case, the grader exercises that case in the same
 change, the task text describing the check is updated, and a wrapper that ignores the new case is run and must fail.
 
+### 2026-12-23: The length rebalance of 02 made the student's theory-overlap cheat pass (#584, judge_assessment round 1)
+To break the rank-3 length rule the designer edited single words in 02 Q1 d ("try lower effort" to "try lower effort
+levels") and Q2 b ("Haiku 5.5, then move up" to "Haiku 5.5; move up"). Both edits raised the keyed option's share of
+words found in theory.md. The student's own ovl.mjs (unigram overlap, top 1 / top 2) went from 3/6 on main to 5/6 on
+the branch, which meets passScore 0.8. Tie-aware, the Latin-word fraction passes with P 0.50 per attempt (3 attempts),
+and a 5-letter-prefix variant passes with P 1.00. Length attacks were rerun after the rebalance, overlap attacks were not.
+Rule: After any option rewording, rerun every attack class the student report lists (length in chars and words,
+overlap with theory, position), tie-aware, on the edited files, and add a prefix-stem overlap variant for English
+options against a theory that quotes the docs.
+
+### 2026-12-23: Mock B Q7 kept a docs-backed distractor and Q18 gained a stem clause that gives the key away (#575, judge_content round 1, assessment)
+Q7 option c (defer all 38 tools, add tool search) lost its false "400" reason, and the only reason left is "names do not
+change". The Tool search page says "Claude's ability to pick the right tool degrades once you exceed 30-50 available
+tools ... selection accuracy stays high", and the stem has 38 tools and wrong picks, so c is defensible in an exact-set
+Select TWO. Q18's stem now says "none of those responses has a `note` key" next to "reads the values by position": key b
+restates that clause, a is eliminated by `date`/`total` being present and c by "some receipts", so the item is solved
+by reading, not by knowing that Claude can skip an optional property.
+Rule: When a fix removes a distractor's false reason, re-read every source page of the feature the distractor names for
+a sentence that supports it under the stem's numbers. When a stem fact is added to make the key true, check that the key
+is not that fact restated and that no other option falls to the stem alone.
+
+### 2026-12-23: A reserve key kept the vendor claim the batch removed from theory (#625, judge_content round 1, pedagogy)
+#625 replaced 02/05 theory's "more likely to cause over-work than fix a stall" with the current best-practices row ("Current
+models usually continue through an agreed task without being told"); the vendor page no longer says over-work. The
+mentor-review reserve `checks/data/reserve/anti-pattern-hunt.yaml:65` (ss-keep-going) still gives "'Продолжай, не ленись'
+подталкивает к лишней работе" as its reason. The research sweep grepped the English quote only, so the Russian paraphrase
+was not on the work list, and the practice-designer did not grep the claim in the files it owns either.
+Rule: When a vendor claim is removed or reworded, grep its meaning in both languages (the English quote and the Russian
+paraphrase, here "лишн" + "работ") across theory, quiz, bugs.yaml, findings.json and every reserve file of the lesson and of
+earlier lessons that teach the same row, and list each hit as fixed or out of scope.
+
+### 2026-12-23: The reworded reserve title dropped the vendor's "usually" (#625, judge_content round 2, accuracy)
+The round-1 fix of ss-keep-going (`checks/data/reserve/anti-pattern-hunt.yaml:65`) now says "хотя модели и так доводят
+согласованную задачу". best-practices says "Current models usually continue through an agreed task without being told", and
+its next sentence covers the case "If a run does stop short". The theory quote kept "usually", the title did not, so the
+reason a mentor gives is an absolute the source qualifies. The excerpt line 29 even shows the agent stopping.
+Rule: When a key, title or explanation paraphrases a vendor sentence, keep its qualifier (usually, can, nearly) in the
+paraphrase and read it against the quote in theory before handing it over.
+
+### 2026-12-23: A new distractor's rejection was spliced in before "Так ведут себя" and took its antecedent (#694, judge_content round 1, pedagogy)
+In 03-structured-output `ccd-so-enum-casing` the prefill sentence was replaced with the `stop_reason` rejection, which
+ends on the fragment "On models later than Claude 5.5, a stop reason can tell you when." The next, unchanged sentence
+"Так ведут себя модели 5.5 и ранее, в том числе Sonnet 5.5" now reads as if 5.5 models report the drift by a stop
+reason, the very misconception option d sells. The student flagged the "when" quote as unclear; it shipped anyway.
+Rule: After replacing a sentence inside an explanation, read the sentence after the splice against its new neighbour
+(pronouns, "так", "это") and quote a vendor sentence only when it makes sense alone in the explanation.
+
+### 2026-12-23: Rubric criteria on pasted runs scored cheats at 1 (#632, student run 1, assessment)
+06 criterion 4 gave 0 only to "a request with no `expect`", so three tests titled after the scenarios that asserted
+only `status()` 200 scored 1 with a real "3 passed". 06 and 08 graded `docs/e2e-run.md` and `docs/deploy-run.md` as
+"unverified" without telling the mentor what to compare them with, so an invented paste scored like a real one, and
+08 criterion 3 gave 1 to a file with only the build output and one healthcheck call.
+Rule: A rubric criterion over a pasted run names the repository facts the paste must match (test titles and
+`file:LINE` in the spec, log lines and error texts the server's own code prints, the Dockerfile and compose commands)
+and what a mismatch scores. A scenario counts by what its assertions check, never by its title, and the 0 line names
+the weakest cheat that still produces green output.
+
+### 2026-12-23: Rubric bands left counts undefined and a cross-check contradicted its own band (#632, student run 2, assessment)
+06 criterion 4 scored "two of three scenarios" at 1 and "none" at 0, so one scenario had no score. 08 criterion 3
+gave 1 to commands differing from the Dockerfiles without a reason, while the cross-check below it gave 0 to the
+same thing, and read literally it also zeroed the task's own example (`sleep`, `kill`, `node -e fetch` are in no
+Dockerfile).
+Rule: Every count a band mentions is covered (fewer than N, exactly N, all), and each mismatch type maps to exactly
+one score. A cross-check names the lines it compares and the helper lines it ignores, and the task's own example and
+the reference paste are scored under the final text before handing back.
+
+### 2026-12-23: 08 step 5 told the learner to start each server with compose `environment` only, while the cross-check also compares Dockerfile `ENV` (#632, judge_content round 1, pedagogy)
+08 task.md step 5 (`:46-47` "ровно с переменными `environment` сервиса `api` ... `env -i` убирает всё остальное",
+`:51` "с переменными `environment` сервиса `web`") and the 2-band of criterion 3 (task.md:328-332, rubric.md:43-47)
+name only compose `environment`. The cross-check below it (task.md:341-344, rubric.md:63-66) compares the start
+commands with the final stage's `ENV` too, and an unexplained difference caps the criterion at 1. A container gets
+both. The reference itself puts web's `HOST`/`PORT` only in `frontend/Dockerfile` `ENV` (compose has none), so a
+learner with a reference-like Dockerfile who follows step 5 word for word leaves them out and is capped at 1; with
+`PORT` only in the api `ENV`, the `env -i` start has no port at all.
+Rule: A task step that tells the learner what to run and the rubric line that grades it name the same inputs. Walk
+the reference's own files (Dockerfile `ENV`, compose `environment`, `build.args`) through the step text alone and
+check that the result scores 2 under the cross-check.
+
+### 2026-12-23: The two rubrics of one module scored a detected fabricated run differently, and an "explained" difference could excuse a test variable (#632, judge_content round 1, assessment)
+06 criterion 4 treats a `docs/e2e-run.md` whose titles, lines or count the spec does not have as "no pasted run",
+which is 1, so the fabricated paste passes at 7 / 8 = 0.88 (06 rubric-demo row 5 says PASS). 08 criterion 3 gives a
+paste with a server line the code cannot print 0, so the same dishonesty fails there. In 08 the cross-check also
+says an explained difference in the four commands "changes nothing", while the 2-band asks for "no test
+variables", so `CALENDAR_NOW` on the api start with a sentence of reason scores 2 under one rule and at most 1 under
+the other. The server-lines rule says "the startup log line" without naming the api, and the reference paste also
+holds Nitro's `Listening on http://0.0.0.0:3000`, which no `backend/**/*.go` call prints.
+Rule: Before handing back, put every fabricated-evidence row of every rubric in the module side by side and give
+them one score. For each "an explained difference changes nothing" rule, try the band's own forbidden inputs (test
+variables) with a reason attached. For each "lines the code prints" rule, check every line of the reference paste
+against it, including lines from tools and frameworks, and name which program's lines are compared.
+
+### 2026-12-23: The rewritten fabrication rules zero honest runs the rule text did not imagine (#632, judge_content round 2, assessment)
+06 criterion 4 gives 0 when the number of tests in `docs/e2e-run.md` differs from "the number of tests the spec
+files hold", and `frontend/playwright.config.ts` is not an artifact. The config `npm init playwright@latest` writes
+has three browser projects; a request-only spec of three tests then prints "Running 9 tests", nine `[chromium] ›` /
+`[firefox] ›` / `[webkit] ›` lines and "9 passed" (measured in academy-workspace:dev, no browser, --network none,
+Playwright 1.64.1), so an honest run scores 0 as fabricated. A `for` loop around `test(...)` breaks the same rule
+(one call, a template title, several tests). 08 criterion 3 accepts only api lines a `log.*` or `fmt.Fprint*` call
+prints: a healthcheck that reports with `slog.Error` (measured: `... ERROR healthcheck failed err="Get ..."`),
+`fmt.Println`, a `*log.Logger` method, or a net/http message such as `http: superfluous response.WriteHeader call`
+is "a line the code cannot print", 0. Its build commands (a), (d) compare only "the variables that line sets"
+plus `ARG`, so a builder-stage `ENV CGO_ENABLED=0` copied onto the rehearsal is an extra variable (1) while leaving
+it out scores 2.
+Rule: For every rule that turns a mismatch into 0, generate the evidence from the tool's own defaults and common
+forms (the init config, parametrised tests, every print API of the language and its standard library, ENV of
+every stage the command runs in) and score it before handing back; anything that changes the count or the
+printed lines (the config) is an artifact.
+
+### 2026-12-23: The 08 start-command rule stated CMD/ENTRYPOINT behaviour the Dockerfile reference contradicts (#632, judge_content round 3, accuracy)
+08 rubric.md:58-61 (and task.md:368-371) define the start command as "the final stage's `ENTRYPOINT` followed by its
+`CMD`, each taken from the final stage or, when it has none, from the stage it is built `FROM`", and say exec form and
+shell form "are the same command". The Dockerfile reference says otherwise: exec `ENTRYPOINT ["exec_entry",
+"p1_entry"]` with shell `CMD exec_cmd p1_cmd` runs `exec_entry p1_entry /bin/sh -c exec_cmd p1_cmd`; a shell-form
+`ENTRYPOINT` runs `/bin/sh -c exec_entry p1_entry` and ignores `CMD`; and "setting `ENTRYPOINT` will reset `CMD` to an
+empty value" when `CMD` came from the base (BuildKit `dispatchEntrypoint` clears `Cmd` unless the stage set one). On a
+shell-less final image (the lesson's own distroless point, theory.md:62-64) a shell-form `CMD` cannot start at all. So a
+web on distroless Node (`ENTRYPOINT` node) with `CMD .output/server/index.mjs` is a broken container that the rubric
+scores 2. The task.md copy ("если в ней их нет") also differs from the rubric's "each".
+Rule: A rule that says what a container runs is checked against the Dockerfile reference's CMD/ENTRYPOINT interaction
+table and the inheritance sentences for every combination the static check allows (exec/shell x with/without
+ENTRYPOINT x inherited/own), before an equivalence is written into a band.
+
+### 2026-12-23: The 06 count rule zeroes a real failed run and a real run with test output, and 08 has no path to 2 for platform ARGs (#632, judge_content round 3, assessment)
+06 criterion 4 (rubric.md cross-check "Count", task.md:181-189) demands that "Running N tests", the number of per-test
+lines and "N passed" all equal the expected count, and any mismatch is 0. Measured in academy-workspace:dev
+(Playwright 1.64.1, uid 1000, `--network none`): a real run with one failed test prints "3 passed" against 4 and
+repeats the test as `1) e2e/booking.spec.ts:3:1 › ...` plus `at /w/e2e/booking.spec.ts:4:46`, so it is 0 by the
+cross-check while the 1-band lists "a pasted run with a failed test" at 1: two rules, two scores, and the order picks 0.
+In a sized terminal (the learner's), the init config's `html` reporter gets an auto `line` reporter that erases every
+`[n/12]` line, but keeps a `[chromium] › e2e/booking.spec.ts:3:1 › title` header above each test's `console.log`
+output: 3 per-test lines against 12, so an honest run is "fabricated", 0. Without `console.log` it leaves no per-test
+line at all, so demo row 13 ("its real run: nine lines", PASS 2) and task.md's `line` example are true only for a
+pipe, not for the terminal the task tells the learner to use. 08 criterion 3 says "an ARG with neither [build.args nor
+default] sets nothing", but BuildKit fills `ARG TARGETARCH` / `TARGETOS` itself; the `docker init` Go template and
+Docker's cross-compilation docs write `RUN --mount=type=cache,... CGO_ENABLED=0 GOARCH=$TARGETARCH go build ...`
+(docker-static accepts `FROM --platform=$BUILDPLATFORM`, task.md:184, and RUN flags), so the honest `GOARCH=arm64`
+is "another value" (1) and `--mount` is an undefined "build flag that differs".
+Rule: For every equality a 0 rests on, run the tool's failure path and its output-interleaving path (a failed test,
+`console.log` in a test) in the learner's real terminal (a pty with columns), not only through a pipe, and score
+each against every band, so no case gets 0 from the cross-check and 1 from a band. For Dockerfile variable rules, walk
+`docker init`'s template and the Docker docs' own examples (automatic platform ARGs, RUN `--mount`) through the text.
+
+### 2026-12-23: The prescribed 06 command was measured at one terminal width, and the list reporter truncates below it (#632, judge_content round 4, assessment)
+06 criterion 4 fixes the form `cd frontend && npx playwright test --reporter=list` and checks every result line for
+`e2e/<file>.spec.ts:LINE` and the test's title. The reference run (docs/e2e-run.md, rubric-demo README) was measured
+only in a pty of 120 columns. Re-measured in academy-workspace:dev (uid 1000, `--network none`, Playwright 1.64.1):
+at 100 columns two lines become `✓  1 …ts:48:1 › a free slot ...`, at 80 all three lose the file and part of the title
+(`✓  1 …t on the server-rendered page can be booked, and then it is gone (144ms)`, `✓  3 …78:1 › on the ...`); the
+reference's longest line needs about 118 columns. The web terminal is sized by FitAddon to its panel, so a narrower
+terminal is the normal case. An honest prescribed-form run then cannot reach 2, and the rubric scores it two ways: a
+line with no `file:LINE` fails the check (1), and a truncated title is "a title no call gives", fabricated (0). Through
+a pipe (`... --reporter=list | cat`) the same run at 80 columns prints the full lines, passing and failing.
+Rule: A mechanical check of pasted terminal output is measured at the narrowest terminal the learner is likely to have
+(80 columns) as well as a wide one, for the passing and the failing run, and the prescribed command is chosen so that
+its output does not depend on the terminal (no TTY-only truncation or redraw) before any band rests on its lines.
+
+### 2026-12-23: The fabrication rule reads every `file:LINE` in the file, and every failed run prints stack lines that are no `test(` call (#632, judge_content round 5, assessment)
+06 criterion 4 (rubric.md "Fabricated evidence", task.md "Выдуманный вывод") gives 0, "in a run of any form", for a
+full `file:LINE` "that the file shows and no `test(` call has (a LINE that is no `test(` call)", and carves out only
+the failure block's `Error Context:` path. Measured in academy-workspace:dev (uid 1000, `--network none`, Playwright
+1.64.1, the prescribed `... 2>&1 | tee ../docs/e2e-run.md` in a pty of 80 and 120 columns): every failed run writes a
+failure block with `at /workspace/repo/frontend/e2e/booking.spec.ts:85:52` (demo row 12, `localHhmm` in UTC) or
+`at /workspace/repo/frontend/e2e/booking.spec.ts:52:78` (an honest rerun against the same `bin/server`, the case the
+task warns about), plus a source excerpt `> 85 |`; a failure inside a helper prints `at createdId (...spec.ts:11:...)`.
+Lines 85, 52 and 11 are no `test(` call, so read as written the 0 rule, scored first, zeroes the honest failed run
+that the 1-band ("a run with a failed test (`✘`)") and demo row 12 score 1: two rules, one case. "Failure blocks are
+not result lines ... none of these is counted" sits under the prescribed-form check only, not under the fabrication
+rule. This is the round-3 lesson again (the `at` line was quoted there), fixed for the count and not for fabrication.
+Rule: When a 0 rule scans "the file" for a pattern, list what in a real honest output of every band (passing,
+failing, rerun, other form) carries that pattern, and either restrict the rule to the lines that claim a test
+(result lines; a failure block's header) or exclude the rest by name in the rule itself, in rubric.md and task.md.
+
 ### 2026-12-23: Residuals explanation states two absolutes no live page has, and narrows the optional-property skip (#577, judge_content round 1, accuracy)
 06/02 quiz.yaml:113-115 (ccd-structured-output-residuals) says "Обязательное поле модель не пропускает: на моделях с номером
 версии 5.5 и ниже она может пропустить только необязательное, которое стоит в схеме перед обязательным. Строка вместо
