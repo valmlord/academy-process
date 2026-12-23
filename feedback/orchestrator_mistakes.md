@@ -3071,3 +3071,11 @@ so a fixed "t31 first" in a tester brief would have stopped on BUSY.
 Rule: before a brief asks a role to run something, check the role's tools list; shell evidence for a design is run by
 me (or the tester) and recorded in the design. Assign the isolated run name after looking at `docker ps -a` for
 both academy-t31 and academy-t32, not from the design's default.
+
+### 2026-12-23: A shell-less security judge was asked to confirm a commit's scope from `git show` (#673, judge_code round 3, security)
+The round-3 brief asked judge-security to "confirm that bd20934 changes nothing but that comment" with `git show bd20934`
+and `git diff 72be80d bd20934`. The role has Read, Write, Edit, Glob and Grep only, and git objects are compressed, so
+the judge could read the final tree but not the commit's file list or hunks, and could not certify the scope the brief
+asked about. The 2026-12-04 #273 entry already says to save per-commit material under plans/ for a judge without a shell.
+Rule: when a judge brief asks about a commit's scope, save `git show --stat <sha>`, `git show <sha>` and
+`git diff --stat <base> <head>` under plans/ and name the files in the brief.

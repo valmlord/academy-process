@@ -1683,3 +1683,19 @@ semantics. In round 2, running the same lines directly in the Bash tool showed e
 so every `set -eu` block in section 8 fails open; the architect copied the premise from my finding.
 Rule: Before a judge dictates or accepts a fail-closed shell fragment, it runs the fragment's failure path as a Bash
 tool call itself, not only under `bash -c`/`zsh -c`.
+
+### 2026-12-23: Round 1 accepted a test.fail() red-proof readout without checking Playwright writes it (#673, judge_design round 2, operations)
+Rev 1 already said "read the failure messages in the log's report or in apps/web/test-results/" for R1 and R3. My
+round-1 finding fixed which assertion R3 fails at, but never asked whether an expected failure prints anything; under
+the list reporter and retain-on-failure it prints and keeps nothing, so round 2 had to raise it.
+Rule: When a procedure reads evidence from a reporter or artifact, check in the pinned tool's source that the
+outcome in question actually produces that output, in the same round.
+
+### 2026-12-23: Round 1 passed a wrapped Playwright error whose text carried the request's cookie (#673, judge_code round 1, security)
+a896e78's StartStubError wrapped `String(error)` of a throw from `route.fetch` and kept it as `cause`. Playwright
+1.64.1 appends a "Call log:" to that message listing every request header, and the armed action's headers carry the
+test user's session cookie, so a failed stub would print the token in the CI job log and the uploaded e2e report.
+`progress-read-fault.ts:24` already states this exact class ("the Playwright report prints a message and its cause").
+I passed round 1 without asking what the wrapped text contains; the tester found it while proving the architecture fix.
+Rule: When a diff puts a caught error's text or `cause` into a message, assertion or log, read what the thrower's
+message holds (for Playwright network calls: the call log with headers) and require only a sanitized first line.
