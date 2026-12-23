@@ -9684,3 +9684,12 @@ fix gets steps 1-8 and 9.3 first, and if the tester runs step 1 anyway, `[ -s 74
 `${#files[@]} -gt 0`) is false for a fix that only edits existing files, the likeliest kind, with no action given.
 Rule: Give every cleanup a scope that names each step that creates the resource, and walk the rerun path through
 each guard of the first run with a fix that adds no new file.
+
+### 2026-12-23: Rev 4 guards the clone's `rm -rf` against an empty `$M` but not its `cd` and `git -C` (#741, judge_design round 4, security)
+Section 8 guards the cleanup (`[ -n "$S" ] && [ "$M" = "$S/741-clone" ]`), but steps 3, 4 and the per-sha calls of
+9.3 run `cd "$M" && git -C "$M" checkout --detach "$sha" && pnpm install ...`. Shell variables do not survive between
+Bash calls and 9.3 is now one call per sha, so an unset `$M` is likely; `cd ""` succeeds in zsh, bash and sh, and
+`git -C ""` means the current directory, which for an agent is the shared worktree `$T`. The call then detaches the
+task branch's HEAD in `$T` and installs and builds there (#714); the guard that exists only fires afterwards.
+Rule: Every Bash call of a procedure assigns its own path variables and validates them before the first `cd`, `git -C`
+or write (`cd "${M:?}"`, or the same check the cleanup uses), not only before `rm`.

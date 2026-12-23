@@ -3289,3 +3289,9 @@ local checks. My rev-1 brief asked for the local stack run first and CI only as 
 Rule: when ADR-0006 app shots are needed, the first architect brief dictates the CI draft-PR route and asks that
 every step of it (commits, main merge, push, wait, download, revert, check, rerun after a judge_code FAIL) has an
 action for every outcome, cleanup on every exit, and the same local checks for a fix commit as for the first commits.
+Round 4 (#741, approved by Stepan) went 2/3: security failed on `cd "$M"` / `git -C "$M"` with no check for an empty
+`$M`, which rev 4 made likely by splitting 9.3 into one Bash call per sha (variables do not persist between calls, and
+an empty `$M` means the shared worktree). My rev-4 brief asked for guards on the cleanup only.
+Rule: any procedure split over several Bash calls sets and validates its own path variables at the top of every call
+(`${M:?}` plus the fixed-path check) before its first `cd`, `git -C` or write; the brief says so whenever it touches
+a per-call step.
