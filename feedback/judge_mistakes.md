@@ -1715,3 +1715,53 @@ without a pty, where the `line` reporter keeps its progress lines. In the learne
 `console.log` leaves header lines that break the count; a failed run breaks "N passed". Round 3 had to raise both.
 Rule: When a band names a case (a failed test, no paste), feed that case through every 0 rule above it; measure
 reporter output in a sized pty as well as a pipe before accepting a "measured" claim about what a terminal shows.
+
+### 2026-12-23: Rounds 1-2 accuracy passed "2023-06-01 accepts only the defaults" without reading the table row (#577, judge_content round 3, accuracy)
+06/02 theory.md:109-110 was in the round-1 diff. The Thinking configuration "Sampling parameters" table it cites gives
+`top_p` "Only 0.99" and `top_k` "None" for 4.7 and later, and a 400 for `temperature` with `top_p` even at defaults.
+Rounds 1-2 checked the `2026-10-21` half of the sentence and the glossary quote, not the second clause, so it surfaced
+only in round 3.
+Rule: For a sentence that summarises a source table, open the table and check every cell the sentence covers in round 1.
+
+### 2026-12-23: Round 1 checked 1.1f's sums but not its list of unbounded waits (#646, judge_design round 2, architecture)
+Round-1 ARCH-3 rechecked the bounded terms of the HELD_TEST_TIMEOUT_MS comment and passed its closing list "goto in
+both, waitForURL in a client arrival" as the waits with no timeout. The config sets no actionTimeout (default 0, no
+limit), so every click, focus and key press is unbounded too; it surfaced in round 2.
+Rule: For a timeout comment, check both halves in round 1: each bounded term against its call, and the "no timeout of
+their own" list against every call in the test and the config's action and navigation defaults.
+
+### 2026-12-23: Round 2 passed the rerun's clone prep without walking it for a rerun (#646, judge_design round 3, operations)
+5.4's rerun bullet says "on a fresh clone prepared as below", and the prep's step 2 runs `test ! -e "$S/m-<b>.jsonl"`
+inside a `bash -eu` block. On a rerun that file is run 1's output and exists, so the prep as written stops before the
+rerun (fail safe: the SHORT case goes to Stepan instead of being filled). Round 2 checked the rerun's trigger and
+verdict, not the commands that start it, so round 3 found it as a note.
+Rule: For every rerun or retry a design adds, walk the dictated prep and launch commands with the rerun's own labels
+and file names, not only the rules that decide whether it runs.
+
+### 2026-12-23: Round 1 grepped the only-lists of the new quiz state but not the #517 view list (#698, judge_design round 2, consistency)
+Round 1 caught A:676-681 ("Попыток пока нет" only-list) for `#state-quiz-open-finished` but did not grep the other
+lists naming its model `-row`; A:688 ("question 1 in `#state-quiz`, `-row`") surfaced only in round 2.
+Rule: For a new state, grep its model state's id in every short form (`#state-x`, `` `-x` ``) across design/ in round 1.
+
+### 2026-12-23: Round 1 prescribed "kill -TERM the claim pid" without walking a TERM that lands inside the teardown (#714, judge_design round 2, operations)
+Round 1 asked for TERM as the only stop and for the EXIT trap to tear down "at every stage", but checked only the stages
+before and inside the main body. A TERM delivered while the EXIT trap runs kills bash 3.2 mid-teardown (measured), and
+the disk trigger round 1 asked for fires likeliest then. Round 2 found it.
+Rule: When a judge fix prescribes a signal, test it against every stage including the handler it relies on, on the
+shell that will run it, before writing the fix.
+
+### 2026-12-23: Round 1 passed diff-based gates that are blind to the new test file (#569, judge_design round 2, operations)
+Round 1 read steps 8, 9a and 9b of the tester procedure and checked their regexes, but not what `git diff <BASE>` sees
+at the tester's time: the fix is uncommitted, so the new `press-expiry-report.test.tsx` is untracked and invisible to
+all three. One scratch-repo run with an untracked file showed it.
+Rule: For a `git diff`-based gate, run it once in a scratch repo with an untracked new file holding a hit, and see it go red.
+
+### 2026-12-23: Round-2 note asked for a Monitor until-loop the tester cannot run (#569, judge_design round 3, operations)
+My round-2 note on the 90-minute stack limit named the Monitor tool, and rev 3 copied it into 10b. The tester role has
+no Monitor (tester.md `tools:`), a lesson already on file from #309.
+Rule: Before a note names a tool for another role, read that role's `tools:` frontmatter.
+
+### 2026-12-23: Round 3 asked for a SIGKILL path "under the 600000 ms tool timeout" without running a call past it (#569, judge_design round 4, operations)
+My round-3 finding (2) took for granted that the Bash tool kills a call at its timeout, and rev 4 built its kill rows
+on that. One call with a 3 s timeout showed the tool moves it to the background and the script runs to its end.
+Rule: Before a finding states what a tool does at a limit, push one call past that limit and read the tool's answer.

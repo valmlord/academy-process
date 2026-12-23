@@ -354,3 +354,44 @@ theory shows (theory.md:128-132, `/api/event-types`) is none of the three, so a 
 theory example can score 0. In 08 the same round's fix moved every graded rule of criterion 3 into step 5.
 Rule: When a rubric band turns on named content (which scenarios, which route, own data, rerun after edit), the task
 step that asks for the artifact names that content too. Check that the theory example is not mistaken for one of them.
+
+### 2026-12-23: Mod caveat added to the hooks bullet, to dontAsk and to two quiz explanations, but not to the SDK bypass line it qualifies (#577, judge_content round 1, pedagogy)
+
+07/02 theory.md:48-55 says an installed mod can approve a call a hook blocked and some calls a deny rule refuses, and
+the research says "The SDK side is the same". The caveat went into the hooks bullet, the exit-code table, the dontAsk
+bullet (:101) and the quiz explanations of ccd-adversarial-drop-table and ccd-no-shell. The Agent SDK bullet
+"Deny-правила и deny от хука действуют и в `bypassPermissions`" (:90), the rule those explanations paraphrase, stayed
+absolute. Neither 07/02 nor 07/04 says that the quiz stems load no mod (08/04 theory.md:127-128 does this for plugins),
+while 07/04 ccd-bypass-still-denies is an Agent SDK agent in CI, the unmanaged setup where a mod applies.
+Rule: When a caveat narrows a rule, grep the lesson and the sibling drill for every restatement of that rule (theory,
+explanations, table rows) and qualify each one; if the quiz assumes the caveat away, say so once in "Что в квизе".
+
+### 2026-12-23: Round-2 rewording said an off-schema reply on 5.5 "приходит без stop reason" (#577, judge_content round 2, pedagogy)
+
+06/02 theory.md:103-104 and 06/03 theory.md:27 now say that on models 5.5 and lower a rare off-schema reply "приходит без
+stop reason" / "сбой схемы приходит без stop reason". The same lesson teaches (:30-31) that every successful reply carries
+a `stop_reason` and that code branches on it, and the source says only that on later models "a stop reason can tell you
+when". The learner reads the new sentence as "the field is missing", which contradicts the method the lesson drills.
+Rule: When a reworded sentence paraphrases a source about a field or signal, keep the source's verb ("can tell you
+when" -> "stop reason о нём не сообщает") and read the sentence against the lesson's own definition of that field.
+
+### 2026-12-23: "приходит без stop reason" implies the end_turn check catches the 5.5 mismatch (#577, judge_content round 2, accuracy)
+
+Same two lines as the pedagogy entry above. On accuracy: structured-outputs says "In rare cases, a response might not
+match your schema. On models later than Claude 5.5, a stop reason can tell you when", and earlier-models says of the enum
+case "The response completes normally, with no error and no special `stop_reason`". So on 5.5 the off-schema reply does
+not lack a stop reason; nothing in it marks the mismatch. Read literally, the new text says the reply would fail the
+lesson's own `stop_reason == "end_turn"` filter (06/02 theory.md:75-81), which is the opposite of the practical point:
+that filter does not catch it.
+Rule: For a model difference about a signal, state what the reply carries ("no special stop reason", "stop reason does
+not tell you"), not that the field is absent, and check the sentence against the lesson's own parse code.
+
+### 2026-12-23: "в 2023-06-01 модели 4.7 и новее принимают только значения по умолчанию" summarised a table it contradicts (#577, judge_content round 3, accuracy)
+
+06/02 theory.md:109-110. The cited Thinking configuration "Sampling parameters" table gives, for `2023-06-01` and
+"Claude 4.7 and later models, Claude Mythos Preview": `temperature` "Only 1", `top_p` "Only 0.99", `top_k` "None", and
+"A request that has both `temperature` and `top_p` returns a 400 error on every model in the table, even at the
+defaults". So `top_k` takes no value at all, `top_p` takes 0.99 (the page notes 1 is rejected), and the defaults sent
+together are a 400. "Only the defaults" is false for two of the three parameters and for the combination.
+Rule: When a sentence summarises a table cell by cell, write each cell's value (or drop the clause); never fold
+several cells into one category word ("default", "supported") the source does not use for every cell.

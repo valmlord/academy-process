@@ -816,3 +816,15 @@ The wait starts when `runButton(page).click()` returns; Playwright 1.64.1's clic
 navigation. The route handler runs when Playwright receives that request, so it can start before or after the click
 returns. The margin arithmetic holds either way, but the sentence asserts an order the code does not have.
 Rule: A comment that places two events in order names the call that orders them; if none does, it says "can".
+
+### 2026-12-23: Two timeout comments list "the waits with no bound" but leave some out (#646, judge_code round 1, architecture)
+Design 1.1f said to recount the unbounded calls against the final files and name any it missed. The coder added the
+handover's two page.evaluate calls to HELD_TEST_TIMEOUT_MS (held-navigation.ts) but kept "In #309 these are goto and
+the sidebar link's click, focus and F6", while #309 ends in expectFocusKept (held-refresh.ts), which makes eleven
+locator.evaluate reads. Locator.evaluate's timeout is the wait for the locator and "Defaults to 0 - no timeout"
+(Playwright docs, locator.evaluate). The same gap is in PREFETCH_CHECK_TIMEOUT_MS (request-watch.ts): its list for
+home-links-prefetch.spec.ts names goto, the actions and the CDP touch events, not page.clock.install,
+page.clock.fastForward or the CDP session's newCDPSession and detach. A list written as "these are" reads as complete;
+an incomplete one tells the next reader that the rest is bounded.
+Rule: Before writing a list of unbounded waits, walk every await of the test and its helpers (one level into
+e2e helpers such as expectFocusKept and waitForHydration) and check each call's timeout default; name every one.
