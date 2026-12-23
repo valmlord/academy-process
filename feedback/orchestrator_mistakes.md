@@ -3061,3 +3061,11 @@ when a Write call was refused. The text was right, but by the rules it was an ou
 Rule: a product file edit after `done`, a merge conflict resolution included, needs a reopened pipeline
 (`init` on the same branch, a short plan, one judge round). If a hook would block the edit through Write or Edit,
 it is blocked through Bash too: stop and ask.
+
+### 2026-12-23: A "one wording" cleanup I asked for replaced the correct host list with an incomplete one (#632, judge_content round 1, accuracy)
+The first student run noted that 03 theory said "registry.npmjs.org и двух адресов Anthropic" while 04/05 said "registry.npmjs.org и API модели". My fix brief told the author to use one wording across 03, 04 and 05 without saying which one is true. The author picked the shorter one, which leaves out platform.claude.com (services/workspace/src/egress/policy.ts:3-7), and copied it to 06 too; accuracy failed four lessons on it.
+Rule: when a brief asks to unify two wordings of a fact, it names the source of truth (file:line) and says which wording matches it; never "pick one".
+
+### 2026-12-23: Three content rounds on rubric cross-checks that tried to enumerate real tool output (#632, judge_content rounds 1-3)
+#636/#634 replaced a local Docker run and a local E2E run with evidence pasted from the workspace. I let the practice-designer grade that paste by mentor cross-checks against the learner's repo: test titles, file:LINE and counts against the Playwright spec; commands and variables against Dockerfile and compose; server lines against the Go code. Each round the assessment judge found honest variants the rules scored 0 or 1 (round 1: Nitro lines, explained variables; round 2: Playwright projects, slog, builder ENV; round 3: failed-test blocks, terminal reporters erasing lines, BuildKit platform ARGs, CMD/ENTRYPOINT forms). The rule set grew each round and the variant space did not shrink, because it is the whole surface of Playwright, Go logging and the Dockerfile language.
+Rule: when a rubric grades pasted tool output, fix the exact command the learner runs (one reporter, one config, one script) and grade only that form; anything else is graded by judgement with no automatic 0. Decide this in the first author brief, before the student run, not after a judge round.

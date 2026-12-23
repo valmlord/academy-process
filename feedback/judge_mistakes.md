@@ -1669,3 +1669,19 @@ R1 in `ia.md` says both nothing-to-run reasons win over "Сначала войд
 AC115 (f) still say only "Проверки завершены" holds over it. The #134 rounds checked R1's order but did not grep the
 rows that state the same order as an exception, so the merge round had to raise it.
 Rule: When a review checks a precedence order, grep every "unless"/"stays where it holds" sentence that restates it.
+
+### 2026-12-23: Round 1 prescribed "a detected run/spec mismatch = 0" without generating honest runs to test it on (#632, judge_content round 2, assessment)
+Round 1's assessment fix 1 asked for 0 on a mismatch and fix 2 for comparing "only lines printed by the api binary",
+but named no honest outputs those rules must still accept. The designer bound them to the test count in the spec
+and to `log.*`/`fmt.Fprint*` calls; a three-project Playwright config, a looped `test(...)` and a `slog` healthcheck
+are honest and now score 0. Round 2 had to raise them.
+Rule: A judge fix that turns a mismatch into 0 lists the honest variants it must not catch (tool defaults, other
+print APIs, parametrised forms), runs one of each, and says so in the finding.
+
+### 2026-12-23: Rounds 1-2 tested the 06 count rule only on green runs piped through a non-terminal (#632, judge_content round 3, assessment)
+Round 2 asked for the count rule to accept the three-project init config and loops, and checked it on passing runs.
+Neither round fed it a failed run (which the 1-band names) or a test that prints, and the designer's measurement ran
+without a pty, where the `line` reporter keeps its progress lines. In the learner's terminal they are erased, and a
+`console.log` leaves header lines that break the count; a failed run breaks "N passed". Round 3 had to raise both.
+Rule: When a band names a case (a failed test, no paste), feed that case through every 0 rule above it; measure
+reporter output in a sized pty as well as a pipe before accepting a "measured" claim about what a terminal shows.
