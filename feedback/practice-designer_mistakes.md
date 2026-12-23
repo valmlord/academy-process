@@ -635,3 +635,11 @@ its next sentence covers the case "If a run does stop short". The theory quote k
 reason a mentor gives is an absolute the source qualifies. The excerpt line 29 even shows the agent stopping.
 Rule: When a key, title or explanation paraphrases a vendor sentence, keep its qualifier (usually, can, nearly) in the
 paraphrase and read it against the quote in theory before handing it over.
+
+### 2026-12-23: A new distractor's rejection was spliced in before "Так ведут себя" and took its antecedent (#694, judge_content round 1, pedagogy)
+In 03-structured-output `ccd-so-enum-casing` the prefill sentence was replaced with the `stop_reason` rejection, which
+ends on the fragment "On models later than Claude 5.5, a stop reason can tell you when." The next, unchanged sentence
+"Так ведут себя модели 5.5 и ранее, в том числе Sonnet 5.5" now reads as if 5.5 models report the drift by a stop
+reason, the very misconception option d sells. The student flagged the "when" quote as unclear; it shipped anyway.
+Rule: After replacing a sentence inside an explanation, read the sentence after the splice against its new neighbour
+(pronouns, "так", "это") and quote a vendor sentence only when it makes sense alone in the explanation.

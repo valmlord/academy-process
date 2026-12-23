@@ -3072,6 +3072,15 @@ Rule: before a brief asks a role to run something, check the role's tools list; 
 me (or the tester) and recorded in the design. Assign the isolated run name after looking at `docker ps -a` for
 both academy-t31 and academy-t32, not from the design's default.
 
+### 2026-12-23: judge_design took two rounds on wording a scan or a measurement would have caught (#609, #679)
+A docs-only reconcile plus one behaviour rule. Round 1 went 1/3: the L3 list of prototype states was written
+from memory, "closed" named both a row and a check in AC132, and the icon was said to be centred on the whole row
+though the meta sits in a second grid row. Round 2 went 3/3, judge_ux 3/3 in one round. A judge also filed its
+lesson under the dev architect's file for a design-tier architect; I moved it to ux-researcher_mistakes.md.
+Rule: in a design architect brief, ask that any list of prototype states come from a markup scan, and that any
+sentence about where an element sits be checked against the rendered prototype for a row with every optional child.
+In design judge briefs, name the role file a FAIL goes to (the design architect is design/ux-researcher.md).
+
 ### 2026-12-23: A flake's red control tested a mechanism nobody had read off the trace (#687)
 The research explained K2's lost "moved-back" row as "keys typed at a stale width"; it was inferred from one screenshot
 and the timing, and the design built three red controls on it. On the stack all three stayed green 10/10, the tester
