@@ -267,6 +267,29 @@ credential sources are set.
 Rule: Before writing "документация не обещает X", grep the whole page for X's wording (here "cancel", `""`, "empty"), and
 quote the sentence that comes closest. Do not add adverbs ("молча", "всегда") that no source states.
 
+### 2026-12-23: A fact refresh grew one alias bullet into a version-history paragraph and added an untaught term (#580, judge_content round 1, pedagogy)
+
+02/03 theory.md:98-110 went from five lines to thirteen: the quote, the ANTHROPIC_DEFAULT_MODEL distinction, a five-provider
+list, CLI 2.1.311 vs v2.1.354 history and an EU/APAC caveat whose "там могут остаться Opus 5.5 и Sonnet 4.5" puts an `opus`
+fact into a sentence about `sonnet`. The #571 decision allows current behaviour plus one line for an older difference. In
+02/02 theory.md:113-115 the new Resumable bullet used "подпись `thinking`", which no lesson introduces, and the field name
+`incomplete: true`, next to a practice whose own status is `"incomplete"`, without saying the practice never sends it.
+Rule: After a refresh, re-read each touched bullet as the learner: one current fact, at most one line for an old or
+edge case, nothing the quiz and practice do not need. Every new term is either defined in place or left out, and a new
+field whose name matches a practice value says whether the practice uses it.
+
+### 2026-12-23: Student fix counted the placement rules of a mid-conversation system message as "two" (#581, judge_content round 1, accuracy)
+
+02/01 theory.md:55-57 now says "Условий два": not the first element of `messages`, and right after a `user` turn. The
+Limitations section of Mid-conversation system messages and tool changes lists more: the message "precedes an `assistant`
+turn or ends the array", "isn't between a `tool_use` block and its `tool_result`", and may also follow "an `assistant`
+turn that ends in a server tool result". A learner who puts a `user` message right after the system message meets both
+stated conditions and gets a 400. The research sheet did not cover this line; the count was added while applying the
+student's "split the two conditions" note without re-reading the page's Limitations list, although the page is in
+`sources`.
+Rule: A count ("условий два", "три случая") is a closed-list claim. Before writing it, open the section of the source
+that lists the conditions, count its bullets, and either list them all or drop the number.
+
 ### 2026-12-23: 5.5 vs 5.6 note listed two differences as the whole set and asserted what the exam guide names (#583, judge_content round 1, accuracy)
 
 04/02 theory.md:28-31 says the exam guide "стоят Opus 5.5 и Sonnet 5.5" and that 5.5 and 5.6 "Отличаются effort по
