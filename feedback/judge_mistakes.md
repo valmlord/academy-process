@@ -1617,3 +1617,19 @@ The sentence was in round 1's P1 README text. Round 1 raised the missing overflo
 claim from the app's comment. Measured in round 2, "запускалась" needs 83.7px where 64px are left on the
 practice step at 320px.
 Rule: In judge_design, every 320px fit claim is measured in the prototype for the longest value, not read.
+
+### 2026-12-23: Round 1 listed four code words in E1 and passed two more out-of-vocabulary phrases (#488, judge_design round 2, consistency)
+My round-1 finding named "router push or replace", "commits", "new page" and "a page that is leaving". E1's "a
+navigation back to the same page" (an in-page traversal in ia.md, "no navigation") and E2's "a press in that window
+... does not reach the service" (broader than the environment calls E1 holds) were in revision 1 and were not named,
+so revision 2 fixed exactly my list and round 2 had to raise them.
+Rule: For a vocabulary finding, walk every noun phrase of the new rule and reason sentences against the terms list and
+against the rule's own scope, and list every hit, not the first few.
+
+### 2026-12-23: Rounds 1 and 2 passed "parked" in NV2's rule text (#488, judge_design round 3, consistency)
+"A parked start ... a parked terminal open ... a parked "Продолжить работу"" was in E1 from round 1, a code word
+(`navigation-gate.ts` `parked`) found in no design file. My round-1 finding named the code words "router push",
+"commits", and my round-2 one "environment region", but neither walked "parked", so round 3 had to raise it after E7
+and E2 had settled on "held back".
+Rule: For a vocabulary finding, grep every noun and participle of the applied rule text against `design/` (count 0
+means undefined) and list every zero, not only the words that look like code.

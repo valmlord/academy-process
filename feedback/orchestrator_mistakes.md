@@ -2938,3 +2938,13 @@ Rule: in the first architect brief of a reconcile task, ask up front for (1) a t
 it covers, the pre-mount state, B28 and after a 401 included, (2) every "until"/"only while" rule listing all its exits,
 (3) any number or fit claim measured, never copied from a code comment, (4) a walk-table row for every grep hit of each
 issue/FU id the change touches. In judge briefs say "the very last line is PASS or FAIL and nothing else".
+
+### 2026-12-23: Five design rounds on a docs-only exception, two of them on fix text I copied from a judge (#488)
+judge_design went 0/3, 0/3, 1/3, 2/3, 3/3 for one NV2 sentence and one FU30 paragraph. Rounds 1-2 were real gaps:
+the exception was written in code words (commit, router push, parked) instead of ia.md's terms, and its window
+ended only by a navigation, so a held Back followed by Forward read as a dead end. Round 3 failed on a carve-out
+the architect added beyond my brief; round 4 failed on "missing or late", which I had pasted from a round-3
+judge's suggested fix without checking it against the rule it cited (FU30 stop 2 covers a missing announcement only).
+Rule: for a rule written into ia.md, the architect brief says from the start: use only ia.md's defined terms (list
+them), walk every end of the interval the rule names, and quote every rule it narrows. Before pasting a judge's
+suggested wording into a rework brief, read the source it cites and check the wording is no wider than that source.
