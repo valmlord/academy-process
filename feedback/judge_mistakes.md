@@ -1742,3 +1742,26 @@ and file names, not only the rules that decide whether it runs.
 Round 1 caught A:676-681 ("Попыток пока нет" only-list) for `#state-quiz-open-finished` but did not grep the other
 lists naming its model `-row`; A:688 ("question 1 in `#state-quiz`, `-row`") surfaced only in round 2.
 Rule: For a new state, grep its model state's id in every short form (`#state-x`, `` `-x` ``) across design/ in round 1.
+
+### 2026-12-23: Round 1 prescribed "kill -TERM the claim pid" without walking a TERM that lands inside the teardown (#714, judge_design round 2, operations)
+Round 1 asked for TERM as the only stop and for the EXIT trap to tear down "at every stage", but checked only the stages
+before and inside the main body. A TERM delivered while the EXIT trap runs kills bash 3.2 mid-teardown (measured), and
+the disk trigger round 1 asked for fires likeliest then. Round 2 found it.
+Rule: When a judge fix prescribes a signal, test it against every stage including the handler it relies on, on the
+shell that will run it, before writing the fix.
+
+### 2026-12-23: Round 1 passed diff-based gates that are blind to the new test file (#569, judge_design round 2, operations)
+Round 1 read steps 8, 9a and 9b of the tester procedure and checked their regexes, but not what `git diff <BASE>` sees
+at the tester's time: the fix is uncommitted, so the new `press-expiry-report.test.tsx` is untracked and invisible to
+all three. One scratch-repo run with an untracked file showed it.
+Rule: For a `git diff`-based gate, run it once in a scratch repo with an untracked new file holding a hit, and see it go red.
+
+### 2026-12-23: Round-2 note asked for a Monitor until-loop the tester cannot run (#569, judge_design round 3, operations)
+My round-2 note on the 90-minute stack limit named the Monitor tool, and rev 3 copied it into 10b. The tester role has
+no Monitor (tester.md `tools:`), a lesson already on file from #309.
+Rule: Before a note names a tool for another role, read that role's `tools:` frontmatter.
+
+### 2026-12-23: Round 3 asked for a SIGKILL path "under the 600000 ms tool timeout" without running a call past it (#569, judge_design round 4, operations)
+My round-3 finding (2) took for granted that the Bash tool kills a call at its timeout, and rev 4 built its kill rows
+on that. One call with a 3 s timeout showed the tool moves it to the background and the script runs to its end.
+Rule: Before a finding states what a tool does at a limit, push one call past that limit and read the tool's answer.

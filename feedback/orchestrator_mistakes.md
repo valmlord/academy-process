@@ -3187,3 +3187,52 @@ the stale stack text. A third round needed the parent orchestrator's OK.
 Rule: When a task depends on an open PR that is green and mergeable, first ask whether it merges soon; if so, wait
 for it and branch from main instead of stacking. If stacking, the architect brief carries the merge path, and before
 each judge round I run `gh pr view <base PR> --json state` and move the branch onto origin/main once it merged.
+
+### 2026-12-23: Two design rounds lost on a stack procedure the architect wrote from scratch (#714, judge_design rounds 1-2, operations)
+The fix itself (a status recorder in one spec) passed security and architecture in round 1. Operations failed rounds 1
+and 2 only on design section 5, the tester's isolated-stack procedure: typecheck in the shared worktree, a pid the Bash
+tool never prints, a late disk check, no cleanup on STOP paths, then a TERM that could land inside the EXIT-trap teardown.
+My architect brief asked for "a red proof plan on an isolated stack" and left the procedure to be invented, although
+#673 and #687 had run the same kind of stack proof the same day.
+Rule: for a test-only flake fix that needs a local stack run, the architect brief points at the last stack procedure that
+passed judge_design operations (by plan file) and asks the design to reuse it and list only the deltas; the brief names
+the stop rule (TERM only the claim-link pid, never while the teardown runs) and where typecheck runs (scratch clone).
+
+### 2026-12-23: judge_design needed a third round and failed it on tooling I dictated to the wrong role (#569)
+Round 1 went 1/3 (a mutant red list one row short, apps/web/.next left after the typecheck), round 2 2/3 (the
+diff-based gates could not see the untracked new test file), round 3 2/3. Round 3's first finding was my own: I passed
+a round-2 judge note into the rev 3 brief ("pick the Monitor") without checking that the tester role has that tool; it
+has only Read, Write, Edit, Glob, Grep and Bash. The second was a gap the rev 3 change opened: I gave the red proof a
+SIGKILL row for the new tool timeout but did not ask for the same on the mutant runner that runs under that timeout.
+Rule: before a brief names a tool or a step for a role, read that role's tools list (this restates #649 for the
+tester). When a change adds a failure path (a timeout, a kill) to one script, ask for the same path in every script
+that runs under it. In a first brief for a design with a tester procedure that creates files, ask for every new file
+to be visible to the diff-based gates while uncommitted (`git add -N` in step 0).
+Round 4 (#569, approved by Stepan) went 2/3 too: operations showed that the Bash tool does not kill a call at its
+timeout, it moves it to the background, so the SIGKILL rows I had asked for in rounds 3-4 would let a tester restore
+under a live run and start a second copy. My rev 4 check used a stub that sends SIGKILL, which tests a real kill but
+not the timeout path the procedure names. Rule: before a brief builds a recovery path on a tool's behaviour (timeout,
+background, notification), probe that behaviour once with the real tool and put the probe's output in the design.
+
+### 2026-12-23: My round-4 brief told the architect to drop the clause that covered the expected outcome (#657, judge_design round 4)
+Round 3's operations finding was a RESULT FAIL line with teardown failed=0 that no rule covered. My round-4 brief said
+"reword the R0 line so it requires teardown failed=0, not RESULT OK, if needed". The architect followed it and deleted
+"(for R0, RESULT OK, which the script prints only with no teardown failure)". isolated-stack.sh:424 prints a bare
+`RESULT OK` with no count, so R0's normal pass no longer met the gate. Architecture and operations both failed round 4
+on that one clause, after Stepan had approved round 4 as the last one.
+Rule: before a brief rewords a gate, list every line the script can print at that point (here RESULT OK, RESULT FAIL
+with failed=0, with failed>0, no RESULT line) and check the reworded rule against each; never write "X, not Y" into a
+gate without checking that Y is not the expected success line.
+
+### 2026-12-23: Six design rounds for a test-only task, five of them on the red-proof procedure (#657)
+#657 added seven e2e tests. judge_design ran six rounds (rounds 3-6 needed the parent's or Stepan's approval): round 1
+on draft-PR mutant runs, then every later FAIL was a clause of the local run procedure (revert scope, teardown line,
+disk, which RESULT lines meet the gate, F8 versus the marks-only verdict). Each fix added a rule that the next round
+checked against a script output nobody had listed. Then R0 on the real build turned BB red (an F3 case the design
+had named), and the design change could not be judged in judge_design: the gate cannot go back from tester, so rev 6
+was judged inside judge_code round 1.
+Rule: for a mutant red proof on isolated-stack.sh, start the design from a fixed procedure block that lists every
+line the script can end with (RESULT OK, RESULT FAIL failed=0 with and without marks, failed>0, no RESULT line) and
+one action for each, and copy it from the last task that passed rather than having the architect write it. Run R0
+on the real build before judge_design when a test's observable is unmeasured on the real product, so an F3-type
+failure costs a design edit, not a pipeline that cannot go back.
