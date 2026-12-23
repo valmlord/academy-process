@@ -9235,3 +9235,108 @@ t31 claimed for other sessions, and C9 checks for leftover containers after the 
 untracked spec.
 Rule: Read every pass criterion against a real log of the named script, give each launch block a guard for the tree
 it needs, release the claim after the last clean teardown on every stop path, and recheck the disk before each launch.
+
+### 2026-12-23: Product mutants sent to CI with no binding run procedure on an unprotected main (#657, judge_design round 1, security)
+Rev 1 of the #657/#658 design put four product mutants (guard removed, guard on location, no loading state, and M3, a
+client component that shows the loading state after the content whenever `document.cookie` holds the read-hold
+cookie) into "three CI runs on draft PRs", one line in section 0, and said nothing more about those PRs. main of
+valmlord/academy has no branch protection and no ruleset (checked: protection 404, rulesets []), and the orchestrator
+merges with `gh pr merge`; the draft state is the only thing that refuses a merge. M3 also bypasses the server's env
+gate (checkReadHoldEnv), so a merged M3 would let any visitor who sets that cookie flip production's dashboard.
+Rule: A design that runs product mutants in CI states the run procedure as steps: `--draft`, a branch and title
+marked not for merge, no closing keyword in the body, never marked ready, closed with its branch deleted once read and
+before the task PR merges, and what checks that.
+
+### 2026-12-23: Red-proof pass rule named no readout and the timing-sensitive tests no repeat run (#657, judge_design round 1, operations)
+Rev 1 of the #657/#658 design judged each mutant run "from the Playwright result per test" without naming where that
+result is read (the e2e job's JSON report, uploaded only on failure in the `e2e-report` artifact for 7 days; the
+github reporter's annotations are capped per step), left "contains the id" open for cells that name two ids, gave
+P2's step-5 expect no message to match, and did not say that the `checks` and AC68 jobs go red on a mutant branch
+without gating e2e. It also took one R0 run as the only evidence that seven per-frame and held-request tests are
+stable, while the AC68 job repeats the same kind of test 5-10 times per PR.
+Rule: A red-proof design names the file and artifact each verdict is read from, an exact match rule per cell
+(all listed ids), which other jobs' results are ignored, and a repeat run (`--repeat-each`) for every new
+timing-sensitive test before the task PR merges.
+
+### 2026-12-23: Red-proof cells pinned to one assertion where timing picks it, a mutant effect read off another state, a timeout sum miscounted (#657, judge_design round 1, architecture)
+Rev 1 of the #657/#658 design required BA under MG and ML to fail at "tab URL", but whether the tab URL, history or
+request assertion fails first depends on whether the unheld "/" commit lands inside the 1 s STAY_WINDOW_MS, and the
+run rule then calls a correct test a design error. It took "MG on P2 sends a second request" from page-link.tsx's note
+about a loaded "/" (not a press inside a pending handover stream) without marking it unmeasured or giving a failure
+row. It counted P3's bounded waits as "two 5 s expects" in total when each of three rows has two (44 s, not 29 s,
+against Playwright's 30 s default).
+Rule: A red-proof cell names one assertion only when no timing can reorder the failures, otherwise the set; every
+mutant effect read from a different state is marked unmeasured with a failure-mode row; timeout sums count per row.
+
+### 2026-12-23: The revert check of local mutant runs cannot pass while the task's tests are uncommitted (#657, judge_design round 2, security)
+Rev 2 of the #657/#658 design made the local red-proof runs safe by a revert step ending in "`git status --porcelain
+-- apps/web` must print nothing before anything else happens". The runs are the tester's, and the tester phase comes
+before commit, so the five new or changed e2e files are uncommitted then and that command always prints them. A check
+that can never print nothing gets read loosely, and the guard against a mutant (M3 bypasses the read-hold env gate)
+reaching a commit is gone. "R0 is the same command on the task branch head" has the same hidden assumption.
+Rule: A cleanliness check after a mutant run is scoped to what the mutants may touch (product paths outside the task's
+own changes, tracked and untracked) and is repeated as a precondition of the commit phase, not only after a run.
+
+### 2026-12-23: A clause's red proof read off a test's mark when the test asserts other clauses too (#657, judge_design round 2, architecture)
+Rev 2 of the #657/#658 design judges runs by per-test marks only and says P2's "no second request" clause rests on R1
+(MG), with F8's first observable "P2 marked passed in R1". P2 also asserts history length and handoverViolations
+(LD4h, LD5a) after the request count. If MG makes a second press restart the handover without a second request (new
+fallback Skeletons, or focus moved), P2 is marked failed, R1 passes, and the clause the design calls proven was never
+red. The NV8 tests do not have this gap: nv8Violations collects every id into one message.
+Rule: When a run's verdict reads only marks, a clause counts as red-proven only if the design names where the
+failing assertion is read (the failure text in the log) and the failure row covers "red at another assertion", not
+only "passed".
+
+### 2026-12-23: The local red-proof procedure required an empty `git status -- apps/web` while the tests under proof live there (#657, judge_design round 2, operations)
+Rev 2 of the #657/#658 design reverts each mutant and then requires `git status --porcelain -- apps/web` to print
+nothing, and runs R0 "on the task branch head". It never says the new e2e files are committed first. With them
+uncommitted the check can never pass, and the obvious way to make it pass (a broad checkout of apps/web) throws the
+tests away. The same section left out the teardown result (every mutant run exits 1 anyway) and the host's free disk,
+though each run leaves about 1.1 GB of build cache behind.
+Rule: A procedure that mutates a working tree states what must already be committed, scopes its clean check to the
+paths it wrote, and reads the tool's own leftover verdict, not its exit code, when the expected exit is a failure.
+
+### 2026-12-23: A widened failure-mode trigger kept a response that the run verdict rule contradicts (#657, judge_design round 3, architecture)
+Rev 3 widened F8's trigger to "P2 marked failed in R1 at an assertion other than navigation requests for /" and kept
+the response "R1 fails and goes back to the orchestrator". Section 3 still says a run passes on marks alone ("no
+assertion message ... is part of the verdict") and the new coverage note repeats "the run verdict itself stays
+marks-only". With P2 failed at, say, step 7, R1 passes by section 3 and fails by F8, so the tester can carry on to R2,
+R3 and the commit with the no-request clause unproven, the exact gap the round-2 fix was meant to close.
+Rule: When a trigger is widened, reread its response against every general rule it overrides (verdict, repeat, stop)
+and either state the exception in that rule or change the response, so one outcome cannot be read two ways.
+
+### 2026-12-23: A new stop gate named a requirement for R0 with no consequence for the case it creates (#657, judge_design round 3, operations)
+Rev 3 added "requires `teardown failed=0` (for R0, `RESULT OK` ...)" and gave a consequence only for "any other
+teardown count". `isolated-stack.sh:420-421` prints `RESULT FAIL (... check status=1, teardown failed=0)` whenever any
+stage fails, including the post-e2e stages section 3 says "do not decide a run". An R0 whose e2e marks are all as
+expected but whose fixture-root or service-down stage fails therefore misses the R0 requirement, triggers no stop
+(the count is 0), matches no repeat case, and contradicts the "post-e2e stages do not decide" sentence.
+Rule: Every requirement a gate adds names what happens when it is not met, and is checked against each line the
+script can actually print for it (here: RESULT OK, RESULT FAIL with failed=0, failed>0, no RESULT line).
+
+### 2026-12-23: Rev 4 fixed the RESULT FAIL case of the teardown gate and broke its RESULT OK case (#657, judge_design round 4, architecture)
+To let an R0 with a failing post-e2e stage through, rev 4 of plans/657-design.md section 3 replaced "(for R0,
+`RESULT OK`, which the script prints only with no teardown failure)" with "requires `teardown failed=0` in it for
+every run, R0 included". `isolated-stack.sh:424` prints a bare `<PREFIX> RESULT OK` with no teardown count, so the
+most likely R0 line no longer meets the requirement as written, and "any other teardown count stops" gives no rule
+for a line with no count. The happy path of R0 is now undefined or a stop.
+Rule: When a gate is reworded to admit one printed line, recheck every other line the script prints for it
+(RESULT OK, RESULT FAIL failed=0, failed>0, no RESULT line) against the new words before handing the revision on.
+
+### 2026-12-23: A reworded gate dropped the case its own expected outcome produces (#657, judge_design round 4, operations)
+Rev 4 changed the teardown gate to "requires `teardown failed=0` in it for every run, R0 included" and deleted rev 3's
+"for R0, `RESULT OK`, which the script prints only with no teardown failure". R0 is expected to end with
+`isolated-stack.sh:424` `<PREFIX> RESULT OK`, a line that carries no teardown count. Read as written, the expected R0
+misses the requirement, and "any other teardown count" gives no action because there is no count, so the happy path has
+two readings (pass, or an unmet gate with no consequence).
+Rule: When a gate is reworded, recheck it against every line the script prints for it, the expected success line
+first, and keep any clause that mapped a line without the checked field onto the requirement.
+
+### 2026-12-23: A prescribed code comment claimed coverage no test has, and rev 6 left it stale (#657, judge_code round 1, architecture)
+Design 2.1 told the coder to extend the NV5 describe header with "the press rows also run on /courses, a catalog,
+inside a held handover and during held Backs". No test runs the press rows (`PressRow` / `expectPressKeepsPage`) inside
+a held handover to /: P2 presses the sidebar home link itself and checks the handover record, and T3's rows run during
+a held navigation away from /. Rev 6 then dropped BB, leaving one held Back (BA), but did not touch 2.1, so "held
+Backs" and the bare "#658" (case B now a follow-up) went into the code as written (dashboard.spec.ts:581-583).
+Rule: When a design dictates a comment's wording, check each claim against the tests that will exist, and recheck
+every dictated comment when a revision removes a test.

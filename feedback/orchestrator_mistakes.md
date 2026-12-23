@@ -3118,3 +3118,26 @@ Rule: before naming an issue as the owner of a failure, `gh issue view` it and q
 failure is called unfiled. In a judge brief that allows mutation, require the mutation in a copy (`git worktree add`
 under the scratchpad or a temp copy of the file loaded by path), never in the shared worktree, and say so to every
 judge of the round.
+
+### 2026-12-23: My round-4 brief told the architect to drop the clause that covered the expected outcome (#657, judge_design round 4)
+Round 3's operations finding was a RESULT FAIL line with teardown failed=0 that no rule covered. My round-4 brief said
+"reword the R0 line so it requires teardown failed=0, not RESULT OK, if needed". The architect followed it and deleted
+"(for R0, RESULT OK, which the script prints only with no teardown failure)". isolated-stack.sh:424 prints a bare
+`RESULT OK` with no count, so R0's normal pass no longer met the gate. Architecture and operations both failed round 4
+on that one clause, after Stepan had approved round 4 as the last one.
+Rule: before a brief rewords a gate, list every line the script can print at that point (here RESULT OK, RESULT FAIL
+with failed=0, with failed>0, no RESULT line) and check the reworded rule against each; never write "X, not Y" into a
+gate without checking that Y is not the expected success line.
+
+### 2026-12-23: Six design rounds for a test-only task, five of them on the red-proof procedure (#657)
+#657 added seven e2e tests. judge_design ran six rounds (rounds 3-6 needed the parent's or Stepan's approval): round 1
+on draft-PR mutant runs, then every later FAIL was a clause of the local run procedure (revert scope, teardown line,
+disk, which RESULT lines meet the gate, F8 versus the marks-only verdict). Each fix added a rule that the next round
+checked against a script output nobody had listed. Then R0 on the real build turned BB red (an F3 case the design
+had named), and the design change could not be judged in judge_design: the gate cannot go back from tester, so rev 6
+was judged inside judge_code round 1.
+Rule: for a mutant red proof on isolated-stack.sh, start the design from a fixed procedure block that lists every
+line the script can end with (RESULT OK, RESULT FAIL failed=0 with and without marks, failed>0, no RESULT line) and
+one action for each, and copy it from the last task that passed rather than having the architect write it. Run R0
+on the real build before judge_design when a test's observable is unmeasured on the real product, so an F3-type
+failure costs a design edit, not a pipeline that cannot go back.
