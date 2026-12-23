@@ -9649,3 +9649,22 @@ block, whose helper stops on the existing `.bak` under `bash -eu`. T8 also promi
 which `step-shots.spec.ts` never writes (practice is light only).
 Rule: Give every rerun its own log name and say exactly which blocks a rerun repeats, and check that each evidence
 file a report must list is really written by the named spec.
+
+### 2026-12-23: The design dictated a link.js line as evidence without opening that line (#729, judge_design round 1, architecture)
+plans/729-design.md section 3 tells the coder to back the helper comment "Next 16.4.5 leaves a modified click to the
+browser before preventDefault" with `link.js:45-59`, `:67`, copied from the research. In the installed
+`next/dist/client/app-dir/link.js` line 67 is the comment of the non-local-URL early return; the local
+`e.preventDefault()` is line 70 and the onNavigate call lines 71-79. The claim is true, the evidence pointer is wrong,
+and the coder's claim list would carry it into the code report or a comment.
+Rule: Before a design dictates a file:line as evidence, open the installed file at that line (grep -n) and check that
+the line is the statement the claim names, even when the research already cites it.
+
+### 2026-12-23: The tester procedure's success lines did not match what its own steps produce (#729, judge_design round 1, operations)
+plans/729-design.md 5 R1 step 2 says the mutant diff of page-link.tsx "shows only the onClick destructure, the two
+handlers and the marker comment", while the same section drops the real file's 8-line comment block on purpose; a run
+of steps 1-2 in a scratch clone shows those 8 removed lines, so a tester who moves on only on named success lines stops
+there. Step 4 asks the tester to confirm that the "did not run" tests are the terminal projects', which the list
+reporter only gives as a count, and the stack rules treat every `<PREFIX> STOP` as a claimed slot, though the script
+also stops on leftovers, a failed preflight listing and an absent postgres image.
+Rule: Run every verify step of a tester procedure once against its own inputs (dry run or a real captured log) and
+check that each success line names exactly what the output shows and that each criterion is readable from the log.

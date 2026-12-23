@@ -3288,3 +3288,12 @@ failed on a flow declared twice, and the flow had to be renumbered to F40 in 68 
 Rule: in a DESIGN task, `git fetch` and compare `origin/main` against the branch base before every judge round,
 and look at the ia.md registry "next free" line on main. With several design sessions running in parallel,
 rebase as soon as main moves under design/, so a renumber or a conflict is fixed before a round, not after.
+
+### 2026-12-23: A full-suite run under another session's stack failed in unrelated specs, and the retry rule did not name it (#729)
+R0 ran on t32 while another session's t31 `--e2e` stack used the same 8 GB Docker VM: 5 unrelated tests failed (4 timeouts),
+both new tests passed, and the run took 10.4 min against 6.3 min alone. The design's retry covered only infra failures
+before the e2e line, so I stretched "infra" to rerun it, and only after waiting for the other stack to finish. The rerun was
+green and also supplied the terminal-project base count R1 needed. judge_code operations accepted the call but noted the stretch.
+Rule: a stack-run design names "another isolated stack ran during the run (lock or academy-t3* containers seen)" as a retry
+trigger of its own, and the tester checks before each start that no other stack is up, waiting until none is, so the run is
+alone on the VM.
