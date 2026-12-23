@@ -1597,3 +1597,39 @@ false. README.md:171-173 (what E2E_COURSE_UNREADABLE does) and :260-263 (the iso
 class and were not named, so revision 2 fixed exactly my list and missed them.
 Rule: For a "stale description" finding, grep the whole repository (README and docs included) for the stage's switch and
 spec names and list every hit, not the first files that come to mind.
+
+### 2026-12-23: Round 1 checked C1's sentences but not the wrapped "Проверки / завершены" at checks.md:314-315 (#134, judge_design round 2, usability)
+`checks.md:314-315` ("Проверить" after an end text, `aria-disabled` "Проверки завершены" when nothing is left to run) was
+on main in round 1. I failed C1's "only next step" import but grepped the reason only line by line, so the wrapped
+statement of the post-run reason was not raised until round 2.
+Rule: When a finding concerns a UI string in prose, grep it with a multiline pattern too (`\s*\n\s*` between words) and
+name every hit in the same round.
+
+### 2026-12-23: Round 1 passed the walk table's "builder name" reading of acc:2922 (#472, judge_design round 2, usability)
+C3 was in round 1 and its walk table kept acc:2922 ("its reason and re-set are #458's, FU38") and did not list
+ia.md:378 ("In the app: FU38 (#458)"). Round 1 did not grep "FU38" across design/ against C3's new text, so round 2
+had to raise two lines that C3 leaves contradicted.
+Rule: For a "stale after #N" item, grep the issue and FU ids it retires across design/ and read every hit for each
+claim it makes (reason, re-set, builder), not only the lines the item edits.
+
+### 2026-12-23: Round 1 passed P1's "7rem leaves the longest status word room" without measuring it (#472, judge_design round 2, accessibility)
+The sentence was in round 1's P1 README text. Round 1 raised the missing overflow-wrap (C1) but took the width
+claim from the app's comment. Measured in round 2, "запускалась" needs 83.7px where 64px are left on the
+practice step at 320px.
+Rule: In judge_design, every 320px fit claim is measured in the prototype for the longest value, not read.
+
+### 2026-12-23: Round 1 listed four code words in E1 and passed two more out-of-vocabulary phrases (#488, judge_design round 2, consistency)
+My round-1 finding named "router push or replace", "commits", "new page" and "a page that is leaving". E1's "a
+navigation back to the same page" (an in-page traversal in ia.md, "no navigation") and E2's "a press in that window
+... does not reach the service" (broader than the environment calls E1 holds) were in revision 1 and were not named,
+so revision 2 fixed exactly my list and round 2 had to raise them.
+Rule: For a vocabulary finding, walk every noun phrase of the new rule and reason sentences against the terms list and
+against the rule's own scope, and list every hit, not the first few.
+
+### 2026-12-23: Rounds 1 and 2 passed "parked" in NV2's rule text (#488, judge_design round 3, consistency)
+"A parked start ... a parked terminal open ... a parked "Продолжить работу"" was in E1 from round 1, a code word
+(`navigation-gate.ts` `parked`) found in no design file. My round-1 finding named the code words "router push",
+"commits", and my round-2 one "environment region", but neither walked "parked", so round 3 had to raise it after E7
+and E2 had settled on "held back".
+Rule: For a vocabulary finding, grep every noun and participle of the applied rule text against `design/` (count 0
+means undefined) and list every zero, not only the words that look like code.
