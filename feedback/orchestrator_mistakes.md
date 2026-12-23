@@ -3080,3 +3080,14 @@ lesson under the dev architect's file for a design-tier architect; I moved it to
 Rule: in a design architect brief, ask that any list of prototype states come from a markup scan, and that any
 sentence about where an element sits be checked against the rendered prototype for a row with every optional child.
 In design judge briefs, name the role file a FAIL goes to (the design architect is design/ux-researcher.md).
+
+### 2026-12-23: A flake's red control tested a mechanism nobody had read off the trace (#687)
+The research explained K2's lost "moved-back" row as "keys typed at a stale width"; it was inferred from one screenshot
+and the timing, and the design built three red controls on it. On the stack all three stayed green 10/10, the tester
+stopped as designed, and only then did the architect rebuild the xterm rows from the CI trace snapshots and find the
+real event (the late resize frame reaching bash after the output printed, so readline redrew the prompt one row up).
+That cost one stack run and two rework rounds, and a dictated comment then carried a false detail into judge_code.
+Rule: for a timing flake, before judge_design the researcher replays the failing trace frame by frame (snapshots,
+row by row) and the design names the one event that loses the asserted state; a red control must force that event,
+not the conditions around it. When the evidence cannot isolate it, the design says so and states the fix's argument
+without the mechanism.

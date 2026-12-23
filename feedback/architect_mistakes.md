@@ -9081,3 +9081,23 @@ still not started: the result block committed before the refreshed tree, so one 
 Rule: Latency is never "accepted" on a path a focus or visibility assertion waits on; put extra work after that path
 (a background refresh after the result is shown) and keep the existing budget as the guard. A claim that two updates
 land together names the commit that does it and the check that sees both in it, not the response that carries them.
+
+### 2026-12-23: Test plan ran host commands in a worktree with no install, miscounted the setup project, chained a route with continue (#687, judge_design round 1, operations)
+The #687 plan's 2.0 typecheck, the 2.1 `--list` check and the stack's host-side Playwright all need
+`apps/web/node_modules` and `packages/{db,lesson-schema}/dist`; the fresh worktree has neither (`pnpm --filter
+@academy/web exec playwright` prints `Command "playwright" not found`), and `pnpm --filter @academy/web typecheck`
+skips turbo's `^build`. Section 2.3 expected 140 / 6+1 / 7 for the account blocks, but `--project=chromium` pulls the
+setup project in once per invocation (measured with Playwright 1.64.1: `--repeat-each=2` on a 7-test serial file lists
+15), so the reporter prints 141 / 7+1 / 8. The route delay used `route.continue()`, which skips the earlier
+`useOwnBucket` handler, so the delayed delete-user request lost its X-Forwarded-For bucket.
+Rule: A test plan for a worktree starts with `pnpm install --frozen-lockfile` and a turbo build of the package's
+dependencies, every expected count includes the dependency projects' tests, and a diagnostic route added on top of
+another handler of the same URL uses `route.fallback()`.
+
+### 2026-12-23: Dictated code comment misstated the sweep it explains (#687, judge_code, architecture)
+Round 3 (R3.2) dictated the K2 comment "The sweep ends at a size narrower than the shell prompt". AC13_SIZES
+(check-run-page.ts) ends at 1280x800, which the CI trace itself shows at 43 columns, and the sweep then restores
+1280x720. The narrow sizes are the 320 px steps before the last one; R3.1 says so correctly ("the sweep's last
+narrow size"), the comment text dropped the qualifier. The coder copied it verbatim, so a false comment would ship.
+Rule: Before dictating a comment, check every factual clause in it against the code it names (constant lists, order
+of steps), not only against the analysis it summarises.
