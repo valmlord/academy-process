@@ -3296,3 +3296,8 @@ and R0 printed R0-OK ("trusted") for a constant 2 s second-press cost. Round 4 w
 Rule: a brief that dictates a stop rule asks for it to be run on a log that has both the noise and the effect at once
 (load plus product cost), and for an explicit "cannot decide" verdict whenever the rule's precondition fails, never a
 fall-through to OK.
+Outcome (#744): round 4 passed 3/3, code 3/3 in round 1. On a near-idle host R0 gave R0-OK (second presses 3112-3179 ms,
+controls 3095-3564 ms), so LD4's 3/3 local misses were host load, not the second press. Four design rounds were spent on
+a measurement script whose verdict could have been read off one quiet-host run first.
+Rule: when a flake's question is "product or load", run the cheapest direct measurement on a quiet host (a focused
+diagnostic run) before designing a stop rule for loaded hosts; design the stop rule only if that run is ambiguous.
