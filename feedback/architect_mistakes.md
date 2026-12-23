@@ -9224,3 +9224,14 @@ StartStubError text, and the class, its three messages and the cause wrap only m
 Rule: When a design gives a named error as a failure's mitigation, walk each failure path to the first assert that
 goes red and check that this assert's output carries the error. A wait for the success counter comes after the error
 check, or waits on success or error, with a timeout longer than every budget it can wait behind.
+
+### 2026-12-23: Stack-run pass criteria and guards not read against the script's real log and every stop path (#640, judge_design round 1, operations)
+Rev 1's R1 pass says "no `FAIL` line" and "no `failed`", but isolated-stack.sh always prints the red runs' probe
+lines (`NP S1 FAIL ... REACHABLE`) and `<PREFIX> OK red <name>: failed as expected`, so the criterion cannot hold
+on a correct run. B6 guards that the fix is in the tree, but B5 has no guard that the base is, so the red proof
+depends on the tester's ordering. C9 releases the shared claim only after R1, so every stop after a clean R0 leaves
+t31 claimed for other sessions, and C9 checks for leftover containers after the release instead of before it. The
+5 GiB disk floor is checked once in C0, not before R1. B1's language check runs `git diff`, which skips the new
+untracked spec.
+Rule: Read every pass criterion against a real log of the named script, give each launch block a guard for the tree
+it needs, release the claim after the last clean teardown on every stop path, and recheck the disk before each launch.
