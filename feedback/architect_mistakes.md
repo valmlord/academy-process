@@ -9360,3 +9360,12 @@ The one message dictated for all four reads ("a terminal socket opened or attach
 the only failure the re-read can actually catch (`readyState` not OPEN).
 Rule: For every red build a design names, trace it through the test's own arrange (cookies, held routes) to the first
 observable it changes, and give each read a message that names the event that read detects.
+
+### 2026-12-23: Stack reruns overwrite the first run's log, and the E1 rerun re-applies mutants still applied (#650, judge_design round 1, operations)
+Section 3.4 writes every stack run to `e1-<run>.log` / `e2-<run>.log` with `>`, so a rerun on the same slot destroys
+the first run's evidence, while E2-3 asks the tester to report both runs' failure lists and E1-7 to report after a
+second infra failure. E1-1 and E1-7 also keep the mutants applied and say "rerun E1", but T6 starts with the apply
+block, whose helper stops on the existing `.bak` under `bash -eu`. T8 also promised practice-step shots in dark,
+which `step-shots.spec.ts` never writes (practice is light only).
+Rule: Give every rerun its own log name and say exactly which blocks a rerun repeats, and check that each evidence
+file a report must list is really written by the named spec.
