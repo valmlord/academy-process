@@ -768,3 +768,13 @@ rule. This is the round-3 lesson again (the `at` line was quoted there), fixed f
 Rule: When a 0 rule scans "the file" for a pattern, list what in a real honest output of every band (passing,
 failing, rerun, other form) carries that pattern, and either restrict the rule to the lines that claim a test
 (result lines; a failure block's header) or exclude the rest by name in the rule itself, in rubric.md and task.md.
+
+### 2026-12-23: A cue reword rewrote a Select TWO key and kept it the only option with a leading article (#693, judge_content round 1, pedagogy)
+seven-twenty 06/03 `ccd-phi-eval` key b was reworded ("An LLM yes/no grader ..." to "A binary LLM grader ...") and is
+still the only one of four options that starts with an article (a "Human review ...", c "Regex grading ...", d "Edge
+cases ..."). The author notes record it as "as before" and accepted it, although the same sweep fixed exactly this cue
+in Q4 (d "Logged requests" to "A logged request") and rejected the student's c wording because a leading article on c
+raised the oddness attack. A cue that already existed is still a cue when the option carrying it is rewritten.
+Rule: In a cue sweep, every option the diff touches is checked against the full form list (grammar, leading article,
+construction, closing phrase); "pre-existing" is accepted only for options the diff leaves untouched, and is named in
+the hand-off as out of scope, not as kept.
