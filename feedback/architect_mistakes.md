@@ -9668,3 +9668,44 @@ reporter only gives as a count, and the stack rules treat every `<PREFIX> STOP` 
 also stops on leftovers, a failed preflight listing and an absent postgres image.
 Rule: Run every verify step of a tester procedure once against its own inputs (dry run or a real captured log) and
 check that each success line names exactly what the output shows and that each criterion is readable from the log.
+
+### 2026-12-23: Startup wiring pulled server-only modules into a module an integration test imports; comments cite the ADR commit that comes last (#78, judge_design round 1, architecture)
+Design 4.4 makes `lib/startup-node.ts` import `lib/account/app-files.ts` (which imports `workspace/client.ts`) and
+read `CAPTURE_TIMEOUT_MS` / `ENSURE_TIMEOUT_MS` from `transcript-client.ts` / `client.ts`, all `import "server-only"`.
+The design checked only Next's build (V-build), but `test/integration/startup.int.test.ts:3` imports
+`runStartupAfterMigrate` from `@/lib/startup-node`; under vitest `server-only` resolves to `index.js`, which throws at
+import, so C5 turns the `db` job red. The same design dictates comments in C2 (schema.ts), C3 (deletion.ts), C4
+(transcript-capture.ts) and C5 (deletion-sweep.ts) that cite "ADR-0007 item 6 as amended by #78" and "ADR-0013
+residual 7 as amended by #78", while the amendments land in C6: the #331 lesson again. Its ADR-0013 text also calls the
+late capture "the gap that stays" and ADR-0008 says the record is removed "unless another deletion of the same user is
+running", while F6 (a refusal's DELETE reordered after a sibling's record write) is a second gap the design names in
+4.5 as "stated in the ADRs" but no dictated ADR line states.
+Rule: Before adding an import to an existing module, list every importer of that module (tests included, `rg -l
+'<module>'`) and check each still loads under its runner; keep server-only wiring in a module only Next loads. For
+every commit, a comment that cites an ADR amendment lands in or after the commit that adds it. Every residual named in
+the failure tables appears in the dictated ADR text, or the ADR text does not claim to list the gaps.
+
+### 2026-12-23: The design added server-only imports to a module a test imports, and called a refused rollback harmless (#78, judge_design round 1, operations)
+Design 4.4 makes `lib/startup-node.ts` import `lib/account/app-files.ts`, which pulls in `workspace/client.ts` and
+`transcript-client.ts` (`import "server-only"`). `test/integration/startup.int.test.ts` imports `runStartupAfterMigrate`
+from `@/lib/startup-node` with no `vi.mock("server-only")`; with the marker added the suite fails to load ("This module
+cannot be imported from a Client Component module", measured), so C5 is not green and the file is not in the plan.
+Section 2 also said an older image ignores the new table "harmlessly", while the VPS schema guard (ADR-0014 item 5,
+`scripts/vps/academyvps/guard.py`) refuses any release that lacks a migration the database holds, and a full
+`git revert` would delete 0005, which the append-only CI step refuses. Mutant M1b ("delete the CHECK line") leaves a
+trailing comma in the generated CREATE TABLE, so it fails at migration, not at the named assertion.
+Rule: Before adding an import to a module, grep every test that imports it and check what the new graph loads there;
+state rollback against the project's own deploy tool and CI guards, not against the image alone; apply each SQL mutant
+to the real generated file and read the result before naming where it goes red.
+
+### 2026-12-23: The new startup step can be dropped with nothing going red, and a quiet start logs nothing (#78, judge_design round 2, operations)
+Design 4.4 adds the account deletion sweep to `runStartup` behind a dynamic import and says its wiring is covered "by
+V-build and every CI e2e job (a throw in `register()` stops web)". That catches a throw, not an omission: delete the
+two lines from `runStartup` (or never arm the passes in `deletion-sweep-start.ts`) and every test and CI job stays
+green, because I-st calls only `runStartupAfterMigrate`, the sweep tests call `deletion-sweep.ts` directly, and the
+sweep logs nothing at a start or pass with nothing to do. The operator has the same blind spot: `docker compose logs
+web` cannot tell "sweep running, idle" from "sweep never started". The repo already guards this class: the CI step
+"web swept stale attempts before the outcome recompute" (#342, ci.yml) greps the startup log for each step's line.
+Rule: For a step added to a startup or wiring path that no test calls, give it an unconditional log line and a guard
+that goes red when the call is removed (a CI log check like #342's), and name that removal as a mutant; "a throw stops
+web" covers only a throw.
