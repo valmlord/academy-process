@@ -9279,6 +9279,81 @@ untracked spec.
 Rule: Read every pass criterion against a real log of the named script, give each launch block a guard for the tree
 it needs, release the claim after the last clean teardown on every stop path, and recheck the disk before each launch.
 
+### 2026-12-23: CI red-proof and temporary-shot steps not read against the workflow's step conditions and env readers (#713, judge_design round 1, operations)
+Rev 3 says C1's run shows the "must have passed" guard step red, but that step (ci.yml:426) has no `if:`, so it is
+skipped once `pnpm test:e2e` fails; the tester could never record it. T1 sets E2E_DESIGN_SHOTS_DIR on the main e2e
+step to write the history shots, but frame-shots.spec.ts:41, step-shots.spec.ts:74 and quiz-open-reason.spec.ts:190
+un-skip on the same variable, so T1's run would add three unplanned shot specs (workspace starts, quiz passes, the
+seeded learner) to the suite; the cited #662 precedent uploaded from the test output dir and set no variable. 7.7
+also runs `turbo run typecheck --filter=@academy/web`, which builds web (turbo.json `@academy/web#typecheck`), with no
+`.next` cleanup, and sends mutants to a scratch `git worktree add` without its ref, install, build or teardown.
+Rule: For each CI step a proof names, read its `if:` against the outcome of the steps before it; for each env var a
+temporary commit sets, grep every spec that reads it; for each tester command, list what it writes and how it is removed.
+
+### 2026-12-23: A focus-guard test parks focus on a tab trigger that Radix activates on focus (#713, judge_design round 1, architecture)
+AH-E4 starts the pointer-press row with focus on the Задание trigger and moves focus there in the moved-away row. LessonTabs
+uses `activationMode="automatic"` (lesson-tabs.tsx:99) and Radix TabsTrigger calls `onValueChange` from `onFocus`
+(react-tabs 1.2.1 index.mjs:143-147), so the focus selects Задание and Presence unmounts the Проверки panel. The pointer
+row then clicks a detached "Повторить" (red on correct code), and in the moved-away row `#history-heading` is gone, so M27
+(drop the guard) stays green: the row cannot fail on the mutant it names.
+Rule: An "away" element in a focus test is one whose focus changes nothing else (the run button, the panel h2); read the
+focus handlers of the element (roving tabs, automatic activation) before naming it, and walk the named mutant through the row.
+
+### 2026-12-23: Deep link applied without the tab=checks condition; interface consumers and module mocks not listed (#713, judge_design round 1, architecture)
+2.2.7 computes the deep link target and row 1's initial open id from `attempt` alone, so `?tab=task&attempt=<id>` expands
+that attempt for a later selection of Проверки, against ia.md:1394 and AN:30-31 ("read only with tab=checks ... otherwise
+ignored"); the existing row 6 got away with it only because its h3 is absent. 2.1.3 adds a required `readHistory` to
+CheckReadDeps but lists one constructor (actions.ts) of five (reads.test.ts:29,85, check-reads.int.test.ts:49,
+check-stream.int.test.ts:288, course-pages.test.tsx:87), and course-pages.test.tsx:83-98 mocks the actions module without
+the new export, so PG2/PG4 (which render PracticePage with a readable state) throw on the page's history call.
+Rule: For a URL parameter, copy every condition of the notes' read rule into the decision, not only the value test; for a
+widened interface or a new export of a mocked module, grep every constructor and every `vi.mock` of that module and list them.
+
+### 2026-12-23: Dictated PR deviation text has no "Design deviations" section and no DESIGN follow-up (#713, judge_design round 1, architecture)
+Section 5 dictates "Deviations from design/pages/lesson (declared, follow-up #<new>)" with one feat(web) issue, and 8.5
+says no DESIGN follow-up is needed. ADR-0006 item 5 (docs/adr/0006:57-58) allows a deviation only under "Design
+deviations" in the PR body with a follow-up DESIGN issue; the #409 entry above already says a dev issue does not meet it.
+The text also omits a deviation the slice causes: a quiz record id is row 1 in ia.md:1427-1430 and falls to row 5 here.
+Rule: Dictate the PR section under its ADR title, one line per AC (or deep link row) not met, each with the DESIGN issue
+the ADR asks for (a dev issue may sit beside it), and derive the list from every notes rule the cut scope touches.
+
+### 2026-12-23: Mutant scratch as a registered git worktree, removal judged allowed by narrowing CLAUDE.md (#713, judge_design round 2, operations)
+Rev 4 7.7 step 2 runs mutants in `git worktree add --detach <scratchpad>/713-mutants` and tears it down with
+`git worktree remove --force`, reading CLAUDE.md section 7 ("worktree remove and prune are Stepan's") as process-repo only,
+with "stop if a hook refuses" as the fallback. No hook gates `git worktree` at all, so the fallback never fires and the
+tester runs a verb orchestrator_mistakes 2026-11-16 (#148) already named as Stepan's for exactly this scratch case. Worse,
+a registered worktree outside main is an accepted checkout (checkout.py:126-157) with no state, so the write gate blocks
+every Edit/Write of a mutant there ("no-pipeline", pl_write_gate.py:82-103): the procedure stops at its first mutant.
+Rule: A scratch tree for mutants is a `git clone --local` under the scratchpad (not registered, so the tester's own
+state applies) torn down by a path-checked `rm -rf "${M:?}"`, never `git worktree add`/`remove`; check a procedure's
+file edits against the write gate's owner rule before dictating where they happen.
+
+### 2026-12-23: Cleanup table listed one output of a build that writes four (#713, judge_design round 2, operations)
+Rev 4's O3 table says `turbo run typecheck` writes `apps/web/.next` and removes it, but `@academy/web#build` is
+`next build && tsc -p tsconfig.server.json` (package.json:7) and also writes apps/web/dist/server, next-env.d.ts and
+tsconfig.tsbuildinfo (tsconfig.json:12 incremental). The closing check is `git status --porcelain`, which shows no
+ignored file, so it cannot see any of them, `.next` included.
+Rule: Derive a cleanup list by running the command's script chain to the leaf (package.json scripts, tsconfig outDir,
+incremental), and verify cleanup with a before/after `git status --porcelain --ignored` diff, not plain porcelain.
+
+### 2026-12-23: Consumer sweep listed the files to edit, not the existing assertions the dictated fakes break (#713, judge_design round 2, architecture)
+Rev 4's 2.1.6 found every constructor and mock, but its dictated fakes turn two existing tests red. course-pages.test.tsx's
+mock gets `readHistory: failingQuery`, the same file-level `vi.fn` PG5 counts (`toHaveBeenCalledTimes(1)`, :466); PG2 and
+PG4 run first, read the history (readFirstCheckState is mocked to `state`, getSession to SESSION) and add two calls, and
+neither the config nor the file clears mocks. The checks-tab harness default `initialHistory` is an empty loaded history
+whatever the check state, a pair page.tsx never produces; CE-4a starts unreadable, its retry loads a state, the section
+renders its h3 and `queryByRole("heading", { level: 3 })` (:1250) is no longer null.
+Rule: For each fake or default a design dictates, grep the same file for call-count, `getByRole`/`queryByRole` and
+`toBeNull` assertions over what the fake now adds, and make a harness default mirror the production pairing of its inputs.
+
+### 2026-12-23: A "mount-only" focus test whose only view change happens while focus already sits on the target (#713, judge_design round 3, architecture)
+Rev 5 names AH-AD6 as the red test for M21 ("put `checkView` in the effect deps"). Its sequence is load (focus moves to
+the row 1 button), a run's end (the only `checkView` changes), then the tab switch and `page.rerender(true)`. Under M21
+the effect re-runs at the run's end and focuses the button that already has focus, and nothing changes `checkView`
+after the trigger takes focus, so the test passes on the mutant. The #662 precedent it cites, AD-4, moves focus to the
+run button before the view change; AH-AD6 dropped that step.
+Rule: For a "never re-applied" focus guard, the test moves focus off the target and then causes the change the mutant
+keys on, while the target is in the DOM; walk the mutant through the dictated sequence step by step before naming it.
 ### 2026-12-23: The FU30 measurement dropped the research's "avoid other stacks running" (#646, judge_design round 1, operations)
 Research :238-239 recorded that #449 run 1 at load 17-105 gave a 1008 ms LD3a miss while runs at load 2-16 were
 clean, and said to avoid other stacks running. Design 3 and 5.3 keep only a per-build count rule (more than 20 of 200
