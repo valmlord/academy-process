@@ -3,6 +3,19 @@
 Methodology lessons for running the pipeline. Seeded with pipeline-discipline lessons; append
 new project-specific ones as judges surface them.
 
+### 2026-12-23: Two design rounds for a fix whose premise one CI run disproved (#204)
+The design for #204 was an opt-in udev rule that takes IPv6 off new veth* host ends; its whole value rested on the
+udev write landing before the veth gets carrier, which research had marked unmeasured. judge_design took two rounds
+(operations FAIL on recovery text), then the first CI run (51147208933) showed the rule loaded and applied to the
+probe pairs, yet one workspace veth announced fe80 inside the guard window: the race is real, so the approach was
+dropped and the pipeline had to be parked and re-initialized because phases cannot go back.
+Rule: when a design's value depends on an unmeasured timing or environment fact that only CI can show, push a
+throwaway spike branch with the minimal change (here: the rule file plus the CI install step) and read one CI run
+before the architect writes the full design and before any judge round.
+Also in #204: I cut the commit message out of the design by line numbers and took the closing code fence with it,
+then had to amend and force-push. Rule: extract a dictated commit message by its fence markers, and check
+`git log -1 --format=%B | tail -2` before pushing.
+
 ### Inline judge votes
 
 Recorded PASS via `pipeline-advance.sh judge` directly instead of spawning judge agents.
@@ -2892,6 +2905,49 @@ on both new branches, since a task branch must not track `main`.
 Rule: in a reused worktree, first run `pipeline-advance.sh worktrees "<path>"` and check
 `rev-list --count origin/main..HEAD` in `.claude/` is 0; only then cut the new process branch from `origin/main`,
 unset its upstream, and init. Any finding or a nonzero count: stop and ask Stepan.
+
+### 2026-12-23: A red-proof file swap dictated without the guards it needed (#492)
+judge_design round 1 went 0/3 although every judge passed the routing change. Security and operations both broke
+section 5.3 in a scratch repo: its "guards" only printed, so a stale save or an unset SCRATCH let the base overwrite the
+uncommitted fix; the mutation reused the red run's save path; `tee` truncated the rerun log. Architecture failed one
+comment that cited B30 for a read B30 does not name. Round 2 passed 3/3 once the swap became a script under `set -eu`
+with noclobber saves per attempt and a restore trap, run by the architect in a scratch repo three ways before handover.
+My architect brief asked for a red run against the old file but said nothing about how a swap must fail safe.
+Rule: when a red proof swaps a tracked file under uncommitted work, the first architect brief asks for a script (not a
+command list) with `set -eu`, a required SCRATCH, a verified save per attempt under noclobber, a restore trap, a log per
+attempt, and a scratch-repo run with a stale save and with SCRATCH unset pasted into the design. A script whose verdict
+compares later attempts with attempt 1 should take the reference log as an argument, since attempt 1 may be the flaky one.
+
+### 2026-12-23: A judge's non-blocking wording note passed to the author as an edit, outside the approved text (#134)
+judge_design round 3 passed with a non-blocking note to write "either of the first two" in C9. I put it in the
+author brief, the product-designer applied it, and judge_ux round 1 failed consistency on it: the applied text no
+longer matched the approved C9, and in context "the first two" read as the two reasons. One extra judge round.
+Rule: after judge_design passes, the author applies the approved text verbatim. A non-blocking note that changes
+approved wording goes back through the architect and the design text, or is dropped; it never goes into the author
+brief alone.
+
+### 2026-12-23: judge_design took three rounds on "until"/"exactly while" sentences and one copied number (#472, #448)
+A reconcile task (design follows app) with ~30 items. r1 0/3: "Подробности" was defined by the status word instead of the
+result (sticky pass, rawError null), "until X" rules held on one path only (another run followed, the same run followed
+again, the attach read before the first event, B31 finding a run), and proto.css copied half of an app pair (the 7rem
+floor without the title's wrap-anywhere). r2 1/3: an "exactly while" empty-text rule missed the pre-mount rows
+(initial-view.ts), C3 left #458/FU38 lines contradicted that the walk table had not grepped, and a "fits at 320px" claim
+came from an app code comment nobody measured (it overflows by ~20px). r3 3/3; judge_ux 3/3 in one round. Two r3 PASS
+votes were not recorded until the judges re-sent a bare "PASS" last line.
+Rule: in the first architect brief of a reconcile task, ask up front for (1) a trace per new sentence over every path
+it covers, the pre-mount state, B28 and after a 401 included, (2) every "until"/"only while" rule listing all its exits,
+(3) any number or fit claim measured, never copied from a code comment, (4) a walk-table row for every grep hit of each
+issue/FU id the change touches. In judge briefs say "the very last line is PASS or FAIL and nothing else".
+
+### 2026-12-23: Five design rounds on a docs-only exception, two of them on fix text I copied from a judge (#488)
+judge_design went 0/3, 0/3, 1/3, 2/3, 3/3 for one NV2 sentence and one FU30 paragraph. Rounds 1-2 were real gaps:
+the exception was written in code words (commit, router push, parked) instead of ia.md's terms, and its window
+ended only by a navigation, so a held Back followed by Forward read as a dead end. Round 3 failed on a carve-out
+the architect added beyond my brief; round 4 failed on "missing or late", which I had pasted from a round-3
+judge's suggested fix without checking it against the rule it cited (FU30 stop 2 covers a missing announcement only).
+Rule: for a rule written into ia.md, the architect brief says from the start: use only ia.md's defined terms (list
+them), walk every end of the interval the rule names, and quote every rule it narrows. Before pasting a judge's
+suggested wording into a rework brief, read the source it cites and check the wording is no wider than that source.
 
 ### 2026-12-23: A judge_design round-2 vote was never recorded, and the gate let the round through (#372)
 Round 1 was security PASS, architecture PASS, operations FAIL. In round 2 all three judges were spawned in one
