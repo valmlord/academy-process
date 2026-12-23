@@ -9095,6 +9095,49 @@ checked under `bash -c`/`zsh -c`, not in the shell the tester actually gets.
 Rule: A dictated tester block that must stop on failure runs as `bash -eu <<'EOF' ... EOF` (or chains every guard
 with `|| exit 1`), and its fail-closed path is executed once in the Bash tool itself before the design is handed on.
 
+### 2026-12-23: Stack collision check built from two process snapshots, disk floor checked once, cleanup only on a full pass (#662, judge_design round 1, operations)
+Design rev 2 section 7.2 S2 lists matching processes with one `pgrep -f` and the run's own group with a second, and
+reads any difference as COLLISION, which S3 answers with SIGKILL of our own run and no teardown. Every bash
+subshell of isolated-stack.sh (`$(...)`, a pipeline part, a fork before exec) carries the script's command line, so
+one that starts or ends between the two calls is a false COLLISION: a subshell-heavy stand-in gave 93 of 200. The
+5 GiB floor is checked only in S0, while free disk moved 7, 11.3, 10.05 GiB within minutes beside another session's
+t31 run, and S2 runs mid-run without a disk line. S6 (shots and cleanup) runs only when the whole run passed, so the
+known unrelated main-suite timeouts leave apps/web/test-results and .next in the worktree and the shots unharvested.
+Rule: A collision test classifies one process snapshot (pid, pgid, command) and is rerun before any kill; a disk floor
+is rechecked in every mid-run check with a stated action; cleanup steps run on every outcome, not only on a pass.
+
+### 2026-12-23: Rev 3's SIGINT stop was proven on `sleep`, not on a stage child that handles SIGINT (#662, judge_design round 2, operations)
+7.2 S3b sends one SIGINT to our run's process group and expects the EXIT trap, teardown and `RESULT FAIL`. The
+measurement behind it (section 11, O-h 2) used `sleep 100`, which dies by the signal. Every stage of
+`run_e2e_stages` is an `if <pnpm/playwright/docker compose>; then ... else status=1; fi`, and those children catch
+SIGINT and exit with a code. Bash then waits for the child and goes on (wait-and-cooperative-exit), so the `if` takes
+its else branch and the next stage starts. A stand-in with `node -e` that handles SIGINT inside `if` showed it in
+/bin/bash 3.2: after one group SIGINT, `FAIL stage1`, `NEXT STAGE STARTED`, and the next stage's node running. The
+low-disk stop does not stop the run in the e2e stages.
+Rule: A stand-in that proves a stop signal runs the same shape as the real script at the moment it is signalled (a
+foreground child that handles the signal, inside `if`/`||`), not a bare `sleep`.
+
+### 2026-12-23: S3c claims errexit covers every docker call, but its image lines fail open (#662, judge_design round 3, architecture)
+Rev 4's S3c says "A docker error ends the block (-e) at that line". Its two image lines (removal and final check,
+plans/662-design.md:630, :646) are `if [ -n "$(docker image ls -q "$image")" ]`: the status of a command substitution
+inside a `[` argument is discarded, so a failing `docker image ls` reads as "no image". Measured under `bash -eu` with a
+`docker` shim that exits 1: `OK nothing left: image a:t99`, rc 0. isolated-stack.sh guards exactly this (`$? -ne 0`
+at :352, and "A failed listing must be a TEARDOWN FAIL, not read as absent" at :319), and its preflight (:117-120)
+STOPs on a leftover `<run>` image, so a false `CLEAN-OK` lets S5 release a slot that every later run then refuses,
+with no claim left to explain it. The O-h (2) shim always exits 0, so it could not catch this.
+Rule: In a fail-closed block, every listing whose result is tested is first assigned (`ids=$(...)`) on its own line,
+never tested inline inside `[ ]`, and the shim check includes one run where that listing fails.
+
+### 2026-12-23: S3c copied teardown's order under `bash -eu`, so a SIGKILL mid-probe dead-ends it (#662, judge_design round 3, operations)
+Rev 4's S3c removes objects in the order of isolated-stack.sh teardown (:300-341), which removes the probe helper
+after compose down because the probe normally removes its own helper in its EXIT trap. After SIGKILL that trap never
+runs, so `probe-helper-academy-<run>-<run>` (no project label) stays on `wks-<run>-internal`; S3c's
+`docker network rm` of the project networks then fails with "active endpoints" and `-e` ends the block before the
+helper step, on every rerun. The teardown survives this because it continues past a failed step; S3c does not.
+Measured with a docker shim: two runs, both rc=1 at the network step, helper still alive.
+Rule: When a cleanup replaces a trap that was killed, list every object whose own trap was killed with it and remove
+those first, or let the cleanup continue past a failed step, before copying the original order.
+
 ### 2026-12-23: Accepted latency on the result path, and read "same response" as "same commit" (#608, tester r1)
 Rev 1 put `refresh()` from `next/cache` inside `sendQuizAnswers` and listed the extra page render as F4 "accepted: one
 server render, no extra round trip". The render sits on the path the learner waits on: the result block cannot show until
@@ -9311,3 +9354,158 @@ after the trigger takes focus, so the test passes on the mutant. The #662 preced
 run button before the view change; AH-AD6 dropped that step.
 Rule: For a "never re-applied" focus guard, the test moves focus off the target and then causes the change the mutant
 keys on, while the target is in the DOM; walk the mutant through the dictated sequence step by step before naming it.
+### 2026-12-23: The FU30 measurement dropped the research's "avoid other stacks running" (#646, judge_design round 1, operations)
+Research :238-239 recorded that #449 run 1 at load 17-105 gave a 1008 ms LD3a miss while runs at load 2-16 were
+clean, and said to avoid other stacks running. Design 3 and 5.3 keep only a per-build count rule (more than 20 of 200
+runs above 16 triggers one rerun, and the rerun decides whatever its load), while STOP-2 and STOP-3 fire on any single
+run with "no rerun to pass". Nothing makes an M run wait for the other isolated slot to be empty or for the host to
+be quiet. During the review t31 was held by another session and the 10-core host sat at load 28-44, so a load spike
+on one run could send the design back, or a loaded main could hide a fix regression behind STOP-1's "main under 100".
+Rule: A measurement whose stop rules fire on one run states the host condition a valid run needs (other stacks down,
+load inside the clean band at start and end), makes the runner check it before starting, and says what a stop hit on
+a run outside that condition becomes (reported to Stepan, not a verdict).
+
+### 2026-12-23: Tester steps need C1 and C2 as commits, but no step says who makes them before the tester (#646, judge_design round 1, architecture)
+Design 5.4's clone prep takes `FIX=$(git -C "$WT" rev-parse HEAD)` "(must be C2)" and 5.2 pushes C1 with the file-level
+`test.fail` lines that the C2 tree no longer holds, while section 6 only says the orchestrator drafts the commit texts.
+In the pipeline the commit phase comes after tester and judge_code, so at M-fix time HEAD is still the base 72be80d,
+the C1 content exists nowhere, and the orchestrator may not write it. T6's `git diff --merge-base origin/main` also
+never sees the two new untracked files (request-watch.ts, home-links-prefetch.spec.ts).
+Rule: A design whose tester steps read commits says who makes each commit and in which phase (here the coder: C1, then
+C2), and every diff-based check names how it covers files that are new in that phase.
+
+### 2026-12-23: T5's "only these lines" grep ignores the design's own dictated comments, and 1.1f's sums leave out the idle it names (#646, judge_design round 1, architecture)
+T5 expects `rg -n 'prefetch' apps/web/components` to print the two call sites, the NavLink prop and its pass-through
+"only". Comments 1.1a-c, dictated in the same design, contain "prefetch" on about five more lines, so a correct C2 fails
+T5 as written. Comment 1.1f says the waits sum to 36 s / at most 45 s / 20-30 s "each hydration wait plus up to 1 s of
+idle", but the derivation counts each hydration wait as 5 s; with the idle the figures are 37, 48 and 21-32 (2.1 counts
+hydration as 6 for the same reason).
+Rule: Run every expected-output check against the design's own dictated text, and add up every sum a dictated comment
+gives with exactly the terms the comment names.
+
+### 2026-12-23: Rev 2 reruns a build for an OUT-OF-BAND hit that its own summary rule keeps forever (#646, judge_design round 2, operations)
+3.2 reruns every build with "a SHORT case or an OUT-OF-BAND hit" and then reads both files, but STOP-2 (and STOP-3 "on
+the same conditions") is `not-measured` whenever "an OUT-OF-BAND line hit STOP-2", and OUT-OF-BAND lines are printed for
+every such line in either file. A run-1 out-of-band hit is still there after the rerun, so a rerun triggered by it alone
+cannot change the verdict: up to an hour of quiet wait, an image build and 200 throttled tests for nothing. The hand-made
+JSONL sets do not include "out-of-band hit in run 1, clean rerun", so sum646.py's behaviour there is undefined.
+Rule: For every retry or rerun a design adds, walk the verdict rules over "run 1 had the trigger, the retry is clean" and
+check the verdict can change; add that case to the hand-made test set.
+
+### 2026-12-23: Dictated timeout comments list goto and waitForURL as the only unbounded waits; every action is one too (#646, judge_design round 2, architecture)
+Rev 2's 1.1f ends "On top come the waits with no timeout of their own (the config sets no navigation timeout): goto in
+both, waitForURL in a client arrival", and 2.1's PREFETCH_CHECK_TIMEOUT_MS sum ends "plus goto". playwright.config.ts
+sets no actionTimeout, and Playwright 1.64.1's default is "0 (no limit)" (types/test.d.ts:7942), so every click, focus,
+hover and key press in these tests waits without a bound as well (#309: the sidebar link's click, focus and F6; handover:
+the menu button's click, the link's click or focus and Enter; PF: hover and the Sheet's menu click). 2.1's terms also
+add up to 33 s, not 36: the control link's action in step 6 is missing from the list. K7's new sentence "the same holds in
+isolated-stack, where a failed e2e suite also skips the later stages" is false: run_e2e_stages sets status=1 and goes on
+(isolated-stack.sh:429-431, :440).
+Rule: A dictated comment that lists "the waits with no timeout" names every call with no timeout of its own, checked
+against the config and the runner's defaults; every sum is recomputed from exactly the terms it lists.
+
+### 2026-12-23: The places table of a new quiz state skipped the #517 view list (#698, judge_design round 2, consistency)
+`plans/698-design.md` 2b gives `quiz-open-finished` the Квиз panel of `#state-quiz-row` (`QUIZ_STATES` question 1)
+and lists the acceptance places that enumerate quiz states, but not `acceptance.md`:687-693, "each state shows one
+view", which names every quiz state with a visible view ("question 1 in `#state-quiz`, `-row`"). The new state
+would be the only quiz state with a view that the list does not name.
+Rule: When a design adds a state, grep every list that names its model state (here `-row`) and decide each hit.
+
+### 2026-12-23: Pass pattern for a test inside a describe omitted the describe title (#674, judge_design round 1, operations)
+Section 7 steps 4 and 5 count `E-revoked-restart: ` with `\.spec\.ts:[0-9]+:[0-9]+ › E-revoked-restart: `. That test sits in
+`test.describe("a session revoked elsewhere")`, and Playwright 1.64.1's list reporter joins every title of the path
+(`formatTestTitle`, lib/runner/index.js:1458-1463), so its line reads `...:L:C › a session revoked elsewhere ›
+E-revoked-restart: ...` and the count is 0 on a green run: G1 and R1 could never pass as written.
+Rule: Before writing a list-reporter pattern for a test, check whether it sits in a describe and put every describe
+title of its path between the location and the test title.
+
+### 2026-12-23: Install guard checked the root node_modules only (#674, judge_design round 1, operations)
+Step 1 ran `pnpm install` only when `node_modules` is missing. The #674 worktree has a partial root node_modules
+(832 MB, no apps/web/node_modules), so the guard skips the install and typecheck and the stack's host-side
+`pnpm seed` / `pnpm test:e2e` fail for a reason unrelated to the change.
+Rule: A procedure runs `pnpm install --frozen-lockfile` unconditionally (it is a no-op when up to date), or guards on
+a file of the package it needs (apps/web/node_modules/.bin/playwright), never on the root directory alone.
+
+### 2026-12-23: Step 16's re-read justified by a late new socket that the test's own arrange makes impossible (#674, judge_design round 2, architecture)
+Rev 2 added the step 16 re-read of the socket and attach "because a late reconnect (an `#openTerminal` scheduled after
+the 401)" would show only after the gap, and its red-build row says "a new socket, a second attach". The test clears the
+cookies, so a late `#openTerminal` gets `unauthenticated` from its ticket call (machine.ts:917) and enters SE, whose G5
+drops `#current` (machine.ts:505-508): no new socket and no attach can appear, only a late close of the kept socket.
+The one message dictated for all four reads ("a terminal socket opened or attached late") then names the wrong event for
+the only failure the re-read can actually catch (`readyState` not OPEN).
+Rule: For every red build a design names, trace it through the test's own arrange (cookies, held routes) to the first
+observable it changes, and give each read a message that names the event that read detects.
+
+### 2026-12-23: Tester plan built web in the shared worktree, had no source for the PID it stops, and cleaned up only on a full run (#714, judge_design round 1, operations)
+Design 5.1 runs `pnpm turbo run typecheck --filter=@academy/web` in WT. `@academy/web#typecheck` depends on web's own
+`build` (turbo.json), so it runs `next build` and leaves apps/web/.next, next-env.d.ts and a .turbo cache in the shared
+worktree, which also has no apps/web/node_modules or packages/*/dist to run it with, and nothing removes them. C3 says to
+record "the PID it prints", but the Bash tool's background mode prints a task id, not the script's pid, so the only
+stop at hand is killing the task, which can take the script down with no teardown and leave t31/t32 objects that make
+every later run's preflight STOP. The 15 GiB disk check comes after the clone, the install and a `next build`, and is
+never repeated during an hour-long run beside another session's stack. The clone is removed only after `stack-exit=`,
+so every STOP path leaves it with node_modules and .next.
+Rule: A tester plan builds and typechecks only in its scratch clone, names where the stack script's pid comes from (the
+claim link's `pid=` with its `worktree=` checked) and stops with `kill -TERM` on that pid only, checks disk before the
+first build and again during the wait with a stated action, and removes the clone on every outcome once no run uses it.
+
+### 2026-12-23: The TERM stop can fire while the teardown already runs, and the outcome table has no row for a run that ended without RESULT (#714, judge_design round 2, operations)
+Rev 2's C3 sends `kill -TERM <claim pid>` when the disk falls below the floor or L is silent for 30 minutes, with no
+check that the script is still in its main body. Measured on /bin/bash 3.2.57: a TERM while the script waits on a child
+runs the EXIT trap at once (teardown sees rc=0 and can print RESULT OK, the exit is 143), but a TERM while the EXIT trap
+is already running kills bash at once: no RESULT, `stack_release` never runs, the rest of the teardown (compose down,
+image rm) is skipped and its current child is orphaned. The teardown frees disk, so the disk trigger is likeliest exactly
+then. C5's table then has no row for "stack-exit= present, no `P RESULT`, no STOP line", and the nearest rows remove C
+while containers that bind-mount it may still exist.
+Rule: A plan that stops a script by signal checks that the script is not already in its exit trap (a teardown line in
+the log) before sending it, and its cleanup table keys removal on the script's own completion line, with a row for an
+exit code that arrived without it.
+
+### 2026-12-23: Mutant M6's red list leaves out MM-R3, whose first event is a non-press 401 (#569, judge_design round 1, architecture)
+Section 7.6 says M6 (`isMaintenanceCall || this.#pressRequestStates !== null` -> `true`) turns red exactly MR-4 (7),
+MR-7, MM-R5, MM-R6 (2), MM-R7. MM-R3 runs in the same file (machine-maintenance.test.ts) and asserts `[[false], [true]]`
+on the MK-19 setup, whose first event is the renewal ticket's 401 through `#enterSessionExpired()`. Under M6 that call
+reports true, so MM-R3 reads `[[true], [true]]` and goes red too; by the design's own outcome rule ("an extra assertion
+failure: stop, design finding") the tester stops at M6. The mutant rows were derived from "which tests assert false",
+not by walking every new test's first and last assertion under each mutant.
+Rule: For each mutant, walk every test in the files it runs and every element of each asserted call list (not only the
+one the test is named for), and list every row that changes.
+
+### 2026-12-23: The tester procedure cleans `apps/web/.next` only after the stack, but its typecheck step creates it (#569, judge_design round 1, operations)
+Section 10 step 4 runs `turbo run typecheck --filter=@academy/web`, whose `next typegen` writes `apps/web/.next`
+(BUILD_ID, manifests; seen in a dry run). The only removals are 10f, reached only when the stack runs, and step 12
+"if a build ran". On the disk-floor and double-STOP paths, which go straight to step 11, the tree keeps `.next`,
+against the host rule that it is deleted after every local run.
+Rule: For every step of a tester procedure, list what it writes into the worktree (run it once and `ls`), and put the
+cleanup right after the step that creates it, unconditionally, not in a later step a skip path can bypass.
+
+### 2026-12-23: The diff-based gates of the tester procedure cannot see the new, untracked test file (#569, judge_design round 2, operations)
+Section 10 steps 8 (Cyrillic), 9a (raw colour) and 9b (`--name-status`, expected `A` for
+`components/environment/press-expiry-report.test.tsx`) all read `git diff <BASE> -- apps/web`. The tester runs before
+the commit (step 0 expects the fix files "uncommitted", step 12 says "after the commit"), and `git diff <commit>` lists
+no untracked file: in a scratch repo an untracked `new.test.tsx` holding Cyrillic and `#fff` gave `cyrillic-rg-exit=1`
+and no `A` line, and both showed only after `git add -N`. So 8 and 9a pass on the largest new file whatever it holds,
+and 9b's expected `A` never prints. Present since rev 1.
+Rule: For every `git diff`-based gate, name the state of each file it must see at the step's time (committed, staged,
+untracked), and either make new files visible (`git add -N <path>`) or scan them by path.
+
+### 2026-12-23: Step 10b watches the 90-minute limit with the Monitor tool, which the tester role does not have (#569, judge_design round 3, operations)
+Rev 3 moved the stack's 90-minute check into "the Monitor tool (`timeout_ms: 1800000` ...)", re-armed every 30
+minutes. `.claude/agents/dev/tester.md` lists Read, Write, Edit, Glob, Grep and Bash only, so the step cannot be run
+as written; the same class was raised for #309 on 2026-12-04. The 7.8 mutant runner also has no SIGKILL row, although
+rev 3 gave 7.7 one for the same 600000 ms timeout: a killed mutant run leaves the mutant in the source, and the next
+mutant's save then takes the mutated file as its restore point.
+Rule: Before naming a tool in a tester step, read the `tools:` list of `.claude/agents/dev/tester.md`; a wait is a
+bounded `run_in_background` Bash loop, and every swap script under a tool timeout gets the same kill-recovery row.
+
+### 2026-12-23: The kill rows of 7.7/7.8 assume the Bash tool timeout kills the script; it backgrounds it (#569, judge_design round 4, operations)
+Rev 4 step 7 says "a call ended by the tool timeout is its kill row", and the 7.7/7.8 rows send the tester to the
+restore block and a rerun when `attempt.log` has MUTATED (or SAVED-OK) and no RESTORED-OK. A Bash call over its
+timeout is not killed: it is "moved to the background", keeps running, runs its own restore and EXIT trap, and
+notifies on exit. Run in a scratch repo: M1 under a 3 s timeout was backgrounded right after MUTATED; the restore
+block printed `not-mutated`, `RESTORED-OK by hand`; the rerun (attempt 2) started; 20 s later, still inside attempt 2's
+mutant run, attempt 1's own restore() copied the fix back over attempt 2's mutant. With real vitest that gives a
+"listed row missing" design finding that is false, and the same race hits the red proof's four files.
+Rule: Before a procedure names what a tool does at its timeout, run one call past the timeout and read what the tool
+reports; a long script runs with `run_in_background` and its exit notification, and a restore block runs only when
+no process of that script is alive (`pgrep -f`).
