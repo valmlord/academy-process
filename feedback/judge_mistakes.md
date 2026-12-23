@@ -1683,3 +1683,19 @@ semantics. In round 2, running the same lines directly in the Bash tool showed e
 so every `set -eu` block in section 8 fails open; the architect copied the premise from my finding.
 Rule: Before a judge dictates or accepts a fail-closed shell fragment, it runs the fragment's failure path as a Bash
 tool call itself, not only under `bash -c`/`zsh -c`.
+
+### 2026-12-23: Round 1 passed diff-based gates that are blind to the new test file (#569, judge_design round 2, operations)
+Round 1 read steps 8, 9a and 9b of the tester procedure and checked their regexes, but not what `git diff <BASE>` sees
+at the tester's time: the fix is uncommitted, so the new `press-expiry-report.test.tsx` is untracked and invisible to
+all three. One scratch-repo run with an untracked file showed it.
+Rule: For a `git diff`-based gate, run it once in a scratch repo with an untracked new file holding a hit, and see it go red.
+
+### 2026-12-23: Round-2 note asked for a Monitor until-loop the tester cannot run (#569, judge_design round 3, operations)
+My round-2 note on the 90-minute stack limit named the Monitor tool, and rev 3 copied it into 10b. The tester role has
+no Monitor (tester.md `tools:`), a lesson already on file from #309.
+Rule: Before a note names a tool for another role, read that role's `tools:` frontmatter.
+
+### 2026-12-23: Round 3 asked for a SIGKILL path "under the 600000 ms tool timeout" without running a call past it (#569, judge_design round 4, operations)
+My round-3 finding (2) took for granted that the Bash tool kills a call at its timeout, and rev 4 built its kill rows
+on that. One call with a 3 s timeout showed the tool moves it to the background and the script runs to its end.
+Rule: Before a finding states what a tool does at a limit, push one call past that limit and read the tool's answer.

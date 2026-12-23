@@ -9163,3 +9163,52 @@ fails on `JSON.parse("")` with `T32 FAIL guard base` (no `: compose config faile
 correct change.
 Rule: Every literal placed into an unquoted heredoc is read once for each `$`, backquote and backslash, or the stub is
 generated with a quoted heredoc and the run-time values are passed another way.
+
+### 2026-12-23: Mutant M6's red list leaves out MM-R3, whose first event is a non-press 401 (#569, judge_design round 1, architecture)
+Section 7.6 says M6 (`isMaintenanceCall || this.#pressRequestStates !== null` -> `true`) turns red exactly MR-4 (7),
+MR-7, MM-R5, MM-R6 (2), MM-R7. MM-R3 runs in the same file (machine-maintenance.test.ts) and asserts `[[false], [true]]`
+on the MK-19 setup, whose first event is the renewal ticket's 401 through `#enterSessionExpired()`. Under M6 that call
+reports true, so MM-R3 reads `[[true], [true]]` and goes red too; by the design's own outcome rule ("an extra assertion
+failure: stop, design finding") the tester stops at M6. The mutant rows were derived from "which tests assert false",
+not by walking every new test's first and last assertion under each mutant.
+Rule: For each mutant, walk every test in the files it runs and every element of each asserted call list (not only the
+one the test is named for), and list every row that changes.
+
+### 2026-12-23: The tester procedure cleans `apps/web/.next` only after the stack, but its typecheck step creates it (#569, judge_design round 1, operations)
+Section 10 step 4 runs `turbo run typecheck --filter=@academy/web`, whose `next typegen` writes `apps/web/.next`
+(BUILD_ID, manifests; seen in a dry run). The only removals are 10f, reached only when the stack runs, and step 12
+"if a build ran". On the disk-floor and double-STOP paths, which go straight to step 11, the tree keeps `.next`,
+against the host rule that it is deleted after every local run.
+Rule: For every step of a tester procedure, list what it writes into the worktree (run it once and `ls`), and put the
+cleanup right after the step that creates it, unconditionally, not in a later step a skip path can bypass.
+
+### 2026-12-23: The diff-based gates of the tester procedure cannot see the new, untracked test file (#569, judge_design round 2, operations)
+Section 10 steps 8 (Cyrillic), 9a (raw colour) and 9b (`--name-status`, expected `A` for
+`components/environment/press-expiry-report.test.tsx`) all read `git diff <BASE> -- apps/web`. The tester runs before
+the commit (step 0 expects the fix files "uncommitted", step 12 says "after the commit"), and `git diff <commit>` lists
+no untracked file: in a scratch repo an untracked `new.test.tsx` holding Cyrillic and `#fff` gave `cyrillic-rg-exit=1`
+and no `A` line, and both showed only after `git add -N`. So 8 and 9a pass on the largest new file whatever it holds,
+and 9b's expected `A` never prints. Present since rev 1.
+Rule: For every `git diff`-based gate, name the state of each file it must see at the step's time (committed, staged,
+untracked), and either make new files visible (`git add -N <path>`) or scan them by path.
+
+### 2026-12-23: Step 10b watches the 90-minute limit with the Monitor tool, which the tester role does not have (#569, judge_design round 3, operations)
+Rev 3 moved the stack's 90-minute check into "the Monitor tool (`timeout_ms: 1800000` ...)", re-armed every 30
+minutes. `.claude/agents/dev/tester.md` lists Read, Write, Edit, Glob, Grep and Bash only, so the step cannot be run
+as written; the same class was raised for #309 on 2026-12-04. The 7.8 mutant runner also has no SIGKILL row, although
+rev 3 gave 7.7 one for the same 600000 ms timeout: a killed mutant run leaves the mutant in the source, and the next
+mutant's save then takes the mutated file as its restore point.
+Rule: Before naming a tool in a tester step, read the `tools:` list of `.claude/agents/dev/tester.md`; a wait is a
+bounded `run_in_background` Bash loop, and every swap script under a tool timeout gets the same kill-recovery row.
+
+### 2026-12-23: The kill rows of 7.7/7.8 assume the Bash tool timeout kills the script; it backgrounds it (#569, judge_design round 4, operations)
+Rev 4 step 7 says "a call ended by the tool timeout is its kill row", and the 7.7/7.8 rows send the tester to the
+restore block and a rerun when `attempt.log` has MUTATED (or SAVED-OK) and no RESTORED-OK. A Bash call over its
+timeout is not killed: it is "moved to the background", keeps running, runs its own restore and EXIT trap, and
+notifies on exit. Run in a scratch repo: M1 under a 3 s timeout was backgrounded right after MUTATED; the restore
+block printed `not-mutated`, `RESTORED-OK by hand`; the rerun (attempt 2) started; 20 s later, still inside attempt 2's
+mutant run, attempt 1's own restore() copied the fix back over attempt 2's mutant. With real vitest that gives a
+"listed row missing" design finding that is false, and the same race hits the red proof's four files.
+Rule: Before a procedure names what a tool does at its timeout, run one call past the timeout and read what the tool
+reports; a long script runs with `run_in_background` and its exit notification, and a restore block runs only when
+no process of that script is alive (`pgrep -f`).
