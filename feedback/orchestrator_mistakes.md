@@ -3190,6 +3190,29 @@ read can observe under the test's own arrange, (2) that every grep pattern over 
 reporter code and checked against a real earlier log of the same spec, and (3) that each precondition guard is checked
 against the worktree's actual state, not the main checkout's.
 
+### 2026-12-23: Author phase started without re-checking main after a related merge (#719/#724, judge_ux round 1)
+#718 merged to origin/main one minute after judge_design passed; the plan's A-items (written while #718 was open)
+were applied unchanged, so the notes call a shipped fix open and cite pre-#718 line numbers.
+Rule: Before the author phase of a design task whose plan names open issues, fetch main and re-check every issue the
+plan calls open or "until"; a changed state goes back to the architect before the author runs.
+
+### 2026-12-23: A manual screen reader check left owned by a merged PR (#719/#724, judge_ux round 1, accessibility)
+After the fast-forward to fe914e9, AC125 still reads "Not yet run ... results recorded in the PR of #718", but #718
+closed with PR #733, whose body has no AC125 or screen reader result. The only manual announcer check of R2 "Two live
+texts from one 401" had no owner left, and four gap clauses kept "expected to fail until #718" after the fix shipped.
+Rule: When a check's owner issue closes during a design task, find where its manual results went; if nowhere, move
+the check to an open issue (or open one) before the author phase, never leave it pointing at the closed PR.
+
+### 2026-12-23: A release retag took four design rounds (#719/#724)
+judge_design went 1/3, 2/3, 2/3, 3/3. Every failure was one class: the #724 retag of the quiz record in the history
+(from #36 to #723) and the new AC62 trigger were applied where the state id appeared, and copies in other words were
+missed (round 1); then the trigger was worded from the research, not from the code (round 2); then one Interactions
+row was still missed (round 3). The architect brief for round 1 did not ask for a content-word grep or for each new
+trigger to be read off the shipped code.
+Rule: when a design task retags a release or rewrites a behaviour rule, the first architect brief asks for (1) a grep
+by the copy and trigger words as well as the state ids, with every hit either edited or listed as kept with a reason,
+and (2) each new rule checked against the shipped code path and its pinning test, cited by file:line.
+
 ### 2026-12-23: I stacked #718 on an open PR without a merge path or a watch on its state (#718)
 The researcher found the #718 bug exists only with #725's code, and I moved the branch onto #725's head and told the
 architect "our PR will be stacked". I gave no merge procedure in the brief (round 1 FAIL, operations) and did not

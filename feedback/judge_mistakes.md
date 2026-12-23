@@ -1765,6 +1765,13 @@ Round 1 caught A:676-681 ("Попыток пока нет" only-list) for `#stat
 lists naming its model `-row`; A:688 ("question 1 in `#state-quiz`, `-row`") surfaced only in round 2.
 Rule: For a new state, grep its model state's id in every short form (`#state-x`, `` `-x` ``) across design/ in round 1.
 
+### 2026-12-23: Round 2 consistency passed the #723 retag with one Interactions row still on #36 (#719/#724, judge_design round 3, consistency)
+Round 2 checked that A1-A49 apply and that the content-word hits were edited or kept, not that every line naming
+`#state-history-quiz-open` carries the new release once the edits are applied. `acceptance.md:339` (F19.2 row)
+keeps "(from #36)" next to A15's "(from #723)" on `:338`; it surfaced in round 3.
+Rule: For a retag, apply the planned edits to a copy and grep every retagged state id in the result for the old
+release in round 1.
+
 ### 2026-12-23: Round 1 prescribed "kill -TERM the claim pid" without walking a TERM that lands inside the teardown (#714, judge_design round 2, operations)
 Round 1 asked for TERM as the only stop and for the EXIT trap to tear down "at every stage", but checked only the stages
 before and inside the main body. A TERM delivered while the EXIT trap runs kills bash 3.2 mid-teardown (measured), and
