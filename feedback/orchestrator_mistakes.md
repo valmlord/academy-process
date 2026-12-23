@@ -2958,3 +2958,13 @@ report is in the transcript), so the result stands, but the gate did not prove i
 Rule: after every judge round, before advancing, read `pipeline-advance.sh status` and check that each judge of
 this round has a vote with this round's agent id; if one is missing, say so in the PR body. The gate itself
 (votes keyed by agent, not by round) is a PIPELINE fix for Stepan.
+
+### 2026-12-23: The tester's stack run collided twice with another session's run on the same slot (#471)
+My tester brief said "wait for a free slot", and the tester checked containers, then containers plus `pgrep`. Both
+times another session started `isolated-stack.sh` on the same slot within 16 s and 6 s, both preflights passed, and in
+the first round my run's teardown removed the other run's containers. Nothing locks a slot between sessions (#653). The
+two earlier attempts also died on an npm registry fetch inside the image build at load ~130. The stack timing was dropped
+and the unit-level red proof accepted; the other session was told both times.
+Rule: until #653 lands, a stack run in a brief is optional evidence, never the only proof: the design must carry a guard
+that fails without a stack. Brief the tester that on a slot collision it kills only its own process group, before its
+teardown trap can `compose down` a shared project, and reports; and tell the other session at once.

@@ -8740,3 +8740,30 @@ come out as written. Step 5 runs isolated-stack.sh in a `git archive | tar -x` e
 shared slot on `docker compose ls`, which showed neither t31 nor t32 while both were held by other sessions.
 Rule: Every command of a tester procedure is run once in the target tree (fresh worktree, archive export) before the
 design is handed in; a shared slot is used only when the orchestrator assigns it, never by a self-check.
+
+### 2026-12-23: A scratch patch pasted into the design lost its blank context line (#471, judge_design round 1, operations)
+Section 7.5's hold.patch was copied from a verified file into a markdown fence; the hunk's last context line (a single
+space) did not survive, so the block says `@@ -29,6 +30,9 @@` over five old lines and `git apply` of the file the tester
+writes from it fails with "corrupt patch at line 22". The stack-timing stage also named only success lines: no rule for
+an unrelated stage failing, an `up --wait` timeout or a noisy delta under host load, and `^T31 OK e2e` also matches
+`T31 OK e2e-cleanup`.
+Rule: Re-extract every pasted patch or script from the design text itself and run it (`git apply --check`), and give
+every stage of a tester plan an anchored pass line, a rerun rule and a base attribution, not only the green path.
+
+### 2026-12-23: A new test's "why it can fail" was never put to a mutation (#471, judge_design round 1, architecture)
+Design 6.1 said T4 (retry focus with the answer's check-state read held) "fails if a boundary splits the retry commit
+from the focus taker", but T4 was only ever red on base through the shared page deadline. Measured: a Suspense around
+the theory text waiting on the read keeps T4 green, because the already revealed mark boundaries hold the whole retry
+transition; a StepRow boundary that remounts on every render (no hold) keeps it green too; only both together redden
+it, and then not on every run. The mechanism the design relies on (the transition is held) was not asserted at all.
+Rule: Every new test in a design names a mutation of the change itself that reddens it alone, measured, and asserts the
+mechanism the design claims, not only the end state.
+
+### 2026-12-23: Design 2.3 dictated a false reason for `typeof` over `instanceof` (#471, judge_code round 1, architecture)
+Design 2.3 said `typeof` narrowing is needed "because on the client the prop is React Flight's thenable", and 2.2 that
+`instanceof` works on the server because the input is "not a Flight thenable". Every Flight client Next 16.4.5 ships
+(`react-server-dom-{webpack,turbopack}` browser/edge/node) sets `ReactPromise.prototype = Object.create(Promise.prototype)`,
+and a `$@` reference resolves to that chunk, so a streamed mark is `instanceof Promise` on the client too. The coder
+copied both reasons into step-row.tsx and rail-view.ts, where they now misinform the next reader.
+Rule: A design that dictates a comment stating a library's runtime behaviour cites the line in the installed package
+that proves it; otherwise the comment says only what the code itself guarantees.
