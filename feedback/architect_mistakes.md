@@ -9278,3 +9278,53 @@ t31 claimed for other sessions, and C9 checks for leftover containers after the 
 untracked spec.
 Rule: Read every pass criterion against a real log of the named script, give each launch block a guard for the tree
 it needs, release the claim after the last clean teardown on every stop path, and recheck the disk before each launch.
+
+### 2026-12-23: The FU30 measurement dropped the research's "avoid other stacks running" (#646, judge_design round 1, operations)
+Research :238-239 recorded that #449 run 1 at load 17-105 gave a 1008 ms LD3a miss while runs at load 2-16 were
+clean, and said to avoid other stacks running. Design 3 and 5.3 keep only a per-build count rule (more than 20 of 200
+runs above 16 triggers one rerun, and the rerun decides whatever its load), while STOP-2 and STOP-3 fire on any single
+run with "no rerun to pass". Nothing makes an M run wait for the other isolated slot to be empty or for the host to
+be quiet. During the review t31 was held by another session and the 10-core host sat at load 28-44, so a load spike
+on one run could send the design back, or a loaded main could hide a fix regression behind STOP-1's "main under 100".
+Rule: A measurement whose stop rules fire on one run states the host condition a valid run needs (other stacks down,
+load inside the clean band at start and end), makes the runner check it before starting, and says what a stop hit on
+a run outside that condition becomes (reported to Stepan, not a verdict).
+
+### 2026-12-23: Tester steps need C1 and C2 as commits, but no step says who makes them before the tester (#646, judge_design round 1, architecture)
+Design 5.4's clone prep takes `FIX=$(git -C "$WT" rev-parse HEAD)` "(must be C2)" and 5.2 pushes C1 with the file-level
+`test.fail` lines that the C2 tree no longer holds, while section 6 only says the orchestrator drafts the commit texts.
+In the pipeline the commit phase comes after tester and judge_code, so at M-fix time HEAD is still the base 72be80d,
+the C1 content exists nowhere, and the orchestrator may not write it. T6's `git diff --merge-base origin/main` also
+never sees the two new untracked files (request-watch.ts, home-links-prefetch.spec.ts).
+Rule: A design whose tester steps read commits says who makes each commit and in which phase (here the coder: C1, then
+C2), and every diff-based check names how it covers files that are new in that phase.
+
+### 2026-12-23: T5's "only these lines" grep ignores the design's own dictated comments, and 1.1f's sums leave out the idle it names (#646, judge_design round 1, architecture)
+T5 expects `rg -n 'prefetch' apps/web/components` to print the two call sites, the NavLink prop and its pass-through
+"only". Comments 1.1a-c, dictated in the same design, contain "prefetch" on about five more lines, so a correct C2 fails
+T5 as written. Comment 1.1f says the waits sum to 36 s / at most 45 s / 20-30 s "each hydration wait plus up to 1 s of
+idle", but the derivation counts each hydration wait as 5 s; with the idle the figures are 37, 48 and 21-32 (2.1 counts
+hydration as 6 for the same reason).
+Rule: Run every expected-output check against the design's own dictated text, and add up every sum a dictated comment
+gives with exactly the terms the comment names.
+
+### 2026-12-23: Rev 2 reruns a build for an OUT-OF-BAND hit that its own summary rule keeps forever (#646, judge_design round 2, operations)
+3.2 reruns every build with "a SHORT case or an OUT-OF-BAND hit" and then reads both files, but STOP-2 (and STOP-3 "on
+the same conditions") is `not-measured` whenever "an OUT-OF-BAND line hit STOP-2", and OUT-OF-BAND lines are printed for
+every such line in either file. A run-1 out-of-band hit is still there after the rerun, so a rerun triggered by it alone
+cannot change the verdict: up to an hour of quiet wait, an image build and 200 throttled tests for nothing. The hand-made
+JSONL sets do not include "out-of-band hit in run 1, clean rerun", so sum646.py's behaviour there is undefined.
+Rule: For every retry or rerun a design adds, walk the verdict rules over "run 1 had the trigger, the retry is clean" and
+check the verdict can change; add that case to the hand-made test set.
+
+### 2026-12-23: Dictated timeout comments list goto and waitForURL as the only unbounded waits; every action is one too (#646, judge_design round 2, architecture)
+Rev 2's 1.1f ends "On top come the waits with no timeout of their own (the config sets no navigation timeout): goto in
+both, waitForURL in a client arrival", and 2.1's PREFETCH_CHECK_TIMEOUT_MS sum ends "plus goto". playwright.config.ts
+sets no actionTimeout, and Playwright 1.64.1's default is "0 (no limit)" (types/test.d.ts:7942), so every click, focus,
+hover and key press in these tests waits without a bound as well (#309: the sidebar link's click, focus and F6; handover:
+the menu button's click, the link's click or focus and Enter; PF: hover and the Sheet's menu click). 2.1's terms also
+add up to 33 s, not 36: the control link's action in step 6 is missing from the list. K7's new sentence "the same holds in
+isolated-stack, where a failed e2e suite also skips the later stages" is false: run_e2e_stages sets status=1 and goes on
+(isolated-stack.sh:429-431, :440).
+Rule: A dictated comment that lists "the waits with no timeout" names every call with no timeout of its own, checked
+against the config and the runner's defaults; every sum is recomputed from exactly the terms it lists.
