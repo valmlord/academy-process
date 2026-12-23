@@ -3061,3 +3061,13 @@ when a Write call was refused. The text was right, but by the rules it was an ou
 Rule: a product file edit after `done`, a merge conflict resolution included, needs a reopened pipeline
 (`init` on the same branch, a short plan, one judge round). If a hook would block the edit through Write or Edit,
 it is blocked through Bash too: stop and ask.
+
+### 2026-12-23: I asked the architect to run shell checks it has no tool for (#649, judge_design round 3)
+The round 2 operations finding (section-8 blocks rely on errexit, which the Bash tool's zsh ignores) needed the fixed
+blocks run once in the Bash tool. My rev 3 brief told the architect to run them; its role has Read, Write, Glob and
+Grep only, so it wrote the V0-V4b rows unrun and handed them back, and I ran them myself before round 3. No defect
+shipped, but the brief cost one hand-off. Also: t31 was held twice by another session's stack with no claim file,
+so a fixed "t31 first" in a tester brief would have stopped on BUSY.
+Rule: before a brief asks a role to run something, check the role's tools list; shell evidence for a design is run by
+me (or the tester) and recorded in the design. Assign the isolated run name after looking at `docker ps -a` for
+both academy-t31 and academy-t32, not from the design's default.

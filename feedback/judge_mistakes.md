@@ -1669,3 +1669,10 @@ R1 in `ia.md` says both nothing-to-run reasons win over "Сначала войд
 AC115 (f) still say only "Проверки завершены" holds over it. The #134 rounds checked R1's order but did not grep the
 rows that state the same order as an exception, so the merge round had to raise it.
 Rule: When a review checks a precedence order, grep every "unless"/"stays where it holds" sentence that restates it.
+
+### 2026-12-23: Round 1 dictated `set -e` shell for the stack claim without running it in the tester's shell (#649, judge_design round 2, operations)
+My round-1 O1/O3 text gave `set -eu; mkdir ... && printf ...; echo CLAIMED` style blocks and reasoned about `set -e`
+semantics. In round 2, running the same lines directly in the Bash tool showed errexit is ignored there altogether,
+so every `set -eu` block in section 8 fails open; the architect copied the premise from my finding.
+Rule: Before a judge dictates or accepts a fail-closed shell fragment, it runs the fragment's failure path as a Bash
+tool call itself, not only under `bash -c`/`zsh -c`.
