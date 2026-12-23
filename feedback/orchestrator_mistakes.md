@@ -3166,3 +3166,15 @@ pipeline-advance refuses to go back and phase-gate blocks judges outside a judge
 Rule: stay in `pr` until CI on the product PR is green; wait on CI with a background `gh pr checks --watch` and let the
 Stop hook block. A fix found by CI before notify is made and judged while a rework is still possible; never advance a
 phase only to silence Stop.
+
+### 2026-12-23: judge_design for a test-only e2e task took three rounds (#674)
+Round 1 failed on the tester procedure only: a list-reporter grep pattern for a test inside a `describe` that left out
+the describe title, and an install guard (`[ -d node_modules ]`) that a worktree with a stale root node_modules skips.
+Round 2 failed on a rev 2 addition: a new re-read in the test got one failure message naming an event (a new socket
+or attach) that the cookie-less test cannot produce. My architect brief for this task asked for red builds per
+assertion but not for the message of each assertion to be checked against what its read can actually observe, and
+I did not ask for the procedure's patterns to be checked against a real log of the same suite.
+Rule: in the first architect brief for an e2e test, ask (1) that every dictated failure message names only what its
+read can observe under the test's own arrange, (2) that every grep pattern over a Playwright log is derived from the
+reporter code and checked against a real earlier log of the same spec, and (3) that each precondition guard is checked
+against the worktree's actual state, not the main checkout's.
