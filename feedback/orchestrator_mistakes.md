@@ -3141,6 +3141,17 @@ failure is called unfiled. In a judge brief that allows mutation, require the mu
 under the scratchpad or a temp copy of the file loaded by path), never in the shared worktree, and say so to every
 judge of the round.
 
+### 2026-12-23: Spawned the researcher at init again, and a size cap met a design four rounds long (#713)
+After `init PROJECT 713` I spawned dev/researcher.md before `researcher`, the #407 entry's exact mistake; I advanced
+while it ran. Separately, the parent capped the slice at about 600 lines; the architect's real minimum was about 1150,
+the cap was raised to 1120, and judge_design then took four rounds (rounds 3 and 4 approved by the parent and by
+Stepan), all on test fakes and tester procedure, never on product behaviour. The coder's product diff came to about
+880 lines against the design's 535 (formatter, JSX, date helpers), which judge_code accepted as no extras. One
+temporary shot test also failed on its own seed: a learner with no quiz record meets the ADR-0015 gate, so practice
+was locked and the shot run had to be repeated.
+Rule: run `pipeline-advance.sh <phase>` in the same message as the spawn of that phase's role, every time. A size
+estimate for a UI slice counts formatted JSX and helpers at about 1.6x the architect's product lines. A design for
+temporary e2e seeds names the gate state each seeded learner needs (quiz record or run) before the first CI run.
 ### 2026-12-23: Four content rounds on doc lines nobody re-read whole after an overnight docs restructure (#577)
 The #577 batch (seven-twenty 06 and 07) needed four judge_content rounds (0/3, 1/3, 2/3, 3/3). Round 1 failed on a
 quiz explanation copied from a research proposal that quoted only the first half of a doc paragraph (the second
@@ -3178,6 +3189,38 @@ Rule: in the first architect brief for an e2e test, ask (1) that every dictated 
 read can observe under the test's own arrange, (2) that every grep pattern over a Playwright log is derived from the
 reporter code and checked against a real earlier log of the same spec, and (3) that each precondition guard is checked
 against the worktree's actual state, not the main checkout's.
+
+### 2026-12-23: Author phase started without re-checking main after a related merge (#719/#724, judge_ux round 1)
+#718 merged to origin/main one minute after judge_design passed; the plan's A-items (written while #718 was open)
+were applied unchanged, so the notes call a shipped fix open and cite pre-#718 line numbers.
+Rule: Before the author phase of a design task whose plan names open issues, fetch main and re-check every issue the
+plan calls open or "until"; a changed state goes back to the architect before the author runs.
+
+### 2026-12-23: A manual screen reader check left owned by a merged PR (#719/#724, judge_ux round 1, accessibility)
+After the fast-forward to fe914e9, AC125 still reads "Not yet run ... results recorded in the PR of #718", but #718
+closed with PR #733, whose body has no AC125 or screen reader result. The only manual announcer check of R2 "Two live
+texts from one 401" had no owner left, and four gap clauses kept "expected to fail until #718" after the fix shipped.
+Rule: When a check's owner issue closes during a design task, find where its manual results went; if nowhere, move
+the check to an open issue (or open one) before the author phase, never leave it pointing at the closed PR.
+
+### 2026-12-23: A release retag took four design rounds (#719/#724)
+judge_design went 1/3, 2/3, 2/3, 3/3. Every failure was one class: the #724 retag of the quiz record in the history
+(from #36 to #723) and the new AC62 trigger were applied where the state id appeared, and copies in other words were
+missed (round 1); then the trigger was worded from the research, not from the code (round 2); then one Interactions
+row was still missed (round 3). The architect brief for round 1 did not ask for a content-word grep or for each new
+trigger to be read off the shipped code.
+Rule: when a design task retags a release or rewrites a behaviour rule, the first architect brief asks for (1) a grep
+by the copy and trigger words as well as the state ids, with every hit either edited or listed as kept with a reason,
+and (2) each new rule checked against the shipped code path and its pinning test, cited by file:line.
+
+### 2026-12-23: I stacked #718 on an open PR without a merge path or a watch on its state (#718)
+The researcher found the #718 bug exists only with #725's code, and I moved the branch onto #725's head and told the
+architect "our PR will be stacked". I gave no merge procedure in the brief (round 1 FAIL, operations) and did not
+re-check #725's state before round 2, though #725 was green and mergeable; it merged mid-round and round 2 failed on
+the stale stack text. A third round needed the parent orchestrator's OK.
+Rule: When a task depends on an open PR that is green and mergeable, first ask whether it merges soon; if so, wait
+for it and branch from main instead of stacking. If stacking, the architect brief carries the merge path, and before
+each judge round I run `gh pr view <base PR> --json state` and move the branch onto origin/main once it merged.
 
 ### 2026-12-23: Two design rounds lost on a stack procedure the architect wrote from scratch (#714, judge_design rounds 1-2, operations)
 The fix itself (a status recorder in one spec) passed security and architecture in round 1. Operations failed rounds 1
@@ -3227,6 +3270,24 @@ line the script can end with (RESULT OK, RESULT FAIL failed=0 with and without m
 one action for each, and copy it from the last task that passed rather than having the architect write it. Run R0
 on the real build before judge_design when a test's observable is unmeasured on the real product, so an F3-type
 failure costs a design edit, not a pipeline that cannot go back.
+
+### 2026-12-23: The issue named a data source that nothing writes (#102)
+#102 said the dashboard remarks read `mentor_reviews` (#37). The researcher found that table is only ever
+inserted by tests: #37 shipped the rubric check and stored the mentor text in `check_results.message`. A
+design built on the issue text would have drawn a section that is always empty. The source was switched to
+rubric grader messages by recommendation, the deviation stated in F39 and the dev issue (#741), and the stale
+#37 rows went to FU45. Both judge rounds then passed 3/3 in round 1.
+Rule: when a design or dev issue names a table or field as its data source, the researcher brief asks for
+the code paths that write it (not only the schema), and the brief to the architect carries that answer.
+
+### 2026-12-23: A parallel DESIGN PR took the flow id this task had claimed, found only at commit time (#734)
+#734 claimed F39 from the ia.md registry at architect time. While its judges ran, #742 merged with its own F39
+(dashboard mentor remarks), and #740 rewrote nearby lesson acceptance lines. I saw it only when I fetched main
+before the second judge_ux round: the rebase conflicted in the registry and the R6 bullet, the validator then
+failed on a flow declared twice, and the flow had to be renumbered to F40 in 68 places before round 2.
+Rule: in a DESIGN task, `git fetch` and compare `origin/main` against the branch base before every judge round,
+and look at the ia.md registry "next free" line on main. With several design sessions running in parallel,
+rebase as soon as main moves under design/, so a renumber or a conflict is fixed before a round, not after.
 
 ### 2026-12-23: A full-suite run under another session's stack failed in unrelated specs, and the retry rule did not name it (#729)
 R0 ran on t32 while another session's t31 `--e2e` stack used the same 8 GB Docker VM: 5 unrelated tests failed (4 timeouts),
