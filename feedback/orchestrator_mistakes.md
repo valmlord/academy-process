@@ -2858,3 +2858,15 @@ Round 3 passed after the local base isolated run was dropped (CI is the authorit
 Rule: the architect brief for any task with an isolated-stack run says from the start: CI proves green, the local run
 is only the red proof, its criteria are anchored script result lines (`^<PREFIX> (TEARDOWN )?FAIL `) checked against a
 real log, every attempt writes a new log name, and both scans of a two-channel leak check are soft.
+
+### 2026-12-23: Five design rounds on conformance evidence, and a brief that undercut a role rule (#486)
+judge_design took five rounds; security passed every round and no finding was about the behaviour. Architecture
+kept failing on ADR-0006 item 5 pieces added one at a time (the `shown` doc, screenshots, the token diff, the
+lesson-practice ACs, prototype shots, the dark practice shots as a declared deviation), and operations on tester
+procedure details (Apple git has no `\b` in `-E`, `design_tokens.py pair` cannot read lab() colours, TEARDOWN FAIL
+lines). Later my tester brief set a 3 GB disk floor for the isolated stack while tester_mistakes already said 5 GiB;
+the tester rightly kept 5 GiB and step 10 was skipped, so the evidence moved to the CI artifact.
+Rule: a design that touches a page marked `Status: ready` gets its full ADR-0006 item 5 section in rev 1 (every AC
+of every page touched, app and prototype shots per scheme and width, token diff, contrast through a parser that reads
+the real colour format, and every gap as a declared deviation with its issue). Before putting a threshold in a role
+brief, read that role's feedback file; never set one looser than a rule it already has.

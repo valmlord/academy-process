@@ -8559,3 +8559,71 @@ command" and retry the pair every 10 minutes: the redirect refuses the existing 
 retry prints `exit=1` over the old STOP log (measured in bash and zsh).
 Rule: A pass/fail pattern for a script's log is checked against a real log of a passing run (here the script's own
 `<PREFIX> FAIL ` / `<PREFIX> RESULT OK` lines), and a log written with noclobber gets a new name per attempt.
+
+### 2026-12-22: Dictated "press" comments contradict ia.md B38 and the design's own MB-3 rows; no conformance block (#486, judge_design round 1, architecture)
+The START_PRESS_STATES comment says "a start that answers running ends the press", but ia.md B38 lists "after a start
+that succeeded the ticket" as the press's own request (and the F2.1 re-set of #569 will need it). The dictated SE
+`shown` doc "for a status action, the state whose action was pressed (B38)" is false for the design's own MB-3 rows
+(start answered running then ticket 401, Open here's later try 401: shown connecting). The design also edits the lesson
+page (AC117-AC125 bind #486) and has no Design conformance block, no tester conformance step and no PR-body list of the
+ACs left red with their follow-up issues (ADR-0006).
+Rule: When a design's record has a narrower lifetime than the spec term it is named after, its comments say what the
+record covers and that the spec's term is wider; every page AC that names the issue gets a built / not-built row.
+
+### 2026-12-22: Tester procedure assumed an idle host and stopped a half-done swap without restoring (#486, judge_design, operations)
+Step 2 says "all pass" and step 6 "exactly these fail", but on base at load average 140 the step 2 command itself fails:
+chunk.test.ts (fast-check, 30k strings) and lesson-layout.test.tsx time out at 5000 ms. Only step 3 carried a timeout
+allowance, and only for two other files. Step 6 also prints `differs=` inside the swap loop and then says "else stop",
+so a file that does not differ is found only after the others are already swapped to base, with no restore step.
+Rule: Every "all pass" or "exactly these fail" step says how a "Test timed out" outside the named rows is handled, and a
+precondition check runs before any destructive step, never inside it.
+
+### 2026-12-23: Step 9 compares an rg count with a git grep -E count that cannot match `\b` (#486, judge_design round 2, operations)
+Step 9 asks the tester to report the raw colour grep on the working tree (`rg`, Rust regex) and on BASE
+(`git grep -nE`, the system ERE). On this host the clean BASE tree gives 307 lines with rg and 12 with `git grep -nE`,
+because the macOS ERE does not treat `\b` as a word boundary; `git grep -nP` gives 307. The tester would report a jump of
+295 hits that the change never made. Also, in steps 6c and 7 a named red row that times out under load has no action:
+the load rule only covers rows outside the named ones.
+Rule: Two counts meant to be compared use the same regex engine (`git grep -P` beside `rg`), run once on the clean base
+before the design ships; every named-row expectation says what to do when that row times out.
+
+### 2026-12-23: Rev 2 fixed the START comment but kept the SE doc false, waived ADR-0006 evidence on a misread source (#486, judge_design round 2, architecture)
+The rev-2 SE `shown` doc says "while a status action's own request is pending (B38), the state whose action was
+pressed". B38 counts the ticket after a successful start as Retry's own request, and the design's own section 0,
+START_WINDOW_STATES comment and MB-3 row 1 show `connecting` there, so the doc is false in the case rev 2 was written to
+fix. Step 9 also drops the screenshots, the token block diff and the destructive contrast that ADR-0006 item 5 requires,
+citing "the changed states need a faked 401 (research 6)"; research 6 says a real 401 is reachable by revoking the session
+server-side, and `isolated-stack.sh --e2e --design-shots=<dir>` already takes the shots and colours. Section 4 calls #570
+a dev issue while it is labelled tier:design, and rev 2 dropped rev 1's note on the eight "Expected to fail until #486"
+markers in acceptance.md, which `Closes #486` leaves pointing at a closed issue.
+Rule: A fix to a comment is checked against every case the design itself names as the exception; an ADR evidence item is
+dropped only as a listed deviation, and the reason quotes its source correctly.
+
+### 2026-12-23: Rev 3 conformance covers one of the two design pages the diff touches and takes no prototype shots (#486, judge_design round 3, architecture)
+The diff edits `app/(app)/courses/[courseId]/lessons/[lessonId]/practice/page.tsx`, the page of
+`design/pages/lesson-practice/` (Status: ready, AC1-AC7; AC4 is the `starting` reason and "Действия items disabled",
+which the new `actionsDisabledReason` branch sits next to), but section 4 lists only `design/pages/lesson` ACs, so the
+tester copies a table without lesson-practice and judge_code must FAIL on ADR-0006 item 5 ("every AC<n>"). Step 10 takes
+app shots only (app-recreated, and lesson-theory, a page the diff does not touch); ADR-0006 item 5 and tester.md step 7
+ask for prototype shots too (`file://` prototype, 375/1280, light/dark), and the screenshots deviation row covers only
+the new states, so the missing prototype pairs are neither taken nor listed.
+Rule: List every `design/pages/<slug>/` whose route or components the diff touches (map each changed app file to its
+page) and give each page's ACs rows; the screenshot step names both halves of each pair, prototype state and app shot.
+
+### 2026-12-23: Step 10 dictated commands that do not work on the real script and JSON (#486, judge_design round 3, operations)
+Revision 3 step 10c passes the colours JSON's `color`/`backgroundColor` to `design_tokens.py pair`, but Chromium
+writes them as `lab(...)` and `pair` accepts only oklch/hex (ERROR, rc=2 on a real earlier run's JSON); the spec
+records `colorOklch`/`backgroundColorOklch` for exactly this. `ls "$D" "$D/lesson"` cannot show the
+`lesson-theory/app-*.png` files it is said to list, and the `^R FAIL` filter drops the script's `R TEARDOWN FAIL` lines,
+so leftovers that block the next run go unreported.
+Rule: Run every dictated command against the real script's output formats and a real artifact from an earlier run
+before writing it into the tester procedure.
+
+### 2026-12-23: Rev 4 pairs the practice shots in light only and lists no deviation for the dark half (#486, judge_design round 4, architecture)
+Step 11b takes `lesson-practice/proto-{starting,default}-*-{light,dark}`, but the app half comes from step-shots.spec.ts,
+which writes `app-<state>-<width>-light.png` only (it asserts `html` is not `.dark`). Step 11's pair list silently uses
+`-light` alone, and section 4 has no row for the missing dark app shots, so the PR body rule ("every partly, red,
+not-run and not-reachable row") leaves out an ADR-0006 item 5 requirement (375 and 1280, light and dark) and
+judge_code must FAIL it.
+Rule: For every screenshot pair the procedure lists, check that both halves exist in every width and theme ADR-0006
+item 5 names; a half no spec produces gets its own section 4 row, so the PR body lists it as a deviation.
