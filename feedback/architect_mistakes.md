@@ -8192,6 +8192,19 @@ Rule: For every page-wide change (title, h1, crumb, redirect), grep the e2e and 
 property (`toHaveTitle`, h1 names with `exact`, crumb link lists, imports of the replaced page), not only for the URL;
 and for every new redirect, walk each existing control that reloads the redirected URL (retry, refresh) through it.
 
+### 2026-12-23: Stack claim's post-token re-read has no test that can fail, and the docs say every dead claim is reclaimed (#653, judge_design round 1, architecture)
+Design 653 step 7 makes the reclaimer that won the token re-read the link and remove it only if it still holds the
+stale record S. The race table names the case this guards ("slow reclaimer that read S after it was already
+reclaimed"), but no test sets it up and no mutation drops the re-read. T8 starts three reclaimers behind one barrier,
+so a late one usually loses the token (rc 3) and does not win it after the first winner gave it back. A coder who
+leaves out the re-read would most likely stay green, and that reclaimer then deletes a live owner's link, which is
+the bug #653 exists to fix. Separately, the header sentence and the README sentence the design dictates say a claim
+whose process is gone, or a claim left by a killed run, "is reclaimed". The design's own rc 3 row (a reclaimer killed
+after it took the token) leaves that claim in place and needs a manual removal.
+Rule: Every row of a race table that a branch of the algorithm guards needs a deterministic test that sets up that
+interleaving (a shadowed command or a test hook, not a barrier and luck) and a mutation that removes the branch. A
+dictated doc sentence that says "is reclaimed" or "always" is checked against the residual rows of the same design.
+
 ### 2026-12-22: The URL-change migration table missed specs and misread which lesson a helper picks (#531, judge_design round 1, operations)
 The #531 design marked several-courses E4, course-unreadable R1t and dashboard's title walks "expected to hold",
 while each asserts the exact lesson `<title>` or h1 that A525-16 changes to "Теория: <title>". It said `pathOf` to
@@ -9101,3 +9114,52 @@ Round 3 (R3.2) dictated the K2 comment "The sweep ends at a size narrower than t
 narrow size"), the comment text dropped the qualifier. The coder copied it verbatim, so a false comment would ship.
 Rule: Before dictating a comment, check every factual clause in it against the code it names (constant lists, order
 of steps), not only against the analysis it summarises.
+
+### 2026-12-23: The slot claim is released while a TERM-ed run's foreground child keeps working (#653, judge_design round 1, operations)
+Research 3 recorded that SIGTERM to the script pid runs the EXIT trap at once with the foreground child still
+running. The design carried only "the trap releases" from it. Measured: after `kill -TERM <script pid>` during a
+foreground `sleep 7`, the trap ran, the script exited and the child lived on as an orphan. In isolated-stack.sh that
+child is `compose up --build` or the e2e suite, so teardown frees the slot while the run's work continues, and the
+next claimer collides with it exactly as in #471.
+Rule: A lock released from a trap is released only after the holder's own children are stopped and gone; trace
+every research note about what survives the trap into the release order.
+
+### 2026-12-23: Slot claim design left out runs from worktrees that predate it (#653, judge_design round 1, operations)
+Of 66 worktrees, only this one has the claim. A run of the old script takes no claim and the new one cannot see it,
+so the #467 race (two runs seconds apart, both pass the preflight) is still possible until every active worktree
+is rebased. Section 9 "Deploy awareness" and the README text ("a second run of the same slot stops at once") say
+nothing about this.
+Rule: A coordination change that only works when every participant runs the new code states the mixed-version
+window and what covers it until then.
+
+### 2026-12-23: Test harness spin-waits with no deadline and no kill of its claimers (#653, judge_design round 1, operations)
+Step 4 of the claimer spins until `done` with no deadline, and the test's EXIT trap only removes `D`. If the test
+stops before it creates `done` (set -e, a failed assert, Ctrl-C), the claimers busy-spin forever, burning CPU on a
+Mac shared with running stacks. T11 also leaves an orphan `sleep 30`.
+Rule: Every wait loop in a test has a deadline, and the test's EXIT trap kills every process it started.
+
+### 2026-12-23: No safe tester plan for the isolated-stack.sh half of the change (#653, judge_design round 1, operations)
+Section 5 tests only the library. The edits to isolated-stack.sh (source path, the two traps, the STOP line and rc,
+the teardown release) have no check. The only way to run that script is against a real slot that other sessions use
+right now.
+Rule: When a change edits a script that touches shared resources, the design gives the tester a way to run it
+against a stub, and that way cannot reach the real resource.
+
+### 2026-12-23: The test's EXIT trap SIGKILLs recorded pids after they were reaped (#653, judge_design round 2, security)
+Rev 2 section 5 has the EXIT trap `kill -KILL` every pid in `$D/pids` and `$D/child.*`. Claimers T3, T11, T13 and
+T14 are `wait`ed in their case, and the `child.*` pids are reparented grandchildren that launchd or init reaps when
+they die (T11 even kills its child before the trap kills it again). Once reaped, the pid is free. The test spawns
+thousands of short processes (T2 and T8 at N=50), and macOS pids wrap at 99999, so the trap can SIGKILL an unrelated
+process of the user, such as another session's compose or the editor. The design guards against exactly this pid
+reuse in the claim itself (pid plus start time) and then drops the guard in its own cleanup.
+Rule: A cleanup that signals a recorded pid either holds it unreaped (a direct child not yet waited) or re-checks its
+identity (start time recorded with the pid) right before the signal.
+
+### 2026-12-23: The I3 docker stub body expands `$*` when the stub is generated (#653, judge_design round 2, security)
+Section 5b writes the stub with an unquoted heredoc (`<<STUB`), and escapes `\$*` on the log line, but the I3 body
+`case " $* " in *" config "*) exit 1;; esac; exit 0` is not escaped. `$*` is expanded in the generating bash, which
+has no arguments, so the stub always exits 0 with empty output. `compose config` then succeeds, the guard's node
+fails on `JSON.parse("")` with `T32 FAIL guard base` (no `: compose config failed`), and I3's own check goes red on a
+correct change.
+Rule: Every literal placed into an unquoted heredoc is read once for each `$`, backquote and backslash, or the stub is
+generated with a quoted heredoc and the run-time values are passed another way.
