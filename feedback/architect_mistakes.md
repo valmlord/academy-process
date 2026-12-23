@@ -9084,6 +9084,37 @@ checked under `bash -c`/`zsh -c`, not in the shell the tester actually gets.
 Rule: A dictated tester block that must stop on failure runs as `bash -eu <<'EOF' ... EOF` (or chains every guard
 with `|| exit 1`), and its fail-closed path is executed once in the Bash tool itself before the design is handed on.
 
+### 2026-12-23: Accepted latency on the result path, and read "same response" as "same commit" (#608, tester r1)
+Rev 1 put `refresh()` from `next/cache` inside `sendQuizAnswers` and listed the extra page render as F4 "accepted: one
+server render, no extra round trip". The render sits on the path the learner waits on: the result block cannot show until
+the action response, now carrying the page, arrives. Under load, with StepIdleWatch's `readEnvironmentIdle` serialised
+ahead of the send at hydration, Q1's result block missed its 5 s focus budget in 2 of 2 runs and S-back-stale's
+`passByUi` once. The design also claimed the rail updates "in this same response", and the 1280 shot showed lesson 01
+still not started: the result block committed before the refreshed tree, so one response did not mean one commit.
+Rule: Latency is never "accepted" on a path a focus or visibility assertion waits on; put extra work after that path
+(a background refresh after the result is shown) and keep the existing budget as the guard. A claim that two updates
+land together names the commit that does it and the check that sees both in it, not the response that carries them.
+
+### 2026-12-23: Test plan ran host commands in a worktree with no install, miscounted the setup project, chained a route with continue (#687, judge_design round 1, operations)
+The #687 plan's 2.0 typecheck, the 2.1 `--list` check and the stack's host-side Playwright all need
+`apps/web/node_modules` and `packages/{db,lesson-schema}/dist`; the fresh worktree has neither (`pnpm --filter
+@academy/web exec playwright` prints `Command "playwright" not found`), and `pnpm --filter @academy/web typecheck`
+skips turbo's `^build`. Section 2.3 expected 140 / 6+1 / 7 for the account blocks, but `--project=chromium` pulls the
+setup project in once per invocation (measured with Playwright 1.64.1: `--repeat-each=2` on a 7-test serial file lists
+15), so the reporter prints 141 / 7+1 / 8. The route delay used `route.continue()`, which skips the earlier
+`useOwnBucket` handler, so the delayed delete-user request lost its X-Forwarded-For bucket.
+Rule: A test plan for a worktree starts with `pnpm install --frozen-lockfile` and a turbo build of the package's
+dependencies, every expected count includes the dependency projects' tests, and a diagnostic route added on top of
+another handler of the same URL uses `route.fallback()`.
+
+### 2026-12-23: Dictated code comment misstated the sweep it explains (#687, judge_code, architecture)
+Round 3 (R3.2) dictated the K2 comment "The sweep ends at a size narrower than the shell prompt". AC13_SIZES
+(check-run-page.ts) ends at 1280x800, which the CI trace itself shows at 43 columns, and the sweep then restores
+1280x720. The narrow sizes are the 320 px steps before the last one; R3.1 says so correctly ("the sweep's last
+narrow size"), the comment text dropped the qualifier. The coder copied it verbatim, so a false comment would ship.
+Rule: Before dictating a comment, check every factual clause in it against the code it names (constant lists, order
+of steps), not only against the analysis it summarises.
+
 ### 2026-12-23: The slot claim is released while a TERM-ed run's foreground child keeps working (#653, judge_design round 1, operations)
 Research 3 recorded that SIGTERM to the script pid runs the EXIT trap at once with the foreground child still
 running. The design carried only "the trap releases" from it. Measured: after `kill -TERM <script pid>` during a
