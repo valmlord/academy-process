@@ -266,3 +266,18 @@ approved key's win "молча", which no source says; the gateway troubleshooti
 credential sources are set.
 Rule: Before writing "документация не обещает X", grep the whole page for X's wording (here "cancel", `""`, "empty"), and
 quote the sentence that comes closest. Do not add adverbs ("молча", "всегда") that no source states.
+
+### 2026-12-23: 5.5 vs 5.6 note listed two differences as the whole set and asserted what the exam guide names (#583, judge_content round 1, accuracy)
+
+04/02 theory.md:28-31 says the exam guide "стоят Opus 5.5 и Sonnet 5.5" and that 5.5 and 5.6 "Отличаются effort по
+умолчанию ... и калибровка уровней effort". Nobody read the guide PDF (research Open questions; reference.md names no
+model versions), so the first part is unverified. The second reads as the complete list, while the release notes of
+2026-12-21 say code for Sonnet 5.5 "can break on Claude Sonnet 5.6, for example, if it turns thinking off or edits a
+conversation's system prompt, tools, or earlier messages", and lesson 01 of the same module teaches that `between_tools`
+works only on Sonnet 5.5. The student flagged the "only difference" reading; the fix added one item instead of opening the
+list. Separately, 04/01 quiz.yaml:73 kept "thinking текущего хода входит в этот лимит" on a rewritten line, though the
+new context-and-caching table says only "The current request" counts toward `max_tokens` (earlier requests of the turn:
+No), and theory.md:96 already says "текущего запроса".
+Rule: A "differs in X and Y" sentence between model generations is a closed list: either take it from a source that lists
+the differences or write "например" and point to the migration notes. Do not state what an unread source contains. When a
+source moves from per-turn to per-request wording, grep the lesson for the old unit ("хода") on every line you touch.
