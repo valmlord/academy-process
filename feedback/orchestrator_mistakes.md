@@ -3141,6 +3141,17 @@ failure is called unfiled. In a judge brief that allows mutation, require the mu
 under the scratchpad or a temp copy of the file loaded by path), never in the shared worktree, and say so to every
 judge of the round.
 
+### 2026-12-23: Spawned the researcher at init again, and a size cap met a design four rounds long (#713)
+After `init PROJECT 713` I spawned dev/researcher.md before `researcher`, the #407 entry's exact mistake; I advanced
+while it ran. Separately, the parent capped the slice at about 600 lines; the architect's real minimum was about 1150,
+the cap was raised to 1120, and judge_design then took four rounds (rounds 3 and 4 approved by the parent and by
+Stepan), all on test fakes and tester procedure, never on product behaviour. The coder's product diff came to about
+880 lines against the design's 535 (formatter, JSX, date helpers), which judge_code accepted as no extras. One
+temporary shot test also failed on its own seed: a learner with no quiz record meets the ADR-0015 gate, so practice
+was locked and the shot run had to be repeated.
+Rule: run `pipeline-advance.sh <phase>` in the same message as the spawn of that phase's role, every time. A size
+estimate for a UI slice counts formatted JSX and helpers at about 1.6x the architect's product lines. A design for
+temporary e2e seeds names the gate state each seeded learner needs (quiz record or run) before the first CI run.
 ### 2026-12-23: Four content rounds on doc lines nobody re-read whole after an overnight docs restructure (#577)
 The #577 batch (seven-twenty 06 and 07) needed four judge_content rounds (0/3, 1/3, 2/3, 3/3). Round 1 failed on a
 quiz explanation copied from a research proposal that quoted only the first half of a doc paragraph (the second
@@ -3201,3 +3212,61 @@ trigger to be read off the shipped code.
 Rule: when a design task retags a release or rewrites a behaviour rule, the first architect brief asks for (1) a grep
 by the copy and trigger words as well as the state ids, with every hit either edited or listed as kept with a reason,
 and (2) each new rule checked against the shipped code path and its pinning test, cited by file:line.
+
+### 2026-12-23: I stacked #718 on an open PR without a merge path or a watch on its state (#718)
+The researcher found the #718 bug exists only with #725's code, and I moved the branch onto #725's head and told the
+architect "our PR will be stacked". I gave no merge procedure in the brief (round 1 FAIL, operations) and did not
+re-check #725's state before round 2, though #725 was green and mergeable; it merged mid-round and round 2 failed on
+the stale stack text. A third round needed the parent orchestrator's OK.
+Rule: When a task depends on an open PR that is green and mergeable, first ask whether it merges soon; if so, wait
+for it and branch from main instead of stacking. If stacking, the architect brief carries the merge path, and before
+each judge round I run `gh pr view <base PR> --json state` and move the branch onto origin/main once it merged.
+
+### 2026-12-23: Two design rounds lost on a stack procedure the architect wrote from scratch (#714, judge_design rounds 1-2, operations)
+The fix itself (a status recorder in one spec) passed security and architecture in round 1. Operations failed rounds 1
+and 2 only on design section 5, the tester's isolated-stack procedure: typecheck in the shared worktree, a pid the Bash
+tool never prints, a late disk check, no cleanup on STOP paths, then a TERM that could land inside the EXIT-trap teardown.
+My architect brief asked for "a red proof plan on an isolated stack" and left the procedure to be invented, although
+#673 and #687 had run the same kind of stack proof the same day.
+Rule: for a test-only flake fix that needs a local stack run, the architect brief points at the last stack procedure that
+passed judge_design operations (by plan file) and asks the design to reuse it and list only the deltas; the brief names
+the stop rule (TERM only the claim-link pid, never while the teardown runs) and where typecheck runs (scratch clone).
+
+### 2026-12-23: judge_design needed a third round and failed it on tooling I dictated to the wrong role (#569)
+Round 1 went 1/3 (a mutant red list one row short, apps/web/.next left after the typecheck), round 2 2/3 (the
+diff-based gates could not see the untracked new test file), round 3 2/3. Round 3's first finding was my own: I passed
+a round-2 judge note into the rev 3 brief ("pick the Monitor") without checking that the tester role has that tool; it
+has only Read, Write, Edit, Glob, Grep and Bash. The second was a gap the rev 3 change opened: I gave the red proof a
+SIGKILL row for the new tool timeout but did not ask for the same on the mutant runner that runs under that timeout.
+Rule: before a brief names a tool or a step for a role, read that role's tools list (this restates #649 for the
+tester). When a change adds a failure path (a timeout, a kill) to one script, ask for the same path in every script
+that runs under it. In a first brief for a design with a tester procedure that creates files, ask for every new file
+to be visible to the diff-based gates while uncommitted (`git add -N` in step 0).
+Round 4 (#569, approved by Stepan) went 2/3 too: operations showed that the Bash tool does not kill a call at its
+timeout, it moves it to the background, so the SIGKILL rows I had asked for in rounds 3-4 would let a tester restore
+under a live run and start a second copy. My rev 4 check used a stub that sends SIGKILL, which tests a real kill but
+not the timeout path the procedure names. Rule: before a brief builds a recovery path on a tool's behaviour (timeout,
+background, notification), probe that behaviour once with the real tool and put the probe's output in the design.
+
+### 2026-12-23: My round-4 brief told the architect to drop the clause that covered the expected outcome (#657, judge_design round 4)
+Round 3's operations finding was a RESULT FAIL line with teardown failed=0 that no rule covered. My round-4 brief said
+"reword the R0 line so it requires teardown failed=0, not RESULT OK, if needed". The architect followed it and deleted
+"(for R0, RESULT OK, which the script prints only with no teardown failure)". isolated-stack.sh:424 prints a bare
+`RESULT OK` with no count, so R0's normal pass no longer met the gate. Architecture and operations both failed round 4
+on that one clause, after Stepan had approved round 4 as the last one.
+Rule: before a brief rewords a gate, list every line the script can print at that point (here RESULT OK, RESULT FAIL
+with failed=0, with failed>0, no RESULT line) and check the reworded rule against each; never write "X, not Y" into a
+gate without checking that Y is not the expected success line.
+
+### 2026-12-23: Six design rounds for a test-only task, five of them on the red-proof procedure (#657)
+#657 added seven e2e tests. judge_design ran six rounds (rounds 3-6 needed the parent's or Stepan's approval): round 1
+on draft-PR mutant runs, then every later FAIL was a clause of the local run procedure (revert scope, teardown line,
+disk, which RESULT lines meet the gate, F8 versus the marks-only verdict). Each fix added a rule that the next round
+checked against a script output nobody had listed. Then R0 on the real build turned BB red (an F3 case the design
+had named), and the design change could not be judged in judge_design: the gate cannot go back from tester, so rev 6
+was judged inside judge_code round 1.
+Rule: for a mutant red proof on isolated-stack.sh, start the design from a fixed procedure block that lists every
+line the script can end with (RESULT OK, RESULT FAIL failed=0 with and without marks, failed>0, no RESULT line) and
+one action for each, and copy it from the last task that passed rather than having the architect write it. Run R0
+on the real build before judge_design when a test's observable is unmeasured on the real product, so an F3-type
+failure costs a design edit, not a pipeline that cannot go back.
