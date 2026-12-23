@@ -1742,3 +1742,10 @@ and file names, not only the rules that decide whether it runs.
 Round 1 caught A:676-681 ("Попыток пока нет" only-list) for `#state-quiz-open-finished` but did not grep the other
 lists naming its model `-row`; A:688 ("question 1 in `#state-quiz`, `-row`") surfaced only in round 2.
 Rule: For a new state, grep its model state's id in every short form (`#state-x`, `` `-x` ``) across design/ in round 1.
+
+### 2026-12-23: Round 1 prescribed "kill -TERM the claim pid" without walking a TERM that lands inside the teardown (#714, judge_design round 2, operations)
+Round 1 asked for TERM as the only stop and for the EXIT trap to tear down "at every stage", but checked only the stages
+before and inside the main body. A TERM delivered while the EXIT trap runs kills bash 3.2 mid-teardown (measured), and
+the disk trigger round 1 asked for fires likeliest then. Round 2 found it.
+Rule: When a judge fix prescribes a signal, test it against every stage including the handler it relies on, on the
+shell that will run it, before writing the fix.
