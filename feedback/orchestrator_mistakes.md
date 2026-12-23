@@ -3292,3 +3292,47 @@ Rule: before judge_design, run any dictated tester script once on what exists (p
 one output of each kind; a procedure step that produces evidence is judged by its output, not its text. When a coder
 reports a plan note as untestable, ask for one more try at an isolating test (act off, real host tasks) before
 accepting it.
+### 2026-12-23: A parallel DESIGN PR took the flow id this task had claimed, found only at commit time (#734)
+#734 claimed F39 from the ia.md registry at architect time. While its judges ran, #742 merged with its own F39
+(dashboard mentor remarks), and #740 rewrote nearby lesson acceptance lines. I saw it only when I fetched main
+before the second judge_ux round: the rebase conflicted in the registry and the R6 bullet, the validator then
+failed on a flow declared twice, and the flow had to be renumbered to F40 in 68 places before round 2.
+Rule: in a DESIGN task, `git fetch` and compare `origin/main` against the branch base before every judge round,
+and look at the ia.md registry "next free" line on main. With several design sessions running in parallel,
+rebase as soon as main moves under design/, so a renumber or a conflict is fixed before a round, not after.
+
+### 2026-12-23: A full-suite run under another session's stack failed in unrelated specs, and the retry rule did not name it (#729)
+R0 ran on t32 while another session's t31 `--e2e` stack used the same 8 GB Docker VM: 5 unrelated tests failed (4 timeouts),
+both new tests passed, and the run took 10.4 min against 6.3 min alone. The design's retry covered only infra failures
+before the e2e line, so I stretched "infra" to rerun it, and only after waiting for the other stack to finish. The rerun was
+green and also supplied the terminal-project base count R1 needed. judge_code operations accepted the call but noted the stretch.
+Rule: a stack-run design names "another isolated stack ran during the run (lock or academy-t3* containers seen)" as a retry
+trigger of its own, and the tester checks before each start that no other stack is up, waiting until none is, so the run is
+alone on the VM.
+
+### 2026-12-23: Three design rounds for a startup sweep whose proof I never asked for, and a reused worktree carrying another task's lessons (#78)
+Round 1 failed on server-only imports into startup-node.ts that an integration test loads, and round 2 on a startup
+step nobody would notice missing. My first architect brief asked for the sweep's behaviour and its tests, but not how
+anything proves the step runs in the real process, though ci.yml already guards startup steps by grepping the web log
+(#342). The worktree session also opened on a reused worktree with a parked #407 state and five uncommitted architect
+lessons on a stale process branch; init refused until they were committed and pushed on their own branch.
+Rule: when a design adds a startup step or a background loop, the first architect brief asks for (1) the module
+graph of every file a test imports, with the server-only marker checked, and (2) a log line plus a CI log grep that
+goes red when the step is removed, modelled on the #342 step. At session start in a worktree, check `git -C .claude
+status` and the state's branch before init; commit and push any leftover process work on its own branch first.
+
+### 2026-12-23: Three design rounds lost on a password inventory outside the issue, and a scope sentence I dictated (#708)
+#708 asks to keep the session cookie out of CI logs and artifacts. Round 1 security asked where the seed password
+goes once traces are off; I answered by asking the architect for a per-channel password list, which round 2 found
+incomplete (toHaveValue diffs, a password derived from the email). For round 3 I dictated "ADR-0008's acceptance of
+per-job seed and throwaway-user passwords in artifacts and logs is unchanged"; ADR-0008:160-170 accepts only the seed
+password in the uploaded trace and report artifacts, so two judges failed it. Round 3 security also found that the html
+report keeps every failed pw:api step's own error (with the call log), so wrapping the test error does not clean the
+html report; nobody had checked step errors.
+Rule: when a judge raises something outside the issue's scope, answer with one scope sentence copied from the ADR's own
+words, never a paraphrase that widens it. For a leak fix, ask the researcher from the start for every field each
+reporter writes (test errors AND step errors, per reporter), verified on a scratch run, before any design.
+
+### 2026-12-23: init TASK on a security fix that also needed two ADR amendments and a page change, and a prototype shot taken mid-transition (#574)
+I ran `init TASK 574` from the brief before sizing it. The design needed two ADR amendments, a page change on a `Status: ready` page with its ADR-0006 conformance, and pins in three test suites: 12 files. The architect re-tiered it to PROJECT, so a parked TASK state (574-1798027720) stays for the sync. judge_design then took three rounds, all on tester procedure or wording, never on the mechanism: a stack check the isolated-stack script cannot do, a scratchpad Playwright script with no runnable import path, a red mutant whose first failure was at another width. Later the first prototype shot of the dark scheme was captured mid-transition, and the tester had viewed only two of four pairs, so the conformance row claimed a match nobody had seen; the architecture code judge caught it.
+Rule: a fix that changes a decision recorded in an ADR and touches a `Status: ready` page is PROJECT from the start. Before judge_design, run any scratch script the design dictates once myself (I did for round 3, and it passed first time). Every prototype or app shot script sets `reducedMotion: "reduce"` and waits for `document.getAnimations().length === 0`, and the tester views every pair it marks as a match.

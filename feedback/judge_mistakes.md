@@ -1800,3 +1800,16 @@ Rounds 1 and 2 checked the shot paths, names and counts of plans/723-design.md 9
 One run of the 9.7 loop showed the full-page shots end at the first check row: the lesson pane scrolls inside a
 viewport-high layout, so the history the shots are meant to show is not in them.
 Rule: When a procedure's evidence is a screenshot, produce one and look at it before passing the step.
+### 2026-12-23: Round 1 asked how the startup wiring loads, not whether anything proves it runs (#78, judge_design round 2, operations)
+Round 1 found that the static import broke `startup.int.test.ts`, and checked the fix's loading only. Whether any test
+or CI step goes red when the new step is simply not called surfaced in round 2, though ci.yml already holds the #342
+startup-log guard for exactly this class.
+Rule: For every new startup or wiring step, ask in round 1 what goes red if the call is deleted, and grep ci.yml for
+the existing startup-log guards it should join.
+
+### 2026-12-23: Round 1 failed one absence word in case 3 and passed the `?token=q` letter beside it (#708, judge_design round 2, architecture)
+Round 1 A1 failed `/cookie/i` on `stack` for a common word in the text, but did not walk the other absence assertions
+of the same case. "keeps no `q` in the message" was there too, and line 1 of the real error ("apiRequestContext.get")
+holds a "q". Round 2 had to raise it.
+Rule: When failing one absence assertion for a token that occurs naturally, walk every absence assertion of the test
+file against the full text produced, in the same round.

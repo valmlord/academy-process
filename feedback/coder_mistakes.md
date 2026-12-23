@@ -844,3 +844,9 @@ the prescribed behaviour, not the built one.
 Rule: When a fix exists to survive React's effect ordering, write down which effect runs first in the window it
 targets (read the installed react-dom's commit and flush code) and make every other effect run leave the shared ref
 untouched; a ref meant for one render's effect is read and cleared only under that render's condition.
+### 2026-12-23: A Python test change was verified with unittest only (#574)
+test_config.py called `self.write_config(**{key: None})` to drop one key per subtest. unittest was green, but the CI
+`vps` job also runs `mypy --strict` over scripts/vps, and `write_config` has typed keyword parameters (`extra_lines`,
+`line_end`) besides `**overrides`, so a `**dict[str, None]` fails with two arg-type errors.
+Rule: before handing back a change under scripts/vps, run the vps job's mypy line from .github/workflows/ci.yml, not
+only unittest; pass overrides as explicit keywords instead of unpacking a dict built at runtime.

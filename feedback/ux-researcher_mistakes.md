@@ -3085,3 +3085,12 @@ next to `#36`; this row names the state, not the words.
 Rule: For a retag of a state, grep the state's id in every short form (`#state-x`, `` `-x` ``, the label) across
 `acceptance.md` and `prototype.html`, apply the planned edits to a copy, and confirm no hit still carries the old
 release.
+
+### 2026-12-23: New vocabulary row claimed exclusivity for words existing copy already uses (#734, judge_design round 1, consistency)
+The #734 row "answer key (bug-hunt)" in ia.md:76 says "ключ" and "пояснения" occur "only in the key block's strings"
+and that "Ключ" alone is always the bug-hunt key, "the API key is always "ключ API"". The registered environment
+note (ia.md:109, lesson-environment.md A108-4, lesson acceptance.md:1492) says "...добавьте ключ в .env..." for the
+API key, and the quiz copy (ia.md:145) says "Ниже верные ответы и пояснения." and "Верные ответы и пояснения квиз
+покажет...". The design did not grep the Russian word forms before writing "only" and "always".
+Rule: Before a vocabulary row says a word is "only" or "always" one thing, grep design/ for every form of the word
+(rg -i 'ключ|пояснени') and reword the row around each existing use.
