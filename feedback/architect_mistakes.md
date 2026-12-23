@@ -6361,3 +6361,52 @@ unsubscribe, so built literally the test is red on correct code: measured 1 befo
 abort and 1 at the end. MB1's stated red value (1) was the green value.
 Rule: A count assertion carried from another test file lists every subscriber or holder the new file's own harness
 adds, and states the value before, during and after, not only the copied absolute.
+
+### 2026-12-07: The CI budget added the new step caps but called the remainder headroom without the untimed steps (#407, judge_design round 1, operations)
+Section 5.2 added 3 + 8 min to the e2e job's timed caps (59.75 -> 70.75) and dictated "the job's 75 still covers it
+with 4.25 min of headroom". #326 raised the job to 75 precisely so the steps with no timeout of their own (compose
+build, pnpm install, pnpm test:e2e, the specs without a cap) fit in the rest; on main runs 47821493137, 47816746817 and
+47794201562 those untimed steps took 5.0-5.6 min, so the worst path no longer fits and the dictated comment misinforms.
+The same section capped the check-run step at 8 min while the spec allows 3 x 240 s per test. Commit 2 also adds the
+compose header "CI and isolated-stack.sh name it for one stage" and the .env.example switch line naming CI and
+isolated-stack.sh, which only commit 4 makes true.
+Rule: A job-time budget adds the new caps AND the measured untimed share before stating headroom; a step cap is not
+below the sum of the bounds inside it; every doc line is true at the commit that adds it.
+
+### 2026-12-07: The #408 hand-over listed where to raise the test count but not the texts that state it (#407, judge_design round 2, architecture)
+Section 8 item 8 tells #408 to raise the expected count from 4 to 5 in the ci.yml report check and in
+`report_ran_every_test check-runs 4`, and item 9 lists the step, job and build-step comments for the caps. The same
+design dictates two more texts that state the count: the ci.yml comment above "check-run report ran every test"
+("Exactly the setup test and the three spec tests passed") and the README isolated-stack paragraph (14.1, ":262-263",
+"fails unless its JSON report counts exactly four passed tests"). Followed literally, #408 leaves both false.
+Rule: A hand-over that says "raise N" lists every code site AND every comment or doc line this design dictates that
+states N; grep the design's own dictated texts for the number and its word form before writing the list.
+
+### 2026-12-07: The round-3 sweep grepped numbers but found the "what the spec covers" class by reading, and missed one (#407, judge_design round 3, architecture)
+Round 3 added item 8c ("What the spec covers ... each says checks start only through the service API") with three
+sites (ci.yml spec step comment, spec header, README check-root paragraph) and told #408 to "leave none behind". The
+isolated-stack.sh stage comment the same design dictates (section 6 item 7: "then check-runs.spec.ts, which runs checks
+through the service API inside this run's workspace service container") says the same thing as the ci.yml comment
+8c rewrites, and is not listed. Section 0 says this class was "found by reading, not by these patterns", so no grep
+ever covered it; one `rg 'service API|service container'` over the design finds all four.
+Rule: When a hand-over item claims a whole class of texts ("leave none behind"), grep the design's dictated blocks
+for the class's own key phrase, not only for numbers, and list every hit with its verdict before calling the list complete.
+
+### 2026-12-07: New hand-over text said the other tests "write nothing to the database" while K2/K3 type into the terminal (#407, judge_design round 4, architecture)
+R4-2 added to item 8c's new spec-header text "the other tests write nothing to the database", citing "K1-K3 bypass
+web, 2.2". 2.2 only says service-level runs create no attempt. K2 and K3 type `sh .../probe-checks.sh` into the lesson
+terminal, and the first input records the lesson as started (lib/terminal/machine.ts #recordStarted ->
+actions.ts recordLessonStarted -> lib/progress/lesson-started.ts insertLessonStarted: an enrollment and an
+in-progress lesson_progress row; README.md:525-526 documents it). The dictated sentence would land in the spec header
+false on its first commit in #408. A wording-only round introduced a new claim wider than its own cited premise.
+Rule: A new absence claim in dictated text ("writes nothing", "touches nothing") is checked against every action the
+tests perform through the product (page open, typing, button), not only against the mechanism the premise covers.
+
+### 2026-12-07: Round 4 dismissed the third wrapped old string after reading, not checking (#407, judge_design round 4, operations)
+Round 3's operations note said three of item 8's ci.yml old strings are wrapped in the dictated text. R4-4 says reading
+5.2 found two and that "every other old string of item 8 sits on one dictated line". That is false: the build-step
+comment wraps "86.75 in all" as "... 1 log check), 86.75 in" / "# all, plus ...", so `grep -F '86.75 in all'` on
+ci.yml finds nothing. Item 8's lead, which #408 receives, lists only two ci.yml strings.
+Rule: When a judge gives a count and the design disagrees, check each candidate mechanically: grep every old string
+against the dictated block line by line, then against the block with comment markers and line breaks removed. Do not
+write "every other ... sits on one line" until that check has run.
