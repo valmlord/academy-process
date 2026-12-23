@@ -9539,3 +9539,92 @@ a held navigation away from /. Rev 6 then dropped BB, leaving one held Back (BA)
 Backs" and the bare "#658" (case B now a follow-up) went into the code as written (dashboard.spec.ts:581-583).
 Rule: When a design dictates a comment's wording, check each claim against the tests that will exist, and recheck
 every dictated comment when a revision removes a test.
+
+### 2026-12-23: The second-origin rationale claimed Better Auth refuses the editor origin; its allowedHosts trust it (#40, judge_design round 1, security)
+Design 3.1 (`plans/40-editor-design.md:86-87`) says "Better Auth checks trusted origins, so code-server's script cannot
+drive the platform", and ADR-0012's MVP cut item 1 rests on it. `lib/auth/options.ts:19,75` gives Better Auth
+`allowedHosts` `localhost:*`, `127.0.0.1:*`, `[::1]:*`; Better Auth 1.7.14 turns them into trusted origins
+(`context/helpers.mjs:60-68`), and `matchesOriginPattern("http://localhost:3081", "http://localhost:*")` is true
+(run). The editor port is same-site with the platform, so the Lax session cookie rides along, and a body-less POST
+(`/api/auth/sign-out`, no preflight, `getBody` returns before the media-type check) passes the origin check from any
+script on the editor origin. Next's server actions do refuse it (action-handler.js:442-456); only that half was true.
+Rule: When a design relies on a library's origin check, read the project's actual config of that check and run the
+library's matcher on the new origin before writing that the check refuses it.
+
+### 2026-12-23: One bridge exec per editor WebSocket with no cap (#40, judge_design round 1, security)
+Design 5.1 (`:207-223`) and the MVP cut item 4 give each editor upgrade its own `docker exec` through the Docker socket
+and bound only the HTTP pool (6). Nothing limits upgrades per workspace or per user, so any script on the editor
+origin (a webview, a file the agent wrote) can loop WebSocket opens into unbounded exec creates on the daemon every
+workspace shares (#574). The terminal is bounded by takeover and check streams by `CHECK_STREAMS_PER_USER`
+(`lib/check-run/stream.ts:19`); the editor got neither.
+Rule: Every path where a browser request turns into a Docker exec gets a stated per-workspace cap, its refusal code
+and a test that the cap+1st is refused.
+
+### 2026-12-23: Bridge transport written against Node and Fastify behaviour nobody ran (#40, judge_design round 1, architecture)
+Design 5.1 (`:207-224`) gives the upgrade `http.request(..., {agent:false, createConnection: openBridge})` and the
+HTTP pool an `http.Agent({keepAlive:true})` whose sockets are a plain `Duplex`. On Node 22 `agent:false` makes a new
+Agent and ignores `createConnection` (the request resolves the host over DNS: `getaddrinfo ENOTFOUND` in a run), and a
+keep-alive Agent calls `socket.setKeepAlive` when the first response ends (`TypeError`, uncaught, the service dies).
+The dispatcher also "takes the plugin's upgrade listeners off" without seeing that `http/drain.ts:84,89-94` adds its
+own and that both are removed at preClose by reference, so the dispatcher would stay installed through the close.
+The stop seam was hand-wired into three manager calls while `#stopping` (manager.ts:322) already fans out every stop,
+the trust stops included, through `StopHooks`.
+Rule: For each library or runtime call a design names at a seam (agent options, socket shape, listener removal), run
+a ten-line script of exactly that call before writing it, and wire new cleanup into the existing fan-out the code
+already uses for the same event.
+
+### 2026-12-23: Image growth planned without reading the CI size gate it trips (#40, judge_design round 1, operations)
+Design 4.2 estimates +550-700 MB for code-server and step 1 says "maybe scan_layers allowlist", but never reads
+`images/workspace/test/scan_layers.py:30` (`LAYER_BYTES_BUDGET = 1_300_000_000`), which workspace-image.yml:65 runs
+with no `--budget`. The layers are about 1.15 GB today (`docker history` of academy-workspace:dev), so any build with
+code-server fails the SIZE line in CI. The same design added `E2E_COMPOSE_PROJECT`/`E2E_WORKSPACE_INSTANCE` to the
+turbo-run `pnpm test:e2e` step, which turbo's strict env drops (ci.yml:429-431 says so), so E-ED-6 cannot find its
+container in CI.
+Rule: For every input a design grows or adds (image size, env var, job time), grep the CI workflows and scripts for
+the gate or filter that reads it and say in the design how that gate changes.
+
+### 2026-12-23: Tester table mapped lines the script never ends with (#40, judge_design round 1, operations)
+Section 8.3 routes `<PREFIX> STOP postgres:17.6-alpine absent` to BLOCKED, but isolated-stack.sh installs
+`trap teardown EXIT` at :636 before that exit at :659, so the log ends with `RESULT FAIL (run rc=1, ...)` and the
+tester reports a code FAIL. A set -e abort in :657-672 (pull, up --build, a taken editor port) ends the same way with
+no `<PREFIX> FAIL` line, which no row handles; the teardown row greps `<PREFIX> FAIL` while `tfail` prints
+`<PREFIX> TEARDOWN FAIL` (:316); and the stats cross-check uses `docker stats --filter`, a flag Docker 29.9.2 refuses.
+Rule: Build the end-line table from the script: for each exit, note whether a trap runs after it and what it prints
+last; run every new command once before dictating it.
+
+### 2026-12-23: Capped live bridges but not the rate of bridge execs from the pool (#40, judge_design round 2, security)
+Rev 2 closed S2 for upgrades (8 live, 30 opens a minute) and stated "pooled requests reuse bridges (no exec per
+request)" (design 2.2 row, 12; ADR MVP item 4). A keep-alive `http.Agent` destroys the socket of every request
+aborted before its answer ends, and the next request calls `createConnection` again: 20 aborted requests gave 20
+`createConnection` calls, 20 completed ones gave 1 (Node 22.23.1). A fetch-and-abort loop in the editor origin
+therefore creates bridge execs without limit, 6 at a time; the 4 s idle close adds churn too. The new write guard
+and the refusal lines of the relay and the service also log once per request, with no limiter, from a loop the same
+script can drive (web on loopback has no log rotation).
+Rule: For every cap on a resource an attacker loop can reach, cap both the live count and the creation rate at the
+point of creation (here `openBridge`), and run the claim "this path creates none" once with aborted requests; every
+log line a refused request triggers goes through the existing log limiter.
+
+### 2026-12-23: Tester slot and cleanup steps checked by prose, not against the script's own tests (#40, judge_design round 2, operations)
+Rev 2 8.3 step 5 calls a slot free when the claim lock "does not exist", but the claim is a dangling symlink
+(stack-claim.sh:59), so `test -e` reads a live claim as free (measured on t31). Its free test also lists only
+containers by project label, while the preflight (isolated-stack.sh:131-153) also refuses volumes, networks, the
+instance label, the t31/t32 images and probe objects, so the "STOP leftovers ... back to step 5" row loops with no
+sleep on a non-container leftover. Step 8 prescribes `docker network ls --format '{{.Names}}'`, a template error on
+any matching network, and step 3 routes only three of build-workspace-image.sh's FAIL lines, so a FAIL that leaves
+`-candidate` (:236, :240, on_exit) has no cleanup.
+Rule: A tester check that stands in for a script's own check uses the same test (`-L` for a symlink claim, the
+preflight's full list); every `--format` is run once against a matching object; every FAIL line a script can print
+gets a row or a default row with its cleanup.
+
+### 2026-12-23: Pool cap built on an Agent whose bridge is created asynchronously (#40, judge_design round 2, architecture)
+Rev 2 bounds pooled HTTP bridges at 6 with `http.Agent({maxSockets: 6})` and a `createConnection` that "opens a
+bridge and returns a BridgeSocket" (design 5.1), but a bridge is an exec create plus a hijacked start, both async
+(`engine.ts:420-439`). Node 22's Agent counts a socket toward `maxSockets` only once `createConnection`'s callback
+delivers it, so with an async callback 30 parallel requests created 30 connections (6 when returned synchronously;
+Node 22.23.1, scratch run). SP1's fake bridge is a synchronous `net.connect`, so no planned test could see it, and the
+"14 bridges per workspace" bound behind S2 and the pids threshold did not hold. The same rev counted upgrade slots
+"until the pipe closes" with no release for an upgrade that never forms a pipe, and moved the e2e tab assertion into
+step 5 while the CI overlay that offers the tab lands in step 6.
+Rule: A spike's fake must have the real dependency's timing (async attach for an exec); state the release of every
+counted slot on each failure path; check that each step's commit passes the e2e that step changes on the CI config of
+that same commit.
