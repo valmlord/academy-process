@@ -3071,3 +3071,14 @@ so a fixed "t31 first" in a tester brief would have stopped on BUSY.
 Rule: before a brief asks a role to run something, check the role's tools list; shell evidence for a design is run by
 me (or the tester) and recorded in the design. Assign the isolated run name after looking at `docker ps -a` for
 both academy-t31 and academy-t32, not from the design's default.
+
+### 2026-12-23: A flake's red control tested a mechanism nobody had read off the trace (#687)
+The research explained K2's lost "moved-back" row as "keys typed at a stale width"; it was inferred from one screenshot
+and the timing, and the design built three red controls on it. On the stack all three stayed green 10/10, the tester
+stopped as designed, and only then did the architect rebuild the xterm rows from the CI trace snapshots and find the
+real event (the late resize frame reaching bash after the output printed, so readline redrew the prompt one row up).
+That cost one stack run and two rework rounds, and a dictated comment then carried a false detail into judge_code.
+Rule: for a timing flake, before judge_design the researcher replays the failing trace frame by frame (snapshots,
+row by row) and the design names the one event that loses the asserted state; a red control must force that event,
+not the conditions around it. When the evidence cannot isolate it, the design says so and states the fix's argument
+without the mechanism.
