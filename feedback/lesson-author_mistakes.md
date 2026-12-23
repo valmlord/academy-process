@@ -304,3 +304,12 @@ No), and theory.md:96 already says "текущего запроса".
 Rule: A "differs in X and Y" sentence between model generations is a closed list: either take it from a source that lists
 the differences or write "например" and point to the migration notes. Do not state what an unread source contains. When a
 source moves from per-turn to per-request wording, grep the lesson for the old unit ("хода") on every line you touch.
+
+### 2026-12-23: A re-dated source title kept a section name the page no longer has (#626, judge_content, accuracy)
+
+03/01 lesson.yaml:32 (Models overview) was edited to add the 5-6 IDs and re-dated checkedAt 2026-12-23, but it still
+says "ссылки Legacy models на страницы прежних моделей". The live overview has no "Legacy models" heading or word: its
+sections are "Latest models" and "All models", and Fable 5.1 is a row of "All models". The new fact was added, the old
+fact in the same title was not re-read.
+Rule: When you bump a source's checkedAt, re-read every fact and every quoted heading in that title against the live
+page, not only the one you came to add. A heading name in a title is a quote and must exist on the page.
