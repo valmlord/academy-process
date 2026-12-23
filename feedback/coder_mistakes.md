@@ -798,3 +798,10 @@ mutation M8 did not turn T13 red.
 Rule: never pass a multi-word value through word splitting into positional arguments; split it explicitly
 (`"${pair%% *}" "${pair#* }"`). A new SC2086 disable needs a comment saying why the split is wanted, and the guard it
 sits in must be shown red by a mutation before the hand-back.
+
+### 2026-12-23: A Python test change was verified with unittest only (#574)
+test_config.py called `self.write_config(**{key: None})` to drop one key per subtest. unittest was green, but the CI
+`vps` job also runs `mypy --strict` over scripts/vps, and `write_config` has typed keyword parameters (`extra_lines`,
+`line_end`) besides `**overrides`, so a `**dict[str, None]` fails with two arg-type errors.
+Rule: before handing back a change under scripts/vps, run the vps job's mypy line from .github/workflows/ci.yml, not
+only unittest; pass overrides as explicit keywords instead of unpacking a dict built at runtime.
