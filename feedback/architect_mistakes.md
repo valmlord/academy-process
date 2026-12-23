@@ -9095,6 +9095,49 @@ checked under `bash -c`/`zsh -c`, not in the shell the tester actually gets.
 Rule: A dictated tester block that must stop on failure runs as `bash -eu <<'EOF' ... EOF` (or chains every guard
 with `|| exit 1`), and its fail-closed path is executed once in the Bash tool itself before the design is handed on.
 
+### 2026-12-23: Stack collision check built from two process snapshots, disk floor checked once, cleanup only on a full pass (#662, judge_design round 1, operations)
+Design rev 2 section 7.2 S2 lists matching processes with one `pgrep -f` and the run's own group with a second, and
+reads any difference as COLLISION, which S3 answers with SIGKILL of our own run and no teardown. Every bash
+subshell of isolated-stack.sh (`$(...)`, a pipeline part, a fork before exec) carries the script's command line, so
+one that starts or ends between the two calls is a false COLLISION: a subshell-heavy stand-in gave 93 of 200. The
+5 GiB floor is checked only in S0, while free disk moved 7, 11.3, 10.05 GiB within minutes beside another session's
+t31 run, and S2 runs mid-run without a disk line. S6 (shots and cleanup) runs only when the whole run passed, so the
+known unrelated main-suite timeouts leave apps/web/test-results and .next in the worktree and the shots unharvested.
+Rule: A collision test classifies one process snapshot (pid, pgid, command) and is rerun before any kill; a disk floor
+is rechecked in every mid-run check with a stated action; cleanup steps run on every outcome, not only on a pass.
+
+### 2026-12-23: Rev 3's SIGINT stop was proven on `sleep`, not on a stage child that handles SIGINT (#662, judge_design round 2, operations)
+7.2 S3b sends one SIGINT to our run's process group and expects the EXIT trap, teardown and `RESULT FAIL`. The
+measurement behind it (section 11, O-h 2) used `sleep 100`, which dies by the signal. Every stage of
+`run_e2e_stages` is an `if <pnpm/playwright/docker compose>; then ... else status=1; fi`, and those children catch
+SIGINT and exit with a code. Bash then waits for the child and goes on (wait-and-cooperative-exit), so the `if` takes
+its else branch and the next stage starts. A stand-in with `node -e` that handles SIGINT inside `if` showed it in
+/bin/bash 3.2: after one group SIGINT, `FAIL stage1`, `NEXT STAGE STARTED`, and the next stage's node running. The
+low-disk stop does not stop the run in the e2e stages.
+Rule: A stand-in that proves a stop signal runs the same shape as the real script at the moment it is signalled (a
+foreground child that handles the signal, inside `if`/`||`), not a bare `sleep`.
+
+### 2026-12-23: S3c claims errexit covers every docker call, but its image lines fail open (#662, judge_design round 3, architecture)
+Rev 4's S3c says "A docker error ends the block (-e) at that line". Its two image lines (removal and final check,
+plans/662-design.md:630, :646) are `if [ -n "$(docker image ls -q "$image")" ]`: the status of a command substitution
+inside a `[` argument is discarded, so a failing `docker image ls` reads as "no image". Measured under `bash -eu` with a
+`docker` shim that exits 1: `OK nothing left: image a:t99`, rc 0. isolated-stack.sh guards exactly this (`$? -ne 0`
+at :352, and "A failed listing must be a TEARDOWN FAIL, not read as absent" at :319), and its preflight (:117-120)
+STOPs on a leftover `<run>` image, so a false `CLEAN-OK` lets S5 release a slot that every later run then refuses,
+with no claim left to explain it. The O-h (2) shim always exits 0, so it could not catch this.
+Rule: In a fail-closed block, every listing whose result is tested is first assigned (`ids=$(...)`) on its own line,
+never tested inline inside `[ ]`, and the shim check includes one run where that listing fails.
+
+### 2026-12-23: S3c copied teardown's order under `bash -eu`, so a SIGKILL mid-probe dead-ends it (#662, judge_design round 3, operations)
+Rev 4's S3c removes objects in the order of isolated-stack.sh teardown (:300-341), which removes the probe helper
+after compose down because the probe normally removes its own helper in its EXIT trap. After SIGKILL that trap never
+runs, so `probe-helper-academy-<run>-<run>` (no project label) stays on `wks-<run>-internal`; S3c's
+`docker network rm` of the project networks then fails with "active endpoints" and `-e` ends the block before the
+helper step, on every rerun. The teardown survives this because it continues past a failed step; S3c does not.
+Measured with a docker shim: two runs, both rc=1 at the network step, helper still alive.
+Rule: When a cleanup replaces a trap that was killed, list every object whose own trap was killed with it and remove
+those first, or let the cleanup continue past a failed step, before copying the original order.
+
 ### 2026-12-23: Accepted latency on the result path, and read "same response" as "same commit" (#608, tester r1)
 Rev 1 put `refresh()` from `next/cache` inside `sendQuizAnswers` and listed the extra page render as F4 "accepted: one
 server render, no extra round trip". The render sits on the path the learner waits on: the result block cannot show until
