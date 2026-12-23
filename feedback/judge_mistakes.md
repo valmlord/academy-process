@@ -1656,6 +1656,14 @@ round 2 had to raise it on the reworked step 7.
 Rule: When a finding touches a request counter, enumerate every request class the counter's predicate matches before
 proposing the fix.
 
+### 2026-12-23: Rounds 1-2 checked conformance against design/pages/lesson only, not lesson-practice (#486, judge_design round 3, architecture)
+The design edited practice/page.tsx from revision 1, the route of `design/pages/lesson-practice/` (Status: ready, AC1-AC7).
+Rounds 1 and 2 failed the conformance block against `design/pages/lesson` and ADR-0006 item 5 but never mapped the
+changed files to every design page, and round 2 named "screenshots" without saying prototype and app, so revision 3
+added app shots only. Both surfaced in round 3.
+Rule: In round 1 of any ADR-0006 review, map each changed app file to its `design/pages/<slug>/` (route and shared
+components) and list every page; an evidence finding names both halves of each screenshot pair.
+
 ### 2026-12-23: The #134 rounds passed B35's one-reason exception next to R1's two-reason order (#134, judge_design merge round, accessibility)
 R1 in `ia.md` says both nothing-to-run reasons win over "Сначала войдите снова"; `checks.md` B35, `acceptance.md` B35 and
 AC115 (f) still say only "Проверки завершены" holds over it. The #134 rounds checked R1's order but did not grep the
