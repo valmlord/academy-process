@@ -9163,3 +9163,28 @@ fails on `JSON.parse("")` with `T32 FAIL guard base` (no `: compose config faile
 correct change.
 Rule: Every literal placed into an unquoted heredoc is read once for each `$`, backquote and backslash, or the stub is
 generated with a quoted heredoc and the run-time values are passed another way.
+
+### 2026-12-23: Pass pattern for a test inside a describe omitted the describe title (#674, judge_design round 1, operations)
+Section 7 steps 4 and 5 count `E-revoked-restart: ` with `\.spec\.ts:[0-9]+:[0-9]+ › E-revoked-restart: `. That test sits in
+`test.describe("a session revoked elsewhere")`, and Playwright 1.64.1's list reporter joins every title of the path
+(`formatTestTitle`, lib/runner/index.js:1458-1463), so its line reads `...:L:C › a session revoked elsewhere ›
+E-revoked-restart: ...` and the count is 0 on a green run: G1 and R1 could never pass as written.
+Rule: Before writing a list-reporter pattern for a test, check whether it sits in a describe and put every describe
+title of its path between the location and the test title.
+
+### 2026-12-23: Install guard checked the root node_modules only (#674, judge_design round 1, operations)
+Step 1 ran `pnpm install` only when `node_modules` is missing. The #674 worktree has a partial root node_modules
+(832 MB, no apps/web/node_modules), so the guard skips the install and typecheck and the stack's host-side
+`pnpm seed` / `pnpm test:e2e` fail for a reason unrelated to the change.
+Rule: A procedure runs `pnpm install --frozen-lockfile` unconditionally (it is a no-op when up to date), or guards on
+a file of the package it needs (apps/web/node_modules/.bin/playwright), never on the root directory alone.
+
+### 2026-12-23: Step 16's re-read justified by a late new socket that the test's own arrange makes impossible (#674, judge_design round 2, architecture)
+Rev 2 added the step 16 re-read of the socket and attach "because a late reconnect (an `#openTerminal` scheduled after
+the 401)" would show only after the gap, and its red-build row says "a new socket, a second attach". The test clears the
+cookies, so a late `#openTerminal` gets `unauthenticated` from its ticket call (machine.ts:917) and enters SE, whose G5
+drops `#current` (machine.ts:505-508): no new socket and no attach can appear, only a late close of the kept socket.
+The one message dictated for all four reads ("a terminal socket opened or attached late") then names the wrong event for
+the only failure the re-read can actually catch (`readyState` not OPEN).
+Rule: For every red build a design names, trace it through the test's own arrange (cookies, held routes) to the first
+observable it changes, and give each read a message that names the event that read detects.
