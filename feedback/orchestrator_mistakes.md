@@ -3280,6 +3280,35 @@ rubric grader messages by recommendation, the deviation stated in F39 and the de
 Rule: when a design or dev issue names a table or field as its data source, the researcher brief asks for
 the code paths that write it (not only the schema), and the brief to the architect carries that answer.
 
+### 2026-12-23: A parallel DESIGN PR took the flow id this task had claimed, found only at commit time (#734)
+#734 claimed F39 from the ia.md registry at architect time. While its judges ran, #742 merged with its own F39
+(dashboard mentor remarks), and #740 rewrote nearby lesson acceptance lines. I saw it only when I fetched main
+before the second judge_ux round: the rebase conflicted in the registry and the R6 bullet, the validator then
+failed on a flow declared twice, and the flow had to be renumbered to F40 in 68 places before round 2.
+Rule: in a DESIGN task, `git fetch` and compare `origin/main` against the branch base before every judge round,
+and look at the ia.md registry "next free" line on main. With several design sessions running in parallel,
+rebase as soon as main moves under design/, so a renumber or a conflict is fixed before a round, not after.
+
+### 2026-12-23: A full-suite run under another session's stack failed in unrelated specs, and the retry rule did not name it (#729)
+R0 ran on t32 while another session's t31 `--e2e` stack used the same 8 GB Docker VM: 5 unrelated tests failed (4 timeouts),
+both new tests passed, and the run took 10.4 min against 6.3 min alone. The design's retry covered only infra failures
+before the e2e line, so I stretched "infra" to rerun it, and only after waiting for the other stack to finish. The rerun was
+green and also supplied the terminal-project base count R1 needed. judge_code operations accepted the call but noted the stretch.
+Rule: a stack-run design names "another isolated stack ran during the run (lock or academy-t3* containers seen)" as a retry
+trigger of its own, and the tester checks before each start that no other stack is up, waiting until none is, so the run is
+alone on the VM.
+
+### 2026-12-23: Three design rounds for a startup sweep whose proof I never asked for, and a reused worktree carrying another task's lessons (#78)
+Round 1 failed on server-only imports into startup-node.ts that an integration test loads, and round 2 on a startup
+step nobody would notice missing. My first architect brief asked for the sweep's behaviour and its tests, but not how
+anything proves the step runs in the real process, though ci.yml already guards startup steps by grepping the web log
+(#342). The worktree session also opened on a reused worktree with a parked #407 state and five uncommitted architect
+lessons on a stale process branch; init refused until they were committed and pushed on their own branch.
+Rule: when a design adds a startup step or a background loop, the first architect brief asks for (1) the module
+graph of every file a test imports, with the server-only marker checked, and (2) a log line plus a CI log grep that
+goes red when the step is removed, modelled on the #342 step. At session start in a worktree, check `git -C .claude
+status` and the state's branch before init; commit and push any leftover process work on its own branch first.
+
 ### 2026-12-23: My rev 2 brief let the architect drop the rule R0 existed for (#744, judge_design round 2, architecture)
 Round 1 architecture failed R0's stop rule because a median cost rule could call host load a product bug, and asked
 for it to be gated on the controls. My rev 2 brief said "gated on the control spread, or dropped if you judge it

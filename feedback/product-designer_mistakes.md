@@ -536,3 +536,12 @@ on main would read a passing check as an expected failure.
 Rule: Before writing "until #N", "in the app since #N" or a code line reference, `git fetch` and check each named
 issue's state and each cited line on the current origin/main; a claim the fetch contradicts goes back to the
 orchestrator, not into the notes.
+
+### 2026-12-23: New states left out of the R6 "drawn only in" list of Accessibility notes (#734, judge_ux round 1, consistency)
+The nine `#state-key-*` states were added to the States table, the Prototype paragraph and line 69, but the R6
+bullet of the lesson acceptance Accessibility notes (acceptance.md:1794-1799) still says the history is drawn only
+in the `history-*` and `checks-weak` states and a quiz row only in `#state-quiz`, `#state-quiz-*` and the two
+history quiz states. Seven key states draw the history and `#state-key-long-title` draws the quiz row
+`analysis-quiz`, and the bullet names no "before #613 no key block" boundary, unlike #36, #37, #39 and #40.
+Rule: For new states, grep every "only ... states" and "drawn only in" sentence of the page notes (the R6 bullet
+first) and add the new states or the new release boundary there.

@@ -1795,6 +1795,13 @@ My round-3 finding (2) took for granted that the Bash tool kills a call at its t
 on that. One call with a 3 s timeout showed the tool moves it to the background and the script runs to its end.
 Rule: Before a finding states what a tool does at a limit, push one call past that limit and read the tool's answer.
 
+### 2026-12-23: Round 1 asked how the startup wiring loads, not whether anything proves it runs (#78, judge_design round 2, operations)
+Round 1 found that the static import broke `startup.int.test.ts`, and checked the fix's loading only. Whether any test
+or CI step goes red when the new step is simply not called surfaced in round 2, though ci.yml already holds the #342
+startup-log guard for exactly this class.
+Rule: For every new startup or wiring step, ask in round 1 what goes red if the call is deleted, and grep ci.yml for
+the existing startup-log guards it should join.
+
 ### 2026-12-23: Round 2 prescribed a threshold-crossing paired rule without its power condition (#744, judge_design round 3, architecture)
 My round-2 fix for R0 (second press past 5 s while its control is within, in 9 of 10 pairs) was checked on quiet-host
 product logs and on noise logs, not on a log where load and the product cost act together. With controls past 5 s

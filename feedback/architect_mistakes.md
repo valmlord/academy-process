@@ -9641,6 +9641,75 @@ Backs" and the bare "#658" (case B now a follow-up) went into the code as writte
 Rule: When a design dictates a comment's wording, check each claim against the tests that will exist, and recheck
 every dictated comment when a revision removes a test.
 
+### 2026-12-23: Stack reruns overwrite the first run's log, and the E1 rerun re-applies mutants still applied (#650, judge_design round 1, operations)
+Section 3.4 writes every stack run to `e1-<run>.log` / `e2-<run>.log` with `>`, so a rerun on the same slot destroys
+the first run's evidence, while E2-3 asks the tester to report both runs' failure lists and E1-7 to report after a
+second infra failure. E1-1 and E1-7 also keep the mutants applied and say "rerun E1", but T6 starts with the apply
+block, whose helper stops on the existing `.bak` under `bash -eu`. T8 also promised practice-step shots in dark,
+which `step-shots.spec.ts` never writes (practice is light only).
+Rule: Give every rerun its own log name and say exactly which blocks a rerun repeats, and check that each evidence
+file a report must list is really written by the named spec.
+
+### 2026-12-23: The design dictated a link.js line as evidence without opening that line (#729, judge_design round 1, architecture)
+plans/729-design.md section 3 tells the coder to back the helper comment "Next 16.4.5 leaves a modified click to the
+browser before preventDefault" with `link.js:45-59`, `:67`, copied from the research. In the installed
+`next/dist/client/app-dir/link.js` line 67 is the comment of the non-local-URL early return; the local
+`e.preventDefault()` is line 70 and the onNavigate call lines 71-79. The claim is true, the evidence pointer is wrong,
+and the coder's claim list would carry it into the code report or a comment.
+Rule: Before a design dictates a file:line as evidence, open the installed file at that line (grep -n) and check that
+the line is the statement the claim names, even when the research already cites it.
+
+### 2026-12-23: The tester procedure's success lines did not match what its own steps produce (#729, judge_design round 1, operations)
+plans/729-design.md 5 R1 step 2 says the mutant diff of page-link.tsx "shows only the onClick destructure, the two
+handlers and the marker comment", while the same section drops the real file's 8-line comment block on purpose; a run
+of steps 1-2 in a scratch clone shows those 8 removed lines, so a tester who moves on only on named success lines stops
+there. Step 4 asks the tester to confirm that the "did not run" tests are the terminal projects', which the list
+reporter only gives as a count, and the stack rules treat every `<PREFIX> STOP` as a claimed slot, though the script
+also stops on leftovers, a failed preflight listing and an absent postgres image.
+Rule: Run every verify step of a tester procedure once against its own inputs (dry run or a real captured log) and
+check that each success line names exactly what the output shows and that each criterion is readable from the log.
+
+### 2026-12-23: Startup wiring pulled server-only modules into a module an integration test imports; comments cite the ADR commit that comes last (#78, judge_design round 1, architecture)
+Design 4.4 makes `lib/startup-node.ts` import `lib/account/app-files.ts` (which imports `workspace/client.ts`) and
+read `CAPTURE_TIMEOUT_MS` / `ENSURE_TIMEOUT_MS` from `transcript-client.ts` / `client.ts`, all `import "server-only"`.
+The design checked only Next's build (V-build), but `test/integration/startup.int.test.ts:3` imports
+`runStartupAfterMigrate` from `@/lib/startup-node`; under vitest `server-only` resolves to `index.js`, which throws at
+import, so C5 turns the `db` job red. The same design dictates comments in C2 (schema.ts), C3 (deletion.ts), C4
+(transcript-capture.ts) and C5 (deletion-sweep.ts) that cite "ADR-0007 item 6 as amended by #78" and "ADR-0013
+residual 7 as amended by #78", while the amendments land in C6: the #331 lesson again. Its ADR-0013 text also calls the
+late capture "the gap that stays" and ADR-0008 says the record is removed "unless another deletion of the same user is
+running", while F6 (a refusal's DELETE reordered after a sibling's record write) is a second gap the design names in
+4.5 as "stated in the ADRs" but no dictated ADR line states.
+Rule: Before adding an import to an existing module, list every importer of that module (tests included, `rg -l
+'<module>'`) and check each still loads under its runner; keep server-only wiring in a module only Next loads. For
+every commit, a comment that cites an ADR amendment lands in or after the commit that adds it. Every residual named in
+the failure tables appears in the dictated ADR text, or the ADR text does not claim to list the gaps.
+
+### 2026-12-23: The design added server-only imports to a module a test imports, and called a refused rollback harmless (#78, judge_design round 1, operations)
+Design 4.4 makes `lib/startup-node.ts` import `lib/account/app-files.ts`, which pulls in `workspace/client.ts` and
+`transcript-client.ts` (`import "server-only"`). `test/integration/startup.int.test.ts` imports `runStartupAfterMigrate`
+from `@/lib/startup-node` with no `vi.mock("server-only")`; with the marker added the suite fails to load ("This module
+cannot be imported from a Client Component module", measured), so C5 is not green and the file is not in the plan.
+Section 2 also said an older image ignores the new table "harmlessly", while the VPS schema guard (ADR-0014 item 5,
+`scripts/vps/academyvps/guard.py`) refuses any release that lacks a migration the database holds, and a full
+`git revert` would delete 0005, which the append-only CI step refuses. Mutant M1b ("delete the CHECK line") leaves a
+trailing comma in the generated CREATE TABLE, so it fails at migration, not at the named assertion.
+Rule: Before adding an import to a module, grep every test that imports it and check what the new graph loads there;
+state rollback against the project's own deploy tool and CI guards, not against the image alone; apply each SQL mutant
+to the real generated file and read the result before naming where it goes red.
+
+### 2026-12-23: The new startup step can be dropped with nothing going red, and a quiet start logs nothing (#78, judge_design round 2, operations)
+Design 4.4 adds the account deletion sweep to `runStartup` behind a dynamic import and says its wiring is covered "by
+V-build and every CI e2e job (a throw in `register()` stops web)". That catches a throw, not an omission: delete the
+two lines from `runStartup` (or never arm the passes in `deletion-sweep-start.ts`) and every test and CI job stays
+green, because I-st calls only `runStartupAfterMigrate`, the sweep tests call `deletion-sweep.ts` directly, and the
+sweep logs nothing at a start or pass with nothing to do. The operator has the same blind spot: `docker compose logs
+web` cannot tell "sweep running, idle" from "sweep never started". The repo already guards this class: the CI step
+"web swept stale attempts before the outcome recompute" (#342, ci.yml) greps the startup log for each step's line.
+Rule: For a step added to a startup or wiring path that no test calls, give it an unconditional log line and a guard
+that goes red when the call is removed (a CI log check like #342's), and name that removal as a mutant; "a throw stops
+web" covers only a throw.
+
 ### 2026-12-23: R0's stop rule calls a slow host a product bug (#744, judge_design round 1, architecture)
 plans/744-design.md r0-read.sh checks `late["second-press"]` (STOP-PRODUCT late) before `late["control"]`
 (STOP-ENVIRONMENT), and the section 6 table says the same ("control > 8 000 (and no second press over it)"). On a
