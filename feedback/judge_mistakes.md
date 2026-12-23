@@ -1699,3 +1699,19 @@ test user's session cookie, so a failed stub would print the token in the CI job
 I passed round 1 without asking what the wrapped text contains; the tester found it while proving the architecture fix.
 Rule: When a diff puts a caught error's text or `cause` into a message, assertion or log, read what the thrower's
 message holds (for Playwright network calls: the call log with headers) and require only a sanitized first line.
+
+### 2026-12-23: Round 1 prescribed "a detected run/spec mismatch = 0" without generating honest runs to test it on (#632, judge_content round 2, assessment)
+Round 1's assessment fix 1 asked for 0 on a mismatch and fix 2 for comparing "only lines printed by the api binary",
+but named no honest outputs those rules must still accept. The designer bound them to the test count in the spec
+and to `log.*`/`fmt.Fprint*` calls; a three-project Playwright config, a looped `test(...)` and a `slog` healthcheck
+are honest and now score 0. Round 2 had to raise them.
+Rule: A judge fix that turns a mismatch into 0 lists the honest variants it must not catch (tool defaults, other
+print APIs, parametrised forms), runs one of each, and says so in the finding.
+
+### 2026-12-23: Rounds 1-2 tested the 06 count rule only on green runs piped through a non-terminal (#632, judge_content round 3, assessment)
+Round 2 asked for the count rule to accept the three-project init config and loops, and checked it on passing runs.
+Neither round fed it a failed run (which the 1-band names) or a test that prints, and the designer's measurement ran
+without a pty, where the `line` reporter keeps its progress lines. In the learner's terminal they are erased, and a
+`console.log` leaves header lines that break the count; a failed run breaks "N passed". Round 3 had to raise both.
+Rule: When a band names a case (a failed test, no paste), feed that case through every 0 rule above it; measure
+reporter output in a sized pty as well as a pipe before accepting a "measured" claim about what a terminal shows.

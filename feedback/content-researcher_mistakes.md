@@ -144,3 +144,13 @@ the unconditional "после вызова продолжают срабатыв
 explanation say the same. This is the #217 rule on dropped condition sentences again.
 Rule: When a quoted bullet ends with a pointer to an exception ("to X sooner, see Y", "unless", "except"), record the
 exception with the quote and mark it as a condition that the theory and quiz text must keep.
+
+### 2026-12-23: Proposed "only" wording dropped one of the three allowed hosts the same finding listed (#632, judge_content round 1, accuracy)
+
+Research E1 recorded the egress allowlist correctly as exactly `api.anthropic.com`, `registry.npmjs.org` and
+`platform.claude.com` (`policy.ts:3-9`), yet the proposals for 03, 04 and 05 dictated "сеть открыта только до
+registry.npmjs.org (и API модели)". The lesson-author copied it into 03 theory, 04 task, 05 task and 06 theory, and the
+round-1 "one wording" cleanup replaced 03's accurate "двух адресов Anthropic" with it. `platform.claude.com` is not the
+model API: ADR-0002 says the agent CLI refreshes its OAuth token there. So the "only" list is incomplete in four lessons.
+Rule: A proposed sentence that says "only" or "exactly" is checked against the finding's own enumeration before it goes
+into the proposal: count the members named in the sentence against the rows of the source list.
