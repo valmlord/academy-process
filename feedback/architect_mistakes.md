@@ -9436,6 +9436,32 @@ the only failure the re-read can actually catch (`readyState` not OPEN).
 Rule: For every red build a design names, trace it through the test's own arrange (cookies, held routes) to the first
 observable it changes, and give each read a message that names the event that read detects.
 
+### 2026-12-23: Stacked PR designed without its merge procedure (#718, judge_design, operations)
+The #718 design stacks the PR on #725's branch but never says how it reaches main. The repo has
+delete_branch_on_merge false, so after #725 squash-merges GitHub does not retarget the #718 PR: merged as is, the fix
+lands on the dead fix/569-press-expiry-report branch and "Closes #718" does nothing (keywords act on the default branch
+only). Merging origin/main into the branch after the squash conflicts in environment-panel.tsx and
+press-expiry-report.test.tsx (checked in a scratch clone); rebase --onto origin/main with the old #725 head is clean.
+Rule: A design that stacks a PR states the merge order, the retarget to main, the exact update command after the base
+squash-merges, and that the stacked PR is never merged while its base is not main.
+
+### 2026-12-23: Merge path written for an open base that had already merged (#718, judge_design round 2, operations)
+Round 2 of the #718 design (written 15:18 UTC) keeps the PR stacked on #725 and opens it with base
+fix/569-press-expiry-report, but #725 squash-merged at 15:16 UTC (49ea063 on main). Step 1 then opens a PR on a dead
+branch with a "do not merge until #725 is merged" line that is already false, and defers to Stepan a retarget and
+rebase that this session can do before the first push (none of the five touched files differ between 3389ddb and
+origin/main, so `git rebase --onto origin/main 3389ddb` is clean).
+Rule: Before writing or revising a merge path, read the base PR's live state (`gh pr view <n> --json state,mergeCommit`)
+and design for the state found, not the one the brief describes.
+
+### 2026-12-23: #718 merge path written for a base PR that had already merged
+Round 2 of #718 added a merge path (open the PR on fix/569-press-expiry-report, retarget after #725 merges), but
+#725 squash-merged at 15:16Z, two minutes before the design was saved (49ea063 on main). The header ("stacked on
+#725"), section 9 step 1 and the section 5 row "the coder commits on top of 3389ddb and does not rebase" then
+describe a state that no longer exists and would send the PR to a dead base.
+Rule: Right before finalizing a design for a stacked branch, run `gh pr view <base PR> --json state` and write the
+merge path for the state it prints; if the base already merged, move the branch onto origin/main before any commit.
+
 ### 2026-12-23: Tester plan built web in the shared worktree, had no source for the PID it stops, and cleaned up only on a full run (#714, judge_design round 1, operations)
 Design 5.1 runs `pnpm turbo run typecheck --filter=@academy/web` in WT. `@academy/web#typecheck` depends on web's own
 `build` (turbo.json), so it runs `next build` and leaves apps/web/.next, next-env.d.ts and a .turbo cache in the shared
