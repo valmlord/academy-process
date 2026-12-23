@@ -3091,3 +3091,11 @@ Rule: for a timing flake, before judge_design the researcher replays the failing
 row by row) and the design names the one event that loses the asserted state; a red control must force that event,
 not the conditions around it. When the evidence cannot isolate it, the design says so and states the fix's argument
 without the mechanism.
+
+### 2026-12-23: A shell-less security judge was asked to confirm a commit's scope from `git show` (#673, judge_code round 3, security)
+The round-3 brief asked judge-security to "confirm that bd20934 changes nothing but that comment" with `git show bd20934`
+and `git diff 72be80d bd20934`. The role has Read, Write, Edit, Glob and Grep only, and git objects are compressed, so
+the judge could read the final tree but not the commit's file list or hunks, and could not certify the scope the brief
+asked about. The 2026-12-04 #273 entry already says to save per-commit material under plans/ for a judge without a shell.
+Rule: when a judge brief asks about a commit's scope, save `git show --stat <sha>`, `git show <sha>` and
+`git diff --stat <base> <head>` under plans/ and name the files in the brief.

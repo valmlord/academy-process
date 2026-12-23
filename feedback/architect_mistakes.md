@@ -3,6 +3,17 @@
 Methodology lessons for designing. Seeded with design-discipline lessons; append new
 project-specific ones as they are found.
 
+### 2026-12-23: Settle dropped the attach wait its cited precedent has, and a red proof's expected failure point skipped an earlier assert (#673, judge_design round 1, architecture)
+plans/673-design.md section 1 runs `waitUntilRunnable` then `settle()` and drops the old `waitForShell`. The run button
+and the running text already show in `connecting` (lib/terminal/state.ts:76-91, status-view.ts:95-113), and a new
+shell's `attached` frame sends `readAgentKeyStatus` (lib/terminal/machine.ts:1073); a slow attach or a reconnect's
+`openTerminal` (two strings, passes the argument check) can then be the first armed action. Section 9 R3 removes only
+`arm()` but expects the red at the status line; the test asserts `handled()` is 1 first, so R3 fails there after 15 s.
+T1's `pnpm --filter @academy/web typecheck` skips turbo's `^build`, and the worktree has no packages/db/dist or
+packages/lesson-schema/dist, so it cannot exit 0 as written.
+Rule: A settle borrowed from a precedent copies every wait of it, and each red proof's expected failure is walked
+through every assertion that runs before the one it names.
+
 ### 2026-12-23: ADR-0006 block reasoned "no rendered file changed, so no other AC can differ" for a server-side fix of a 401 path (#649, judge_design round 1, architecture)
 plans/649-design.md section 6 answered AC117 (a) and said every other AC of the lesson pages "cannot differ because no
 rendered file changed". The fix changes what every lesson server action answers for a revoked cookie (alert instead of a
@@ -9163,3 +9174,53 @@ fails on `JSON.parse("")` with `T32 FAIL guard base` (no `: compose config faile
 correct change.
 Rule: Every literal placed into an unquoted heredoc is read once for each `$`, backquote and backslash, or the stub is
 generated with a quoted heredoc and the run-time values are passed another way.
+
+### 2026-12-23: Section 9 claim used a per-issue name, typecheck without built packages, R3 failing at the wrong line (#673, judge_design round 1, operations)
+T0 claims `stack-claim-673-t31`, but every other session locks the slot with `stack-claim-<run>` (649-notes,
+608-notes, stack-collision-2026-12-23.md), so the mkdir always succeeds and excludes nobody; it also runs the mkdir
+in the same block as the busy checks. T1 runs `pnpm --filter @academy/web typecheck`, which bypasses turbo's
+`^build`, in a worktree where packages/db and packages/lesson-schema have no dist/, so tsc cannot resolve
+`@academy/db` types. R3 removes `arm()` but keeps `expect.poll(handled).toBe(1)` ahead of the status-line assertion,
+so it fails on the handled poll, while T3 tells the tester to confirm a status-line failure.
+Rule: A tester procedure uses the shared slot-claim name, builds what `pnpm --filter` skips, and states each red
+proof's failing assertion by walking the instrumented body's assertions in order.
+
+### 2026-12-23: Red proofs read from output Playwright never writes, and a pkill that kills the run's own wrapper (#673)
+Rev 2 of plans/673-design.md section 9 runs R3 and R1 as `test.fail()` copies and tells the tester to confirm the
+failing assertion "in the log or in apps/web/test-results/". Playwright 1.64.1 prints errors only for unexpected
+outcomes (runner/index.js:1258, 1320) and keeps traces and failure screenshots only when status differs from
+expectedStatus (index.js:500, 578; workerProcessEntry.js:1152), so an expected failure leaves no message anywhere and
+R3/R1 pass on any failure. The collision line `pkill -TERM -f 'isolated-stack.sh t31 --e2e'` also matches the Bash
+tool's background wrapper (`zsh -c ... eval 'cd ... && bash .../isolated-stack.sh t31 --e2e > log ...'`); a scratch
+simulation showed the wrapper dies and `stack-exit=` is never written, so "wait for stack-exit=" never ends.
+Rule: A red proof asserts its own failure site inside a passing test (catch the expected error and match its
+message), and a stop command targets a recorded PID, never a pattern that also appears in a wrapper's argv.
+
+### 2026-12-23: Red-proof copies defined as "the body minus X", keeping asserts that cannot hold there (#673, judge_design round 3, architecture)
+Rev 3 section 9 defines R3 as "the body with three things removed" and R1 as "the full body" with only the status-line
+assert replaced by a catch. Section 1's body continues after that assert with `shownTextValues` equal to
+`[checkMaintenanceStatus]`, the run button not aria-disabled and a size sweep labelled summary 8. In R1 the recorder
+holds `[checkRunnerErrorStatus]`; in R3 it holds the running text and the button is disabled while the granted run
+goes. Read literally, both copies go red on a correct product, so the tally and the C2 run are red for no product
+reason.
+Rule: When a proof copy is derived from a test body, list what is kept as well as what is removed, and walk every
+kept assert against the state the copy produces.
+
+### 2026-12-23: Proof readout expected one log line to carry a multi-line Playwright message (#673)
+Rev 3 section 9 logs `"673-PROOF R3 " + message` and reads it with a plain `grep -E '673-PROOF (R1|R3|tally)'`,
+expecting that line to name the received text. A toHaveText message is multi-line: "expect(locator).toHaveText(expected)
+failed" first, Expected/Received three and four lines down (run 51283491785, e2e job log lines 2047-2051). The grep
+prints only the first line, so a correct run cannot meet the written expectation.
+Rule: A log marker meant to be grepped is a single line (JSON.stringify the message); check the readout against a real
+log of the same reporter before writing the expectation.
+
+### 2026-12-23: The named stub errors are never printed, because the handled poll fails first (#673, judge_code round 1, architecture)
+Design sections 1 and 9 order the asserts as `expect.poll(handled).toBe(1)`, then `errors` equal to `[]`, "each with its
+own message", and section 6 rows 2-4 give "StartStubError names the body" as the mitigation. On every failure path the
+stub records a StartStubError and aborts, so `handled` stays 0. The poll then times out after ACTION_TIMEOUT_MS with
+"Expected: 1, Received: 0", and the `errors` assert on the next line never runs. A fetch timeout has the same 15 s
+budget as the poll, and the poll started first, so that case is masked too. No failure output ever carries a
+StartStubError text, and the class, its three messages and the cause wrap only matter if one is printed.
+Rule: When a design gives a named error as a failure's mitigation, walk each failure path to the first assert that
+goes red and check that this assert's output carries the error. A wait for the success counter comes after the error
+check, or waits on success or error, with a timeout longer than every budget it can wait behind.
