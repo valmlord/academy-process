@@ -525,3 +525,23 @@ shipped kinds"; "the first two" now sits right after "replaces the second reason
 reasons or the first two facts.
 Rule: Apply every New text verbatim; any word you change, however small, is named in the hand-off with its reason, or
 not made.
+
+### 2026-12-23: Release claims written against a main that had moved (#719/#724, judge_ux round 1, usability)
+The A-items were applied as judged, but #718 (fe914e9, "count the status text gap from the alert's set time") merged
+to origin/main at 20:51, after judge_design passed and before the author phase. The notes now tell dev that the gap
+clause of AC117, AC120, AC123 and AC125 "is expected to fail in the re-set case until #718", that the app "counts the
+gap from the event's dispatch" (ia.md FU39 item 1), lists #718 as open (ia.md FU39 "Open after it",
+lesson-environment.md :534, :871), and cites environment-panel.tsx lines (:345-350, :410) that #718 moved. A tester
+on main would read a passing check as an expected failure.
+Rule: Before writing "until #N", "in the app since #N" or a code line reference, `git fetch` and check each named
+issue's state and each cited line on the current origin/main; a claim the fetch contradicts goes back to the
+orchestrator, not into the notes.
+
+### 2026-12-23: New states left out of the R6 "drawn only in" list of Accessibility notes (#734, judge_ux round 1, consistency)
+The nine `#state-key-*` states were added to the States table, the Prototype paragraph and line 69, but the R6
+bullet of the lesson acceptance Accessibility notes (acceptance.md:1794-1799) still says the history is drawn only
+in the `history-*` and `checks-weak` states and a quiz row only in `#state-quiz`, `#state-quiz-*` and the two
+history quiz states. Seven key states draw the history and `#state-key-long-title` draws the quiz row
+`analysis-quiz`, and the bullet names no "before #613 no key block" boundary, unlike #36, #37, #39 and #40.
+Rule: For new states, grep every "only ... states" and "drawn only in" sentence of the page notes (the R6 bullet
+first) and add the new states or the new release boundary there.
