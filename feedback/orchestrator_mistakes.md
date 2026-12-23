@@ -3178,3 +3178,14 @@ Rule: in the first architect brief for an e2e test, ask (1) that every dictated 
 read can observe under the test's own arrange, (2) that every grep pattern over a Playwright log is derived from the
 reporter code and checked against a real earlier log of the same spec, and (3) that each precondition guard is checked
 against the worktree's actual state, not the main checkout's.
+
+### 2026-12-23: Five design rounds on a local collision-kill procedure for a test-only e2e task (#715)
+The guards themselves passed security in every round, but judge_design needed five rounds (1/3, 1/3, 1/3, 2/3,
+3/3) because my first architect brief asked for a full local e2e on t31/t32 as the proof and the judges then required
+shared-machine safety for it: a slot claim, then a process-group kill, then a kill of turbo's per-task groups, then a pid
+identity check, each round finding a new way the kill could hit another session. Stepan ended it with "Drop it": no
+local kill, a local collision just fails the run, CI is the e2e gate. The local run then still found a real product gap
+(#750), so the run was worth having; the kill machinery was not.
+Rule: in the first architect brief of a test-only e2e task, name CI (job e2e, fixture_checks) as the e2e done gate and
+the local isolated-stack run as evidence that never signals any process: check the slot is free, start, wait for exit,
+and on a collision report the run void. Never ask for a collision kill.
