@@ -3,6 +3,30 @@
 Methodology lessons for designing. Seeded with design-discipline lessons; append new
 project-specific ones as they are found.
 
+### 2026-12-23: The fallback for a lost race on main was one clause that does not say what is reverted (#204, judge_design round 1, operations)
+F5 says "fallback is reverting to the default sysctl step (one commit)". Restoring only the CI step leaves the README
+("CI installs the same file ... its netlink guard fails the e2e job") and the rule header ("CI installs this file")
+false; a `git revert` of the whole PR also deletes the README removal command that learners who installed the rule
+need. Nothing said what a guard red with `veth*` lines on main means (not a flake) or who reopens the issue.
+Rule: A fallback names the exact files and lines it changes, which documentation it keeps, its trigger, and that the
+issue is reopened with the run id.
+
+### 2026-12-23: The host sysctl note lists VPN interfaces losing IPv6 but not that IPv6 can then bypass the VPN (#204 second run, judge_design round 1, security)
+The README note of plans/204-design.md 2.1 says VPN interfaces created while `net.ipv6.conf.default.disable_ipv6=1`
+is on get no IPv6, and stops there. The machine's own network card keeps IPv6 (the note says so), so a full-tunnel VPN
+that connects meanwhile cannot put its IPv6 address or `::/0` route on its interface, and depending on the client
+either fails to connect or sends IPv6 traffic around the tunnel. A learner reads "no IPv6 on the VPN" as harmless.
+Rule: When advice for a learner's host has a side effect on another tool, state the consequence a user would care
+about (traffic leaving outside a VPN, a service failing to start), not only the mechanism.
+
+### 2026-12-23: CI pass criterion floor of 332 link lines fails green main runs (#204 second run, judge_design round 1, operations)
+Design 5.2 requires the netlink guard line to print `<N> floor-ok` with N >= 332, "half of the lowest of four green
+main runs (663)". Those four runs were an old sample. Run with the design's own 5.2 commands on the eight latest green
+CI runs (2026-12-22): 314 (main 988dcff, run 51149531133), 304, 303, 265 and 668-714. Half of the recent green runs,
+main included, print floor-FAIL, so a correct restore can be judged red and the tester is told to stop and report.
+Rule: A numeric pass bound over CI output is checked against the latest green runs of the target branch (at least
+five, PR and push), not a sample copied from an earlier design, and has a margin below their minimum.
+
 ### Missed a deploy/packaging requirement
 
 Designed a new module without accounting for how it gets packaged/imported/installed in the
@@ -8678,3 +8702,31 @@ writes every chunk. The green main run 51084809423 (4b4351d) has 60 `scanned ...
 `pnpm test:e2e` step log. So the PR evidence the design gave up on is in the CI log.
 Rule: A claim about what a tool prints in CI is checked in the installed tool's source or in a real CI job log
 (`gh run view <id> --log | grep`) before it goes in a design, never read off the config.
+
+### 2026-12-22: A file swap/restore procedure whose guards print but do not stop (#492, judge_design round 1, security)
+Design 5.3 saved machine.ts to `$SCRATCH/492-machine.fixed.ts` with `cp -n`, then overwrote it with the base. Its guards
+(`test ! -e ... && echo SAVE-OK`, `cmp ... && echo SAVED`) only print: run as one block, a stale copy from an earlier run
+or an unset `$SCRATCH` (`cp` to `/492-machine.fixed.ts` fails) still lets `git show >| "$F"` run, and the restore puts the
+stale copy (or nothing) back. Measured in a scratch repo: the fix was replaced by the stale file and `RESTORED-OK` was
+printed. The design's own mutation step reuses the same save path, so its guard trips on the second use by construction.
+Rule: A procedure that overwrites an uncommitted file aborts on a failed guard (`set -eu`, `: "${SCRATCH:?}"`, `|| exit 1`
+before the overwrite), uses a fresh save path per swap, and is run once in a scratch repo with a stale copy and an unset
+variable before it goes in the design.
+
+### 2026-12-22: The red-run swap overwrote the fix after its own save guard failed (#492, judge_design round 1, operations)
+Design 5.3 wrote "no SAVE-OK: stop" and "no SAVED" as comments, but every line ran unconditionally, so the `git show`
+swap ran anyway. Simulated in zsh: with SCRATCH empty the uncommitted fix was replaced by base and nothing restored it;
+with a stale copy from an earlier run the restore printed `restored=1` and `RESTORED-OK` over the older content. The
+mutation step then reused "the same guarded steps", whose guard stops by design once the copy exists, and the green
+rerun reused 492-green-1.log, which `tee` truncates (noclobber does not cover tee) before the counts are compared.
+Rule: A destructive step in a tester block runs only through `&&` from the check that makes it safe (or `set -e` with
+`${SCRATCH:?}`), each run writes its own log and save file name, and the block is simulated once with the guard failing.
+
+### 2026-12-22: A new code comment cites a spec row for more than the row says (#492, judge_design round 1, architecture)
+Comment C2 says "checks.md B30 counts the attach read as a re-read". B30 names only the read after a 409 attach (B5-B7)
+and the read after a held reconnect (B13). The attach read after a `started` answer (B4), the one BL9k tests on a page
+with a known baseline, is named by B29 ("the read after a start answer"), and B29 applies only after B28. Section 2a
+quoted B30 precisely; the comment shortened it into a claim the row does not make, so a reader who checks B30 finds the
+justification missing for the very case the scope decision adds.
+Rule: A comment that cites a spec row says only what that row says; when the rule rests on several rows, name each row
+with the case it covers, and check the comment against the row text, not against the design's own summary of it.

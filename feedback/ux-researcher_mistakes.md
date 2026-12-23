@@ -2784,6 +2784,101 @@ composition comment that lists the parts of `.quiz-intro`. Dev would then read t
 Rule: When a design adds or moves an element, grep every DOM-order list, markup block and layout comment of that
 container (`rg -n '<container class>|in DOM order'`) and put each hit in the file list.
 
+### 2026-12-22: #134 argued "Проверки завершены" is not false by one sense of "проверка" while the same line uses the other (#134, judge_design round 1, usability)
+D1 kept "Проверки завершены" beside an open quiz because "the check bar's own word "проверка" is a run". ia.md:52-53
+give "проверка" both senses, and the status line shown in that very state uses the check sense in the plural
+("Пройдено: 0 из 2. Закрытых проверок: 1", ia.md:105), so the learner reads "the checks are done" next to a count that
+shows one open, under a tab "Проверки" that lists the quiz row open. C1 also carried checks.md's "the results are the
+only next step" into the case where the quiz is the next step, and C7 left FU8's "would be false" beside "keeps" it.
+Rule: Before arguing that a string is true, read it with every vocabulary sense of its words and against every other
+string rendered in the same state; a pointer that applies old sentences to a new case re-reads each sentence's
+"because" for that case.
+
+### 2026-12-22: #134 sweep grepped "nothing to run" but not "nothing-to-run", and rewrote S12's gloss without a passed quiz (#134, judge_design round 1, consistency)
+The sweep pattern `[Nn]othing (left )?to run` misses the hyphenated form. Because of that it missed ia.md:267-268 (R2: "the
+one exception: the check bar status line in the nothing-to-run state (S3, ...)"), the twin of the register row C4 changed.
+It also left unlisted hits of its own `6 or 5|5 or 6` pattern (lesson acceptance :141, :1045, :1244, :2144; progress.md
+:348, :451). C1 rewrote S12's gloss ("every passed counted check spends tokens ... any other counted check is closed or is
+a quiz") but still left out every S12 lesson whose quiz is passed. That is the usual S12: a quiz is counted, does not spend
+tokens and never joins a run (`shipped-kinds.ts`), so the build's `isNothingToRun` covers it. The same paragraph says
+"every check it can run is closed" right after defining the case as "closed or passed and spending tokens". C2/C3 bring
+in "a lesson that is not `ready`", but ia.md:47 says new text uses "visible lesson" and a lesson that is not visible
+does not exist for the learner. The same "Попытка A" row also stays unqualified in quiz.md:280 and ia.md:112.
+C17 phrases its README exception as a general class ("a suffix whose separator is a space keeps `.sr-only`"), which
+contradicts README:476's `<span class="sr-only-inline"> </span>` join.
+Rule: Build the sweep pattern from every spelling of each changed term (spaces, hyphens, word order, "S3 or S12" / "S3;
+S12"), and give every hit a disposition. Test each rewritten definition against the build's predicate, case by kind. Before
+using a qualifier like "`ready` lesson", read its vocabulary row. Word an exception as the one instance, not as a class.
+
+### 2026-12-23: #134 revision 2 sweep was line-based, so a reason string broken across lines was never listed (#134, judge_design round 2, usability)
+The sweep ran `rg -n 'Проверки завершены|...'` one line at a time. `checks.md:314-315` breaks the string ("Проверки" /
+"завершены") and says "Проверить" after an end text is `aria-disabled` with "Проверки завершены" when nothing is left to
+run. That is exactly the state after the run that closes the last run check while the quiz is open, where C1 says the
+quiz-open reason applies. The line is in neither the sweep table nor C1's pointer parenthesis (B2, B10, B29, B31, B35,
+"Live regions", F13 error and empty states), so a reader of "Check bar status line" gets the old reason.
+Rule: Run every string sweep also with a multiline pattern (`rg -U 'Проверки\s*\n\s*завершены'`), because prose wraps
+inside quoted UI strings, and list each wrapped hit in the sweep and in any pointer that enumerates places.
+
+### 2026-12-23: #134 revision 2 reworded a phrase that another file quotes verbatim (#134, judge_design round 2, consistency)
+C9 rewrites `ia.md:243` from "never acts later while the lesson's checks and the shipped kinds stay as they are" to
+"never enable "Проверить" later ...", and C20 does the same at lesson acceptance :1541-1542. `checks.md:719-721` quotes
+the old words in quotation marks as "R1's own sense of the reason", and it is in neither the change list nor the sweep,
+so after the edit it quotes a sentence R1 no longer has. The same revision also brought in "run check" (C1's S12 item,
+its F14.4 sentence, D2), a term defined nowhere in `design/`, in the very sentence a round-1 finding asked to make exact.
+Rule: Before rewording a sentence, grep `design/` for its distinctive words in quotation marks; keep the wording or
+list each quoting line. Use only terms `design/` already defines, or define the new one where it first appears.
+
+### 2026-12-23: A focus definition keyed on the status word, and a reduced-motion reason the words do not give (#472, judge_design round 1, accessibility)
+R1b defined "a newer result with no raw error" as "any word but "Сбой проверки, попытка не засчитана"". A passed
+command check whose newer result is a runner error shows "Пройдено" with the sticky-pass note and keeps
+"Подробности" (`check-row-view.ts` panelItems, checks.md:166), so B9/B14/B17/B31 read through R1b would remove the
+button and move focus that the app leaves on it. I3 said the word next to `running` and `running-still` tells the
+live run from the snapshot, but both carry "Идёт проверка" (progress.md A72-6, A72-8; the tab's ", идёт проверка").
+Rule: Define a focus case by the data the app tests (result status and raw error), never by the status word, and
+check every "the word tells them apart" claim against the actual copy of both places.
+
+### 2026-12-23: "Until X" rules that hold on one path only (#472, judge_design round 1, usability)
+O3 said a row left in "Идёт" keeps the word with its time stopped "until a read or a reconnect shows the run's
+end". It also changes when the page follows another run (B7, B8: `machine.ts` #follow clears the rows for a new
+id), the very path the same plan's R4 relies on, and its time runs again when the page follows the same run again
+(rows-state.ts, the plan's own O2). R1a and AC25 said a newer runner error keeps "Подробности" and focus on it, but
+on the usual path (a followed run) the button unmounts at the queued event (`check-row-view.ts` queued/running
+panel is the counter only) and focus goes to the row button; only a read that brings the newer result directly
+keeps it. R2 said the rows keep their words "until the run's first event" while the attach read (#takeRun) and
+B31's read that finds a run going can change them first.
+Rule: For every "until", "keeps" or "stays" sentence, list each machine transition that touches the thing (clear,
+follow, takeRun, endRun, unmount) and either name it in the sentence or scope the sentence to the paths it holds on;
+cross-check against the plan's other items.
+
+### 2026-12-23: Copied the app's grid floor into proto.css without the wrap it depends on (#472)
+The design moved `.check-row-trigger` to `minmax(7rem, 1fr)` "as the app" and gave the app's reason (with `1fr`
+a long status word narrows the title to a letter per line). That effect and the fix both rest on the title's
+`wrap-anywhere` (`check-rows.tsx:115`), which `.check-row-title` in `proto.css` does not have. With a fixed 7rem
+floor and no wrap, a title word wider than 7rem (".claude/settings.json" in the lesson prototype) overflows into
+the status column, and the new comment describes a prototype behaviour that cannot happen. The same rule also
+gives the history rows (`.history-plain`) the floor, which the design did not mention.
+Rule: When a design copies one app value into proto.css, copy every app property that value relies on (and name
+every selector the rule shares), then read the stated reason against the prototype's own CSS.
+
+### 2026-12-23: "Exactly" over a condition the app does not test, and a walk table that read a reason as a builder (#472, judge_design round 2, usability)
+R4 defined the empty text as showing "exactly while the page holds no row of a run it follows" and the read's
+data. The app tests any run row (`check-rows.tsx:47-50`, `attemptChecks.length === 0`), and before the bar mounts
+the rows come from the load's running attempt with no run followed (`initial-view.ts:17`), the very case the same
+plan's O1 describes; so for a lesson's first run R4 says the text shows where the app hides it. The walk table also
+kept acc:2922 ("its reason and re-set are #458's, FU38") and ia.md:378's "In the app: FU38 (#458)" as "builder
+names" while C3 says #560 and #499 built the reason, so both now contradict C3a and C3d.
+Rule: A definition that says "exactly" copies the app's condition term by term and is read against every other
+item of the same plan; a line kept in a walk table is re-read for each claim it makes, not only the one the item fixes.
+
+### 2026-12-23: Repeated an app comment's width measure as a design fact without measuring it (#472, judge_design round 2, accessibility)
+P1c wrote into README that 7rem "still leaves the longest status word room on the practice step at 320px",
+citing the app's comment (check-rows.tsx:106-110, "needs about 52"). The longest word is "запускалась" in "Не
+запускалась": 83.7px at text-sm in system-ui, measured in lesson-practice/prototype.html at 320px with P1a and
+P1b applied. The row's content box is 220px, so 20 + 12 + 112 + 12 = 156 leaves 64px, and the word runs about
+20px into the row's padding and 3px past the list border. The app has the same geometry and font stack.
+Rule: A width or fit claim about 320px is measured in the prototype (with the edit applied) for the longest
+value the element can hold, never copied from a code comment.
+
 ### 2026-12-23: #488 wrote the NV2 exception in the gate's terms and covered a traversal the gate never sees (#488, judge_design round 1, usability)
 E1 starts the hold at "a client navigation ... (a link navigation, a traversal, a router push or replace)" and ends it
 "until the new page commits". ia.md has no "commit" (the next sentence of the same cell says "arrival frame"), and v1
