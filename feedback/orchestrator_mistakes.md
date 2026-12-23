@@ -3071,3 +3071,14 @@ so a fixed "t31 first" in a tester brief would have stopped on BUSY.
 Rule: before a brief asks a role to run something, check the role's tools list; shell evidence for a design is run by
 me (or the tester) and recorded in the design. Assign the isolated run name after looking at `docker ps -a` for
 both academy-t31 and academy-t32, not from the design's default.
+
+### 2026-12-23: I cited flake issues from memory, and parallel judges mutated one shared worktree (#640)
+My tester decision said the unrelated e2e failures were "being worked on in #687-#689". judge-operations checked:
+#687 and #689 were already closed by #702 (on main after the base), #688 is a content PR, and S-back-stale, M2 and Q3
+had no issue at all. The text was headed for the PR body. In the same code round the architecture judge ran a mutation
+check by editing status-line.ts in the worktree while the operations judge ran vitest there; the runs happened not to
+overlap, but either verdict could have been measured on a mutated file.
+Rule: before naming an issue as the owner of a failure, `gh issue view` it and quote its state and title; an unfiled
+failure is called unfiled. In a judge brief that allows mutation, require the mutation in a copy (`git worktree add`
+under the scratchpad or a temp copy of the file loaded by path), never in the shared worktree, and say so to every
+judge of the round.

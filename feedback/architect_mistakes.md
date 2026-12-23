@@ -9070,3 +9070,14 @@ stack; C9 with a foreign owner removes the claim and prints RELEASED. The archit
 checked under `bash -c`/`zsh -c`, not in the shell the tester actually gets.
 Rule: A dictated tester block that must stop on failure runs as `bash -eu <<'EOF' ... EOF` (or chains every guard
 with `|| exit 1`), and its fail-closed path is executed once in the Bash tool itself before the design is handed on.
+
+### 2026-12-23: Stack-run pass criteria and guards not read against the script's real log and every stop path (#640, judge_design round 1, operations)
+Rev 1's R1 pass says "no `FAIL` line" and "no `failed`", but isolated-stack.sh always prints the red runs' probe
+lines (`NP S1 FAIL ... REACHABLE`) and `<PREFIX> OK red <name>: failed as expected`, so the criterion cannot hold
+on a correct run. B6 guards that the fix is in the tree, but B5 has no guard that the base is, so the red proof
+depends on the tester's ordering. C9 releases the shared claim only after R1, so every stop after a clean R0 leaves
+t31 claimed for other sessions, and C9 checks for leftover containers after the release instead of before it. The
+5 GiB disk floor is checked once in C0, not before R1. B1's language check runs `git diff`, which skips the new
+untracked spec.
+Rule: Read every pass criterion against a real log of the named script, give each launch block a guard for the tree
+it needs, release the claim after the last clean teardown on every stop path, and recheck the disk before each launch.
