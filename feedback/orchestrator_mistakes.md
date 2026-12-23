@@ -3247,3 +3247,12 @@ line the script can end with (RESULT OK, RESULT FAIL failed=0 with and without m
 one action for each, and copy it from the last task that passed rather than having the architect write it. Run R0
 on the real build before judge_design when a test's observable is unmeasured on the real product, so an F3-type
 failure costs a design edit, not a pipeline that cannot go back.
+
+### 2026-12-23: A parallel DESIGN PR took the flow id this task had claimed, found only at commit time (#734)
+#734 claimed F39 from the ia.md registry at architect time. While its judges ran, #742 merged with its own F39
+(dashboard mentor remarks), and #740 rewrote nearby lesson acceptance lines. I saw it only when I fetched main
+before the second judge_ux round: the rebase conflicted in the registry and the R6 bullet, the validator then
+failed on a flow declared twice, and the flow had to be renumbered to F40 in 68 places before round 2.
+Rule: in a DESIGN task, `git fetch` and compare `origin/main` against the branch base before every judge round,
+and look at the ia.md registry "next free" line on main. With several design sessions running in parallel,
+rebase as soon as main moves under design/, so a renumber or a conflict is fixed before a round, not after.
