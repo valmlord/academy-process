@@ -789,3 +789,12 @@ dictated a bare `route.fetch()` and the existing `countCheckStateReads` has the 
 worker user's already running workspace.
 Rule: A route that passes requests on with route.fetch sets `timeout` to the budget of the slowest request it can
 see (or 0 under a test timeout); never inherit the 30 s default for a path that carries a workspace start.
+
+### 2026-12-23: An unquoted `<pid> <start>` pair made a test guard unable to fail (#653)
+stack-claim.test.sh passed `kill_child $pair` and `child_gone $pair` with `pair="<pid> <start>"`. The start time holds
+spaces, so the function saw only its first word: `child_gone` always answered "gone" and T11's kill never killed. A
+`# shellcheck disable=SC2086` line above each call hid it, and the suite was 14/14 green. The tester caught it because
+mutation M8 did not turn T13 red.
+Rule: never pass a multi-word value through word splitting into positional arguments; split it explicitly
+(`"${pair%% *}" "${pair#* }"`). A new SC2086 disable needs a comment saying why the split is wanted, and the guard it
+sits in must be shown red by a mutation before the hand-back.
