@@ -1794,3 +1794,9 @@ Rule: Before a note names a tool for another role, read that role's `tools:` fro
 My round-3 finding (2) took for granted that the Bash tool kills a call at its timeout, and rev 4 built its kill rows
 on that. One call with a 3 s timeout showed the tool moves it to the background and the script runs to its end.
 Rule: Before a finding states what a tool does at a limit, push one call past that limit and read the tool's answer.
+
+### 2026-12-23: Rounds 1-2 passed the 9.5/9.7 shot evidence without taking one shot (#723, judge_design round 3, operations)
+Rounds 1 and 2 checked the shot paths, names and counts of plans/723-design.md 9.5 and 9.7, but never opened a shot.
+One run of the 9.7 loop showed the full-page shots end at the first check row: the lesson pane scrolls inside a
+viewport-high layout, so the history the shots are meant to show is not in them.
+Rule: When a procedure's evidence is a screenshot, produce one and look at it before passing the step.
