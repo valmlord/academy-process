@@ -596,3 +596,14 @@ replies to the no-result call only with exit 1 (and task.md:183 says so). A wrap
 `if message is None and code != 0:`, which crashes with AttributeError on exit 0 and no result, passed role-call 3 of 3 runs.
 Rule: When a learner-visible contract row (brief, task, theory) gains a case, the grader exercises that case in the same
 change, the task text describing the check is updated, and a wrapper that ignores the new case is run and must fail.
+
+### 2026-12-23: Mock B Q7 kept a docs-backed distractor and Q18 gained a stem clause that gives the key away (#575, judge_content round 1, assessment)
+Q7 option c (defer all 38 tools, add tool search) lost its false "400" reason, and the only reason left is "names do not
+change". The Tool search page says "Claude's ability to pick the right tool degrades once you exceed 30-50 available
+tools ... selection accuracy stays high", and the stem has 38 tools and wrong picks, so c is defensible in an exact-set
+Select TWO. Q18's stem now says "none of those responses has a `note` key" next to "reads the values by position": key b
+restates that clause, a is eliminated by `date`/`total` being present and c by "some receipts", so the item is solved
+by reading, not by knowing that Claude can skip an optional property.
+Rule: When a fix removes a distractor's false reason, re-read every source page of the feature the distractor names for
+a sentence that supports it under the stem's numbers. When a stem fact is added to make the key true, check that the key
+is not that fact restated and that no other option falls to the stem alone.
