@@ -9640,3 +9640,12 @@ a held navigation away from /. Rev 6 then dropped BB, leaving one held Back (BA)
 Backs" and the bare "#658" (case B now a follow-up) went into the code as written (dashboard.spec.ts:581-583).
 Rule: When a design dictates a comment's wording, check each claim against the tests that will exist, and recheck
 every dictated comment when a revision removes a test.
+
+### 2026-12-23: Stack reruns overwrite the first run's log, and the E1 rerun re-applies mutants still applied (#650, judge_design round 1, operations)
+Section 3.4 writes every stack run to `e1-<run>.log` / `e2-<run>.log` with `>`, so a rerun on the same slot destroys
+the first run's evidence, while E2-3 asks the tester to report both runs' failure lists and E1-7 to report after a
+second infra failure. E1-1 and E1-7 also keep the mutants applied and say "rerun E1", but T6 starts with the apply
+block, whose helper stops on the existing `.bak` under `bash -eu`. T8 also promised practice-step shots in dark,
+which `step-shots.spec.ts` never writes (practice is light only).
+Rule: Give every rerun its own log name and say exactly which blocks a rerun repeats, and check that each evidence
+file a report must list is really written by the named spec.
