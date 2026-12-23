@@ -3071,3 +3071,11 @@ so a fixed "t31 first" in a tester brief would have stopped on BUSY.
 Rule: before a brief asks a role to run something, check the role's tools list; shell evidence for a design is run by
 me (or the tester) and recorded in the design. Assign the isolated run name after looking at `docker ps -a` for
 both academy-t31 and academy-t32, not from the design's default.
+
+### 2026-12-23: The #669 plan changed the agent share and left ADR-0002's formula sentence out (#669, judge_code round 1)
+ADR-0002 item 12 as amended by #39 (docs/adr/0002-workspace-runtime.md:1071) says "`<share>` is a third of the
+check's `timeoutSec`, rounded down". The fix makes it at least 1 s, so for `timeoutSec` 1 or 2 the ADR names 0 and the
+run line sends 1. The plan's Work list had the source file and the test only; the ADR that spells out the run line was
+never grepped, so the change shipped a contract text that reads false.
+Rule: when a fix changes a value an ADR spells out (a run line, a formula, an exit code), grep docs/adr for it and put
+the ADR sentence in the plan's Work list, even in HOTFIX; the docs line does not count toward the product LOC.
