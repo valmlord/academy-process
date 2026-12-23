@@ -126,3 +126,21 @@ Fable 5.2 is the more capable model.
 Rule: When a fix removes the reason a distractor is wrong, reread the distractor's own feature page and the course
 lesson on it for any sentence that makes it a fix for the stem's symptom; if one exists, replace the distractor. A
 paraphrase of vendor advice in a fix spec names the model the page names.
+
+### 2026-12-23: Prescribed a checkedAt bump for the hooks source without re-reading the lesson's other hooks quotes (#620, judge_content round 1, accuracy)
+
+Research A1 told the author to bump the 01-verification hooks source to 2026-12-23 after checking only the `continue`
+quotes. theory.md:84 still quotes `${CLAUDE_PROJECT_DIR}` as "stays put", and the hooks page (live and the 12-23 copy)
+no longer has that phrase: it now reads "**`${CLAUDE_PROJECT_DIR}` remains the same**: it still points at the directory
+the session started in". The new date certifies a quote the page does not contain.
+Rule: Before prescribing a checkedAt bump, grep the lesson (theory, quiz, task, checks) for every quote attributed to that
+source and confirm each one verbatim on the page fetched that day. List any quote that fails as a work item.
+
+### 2026-12-23: Quoted the skill-hooks sentence and cut the "remove one sooner" sentence after it (#621, judge_content round 1, accuracy)
+
+Research A2 gave the hooks.md "**Skill hooks**" quote ending at "`/clear` or `/resume`." The bullet goes on: "To remove
+one sooner, see [`once`]", and `once: true` removes a skill hook after its first successful run. The lesson then wrote
+the unconditional "после вызова продолжают срабатывать на следующих ходах, пока вы не выйдете", and quiz key c and its
+explanation say the same. This is the #217 rule on dropped condition sentences again.
+Rule: When a quoted bullet ends with a pointer to an exception ("to X sooner, see Y", "unless", "except"), record the
+exception with the quote and mark it as a condition that the theory and quiz text must keep.
