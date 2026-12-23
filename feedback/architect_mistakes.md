@@ -9328,3 +9328,10 @@ isolated-stack, where a failed e2e suite also skips the later stages" is false: 
 (isolated-stack.sh:429-431, :440).
 Rule: A dictated comment that lists "the waits with no timeout" names every call with no timeout of its own, checked
 against the config and the runner's defaults; every sum is recomputed from exactly the terms it lists.
+
+### 2026-12-23: The places table of a new quiz state skipped the #517 view list (#698, judge_design round 2, consistency)
+`plans/698-design.md` 2b gives `quiz-open-finished` the Квиз panel of `#state-quiz-row` (`QUIZ_STATES` question 1)
+and lists the acceptance places that enumerate quiz states, but not `acceptance.md`:687-693, "each state shows one
+view", which names every quiz state with a visible view ("question 1 in `#state-quiz`, `-row`"). The new state
+would be the only quiz state with a view that the list does not name.
+Rule: When a design adds a state, grep every list that names its model state (here `-row`) and decide each hit.
