@@ -3,6 +3,32 @@
 Methodology lessons for designing. Seeded with design-discipline lessons; append new
 project-specific ones as they are found.
 
+### 2026-12-23: Settle dropped the attach wait its cited precedent has, and a red proof's expected failure point skipped an earlier assert (#673, judge_design round 1, architecture)
+plans/673-design.md section 1 runs `waitUntilRunnable` then `settle()` and drops the old `waitForShell`. The run button
+and the running text already show in `connecting` (lib/terminal/state.ts:76-91, status-view.ts:95-113), and a new
+shell's `attached` frame sends `readAgentKeyStatus` (lib/terminal/machine.ts:1073); a slow attach or a reconnect's
+`openTerminal` (two strings, passes the argument check) can then be the first armed action. Section 9 R3 removes only
+`arm()` but expects the red at the status line; the test asserts `handled()` is 1 first, so R3 fails there after 15 s.
+T1's `pnpm --filter @academy/web typecheck` skips turbo's `^build`, and the worktree has no packages/db/dist or
+packages/lesson-schema/dist, so it cannot exit 0 as written.
+Rule: A settle borrowed from a precedent copies every wait of it, and each red proof's expected failure is walked
+through every assertion that runs before the one it names.
+
+### 2026-12-23: ADR-0006 block reasoned "no rendered file changed, so no other AC can differ" for a server-side fix of a 401 path (#649, judge_design round 1, architecture)
+plans/649-design.md section 6 answered AC117 (a) and said every other AC of the lesson pages "cannot differ because no
+rendered file changed". The fix changes what every lesson server action answers for a revoked cookie (alert instead of a
+redirect to /sign-in), so every AC about an action answered 401 changes outcome for that cause: lesson AC54, AC116,
+AC117 (a)-(c), AC118, AC119 and AC120 (401 runs), AC123, AC124, AC125. None of them was listed.
+Rule: For a behaviour change without a rendered change, grep the acceptance notes for the changed path's trigger (here
+"answered 401") and list every AC row it reaches, with how each is answered (run, sampled by which test, or residual).
+
+### 2026-12-23: Dictated-comment list missed the slot comment a new globalThis symbol makes false (#649, judge_design round 1, architecture)
+Design 1.1 listed the comments of lib/auth/index.ts that change and the ones that "stay true", but not index.ts:26
+("globalThis declares no slot for these two symbols; the assertion adds exactly those two"), which the new
+`academy.web.auth.session-read` slot makes false.
+Rule: When a design adds a member to a counted set (slots, symbols, plugins), grep the touched files for the count word
+("two", "both", "only", "one") and dictate every comment that states it.
+
 ### 2026-12-23: The fallback for a lost race on main was one clause that does not say what is reverted (#204, judge_design round 1, operations)
 F5 says "fallback is reverting to the default sysctl step (one commit)". Restoring only the CI step leaves the README
 ("CI installs the same file ... its netlink guard fails the e2e job") and the rule header ("CI installs this file")
@@ -8177,6 +8203,19 @@ Rule: For every page-wide change (title, h1, crumb, redirect), grep the e2e and 
 property (`toHaveTitle`, h1 names with `exact`, crumb link lists, imports of the replaced page), not only for the URL;
 and for every new redirect, walk each existing control that reloads the redirected URL (retry, refresh) through it.
 
+### 2026-12-23: Stack claim's post-token re-read has no test that can fail, and the docs say every dead claim is reclaimed (#653, judge_design round 1, architecture)
+Design 653 step 7 makes the reclaimer that won the token re-read the link and remove it only if it still holds the
+stale record S. The race table names the case this guards ("slow reclaimer that read S after it was already
+reclaimed"), but no test sets it up and no mutation drops the re-read. T8 starts three reclaimers behind one barrier,
+so a late one usually loses the token (rc 3) and does not win it after the first winner gave it back. A coder who
+leaves out the re-read would most likely stay green, and that reclaimer then deletes a live owner's link, which is
+the bug #653 exists to fix. Separately, the header sentence and the README sentence the design dictates say a claim
+whose process is gone, or a claim left by a killed run, "is reclaimed". The design's own rc 3 row (a reclaimer killed
+after it took the token) leaves that claim in place and needs a manual removal.
+Rule: Every row of a race table that a branch of the algorithm guards needs a deterministic test that sets up that
+interleaving (a shadowed command or a test hook, not a barrier and luck) and a mutation that removes the branch. A
+dictated doc sentence that says "is reclaimed" or "always" is checked against the residual rows of the same design.
+
 ### 2026-12-22: The URL-change migration table missed specs and misread which lesson a helper picks (#531, judge_design round 1, operations)
 The #531 design marked several-courses E4, course-unreadable R1t and dashboard's title walks "expected to hold",
 while each asserts the exact lesson `<title>` or h1 that A525-16 changes to "Теория: <title>". It said `pathOf` to
@@ -8265,6 +8304,18 @@ the bound (the container stalled at its CPU limit, the very case the bound exist
 the next service start's sweep (#125) ends it. The ADR text would be false for the case that motivates the residual.
 Rule: Every number a dictated comment calls "measured" cites the measurement; every residual "until X" is walked against
 each later actor on the same file (here the startup sweep) before it is dictated.
+
+### 2026-12-23: New answer rows walked from a kept connection only; the press from SE, the press window and unmount left out (#570, judge_design round 1, architecture)
+The #570 design special-cased a press from state SE for the 401 answer (KA2) but not for the 409 (KA3). There, with no
+connection to keep, the page stays in a dead session-expired state, although a 409 proves the session valid and the
+base reopened the terminal. KP0 does not say what it does to an open #486 status-action press window. An "Open here"
+ticket held through the call then makes `#enterSessionExpired` show the pressed state, not the current one that MK-7
+and MK-9 promise. The new overlays outlive `unmount()`, so the status getter wraps the unmount snapshot a second time.
+That falsifies the dictated `#maintain` doc. Tester step 7c's "exactly these fail" list left out the #486 MM-1 rows
+that the same design rewrites, and they are red on base.
+Rule: For every new answer row, walk each state the press is allowed from (`isEnvironmentRunning` lists them, SE whose
+shown runs included) and each piece of #486 state still open at the press (press window, flags), plus `unmount`. Every
+test the design edits goes into the base-red list with its base result.
 
 ### 2026-12-22: Negative-run swap backs up whatever is on disk, so a rerun after a hard kill overwrites the fix's only copy (#542, judge_design round 1, operations)
 Design section 5 step 4 copies spec.ts to a fixed backup path, swaps in the base version and restores from an EXIT
@@ -8989,3 +9040,187 @@ not-run and not-reachable row") leaves out an ADR-0006 item 5 requirement (375 a
 judge_code must FAIL it.
 Rule: For every screenshot pair the procedure lists, check that both halves exist in every width and theme ADR-0006
 item 5 names; a half no spec produces gets its own section 4 row, so the PR body lists it as a deviation.
+
+### 2026-12-23: E-keep-401 revokes the session from a second page of the same context, which also empties the held request's cookie (#570, judge_design round 1, operations)
+Section 7 holds the restart's server action in the browser, signs out "through the user menu" on a second page of
+the same context, then continues the held route and expects B37's 401. The cookie jar is shared by the context and
+the sign-out action clears the cookie in it, and Chromium attaches cookies when a continued route is actually sent,
+not when it was paused: a probe with Playwright 1.64.1 (hold a POST, clear the cookie from a second page of the same
+context, `route.continue()`) showed `request.headers().cookie` set while paused and no Cookie header at the server.
+So the released restart reaches proxy.ts without a session cookie and gets its 307 to /sign-in, never the data
+layer's 401. #486's design had already named the working route ("revoke the session server-side while the page keeps
+its cookie"); the research marked it "not tried". The same section's `release()` "unroutes and continues", and
+`page.unroute` hands a held route on, so a `continue()` after it throws "Route is already handled!".
+Rule: An e2e step that changes auth state mid-request runs in a separate context (or through an API call with the
+cookie) from the page under test, and its arrange steps are probed once before the design is handed over.
+
+### 2026-12-23: The fix for a double wrap was described as "unwrapped once" in a row that goes into the code header (#570, judge_design round 2, architecture)
+Rev 2 fixed round 1's nested unmount snapshot by having `#baseStatus()` return `#unmountedStatus` first. Section 0
+and row KE4 then say the getter returns that snapshot "unwrapped once". Nothing is unwrapped: the snapshot is the
+wrapped status (`starting` with `connection`, or the KE session-expired status), and the getter returns it as it was
+taken, with only `withAgentKeyNote` applied, as KP9 itself says ("keeps it as it was"). Section 2 copies the section 1
+rows into the machine.ts header comment one line per row, so a faithful coder writes a false mechanism into the code.
+Rev 2 also says #486 rev 2 "had no status-action window", which it had (486-design.rev2.md:12, :35, :55).
+Rule: Before handing over, read every row and sentence a fix adds against the code path it describes, word by word.
+Wrapped, unwrapped, cleared, kept: each verb is a claim about the code. A row that goes into a header comment is a
+dictated comment.
+
+### 2026-12-23: E-keep-401's revocation was probed in the browser jar only, never on the server's answer (#570, judge_design round 2, operations)
+Rev 2 moved the sign-out to a second context and its E0b-1 probe checked that the held action still carries the cookie,
+against a fake http server. Nobody checked what the real app does with a revoked cookie inside a server action. Better
+Auth's getSession deletes the session cookie on a null session (session.mjs:153-156), nextCookies writes that through
+`cookies().set` (next-js.mjs after-hook), and Next 16 then re-renders the page in the action's answer
+(action-handler.js:926), where the lesson page's requireSession (page.tsx:48) redirects to sign-in. A minimal Next
+16.4.5 app showed it: the action that expires the cookie lands the page on /signin, the same action without the cookie
+write leaves it in place. E-keep-401 cannot pass as designed, and its failure would read as the fix's, not the arrange's.
+Rule: An e2e arrange that makes a real server answer differently (401, refused, expired) is probed against the real
+framework path the answer takes (auth library hooks, framework re-render, redirects), not only against a stub server.
+
+### 2026-12-23: Stack procedure with no slot claim and a red-run table blind to dependent projects (#649, judge_design round 1, operations)
+Section 8 says RUN is "assigned by the orchestrator" but has no claim and release step, although isolated-stack.sh
+has no lock and two sessions collided on t31/t32 the same day (side-session notes, stack-collision-2026-12-23.md).
+R0 expects "1 failed" and stops on "anything else", but a failure in the `terminal` project makes Playwright skip
+`terminal-webkit` and `terminal-firefox` (runner/index.js:6757, hasFailedDeps), so the designed red also prints
+"did not run" and the table can stop a correct R0. The background stack line also sets no variable and no `cd`.
+Rule: A stack procedure claims the run name atomically before the first run and releases it after the last
+teardown, and each red-run expectation lists every count the reporter prints, dependent projects included.
+
+### 2026-12-23: Section 8 blocks rely on `set -e`, which the Bash tool's shell ignores (#649, judge_design round 2, operations)
+Rev 2's C0, B5/B6 launches, C9 and the swap/restore blocks are written as one Bash tool call starting `set -eu;`.
+The tool evaluates the call in zsh inside a construct where errexit has no effect (measured: `setopt` lists
+errexit, yet `false; echo AFTER` prints AFTER). In that shell C0 run against another session's claim prints
+`mkdir: File exists`, overwrites that session's owner file and prints CLAIMED; B5 with a foreign owner launches the
+stack; C9 with a foreign owner removes the claim and prints RELEASED. The architect's fail-closed reasoning was
+checked under `bash -c`/`zsh -c`, not in the shell the tester actually gets.
+Rule: A dictated tester block that must stop on failure runs as `bash -eu <<'EOF' ... EOF` (or chains every guard
+with `|| exit 1`), and its fail-closed path is executed once in the Bash tool itself before the design is handed on.
+
+### 2026-12-23: Accepted latency on the result path, and read "same response" as "same commit" (#608, tester r1)
+Rev 1 put `refresh()` from `next/cache` inside `sendQuizAnswers` and listed the extra page render as F4 "accepted: one
+server render, no extra round trip". The render sits on the path the learner waits on: the result block cannot show until
+the action response, now carrying the page, arrives. Under load, with StepIdleWatch's `readEnvironmentIdle` serialised
+ahead of the send at hydration, Q1's result block missed its 5 s focus budget in 2 of 2 runs and S-back-stale's
+`passByUi` once. The design also claimed the rail updates "in this same response", and the 1280 shot showed lesson 01
+still not started: the result block committed before the refreshed tree, so one response did not mean one commit.
+Rule: Latency is never "accepted" on a path a focus or visibility assertion waits on; put extra work after that path
+(a background refresh after the result is shown) and keep the existing budget as the guard. A claim that two updates
+land together names the commit that does it and the check that sees both in it, not the response that carries them.
+
+### 2026-12-23: Test plan ran host commands in a worktree with no install, miscounted the setup project, chained a route with continue (#687, judge_design round 1, operations)
+The #687 plan's 2.0 typecheck, the 2.1 `--list` check and the stack's host-side Playwright all need
+`apps/web/node_modules` and `packages/{db,lesson-schema}/dist`; the fresh worktree has neither (`pnpm --filter
+@academy/web exec playwright` prints `Command "playwright" not found`), and `pnpm --filter @academy/web typecheck`
+skips turbo's `^build`. Section 2.3 expected 140 / 6+1 / 7 for the account blocks, but `--project=chromium` pulls the
+setup project in once per invocation (measured with Playwright 1.64.1: `--repeat-each=2` on a 7-test serial file lists
+15), so the reporter prints 141 / 7+1 / 8. The route delay used `route.continue()`, which skips the earlier
+`useOwnBucket` handler, so the delayed delete-user request lost its X-Forwarded-For bucket.
+Rule: A test plan for a worktree starts with `pnpm install --frozen-lockfile` and a turbo build of the package's
+dependencies, every expected count includes the dependency projects' tests, and a diagnostic route added on top of
+another handler of the same URL uses `route.fallback()`.
+
+### 2026-12-23: Dictated code comment misstated the sweep it explains (#687, judge_code, architecture)
+Round 3 (R3.2) dictated the K2 comment "The sweep ends at a size narrower than the shell prompt". AC13_SIZES
+(check-run-page.ts) ends at 1280x800, which the CI trace itself shows at 43 columns, and the sweep then restores
+1280x720. The narrow sizes are the 320 px steps before the last one; R3.1 says so correctly ("the sweep's last
+narrow size"), the comment text dropped the qualifier. The coder copied it verbatim, so a false comment would ship.
+Rule: Before dictating a comment, check every factual clause in it against the code it names (constant lists, order
+of steps), not only against the analysis it summarises.
+
+### 2026-12-23: The slot claim is released while a TERM-ed run's foreground child keeps working (#653, judge_design round 1, operations)
+Research 3 recorded that SIGTERM to the script pid runs the EXIT trap at once with the foreground child still
+running. The design carried only "the trap releases" from it. Measured: after `kill -TERM <script pid>` during a
+foreground `sleep 7`, the trap ran, the script exited and the child lived on as an orphan. In isolated-stack.sh that
+child is `compose up --build` or the e2e suite, so teardown frees the slot while the run's work continues, and the
+next claimer collides with it exactly as in #471.
+Rule: A lock released from a trap is released only after the holder's own children are stopped and gone; trace
+every research note about what survives the trap into the release order.
+
+### 2026-12-23: Slot claim design left out runs from worktrees that predate it (#653, judge_design round 1, operations)
+Of 66 worktrees, only this one has the claim. A run of the old script takes no claim and the new one cannot see it,
+so the #467 race (two runs seconds apart, both pass the preflight) is still possible until every active worktree
+is rebased. Section 9 "Deploy awareness" and the README text ("a second run of the same slot stops at once") say
+nothing about this.
+Rule: A coordination change that only works when every participant runs the new code states the mixed-version
+window and what covers it until then.
+
+### 2026-12-23: Test harness spin-waits with no deadline and no kill of its claimers (#653, judge_design round 1, operations)
+Step 4 of the claimer spins until `done` with no deadline, and the test's EXIT trap only removes `D`. If the test
+stops before it creates `done` (set -e, a failed assert, Ctrl-C), the claimers busy-spin forever, burning CPU on a
+Mac shared with running stacks. T11 also leaves an orphan `sleep 30`.
+Rule: Every wait loop in a test has a deadline, and the test's EXIT trap kills every process it started.
+
+### 2026-12-23: No safe tester plan for the isolated-stack.sh half of the change (#653, judge_design round 1, operations)
+Section 5 tests only the library. The edits to isolated-stack.sh (source path, the two traps, the STOP line and rc,
+the teardown release) have no check. The only way to run that script is against a real slot that other sessions use
+right now.
+Rule: When a change edits a script that touches shared resources, the design gives the tester a way to run it
+against a stub, and that way cannot reach the real resource.
+
+### 2026-12-23: The test's EXIT trap SIGKILLs recorded pids after they were reaped (#653, judge_design round 2, security)
+Rev 2 section 5 has the EXIT trap `kill -KILL` every pid in `$D/pids` and `$D/child.*`. Claimers T3, T11, T13 and
+T14 are `wait`ed in their case, and the `child.*` pids are reparented grandchildren that launchd or init reaps when
+they die (T11 even kills its child before the trap kills it again). Once reaped, the pid is free. The test spawns
+thousands of short processes (T2 and T8 at N=50), and macOS pids wrap at 99999, so the trap can SIGKILL an unrelated
+process of the user, such as another session's compose or the editor. The design guards against exactly this pid
+reuse in the claim itself (pid plus start time) and then drops the guard in its own cleanup.
+Rule: A cleanup that signals a recorded pid either holds it unreaped (a direct child not yet waited) or re-checks its
+identity (start time recorded with the pid) right before the signal.
+
+### 2026-12-23: The I3 docker stub body expands `$*` when the stub is generated (#653, judge_design round 2, security)
+Section 5b writes the stub with an unquoted heredoc (`<<STUB`), and escapes `\$*` on the log line, but the I3 body
+`case " $* " in *" config "*) exit 1;; esac; exit 0` is not escaped. `$*` is expanded in the generating bash, which
+has no arguments, so the stub always exits 0 with empty output. `compose config` then succeeds, the guard's node
+fails on `JSON.parse("")` with `T32 FAIL guard base` (no `: compose config failed`), and I3's own check goes red on a
+correct change.
+Rule: Every literal placed into an unquoted heredoc is read once for each `$`, backquote and backslash, or the stub is
+generated with a quoted heredoc and the run-time values are passed another way.
+
+### 2026-12-23: Section 9 claim used a per-issue name, typecheck without built packages, R3 failing at the wrong line (#673, judge_design round 1, operations)
+T0 claims `stack-claim-673-t31`, but every other session locks the slot with `stack-claim-<run>` (649-notes,
+608-notes, stack-collision-2026-12-23.md), so the mkdir always succeeds and excludes nobody; it also runs the mkdir
+in the same block as the busy checks. T1 runs `pnpm --filter @academy/web typecheck`, which bypasses turbo's
+`^build`, in a worktree where packages/db and packages/lesson-schema have no dist/, so tsc cannot resolve
+`@academy/db` types. R3 removes `arm()` but keeps `expect.poll(handled).toBe(1)` ahead of the status-line assertion,
+so it fails on the handled poll, while T3 tells the tester to confirm a status-line failure.
+Rule: A tester procedure uses the shared slot-claim name, builds what `pnpm --filter` skips, and states each red
+proof's failing assertion by walking the instrumented body's assertions in order.
+
+### 2026-12-23: Red proofs read from output Playwright never writes, and a pkill that kills the run's own wrapper (#673)
+Rev 2 of plans/673-design.md section 9 runs R3 and R1 as `test.fail()` copies and tells the tester to confirm the
+failing assertion "in the log or in apps/web/test-results/". Playwright 1.64.1 prints errors only for unexpected
+outcomes (runner/index.js:1258, 1320) and keeps traces and failure screenshots only when status differs from
+expectedStatus (index.js:500, 578; workerProcessEntry.js:1152), so an expected failure leaves no message anywhere and
+R3/R1 pass on any failure. The collision line `pkill -TERM -f 'isolated-stack.sh t31 --e2e'` also matches the Bash
+tool's background wrapper (`zsh -c ... eval 'cd ... && bash .../isolated-stack.sh t31 --e2e > log ...'`); a scratch
+simulation showed the wrapper dies and `stack-exit=` is never written, so "wait for stack-exit=" never ends.
+Rule: A red proof asserts its own failure site inside a passing test (catch the expected error and match its
+message), and a stop command targets a recorded PID, never a pattern that also appears in a wrapper's argv.
+
+### 2026-12-23: Red-proof copies defined as "the body minus X", keeping asserts that cannot hold there (#673, judge_design round 3, architecture)
+Rev 3 section 9 defines R3 as "the body with three things removed" and R1 as "the full body" with only the status-line
+assert replaced by a catch. Section 1's body continues after that assert with `shownTextValues` equal to
+`[checkMaintenanceStatus]`, the run button not aria-disabled and a size sweep labelled summary 8. In R1 the recorder
+holds `[checkRunnerErrorStatus]`; in R3 it holds the running text and the button is disabled while the granted run
+goes. Read literally, both copies go red on a correct product, so the tally and the C2 run are red for no product
+reason.
+Rule: When a proof copy is derived from a test body, list what is kept as well as what is removed, and walk every
+kept assert against the state the copy produces.
+
+### 2026-12-23: Proof readout expected one log line to carry a multi-line Playwright message (#673)
+Rev 3 section 9 logs `"673-PROOF R3 " + message` and reads it with a plain `grep -E '673-PROOF (R1|R3|tally)'`,
+expecting that line to name the received text. A toHaveText message is multi-line: "expect(locator).toHaveText(expected)
+failed" first, Expected/Received three and four lines down (run 51283491785, e2e job log lines 2047-2051). The grep
+prints only the first line, so a correct run cannot meet the written expectation.
+Rule: A log marker meant to be grepped is a single line (JSON.stringify the message); check the readout against a real
+log of the same reporter before writing the expectation.
+
+### 2026-12-23: The named stub errors are never printed, because the handled poll fails first (#673, judge_code round 1, architecture)
+Design sections 1 and 9 order the asserts as `expect.poll(handled).toBe(1)`, then `errors` equal to `[]`, "each with its
+own message", and section 6 rows 2-4 give "StartStubError names the body" as the mitigation. On every failure path the
+stub records a StartStubError and aborts, so `handled` stays 0. The poll then times out after ACTION_TIMEOUT_MS with
+"Expected: 1, Received: 0", and the `errors` assert on the next line never runs. A fetch timeout has the same 15 s
+budget as the poll, and the poll started first, so that case is masked too. No failure output ever carries a
+StartStubError text, and the class, its three messages and the cause wrap only matter if one is printed.
+Rule: When a design gives a named error as a failure's mitigation, walk each failure path to the first assert that
+goes red and check that this assert's output carries the error. A wait for the success counter comes after the error
+check, or waits on success or error, with a timeout longer than every budget it can wait behind.

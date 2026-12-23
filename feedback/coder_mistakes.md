@@ -789,3 +789,30 @@ dictated a bare `route.fetch()` and the existing `countCheckStateReads` has the 
 worker user's already running workspace.
 Rule: A route that passes requests on with route.fetch sets `timeout` to the budget of the slowest request it can
 see (or 0 under a test timeout); never inherit the 30 s default for a path that carries a workspace start.
+
+### 2026-12-23: An unquoted `<pid> <start>` pair made a test guard unable to fail (#653)
+stack-claim.test.sh passed `kill_child $pair` and `child_gone $pair` with `pair="<pid> <start>"`. The start time holds
+spaces, so the function saw only its first word: `child_gone` always answered "gone" and T11's kill never killed. A
+`# shellcheck disable=SC2086` line above each call hid it, and the suite was 14/14 green. The tester caught it because
+mutation M8 did not turn T13 red.
+Rule: never pass a multi-word value through word splitting into positional arguments; split it explicitly
+(`"${pair%% *}" "${pair#* }"`). A new SC2086 disable needs a comment saying why the split is wanted, and the guard it
+sits in must be shown red by a mutation before the hand-back.
+
+### 2026-12-23: A timeout margin comment named a step the wait never waits for and left out the one it does (#673, judge_code round 2, architecture)
+check-run.spec.ts:150-151 says the extra 5 s of STUB_OUTCOME_TIMEOUT_MS "cover response.text(), route.fulfill and the
+abort". In answerNextStart (check-run-page.ts:505-520) every failure is pushed to `errors` before `await route.abort()`,
+so the poll on `handled() + errors.length` ends before the abort starts; the abort is never on the wait's path. The
+comment leaves out what the margin is really for, the round-1 finding itself: the poll's clock starts at the click's
+return and route.fetch's 15 s starts only when the route handler reaches it, after the request is intercepted and its
+body checked.
+Rule: A comment that justifies a timeout margin lists the steps between the wait's start and the event it waits for,
+traced in the code, and nothing that runs after that event.
+
+### 2026-12-23: A margin comment stated an order between the click's return and the route handler that nothing enforces (#673, judge_code round 3, architecture)
+bd20934's check-run.spec.ts:151-152 says the press reaching the route and its body check "run after this wait starts".
+The wait starts when `runButton(page).click()` returns; Playwright 1.64.1's click waits only for initiated navigations
+(types.d.ts:2318), and the start is a server action fetch issued inside the press (lib/check-bar/machine.ts:296), not a
+navigation. The route handler runs when Playwright receives that request, so it can start before or after the click
+returns. The margin arithmetic holds either way, but the sentence asserts an order the code does not have.
+Rule: A comment that places two events in order names the call that orders them; if none does, it says "can".
