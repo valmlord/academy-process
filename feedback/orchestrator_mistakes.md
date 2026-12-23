@@ -3179,6 +3179,16 @@ read can observe under the test's own arrange, (2) that every grep pattern over 
 reporter code and checked against a real earlier log of the same spec, and (3) that each precondition guard is checked
 against the worktree's actual state, not the main checkout's.
 
+### 2026-12-23: Two design rounds lost on a stack procedure the architect wrote from scratch (#714, judge_design rounds 1-2, operations)
+The fix itself (a status recorder in one spec) passed security and architecture in round 1. Operations failed rounds 1
+and 2 only on design section 5, the tester's isolated-stack procedure: typecheck in the shared worktree, a pid the Bash
+tool never prints, a late disk check, no cleanup on STOP paths, then a TERM that could land inside the EXIT-trap teardown.
+My architect brief asked for "a red proof plan on an isolated stack" and left the procedure to be invented, although
+#673 and #687 had run the same kind of stack proof the same day.
+Rule: for a test-only flake fix that needs a local stack run, the architect brief points at the last stack procedure that
+passed judge_design operations (by plan file) and asks the design to reuse it and list only the deltas; the brief names
+the stop rule (TERM only the claim-link pid, never while the teardown runs) and where typecheck runs (scratch clone).
+
 ### 2026-12-23: judge_design needed a third round and failed it on tooling I dictated to the wrong role (#569)
 Round 1 went 1/3 (a mutant red list one row short, apps/web/.next left after the typecheck), round 2 2/3 (the
 diff-based gates could not see the untracked new test file), round 3 2/3. Round 3's first finding was my own: I passed
