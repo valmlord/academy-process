@@ -2784,6 +2784,50 @@ composition comment that lists the parts of `.quiz-intro`. Dev would then read t
 Rule: When a design adds or moves an element, grep every DOM-order list, markup block and layout comment of that
 container (`rg -n '<container class>|in DOM order'`) and put each hit in the file list.
 
+### 2026-12-22: #134 argued "Проверки завершены" is not false by one sense of "проверка" while the same line uses the other (#134, judge_design round 1, usability)
+D1 kept "Проверки завершены" beside an open quiz because "the check bar's own word "проверка" is a run". ia.md:52-53
+give "проверка" both senses, and the status line shown in that very state uses the check sense in the plural
+("Пройдено: 0 из 2. Закрытых проверок: 1", ia.md:105), so the learner reads "the checks are done" next to a count that
+shows one open, under a tab "Проверки" that lists the quiz row open. C1 also carried checks.md's "the results are the
+only next step" into the case where the quiz is the next step, and C7 left FU8's "would be false" beside "keeps" it.
+Rule: Before arguing that a string is true, read it with every vocabulary sense of its words and against every other
+string rendered in the same state; a pointer that applies old sentences to a new case re-reads each sentence's
+"because" for that case.
+
+### 2026-12-22: #134 sweep grepped "nothing to run" but not "nothing-to-run", and rewrote S12's gloss without a passed quiz (#134, judge_design round 1, consistency)
+The sweep pattern `[Nn]othing (left )?to run` misses the hyphenated form. Because of that it missed ia.md:267-268 (R2: "the
+one exception: the check bar status line in the nothing-to-run state (S3, ...)"), the twin of the register row C4 changed.
+It also left unlisted hits of its own `6 or 5|5 or 6` pattern (lesson acceptance :141, :1045, :1244, :2144; progress.md
+:348, :451). C1 rewrote S12's gloss ("every passed counted check spends tokens ... any other counted check is closed or is
+a quiz") but still left out every S12 lesson whose quiz is passed. That is the usual S12: a quiz is counted, does not spend
+tokens and never joins a run (`shipped-kinds.ts`), so the build's `isNothingToRun` covers it. The same paragraph says
+"every check it can run is closed" right after defining the case as "closed or passed and spending tokens". C2/C3 bring
+in "a lesson that is not `ready`", but ia.md:47 says new text uses "visible lesson" and a lesson that is not visible
+does not exist for the learner. The same "Попытка A" row also stays unqualified in quiz.md:280 and ia.md:112.
+C17 phrases its README exception as a general class ("a suffix whose separator is a space keeps `.sr-only`"), which
+contradicts README:476's `<span class="sr-only-inline"> </span>` join.
+Rule: Build the sweep pattern from every spelling of each changed term (spaces, hyphens, word order, "S3 or S12" / "S3;
+S12"), and give every hit a disposition. Test each rewritten definition against the build's predicate, case by kind. Before
+using a qualifier like "`ready` lesson", read its vocabulary row. Word an exception as the one instance, not as a class.
+
+### 2026-12-23: #134 revision 2 sweep was line-based, so a reason string broken across lines was never listed (#134, judge_design round 2, usability)
+The sweep ran `rg -n 'Проверки завершены|...'` one line at a time. `checks.md:314-315` breaks the string ("Проверки" /
+"завершены") and says "Проверить" after an end text is `aria-disabled` with "Проверки завершены" when nothing is left to
+run. That is exactly the state after the run that closes the last run check while the quiz is open, where C1 says the
+quiz-open reason applies. The line is in neither the sweep table nor C1's pointer parenthesis (B2, B10, B29, B31, B35,
+"Live regions", F13 error and empty states), so a reader of "Check bar status line" gets the old reason.
+Rule: Run every string sweep also with a multiline pattern (`rg -U 'Проверки\s*\n\s*завершены'`), because prose wraps
+inside quoted UI strings, and list each wrapped hit in the sweep and in any pointer that enumerates places.
+
+### 2026-12-23: #134 revision 2 reworded a phrase that another file quotes verbatim (#134, judge_design round 2, consistency)
+C9 rewrites `ia.md:243` from "never acts later while the lesson's checks and the shipped kinds stay as they are" to
+"never enable "Проверить" later ...", and C20 does the same at lesson acceptance :1541-1542. `checks.md:719-721` quotes
+the old words in quotation marks as "R1's own sense of the reason", and it is in neither the change list nor the sweep,
+so after the edit it quotes a sentence R1 no longer has. The same revision also brought in "run check" (C1's S12 item,
+its F14.4 sentence, D2), a term defined nowhere in `design/`, in the very sentence a round-1 finding asked to make exact.
+Rule: Before rewording a sentence, grep `design/` for its distinctive words in quotation marks; keep the wording or
+list each quoting line. Use only terms `design/` already defines, or define the new one where it first appears.
+
 ### 2026-12-23: A focus definition keyed on the status word, and a reduced-motion reason the words do not give (#472, judge_design round 1, accessibility)
 R1b defined "a newer result with no raw error" as "any word but "Сбой проверки, попытка не засчитана"". A passed
 command check whose newer result is a runner error shows "Пройдено" with the sticky-pass note and keeps
