@@ -3227,3 +3227,14 @@ line the script can end with (RESULT OK, RESULT FAIL failed=0 with and without m
 one action for each, and copy it from the last task that passed rather than having the architect write it. Run R0
 on the real build before judge_design when a test's observable is unmeasured on the real product, so an F3-type
 failure costs a design edit, not a pipeline that cannot go back.
+
+### 2026-12-23: A DESIGN error state drawn for a case its loaded code can never reach (#712, judge_design round 3)
+#712 asked for a message for a sign-up form submitted after sign-up closed. Research, architect and two judge rounds
+designed a new outcome row and Alert for it; round 3 usability showed that every tab able to submit after sign-up went
+off on the VPS was loaded under a release without the new client code (the form is a client component that imports its
+error mapping statically, and the VPS requires the origin), so the Alert is unreachable there. Rounds 1-2 were spent on
+test procedures for a state that should first have been checked for reachability. My research brief took the issue's
+case as given and never asked which build the affected page runs.
+Rule: when a DESIGN issue asks for UI for a transition (deploy, release, config change), the research brief asks which
+code version the affected page runs at that moment and whether the new UI can reach it; an unreachable case becomes a
+documented residual, not a state.

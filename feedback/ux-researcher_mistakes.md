@@ -3038,3 +3038,67 @@ A:676-680 lists exactly the states whose quiz row reads that and show the text; 
 already sets the pattern for that case (A:667-670 and the SEND_TARGETS comment P:3846-3847); the design is silent.
 Rule: When a design adds a state, grep every enumeration of its family (prefix, defaults paragraph, "only in" lists)
 and follow each control of the new state to the state it opens, noting any check bar that differs as the precedent does.
+
+### 2026-12-23: #712 AC7 proves the Tab order with `userEvent.tab()`, which apps/web does not have (#712, judge_design round 1, accessibility)
+The sign-up-off Alert's AC7 says the tester proves "Ко входу is the next Tab stop" with `userEvent.tab()`.
+`@testing-library/user-event` is in no package.json and not in pnpm-lock.yaml; apps/web tests prove Tab order as
+the DOM order of `a[href], button` with no positive tabindex (`dashboard-page.test.tsx:146-149`). As written the
+focus AC cannot run without a new dependency, which is a deliberate decision, not a test detail.
+Rule: Before an AC names a test API, grep apps/web/package.json and the existing tests for it; prove Tab order the
+way the repo already does.
+
+### 2026-12-23: #712 sign-up AC6 shot procedure relies on an open tab surviving a `pnpm dev` restart (#712, judge_design round 1, usability)
+Design note 4.2 AC6 gets the sign-up-off app shot by opening `/sign-up` on `pnpm dev` without the origin, restarting
+it with `ACADEMY_PUBLIC_ORIGIN` set, then submitting the open tab. Next 16.4.5's dev client reloads the page when it
+reconnects to a restarted server (`next/dist/client/dev/hot-reloader/app/web-socket.js:80-97`: new Turbopack session
+id or new webpack hash -> `window.location.reload()`; :111-113 after too many failed reconnects). The reload sends
+`/sign-up` through the #721 redirect to `/sign-in`, so the state to shoot is never reached. The same note's F23 text
+says Better Auth answers "before it reads the fields", while its body schema (`z.email()`, sign-up.mjs:15-22) runs
+before the handler's `disableSignUp` check.
+Rule: Before an AC names a manual procedure, check from the tool's source that every state it leans on (an open
+tab, a kept form) survives each step (restart, reload, redirect); prefer a procedure with no dev HMR client.
+
+### 2026-12-23: #712 flow text used the code word "gate", a second name for the owner, and a bare "(#712)" state label (#712, judge_design round 1, consistency)
+auth.md F1.1 says sign-in decides "from the same gate as the auth API": "gate" is `sign-up-gate.ts`, a code name,
+and in `design/` "the gate" is the ADR-0015 quiz gate that opens and closes (frame-and-steps.md, quiz.md,
+lesson-practice), the very open/closed sense the new vocabulary row keeps away from sign-up. auth.md F1 empty states
+then names the person "the operator" one clause after "the owner's only account", while accounts.md Roles calls him
+the owner. The design note also prescribes the prototype label "sign-up off (#712)", while every issue-marked
+`data-state-label` in design/pages (53) reads "(from #N)".
+Rule: Grep every noun of new flow text against `design/` (a code identifier or a word owned by another concept is
+replaced by the vocabulary term), name a role only by its Roles word, and copy the label form of existing
+`data-state-label`s.
+
+### 2026-12-23: #712 rev 2 shot procedure runs plain `docker compose` on the owner's stack (#712, judge_design round 2, usability)
+Rev 2 moved sign-up AC6 and sign-in AC11 to "`docker compose build web` on the branch, then `docker compose up -d`",
+then `ACADEMY_PUBLIC_ORIGIN=https://academy.example docker compose up -d web`. docker-compose.yml fixes `name: academy`,
+image `academy-web:${WEB_IMAGE_TAG:-local}`, port 3080 and requires `BETTER_AUTH_SECRET` / `WORKSPACE_SERVICE_SECRET`
+from `.env` (`:?`, every compose command refuses without them). A dev worktree has no `.env`, so step 1 stops; run
+with the secrets exported or from a checkout with `.env`, it rebuilds Stepan's `academy-web:local`, recreates his
+`academy` web with the origin set and leaves sign-up off on his local stack, with no teardown step. README:146-152
+and `isolated-stack.sh` already give the isolated form (own project, tag, port, `COMPOSE_ENV_FILES=/dev/null`,
+throwaway secrets).
+Rule: A manual procedure that starts containers names its own compose project, image tag, port and secrets, never
+the owner's defaults, and ends with a teardown; check it against the compose file's `name:`, `:?` variables and the
+README's isolated-run section.
+
+### 2026-12-23: #712 rev 2 fixed the named words but kept two undefined nouns in the same sentences (#712, judge_design round 2, consistency)
+Round 1 failed "gate" in `auth.md` F1.1 and "operator" for the owner in `auth.md` F1 empty states. Rev 2 swept
+"gate" and "operator" only. The rewritten F1.1 sentence still says "the same setting the auth API reads"; "auth API"
+occurs nowhere else in `design/`, which says "Better Auth" everywhere (auth.md:4, :41, accounts.md:5, :44, :50).
+`accounts.md` F23 error states calls the person who meets the sign-up-off Alert "the owner" (:60) and, four lines
+later, "the visitor" (:64), a noun with no other hit in `design/`, while F23's steps call the actor "Learner".
+Rule: When a vocabulary finding is fixed, grep every noun of the rewritten sentence and every actor noun of the new
+paragraph against `design/` (a count of 0 before the edit means undefined), not only the word the finding named.
+
+### 2026-12-23: #712 D-C's error state is drawn for a tab whose loaded code cannot show it (#712, judge_design round 3, usability)
+`accounts.md` F23 error states, note D-C and `ia.md:1443` say a sign-up page loaded while sign-up was on and submitted
+after it went off (the first deploy with #574, a rollback window) shows "Регистрация выключена". That tab runs the
+client bundle it loaded: `sign-up-form.tsx` is `"use client"` and imports `postAuth`/`outcomeFor` statically, and the
+submit is a plain fetch to `/api/auth/sign-up/email`, which no Next skew reload touches. On the VPS sign-up is on only
+in releases without #574 (`ACADEMY_PUBLIC_ORIGIN` is a required key, `scripts/vps/academyvps/config.py:54-58`), and
+the #712 dev follow-up ships only after #574, so every such tab has the pre-#712 `outcomeFor` and still shows
+"docker compose up" with "Повторить". The new Alert is reachable only where the env changes under one build (a local
+stack), and note section 9's planned ADR amendment ("the late submit shows "Регистрация выключена"") would be false.
+Rule: For an error state a new release adds for a request made from an already-open page, ask which build's client
+code handles the answer in the scenario named, and state the old-tab case as a residual when that code predates the fix.

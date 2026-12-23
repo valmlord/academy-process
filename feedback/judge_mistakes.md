@@ -1765,3 +1765,11 @@ Rule: Before a note names a tool for another role, read that role's `tools:` fro
 My round-3 finding (2) took for granted that the Bash tool kills a call at its timeout, and rev 4 built its kill rows
 on that. One call with a 3 s timeout showed the tool moves it to the background and the script runs to its end.
 Rule: Before a finding states what a tool does at a limit, push one call past that limit and read the tool's answer.
+
+### 2026-12-23: Round 1 named "gate" and "operator" and passed "auth API" and "the visitor" beside them (#712, judge_design round 2, consistency)
+My round-1 C1 quoted "the same gate as the auth API" and named only "gate"; C2 named "operator" in auth.md but not
+"the visitor" in accounts.md F23 error states, a noun with no other hit in `design/`. Both stood in rev 1 and had to be
+raised in round 2. Round 1's C3 also stated "every issue-marked `data-state-label` reads (from #N)", which the note
+repeats; 151 labels in `design/pages` use the "#220, ..." / "#517, ..." prefix form instead.
+Rule: For a vocabulary finding, grep every noun of the quoted sentence and every actor noun of its paragraph against
+the base `design/` and list each zero; before a finding states a form "every" label uses, grep all labels for it.
