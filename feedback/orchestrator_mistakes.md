@@ -3,6 +3,19 @@
 Methodology lessons for running the pipeline. Seeded with pipeline-discipline lessons; append
 new project-specific ones as judges surface them.
 
+### 2026-12-23: Two design rounds for a fix whose premise one CI run disproved (#204)
+The design for #204 was an opt-in udev rule that takes IPv6 off new veth* host ends; its whole value rested on the
+udev write landing before the veth gets carrier, which research had marked unmeasured. judge_design took two rounds
+(operations FAIL on recovery text), then the first CI run (51147208933) showed the rule loaded and applied to the
+probe pairs, yet one workspace veth announced fe80 inside the guard window: the race is real, so the approach was
+dropped and the pipeline had to be parked and re-initialized because phases cannot go back.
+Rule: when a design's value depends on an unmeasured timing or environment fact that only CI can show, push a
+throwaway spike branch with the minimal change (here: the rule file plus the CI install step) and read one CI run
+before the architect writes the full design and before any judge round.
+Also in #204: I cut the commit message out of the design by line numbers and took the closing code fence with it,
+then had to amend and force-push. Rule: extract a dictated commit message by its fence markers, and check
+`git log -1 --format=%B | tail -2` before pushing.
+
 ### Inline judge votes
 
 Recorded PASS via `pipeline-advance.sh judge` directly instead of spawning judge agents.

@@ -3,6 +3,30 @@
 Methodology lessons for designing. Seeded with design-discipline lessons; append new
 project-specific ones as they are found.
 
+### 2026-12-23: The fallback for a lost race on main was one clause that does not say what is reverted (#204, judge_design round 1, operations)
+F5 says "fallback is reverting to the default sysctl step (one commit)". Restoring only the CI step leaves the README
+("CI installs the same file ... its netlink guard fails the e2e job") and the rule header ("CI installs this file")
+false; a `git revert` of the whole PR also deletes the README removal command that learners who installed the rule
+need. Nothing said what a guard red with `veth*` lines on main means (not a flake) or who reopens the issue.
+Rule: A fallback names the exact files and lines it changes, which documentation it keeps, its trigger, and that the
+issue is reopened with the run id.
+
+### 2026-12-23: The host sysctl note lists VPN interfaces losing IPv6 but not that IPv6 can then bypass the VPN (#204 second run, judge_design round 1, security)
+The README note of plans/204-design.md 2.1 says VPN interfaces created while `net.ipv6.conf.default.disable_ipv6=1`
+is on get no IPv6, and stops there. The machine's own network card keeps IPv6 (the note says so), so a full-tunnel VPN
+that connects meanwhile cannot put its IPv6 address or `::/0` route on its interface, and depending on the client
+either fails to connect or sends IPv6 traffic around the tunnel. A learner reads "no IPv6 on the VPN" as harmless.
+Rule: When advice for a learner's host has a side effect on another tool, state the consequence a user would care
+about (traffic leaving outside a VPN, a service failing to start), not only the mechanism.
+
+### 2026-12-23: CI pass criterion floor of 332 link lines fails green main runs (#204 second run, judge_design round 1, operations)
+Design 5.2 requires the netlink guard line to print `<N> floor-ok` with N >= 332, "half of the lowest of four green
+main runs (663)". Those four runs were an old sample. Run with the design's own 5.2 commands on the eight latest green
+CI runs (2026-12-22): 314 (main 988dcff, run 51149531133), 304, 303, 265 and 668-714. Half of the recent green runs,
+main included, print floor-FAIL, so a correct restore can be judged red and the tester is told to stop and report.
+Rule: A numeric pass bound over CI output is checked against the latest green runs of the target branch (at least
+five, PR and push), not a sample copied from an earlier design, and has a margin below their minimum.
+
 ### Missed a deploy/packaging requirement
 
 Designed a new module without accounting for how it gets packaged/imported/installed in the
