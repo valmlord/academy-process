@@ -3,6 +3,30 @@
 Methodology lessons for designing. Seeded with design-discipline lessons; append new
 project-specific ones as they are found.
 
+### 2026-12-23: The fallback for a lost race on main was one clause that does not say what is reverted (#204, judge_design round 1, operations)
+F5 says "fallback is reverting to the default sysctl step (one commit)". Restoring only the CI step leaves the README
+("CI installs the same file ... its netlink guard fails the e2e job") and the rule header ("CI installs this file")
+false; a `git revert` of the whole PR also deletes the README removal command that learners who installed the rule
+need. Nothing said what a guard red with `veth*` lines on main means (not a flake) or who reopens the issue.
+Rule: A fallback names the exact files and lines it changes, which documentation it keeps, its trigger, and that the
+issue is reopened with the run id.
+
+### 2026-12-23: The host sysctl note lists VPN interfaces losing IPv6 but not that IPv6 can then bypass the VPN (#204 second run, judge_design round 1, security)
+The README note of plans/204-design.md 2.1 says VPN interfaces created while `net.ipv6.conf.default.disable_ipv6=1`
+is on get no IPv6, and stops there. The machine's own network card keeps IPv6 (the note says so), so a full-tunnel VPN
+that connects meanwhile cannot put its IPv6 address or `::/0` route on its interface, and depending on the client
+either fails to connect or sends IPv6 traffic around the tunnel. A learner reads "no IPv6 on the VPN" as harmless.
+Rule: When advice for a learner's host has a side effect on another tool, state the consequence a user would care
+about (traffic leaving outside a VPN, a service failing to start), not only the mechanism.
+
+### 2026-12-23: CI pass criterion floor of 332 link lines fails green main runs (#204 second run, judge_design round 1, operations)
+Design 5.2 requires the netlink guard line to print `<N> floor-ok` with N >= 332, "half of the lowest of four green
+main runs (663)". Those four runs were an old sample. Run with the design's own 5.2 commands on the eight latest green
+CI runs (2026-12-22): 314 (main 988dcff, run 51149531133), 304, 303, 265 and 668-714. Half of the recent green runs,
+main included, print floor-FAIL, so a correct restore can be judged red and the tester is told to stop and report.
+Rule: A numeric pass bound over CI output is checked against the latest green runs of the target branch (at least
+five, PR and push), not a sample copied from an earlier design, and has a margin below their minimum.
+
 ### Missed a deploy/packaging requirement
 
 Designed a new module without accounting for how it gets packaged/imported/installed in the
@@ -8570,6 +8594,34 @@ retry prints `exit=1` over the old STOP log (measured in bash and zsh).
 Rule: A pass/fail pattern for a script's log is checked against a real log of a passing run (here the script's own
 `<PREFIX> FAIL ` / `<PREFIX> RESULT OK` lines), and a log written with noclobber gets a new name per attempt.
 
+### 2026-12-23: Retry assertions with the default timeout behind the queued environment start (#491, judge_design round 1, operations)
+The design opens the practice step for a fresh user, which auto-starts a workspace container through the
+startEnvironment server action (lib/terminal/machine.ts:598-600), and then presses "Повторить" and asserts the focus
+and the rows with the default 5 s expect timeout. Next runs one client's server actions one at a time (the repo says
+so at lib/check-bar/machine.ts:345), so the retry read waits behind the container start; F11 counted the container
+only as idle cost. The same design anchors its green and red greps on `› check-state error › CSE-[12] `, while the
+test titles it dictates in 5.2 do not start with `CSE-1` / `CSE-2`.
+Rule: For every assertion after a press on a page that starts an environment, name what the press queues behind and
+the timeout that covers it; and every log pattern in the tester procedure matches a title or line the design dictates.
+
+### 2026-12-23: The queued retry also needs a per-test timeout that covers the container start (#491, judge_design round 1, architecture)
+Same root as the entry above, from the architecture review. The page's EnvironmentRegion calls startEnvironment through
+the terminal machine on mount (machine.ts:598-600), and openTerminal follows it in the same action queue. A start is
+allowed 120 s (terminal-page.ts:22-23, ENVIRONMENT_START_TIMEOUT_MS). playwright.config.ts sets no `timeout`, so each
+CSE test gets Playwright's default 30 s. Raising only the expect timeouts of (b) and (c) would move the flake from
+the assertion to the test timeout. F3-F11 never list the action queue as a failure mode.
+Rule: When a test presses a server-action control on the practice step, the design waits for the environment state the
+queue needs first (or bounds the wait by ENVIRONMENT_START_TIMEOUT_MS), and sets `test.setTimeout` to cover that wait
+plus the post-press assertions.
+
+### 2026-12-23: 7.4 lists the progress-restore lines in an order the script never prints (#491, judge_design round 2, operations)
+Revision 2 kept rev1's red criterion "attempts_hidden_before=yes ... then attempts_restored=yes,
+lesson_progress_hidden_before=no, T31 OK progress-restore", and omits lesson_progress_restored=yes. The 5.4 script
+prints lesson_progress_hidden_before, lesson_progress_restored, attempts_hidden_before, attempts_restored, then the OK
+line, so a tester reading "then" as order sees a correct red run contradict the criterion.
+Rule: A criterion that lists log lines with "then" gives them in the order the script emits, all of them, checked
+against a simulated run of the dictated printf/sed.
+
 ### 2026-12-22: Key decision claimed the grader match "proves the checks dir exists at probe time" for a path it never matched (#407, judge_design round 1, architecture)
 Section 12 justifies K2 step 4 with "path match on `checks/hold-check.sh` ... proves the checks dir exists at probe time
 and rules out a probe against a slot that is not the grader's". The match is on a suffix, and step 5 probes the literal
@@ -8678,6 +8730,162 @@ writes every chunk. The green main run 51084809423 (4b4351d) has 60 `scanned ...
 `pnpm test:e2e` step log. So the PR evidence the design gave up on is in the CI log.
 Rule: A claim about what a tool prints in CI is checked in the installed tool's source or in a real CI job log
 (`gh run view <id> --log | grep`) before it goes in a design, never read off the config.
+
+### 2026-12-22: A file swap/restore procedure whose guards print but do not stop (#492, judge_design round 1, security)
+Design 5.3 saved machine.ts to `$SCRATCH/492-machine.fixed.ts` with `cp -n`, then overwrote it with the base. Its guards
+(`test ! -e ... && echo SAVE-OK`, `cmp ... && echo SAVED`) only print: run as one block, a stale copy from an earlier run
+or an unset `$SCRATCH` (`cp` to `/492-machine.fixed.ts` fails) still lets `git show >| "$F"` run, and the restore puts the
+stale copy (or nothing) back. Measured in a scratch repo: the fix was replaced by the stale file and `RESTORED-OK` was
+printed. The design's own mutation step reuses the same save path, so its guard trips on the second use by construction.
+Rule: A procedure that overwrites an uncommitted file aborts on a failed guard (`set -eu`, `: "${SCRATCH:?}"`, `|| exit 1`
+before the overwrite), uses a fresh save path per swap, and is run once in a scratch repo with a stale copy and an unset
+variable before it goes in the design.
+
+### 2026-12-22: The red-run swap overwrote the fix after its own save guard failed (#492, judge_design round 1, operations)
+Design 5.3 wrote "no SAVE-OK: stop" and "no SAVED" as comments, but every line ran unconditionally, so the `git show`
+swap ran anyway. Simulated in zsh: with SCRATCH empty the uncommitted fix was replaced by base and nothing restored it;
+with a stale copy from an earlier run the restore printed `restored=1` and `RESTORED-OK` over the older content. The
+mutation step then reused "the same guarded steps", whose guard stops by design once the copy exists, and the green
+rerun reused 492-green-1.log, which `tee` truncates (noclobber does not cover tee) before the counts are compared.
+Rule: A destructive step in a tester block runs only through `&&` from the check that makes it safe (or `set -e` with
+`${SCRATCH:?}`), each run writes its own log and save file name, and the block is simulated once with the guard failing.
+
+### 2026-12-22: A new code comment cites a spec row for more than the row says (#492, judge_design round 1, architecture)
+Comment C2 says "checks.md B30 counts the attach read as a re-read". B30 names only the read after a 409 attach (B5-B7)
+and the read after a held reconnect (B13). The attach read after a `started` answer (B4), the one BL9k tests on a page
+with a known baseline, is named by B29 ("the read after a start answer"), and B29 applies only after B28. Section 2a
+quoted B30 precisely; the comment shortened it into a claim the row does not make, so a reader who checks B30 finds the
+justification missing for the very case the scope decision adds.
+Rule: A comment that cites a spec row says only what that row says; when the rule rests on several rows, name each row
+with the case it covers, and check the comment against the row text, not against the design's own summary of it.
+
+### 2026-12-23: Tester procedure skipped the lesson-schema build and ran isolated-stack.sh in a tree with no .git (#372, judge_design round 1, operations)
+Section 8 steps 2-4 run `pnpm --filter @academy/web test` and vitest on six files in a worktree where
+packages/lesson-schema/dist does not exist (git-ignored, built only by turbo's ^build); course-pages.test.tsx fails to
+load with `Failed to resolve import "@academy/lesson-schema/schema"`, so the red set and "PG2/PG4 still pass" cannot
+come out as written. Step 5 runs isolated-stack.sh in a `git archive | tar -x` export, and the script's line 71
+(`git rev-parse --show-toplevel` under `set -euo pipefail`) exits 128 there before any stage. The step also gated a
+shared slot on `docker compose ls`, which showed neither t31 nor t32 while both were held by other sessions.
+Rule: Every command of a tester procedure is run once in the target tree (fresh worktree, archive export) before the
+design is handed in; a shared slot is used only when the orchestrator assigns it, never by a self-check.
+
+### 2026-12-23: A scratch patch pasted into the design lost its blank context line (#471, judge_design round 1, operations)
+Section 7.5's hold.patch was copied from a verified file into a markdown fence; the hunk's last context line (a single
+space) did not survive, so the block says `@@ -29,6 +30,9 @@` over five old lines and `git apply` of the file the tester
+writes from it fails with "corrupt patch at line 22". The stack-timing stage also named only success lines: no rule for
+an unrelated stage failing, an `up --wait` timeout or a noisy delta under host load, and `^T31 OK e2e` also matches
+`T31 OK e2e-cleanup`.
+Rule: Re-extract every pasted patch or script from the design text itself and run it (`git apply --check`), and give
+every stage of a tester plan an anchored pass line, a rerun rule and a base attribution, not only the green path.
+
+### 2026-12-23: A new test's "why it can fail" was never put to a mutation (#471, judge_design round 1, architecture)
+Design 6.1 said T4 (retry focus with the answer's check-state read held) "fails if a boundary splits the retry commit
+from the focus taker", but T4 was only ever red on base through the shared page deadline. Measured: a Suspense around
+the theory text waiting on the read keeps T4 green, because the already revealed mark boundaries hold the whole retry
+transition; a StepRow boundary that remounts on every render (no hold) keeps it green too; only both together redden
+it, and then not on every run. The mechanism the design relies on (the transition is held) was not asserted at all.
+Rule: Every new test in a design names a mutation of the change itself that reddens it alone, measured, and asserts the
+mechanism the design claims, not only the end state.
+
+### 2026-12-23: Design 2.3 dictated a false reason for `typeof` over `instanceof` (#471, judge_code round 1, architecture)
+Design 2.3 said `typeof` narrowing is needed "because on the client the prop is React Flight's thenable", and 2.2 that
+`instanceof` works on the server because the input is "not a Flight thenable". Every Flight client Next 16.4.5 ships
+(`react-server-dom-{webpack,turbopack}` browser/edge/node) sets `ReactPromise.prototype = Object.create(Promise.prototype)`,
+and a `$@` reference resolves to that chunk, so a streamed mark is `instanceof Promise` on the client too. The coder
+copied both reasons into step-row.tsx and rail-view.ts, where they now misinform the next reader.
+Rule: A design that dictates a comment stating a library's runtime behaviour cites the line in the installed package
+that proves it; otherwise the comment says only what the code itself guarantees.
+
+### 2026-12-23: A "scroll unchanged" assertion recorded before the test's own click scrolled the page (#373, judge_design round 1, architecture)
+Design 5.1 `expectPressKeepsPage` records `scrollY`, then runs the press, then asserts the scroll position is the same.
+In T2 the press follows the skip link: `/#main` scrolls the (tall) dashboard so `main` is at the top and the
+non-sticky header with the brand link is above the viewport. Playwright's `click()` scrolls its target into view before
+clicking, and `locator.focus()` (the Enter rows) scrolls too, so "brand link click on /#main" and "brand link Enter on
+/#main" fail at `scroll position` on a correct fix: the test moved the page, not the app. R1 runs only base, where an
+earlier clause fails first, so the red proof hid it; R2 and CI on the fix would have shown it.
+Rule: For every "X unchanged" clause, list what the test's own actions do to X between the record and the assert
+(auto-scroll on click, focus scroll, viewport changes), and record after them; walk each press row from each start
+state (top of page, after a fragment link).
+
+### 2026-12-23: Dictated frame-nav comment says the current link "does nothing" while D5 closes the Sheet (#373, judge_design round 1, architecture)
+Design 4.2 dictates "so the link marked current is the one that does nothing" above NavLink. The same design's D5 keeps
+the Sheet closing on that press (focus to "Меню"), T4 keeps Ctrl/Cmd and middle clicks opening a new tab, and F4 leaves a
+pre-hydration press a document load. The #156 and #480 lessons again: a dictated absolute the design itself qualifies.
+Rule: Read each dictated comment against every decision and failure row of the same design (D-items, F-rows, tests) and
+state what the code decides ("the press PageLink cancels"), not what the user sees.
+
+### 2026-12-23: Tester procedure never runs the real fix, and T3's hold is dictated as a bare path (#373, judge_design round 1, operations)
+Section 6 runs R1 on base product files and R2 on a mutant page-link.tsx, so the coder's PageLink is never built by
+`next build` nor run in a browser before judge_code; "green is CI's" comes after judge_code and the commit. T3 says
+"`page.route` on `catalogPath(course.id)`": a string pattern is resolved against baseURL and anchored `^...$`
+(playwright-core 1.64.1 coreBundle.js globToRegexPattern), so it never matches the RSC request `...?_rsc=...` and
+nothing is held. Reruns on an unrelated failure are unbounded, at about 20 minutes a run, not the 10-12 stated.
+Rule: A red-proof procedure also has one green run on the exact tree the judges review, with a cap on inconclusive
+reruns; a route the design dictates is written as the URL predicate the repo's held helpers already use.
+
+### 2026-12-23: Revision 2's attempt cap leaves R1 outcomes unassigned, and "prints exactly" is false under rg -n (#373, judge_design round 2, operations)
+Section 6 lists R0's outcomes in full, but for R1 attempt 1 it names only "all as stated", "NV5 red as stated plus another
+test" and a wrong clause. An infra fault (a stage before e2e, `isolated-stack exit` not 1, `teardown failed=1`, no e2e
+summary) and an NV5 test green on base fall in neither the cap's stop list nor a rerun rule, so the tester must guess
+between a 20-minute rerun and a stop. Separately, 6.5 step 4 and 6.6 step 7 say `rg -n '^T32 RESULT '` "prints exactly
+`T32 RESULT OK`", while `-n` prints `<line>:T32 RESULT OK`.
+Rule: Each run of a tester procedure gets an exhaustive outcome table (every outcome maps to pass, rerun or stop, with
+an "anything else: stop" row), and a criterion that says "prints exactly" is checked against the command's real output.
+
+### 2026-12-23: Revision 2's dictated `prepare` comment says every scroll and focus move of the test happens before the record (#373, judge_design round 2, architecture)
+Design 4.3 dictates above the `prepare` field: "Everything the test itself does that can scroll or move focus (click and
+focus scroll their target into view, ...) happens here, before the record". The same design's 5.1 makes `press` a
+`click()` or an Enter after the record, and its 5.2 table has a column "Test's own moves after the record" listing that
+`click()` (its scroll-into-view, predicted a no-op) and, implicitly, its focus move: Chromium focuses a clicked link,
+which is why `focusAfter` is the pressed link. So the comment is false for every click row, and it also lists "click"
+as a prepare action, which rows 1-4 do not have. The #156, #480 and round-1 #373 lessons again, in the revision that
+fixed the round-1 comment.
+Rule: After rewriting a section, read each dictated comment against the tables of the same revision that describe the
+same steps (here 5.1 and 5.2), and phrase what runs before a boundary as "before the press", never "everything".
+
+### 2026-12-23: Revision 3 passes every `teardown failed=1` as "left objects of the run behind", owner damage included (#373, judge_design round 3, security)
+Rows R0-4 and R1-6 pass a run whose only defect is `teardown failed=1` and say it means the teardown "left objects of
+the run behind". In `isolated-stack.sh` `failed=1` also comes from the owner checks after the cleanup: `tfail "owner
+volume academy_db-data or image academy-web:local missing"` (:356), `tfail "owner volume academy_transcripts missing"`
+(:364) and `tfail "owner container missing: <name>"` (:372). Those lines mean the owner's real stack lost an object
+during the run, the exact event the protected-set check exists to catch, and the design sends it to "pass: go to R1",
+pasted only among "own leftovers". The orchestrator's accepted deviation was about leftovers, not about owner damage.
+Rule: Before a decision row passes on a script's aggregate flag, list every line that sets the flag (grep the setter)
+and split the row by cause; a line that reports harm to objects the run does not own is always a stop.
+
+### 2026-12-23: R0-4/R1-6 "Means" column states one cause of `teardown failed=1` as the only one (#373, judge_design round 3, architecture)
+Found independently of the security entry above. The 29 `tfail` calls in `isolated-stack.sh` (:289-372, counted from
+`grep -n tfail`) fall in groups: a failed removal or `left behind:` (:343, :349) means an object of the run is still
+there; a failed `list of ...` means its state is unknown; `rm -rf of the temp directory` (:335) is a host directory; and
+:356, :360, :364, :372 concern the owner's objects. The rows' "only the teardown ... left objects of the run behind" is
+true of the first group only.
+Rule: A "Means" cell for a flag is written from the setter's full list (grep `tfail`), and a row that passes names the
+setter lines it accepts by their text.
+
+### 2026-12-23: R0-4/R1-6 let a run that damaged the owner stack go on to a second stack run (#373, judge_design round 3, operations)
+Same root as the two entries above, from the recovery side: after R0-4 passes on `teardown failed=1` the procedure
+starts R1 on the other run name, so a run whose teardown printed `owner volume academy_db-data ... missing` or
+`owner container missing: ...` (isolated-stack.sh:356, :364, :372) is followed by another 20-minute stack run
+against a host whose main stack is already damaged, and the only trace is a pasted line in "own leftovers".
+Rule: A row that continues to the next stack run after a teardown failure first proves, by an anchored grep run in
+the tester's shell, that no teardown line names an object the run does not own; any such line stops all stack runs.
+
+### 2026-12-23: The tester procedure had no Design conformance step for components the dashboard renders (#373, judge_code round 1, architecture)
+Design section 6 (6.1-6.7) changes `top-bar.tsx` and `frame-nav.tsx`, rendered by `design/pages/dashboard/` (`Status:
+ready`), and changes the press behaviour behind dashboard AC1, AC9 and Interactions :125-128, yet no step produces the
+ADR-0006 item 5 section. The tester followed section 6 and reported it "not run"; judge_code had to FAIL on it. The
+2026-11-17 #150 lesson again.
+Rule: When the changed files are rendered by a page with `design/pages/<slug>/`, the tester procedure has a Design
+conformance step that lists every AC id of its acceptance.md with the test that answers it or the reason it cannot
+differ, and the raw colour grep of the diff.
+
+### 2026-12-23: Run plan falls back to t32 but greps only `^T31` (#467, judge_design round 1, operations)
+Section 11.3 says to rerun with t32 when the log has `T31 STOP`, then judges the run by `grep -c '^T31 RESULT OK'` and
+`grep '^T31 FAIL '`. isolated-stack.sh prints its lines with `PREFIX=$(printf '%s' "$run" | tr a-z A-Z)` (:68), so a
+green t32 run has no `T31 RESULT OK` line and the pass rule reports it red; run B's expectations name `T31` only. With
+several worktree sessions sharing t31 and t32, the fallback path is a likely one.
+Rule: Every log pattern in a run plan uses the run's own prefix (`<PREFIX>` = the run name upper-cased), on every
+fallback path the plan offers.
 
 ### 2026-12-23: Dropped the machine's view publish with its status, so the panel stays "starting" (#563, judge_design round 1, architecture)
 Design 2.3 said: on a `practice-locked` start answer, `CheckBarMachine` sets phase idle and calls `onPracticeLocked()`

@@ -772,6 +772,12 @@ message-text match were not needed.
 Rule: A catch comment names the calls whose throws reach it and gives examples as "such as", never a closed list
 that only covers the case being fixed; before hand-writing a retry, check the library call's own options.
 
+### 2026-12-23: Copied a design's library claim into a comment without checking it (#471, judge_code round 1, architecture)
+step-row.tsx says a streamed mark is "React Flight's thenable, not a Promise"; the installed Flight client's chunk
+inherits `Promise.prototype`, so it is `instanceof Promise`. The claim came from design 2.3 (see architect_mistakes.md).
+Rule: Before writing a comment about a dependency's runtime behaviour, grep the installed package for it, even when the
+design dictates the sentence.
+
 ### 2026-12-23: A route tracker cut the 120 s workspace start to route.fetch's 30 s default (#563, judge_code round 1, operations)
 `trackPracticeActions` in e2e/practice-locked.spec.ts is registered before `page.goto`, so every server action of the
 page goes through `await route.fetch()`, startEnvironment included. Route.fetch has a 30 s default timeout (Playwright
