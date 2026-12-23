@@ -2968,3 +2968,14 @@ and the unit-level red proof accepted; the other session was told both times.
 Rule: until #653 lands, a stack run in a brief is optional evidence, never the only proof: the design must carry a guard
 that fails without a stack. Brief the tester that on a slot collision it kills only its own process group, before its
 teardown trap can `compose down` a shared project, and reports; and tell the other session at once.
+
+### 2026-12-23: The local red proof lost an hour to shared isolated stacks, and the CI red landed on the wrong step once (#447)
+The tester's three `isolated-stack.sh t31 --e2e` attempts were all void: another session's run on the same name passed
+the preflight seconds later and recreated or removed the containers (#467, nervous-einstein); t32 was taken the same
+way. The preflight is a check, not a lock. Moving the red proof to CI (a test-only commit on a draft PR, the fix pushed
+after that run concluded) worked, but run 1 failed at "after focus", not at the designed growth step: the test focused
+while the real environment was still starting, and the start itself pushed the button out. A rerun of the same commit
+failed at the designed step. The test never waited for the environment to be running before its precondition.
+Rule: when both isolated run names are busy, prefer the CI red proof from the start (test-only commit, wait for the run
+to conclude, a cancelled run is no proof). An e2e red proof that grows content on a page with a live environment
+waits for the environment's settled state before the focus, so the only growth after the focus is the test's own.
