@@ -768,3 +768,17 @@ rule. This is the round-3 lesson again (the `at` line was quoted there), fixed f
 Rule: When a 0 rule scans "the file" for a pattern, list what in a real honest output of every band (passing,
 failing, rerun, other form) carries that pattern, and either restrict the rule to the lines that claim a test
 (result lines; a failure block's header) or exclude the rest by name in the rule itself, in rubric.md and task.md.
+
+### 2026-12-23: Residuals explanation states two absolutes no live page has, and narrows the optional-property skip (#577, judge_content round 1, accuracy)
+06/02 quiz.yaml:113-115 (ccd-structured-output-residuals) says "Обязательное поле модель не пропускает: на моделях с номером
+версии 5.5 и ниже она может пропустить только необязательное, которое стоит в схеме перед обязательным. Строка вместо
+числа в полном ответе тоже не приходит." The wording came from the research's proposed explanation, which itself called
+later-model behaviour "by implication". No live structured-outputs page says a required field or a type is never wrong in a
+complete reply. The main page says "In rare cases, a response might not match your schema. On models later than Claude 5.5,
+a stop reason can tell you when.", and that section is not in earlier-models' "Sections for later models only" list, so
+it reads as covering 5.5 too, with no signal. The "только" is also false: Troubleshooting (not later-only) says "Claude
+might also skip an optional property, even when your input has a value for it"; earlier-models adds only that on 5.5 one
+listed before a required property can be skipped even with a value in the input.
+Rule: An explanation states only what a cited page says. When a distractor is wrong because the docs do not list it as a
+residual, say exactly that ("документация не называет ...") instead of asserting it never happens, and check every
+"только"/"не бывает" against each page of the feature, including its troubleshooting page.

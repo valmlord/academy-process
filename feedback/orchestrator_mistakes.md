@@ -3118,3 +3118,14 @@ Rule: before naming an issue as the owner of a failure, `gh issue view` it and q
 failure is called unfiled. In a judge brief that allows mutation, require the mutation in a copy (`git worktree add`
 under the scratchpad or a temp copy of the file loaded by path), never in the shared worktree, and say so to every
 judge of the round.
+
+### 2026-12-23: Four content rounds on doc lines nobody re-read whole after an overnight docs restructure (#577)
+The #577 batch (seven-twenty 06 and 07) needed four judge_content rounds (0/3, 1/3, 2/3, 3/3). Round 1 failed on a
+quiz explanation copied from a research proposal that quoted only the first half of a doc paragraph (the second
+half said a 5.5 reply can still miss the schema), and on a mod caveat added at some statements of the rule but not
+all. Round 2 failed on a rewording of that fix ("приходит без stop reason") that changed the source's verb. Round 3
+found a round-1 sampling-parameters clause that two accuracy rounds had passed. Each round's brief listed only the
+items to fix, so nobody re-read the cited paragraph or the cited table whole.
+Rule: when a research item proposes text, the author brief asks to re-read the whole source paragraph or table it
+paraphrases and to keep the source's verb; when a caveat qualifies a rule, the first author brief already asks for
+a sweep of every statement of that rule in theory and quiz explanations of the module.

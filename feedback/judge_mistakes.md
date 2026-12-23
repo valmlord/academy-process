@@ -1715,3 +1715,10 @@ without a pty, where the `line` reporter keeps its progress lines. In the learne
 `console.log` leaves header lines that break the count; a failed run breaks "N passed". Round 3 had to raise both.
 Rule: When a band names a case (a failed test, no paste), feed that case through every 0 rule above it; measure
 reporter output in a sized pty as well as a pipe before accepting a "measured" claim about what a terminal shows.
+
+### 2026-12-23: Rounds 1-2 accuracy passed "2023-06-01 accepts only the defaults" without reading the table row (#577, judge_content round 3, accuracy)
+06/02 theory.md:109-110 was in the round-1 diff. The Thinking configuration "Sampling parameters" table it cites gives
+`top_p` "Only 0.99" and `top_k` "None" for 4.7 and later, and a 400 for `temperature` with `top_p` even at defaults.
+Rounds 1-2 checked the `2026-10-21` half of the sentence and the glossary quote, not the second clause, so it surfaced
+only in round 3.
+Rule: For a sentence that summarises a source table, open the table and check every cell the sentence covers in round 1.
