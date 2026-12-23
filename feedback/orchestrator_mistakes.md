@@ -2912,3 +2912,16 @@ longer matched the approved C9, and in context "the first two" read as the two r
 Rule: after judge_design passes, the author applies the approved text verbatim. A non-blocking note that changes
 approved wording goes back through the architect and the design text, or is dropped; it never goes into the author
 brief alone.
+
+### 2026-12-23: judge_design took three rounds on "until"/"exactly while" sentences and one copied number (#472, #448)
+A reconcile task (design follows app) with ~30 items. r1 0/3: "Подробности" was defined by the status word instead of the
+result (sticky pass, rawError null), "until X" rules held on one path only (another run followed, the same run followed
+again, the attach read before the first event, B31 finding a run), and proto.css copied half of an app pair (the 7rem
+floor without the title's wrap-anywhere). r2 1/3: an "exactly while" empty-text rule missed the pre-mount rows
+(initial-view.ts), C3 left #458/FU38 lines contradicted that the walk table had not grepped, and a "fits at 320px" claim
+came from an app code comment nobody measured (it overflows by ~20px). r3 3/3; judge_ux 3/3 in one round. Two r3 PASS
+votes were not recorded until the judges re-sent a bare "PASS" last line.
+Rule: in the first architect brief of a reconcile task, ask up front for (1) a trace per new sentence over every path
+it covers, the pre-mount state, B28 and after a 401 included, (2) every "until"/"only while" rule listing all its exits,
+(3) any number or fit claim measured, never copied from a code comment, (4) a walk-table row for every grep hit of each
+issue/FU id the change touches. In judge briefs say "the very last line is PASS or FAIL and nothing else".
