@@ -9328,3 +9328,28 @@ isolated-stack, where a failed e2e suite also skips the later stages" is false: 
 (isolated-stack.sh:429-431, :440).
 Rule: A dictated comment that lists "the waits with no timeout" names every call with no timeout of its own, checked
 against the config and the runner's defaults; every sum is recomputed from exactly the terms it lists.
+
+### 2026-12-23: Tester plan built web in the shared worktree, had no source for the PID it stops, and cleaned up only on a full run (#714, judge_design round 1, operations)
+Design 5.1 runs `pnpm turbo run typecheck --filter=@academy/web` in WT. `@academy/web#typecheck` depends on web's own
+`build` (turbo.json), so it runs `next build` and leaves apps/web/.next, next-env.d.ts and a .turbo cache in the shared
+worktree, which also has no apps/web/node_modules or packages/*/dist to run it with, and nothing removes them. C3 says to
+record "the PID it prints", but the Bash tool's background mode prints a task id, not the script's pid, so the only
+stop at hand is killing the task, which can take the script down with no teardown and leave t31/t32 objects that make
+every later run's preflight STOP. The 15 GiB disk check comes after the clone, the install and a `next build`, and is
+never repeated during an hour-long run beside another session's stack. The clone is removed only after `stack-exit=`,
+so every STOP path leaves it with node_modules and .next.
+Rule: A tester plan builds and typechecks only in its scratch clone, names where the stack script's pid comes from (the
+claim link's `pid=` with its `worktree=` checked) and stops with `kill -TERM` on that pid only, checks disk before the
+first build and again during the wait with a stated action, and removes the clone on every outcome once no run uses it.
+
+### 2026-12-23: The TERM stop can fire while the teardown already runs, and the outcome table has no row for a run that ended without RESULT (#714, judge_design round 2, operations)
+Rev 2's C3 sends `kill -TERM <claim pid>` when the disk falls below the floor or L is silent for 30 minutes, with no
+check that the script is still in its main body. Measured on /bin/bash 3.2.57: a TERM while the script waits on a child
+runs the EXIT trap at once (teardown sees rc=0 and can print RESULT OK, the exit is 143), but a TERM while the EXIT trap
+is already running kills bash at once: no RESULT, `stack_release` never runs, the rest of the teardown (compose down,
+image rm) is skipped and its current child is orphaned. The teardown frees disk, so the disk trigger is likeliest exactly
+then. C5's table then has no row for "stack-exit= present, no `P RESULT`, no STOP line", and the nearest rows remove C
+while containers that bind-mount it may still exist.
+Rule: A plan that stops a script by signal checks that the script is not already in its exit trap (a teardown line in
+the log) before sending it, and its cleanup table keys removal on the script's own completion line, with a row for an
+exit code that arrived without it.

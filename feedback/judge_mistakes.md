@@ -1737,3 +1737,10 @@ rerun (fail safe: the SHORT case goes to Stepan instead of being filled). Round 
 verdict, not the commands that start it, so round 3 found it as a note.
 Rule: For every rerun or retry a design adds, walk the dictated prep and launch commands with the rerun's own labels
 and file names, not only the rules that decide whether it runs.
+
+### 2026-12-23: Round 1 prescribed "kill -TERM the claim pid" without walking a TERM that lands inside the teardown (#714, judge_design round 2, operations)
+Round 1 asked for TERM as the only stop and for the EXIT trap to tear down "at every stage", but checked only the stages
+before and inside the main body. A TERM delivered while the EXIT trap runs kills bash 3.2 mid-teardown (measured), and
+the disk trigger round 1 asked for fires likeliest then. Round 2 found it.
+Rule: When a judge fix prescribes a signal, test it against every stage including the handler it relies on, on the
+shell that will run it, before writing the fix.
