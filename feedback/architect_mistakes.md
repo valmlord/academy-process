@@ -3,6 +3,17 @@
 Methodology lessons for designing. Seeded with design-discipline lessons; append new
 project-specific ones as they are found.
 
+### 2026-12-23: Settle dropped the attach wait its cited precedent has, and a red proof's expected failure point skipped an earlier assert (#673, judge_design round 1, architecture)
+plans/673-design.md section 1 runs `waitUntilRunnable` then `settle()` and drops the old `waitForShell`. The run button
+and the running text already show in `connecting` (lib/terminal/state.ts:76-91, status-view.ts:95-113), and a new
+shell's `attached` frame sends `readAgentKeyStatus` (lib/terminal/machine.ts:1073); a slow attach or a reconnect's
+`openTerminal` (two strings, passes the argument check) can then be the first armed action. Section 9 R3 removes only
+`arm()` but expects the red at the status line; the test asserts `handled()` is 1 first, so R3 fails there after 15 s.
+T1's `pnpm --filter @academy/web typecheck` skips turbo's `^build`, and the worktree has no packages/db/dist or
+packages/lesson-schema/dist, so it cannot exit 0 as written.
+Rule: A settle borrowed from a precedent copies every wait of it, and each red proof's expected failure is walked
+through every assertion that runs before the one it names.
+
 ### 2026-12-23: ADR-0006 block reasoned "no rendered file changed, so no other AC can differ" for a server-side fix of a 401 path (#649, judge_design round 1, architecture)
 plans/649-design.md section 6 answered AC117 (a) and said every other AC of the lesson pages "cannot differ because no
 rendered file changed". The fix changes what every lesson server action answers for a revoked cookie (alert instead of a
@@ -9084,6 +9095,49 @@ checked under `bash -c`/`zsh -c`, not in the shell the tester actually gets.
 Rule: A dictated tester block that must stop on failure runs as `bash -eu <<'EOF' ... EOF` (or chains every guard
 with `|| exit 1`), and its fail-closed path is executed once in the Bash tool itself before the design is handed on.
 
+### 2026-12-23: Stack collision check built from two process snapshots, disk floor checked once, cleanup only on a full pass (#662, judge_design round 1, operations)
+Design rev 2 section 7.2 S2 lists matching processes with one `pgrep -f` and the run's own group with a second, and
+reads any difference as COLLISION, which S3 answers with SIGKILL of our own run and no teardown. Every bash
+subshell of isolated-stack.sh (`$(...)`, a pipeline part, a fork before exec) carries the script's command line, so
+one that starts or ends between the two calls is a false COLLISION: a subshell-heavy stand-in gave 93 of 200. The
+5 GiB floor is checked only in S0, while free disk moved 7, 11.3, 10.05 GiB within minutes beside another session's
+t31 run, and S2 runs mid-run without a disk line. S6 (shots and cleanup) runs only when the whole run passed, so the
+known unrelated main-suite timeouts leave apps/web/test-results and .next in the worktree and the shots unharvested.
+Rule: A collision test classifies one process snapshot (pid, pgid, command) and is rerun before any kill; a disk floor
+is rechecked in every mid-run check with a stated action; cleanup steps run on every outcome, not only on a pass.
+
+### 2026-12-23: Rev 3's SIGINT stop was proven on `sleep`, not on a stage child that handles SIGINT (#662, judge_design round 2, operations)
+7.2 S3b sends one SIGINT to our run's process group and expects the EXIT trap, teardown and `RESULT FAIL`. The
+measurement behind it (section 11, O-h 2) used `sleep 100`, which dies by the signal. Every stage of
+`run_e2e_stages` is an `if <pnpm/playwright/docker compose>; then ... else status=1; fi`, and those children catch
+SIGINT and exit with a code. Bash then waits for the child and goes on (wait-and-cooperative-exit), so the `if` takes
+its else branch and the next stage starts. A stand-in with `node -e` that handles SIGINT inside `if` showed it in
+/bin/bash 3.2: after one group SIGINT, `FAIL stage1`, `NEXT STAGE STARTED`, and the next stage's node running. The
+low-disk stop does not stop the run in the e2e stages.
+Rule: A stand-in that proves a stop signal runs the same shape as the real script at the moment it is signalled (a
+foreground child that handles the signal, inside `if`/`||`), not a bare `sleep`.
+
+### 2026-12-23: S3c claims errexit covers every docker call, but its image lines fail open (#662, judge_design round 3, architecture)
+Rev 4's S3c says "A docker error ends the block (-e) at that line". Its two image lines (removal and final check,
+plans/662-design.md:630, :646) are `if [ -n "$(docker image ls -q "$image")" ]`: the status of a command substitution
+inside a `[` argument is discarded, so a failing `docker image ls` reads as "no image". Measured under `bash -eu` with a
+`docker` shim that exits 1: `OK nothing left: image a:t99`, rc 0. isolated-stack.sh guards exactly this (`$? -ne 0`
+at :352, and "A failed listing must be a TEARDOWN FAIL, not read as absent" at :319), and its preflight (:117-120)
+STOPs on a leftover `<run>` image, so a false `CLEAN-OK` lets S5 release a slot that every later run then refuses,
+with no claim left to explain it. The O-h (2) shim always exits 0, so it could not catch this.
+Rule: In a fail-closed block, every listing whose result is tested is first assigned (`ids=$(...)`) on its own line,
+never tested inline inside `[ ]`, and the shim check includes one run where that listing fails.
+
+### 2026-12-23: S3c copied teardown's order under `bash -eu`, so a SIGKILL mid-probe dead-ends it (#662, judge_design round 3, operations)
+Rev 4's S3c removes objects in the order of isolated-stack.sh teardown (:300-341), which removes the probe helper
+after compose down because the probe normally removes its own helper in its EXIT trap. After SIGKILL that trap never
+runs, so `probe-helper-academy-<run>-<run>` (no project label) stays on `wks-<run>-internal`; S3c's
+`docker network rm` of the project networks then fails with "active endpoints" and `-e` ends the block before the
+helper step, on every rerun. The teardown survives this because it continues past a failed step; S3c does not.
+Measured with a docker shim: two runs, both rc=1 at the network step, helper still alive.
+Rule: When a cleanup replaces a trap that was killed, list every object whose own trap was killed with it and remove
+those first, or let the cleanup continue past a failed step, before copying the original order.
+
 ### 2026-12-23: Accepted latency on the result path, and read "same response" as "same commit" (#608, tester r1)
 Rev 1 put `refresh()` from `next/cache` inside `sendQuizAnswers` and listed the extra page render as F4 "accepted: one
 server render, no extra round trip". The render sits on the path the learner waits on: the result block cannot show until
@@ -9163,3 +9217,114 @@ fails on `JSON.parse("")` with `T32 FAIL guard base` (no `: compose config faile
 correct change.
 Rule: Every literal placed into an unquoted heredoc is read once for each `$`, backquote and backslash, or the stub is
 generated with a quoted heredoc and the run-time values are passed another way.
+
+### 2026-12-23: Section 9 claim used a per-issue name, typecheck without built packages, R3 failing at the wrong line (#673, judge_design round 1, operations)
+T0 claims `stack-claim-673-t31`, but every other session locks the slot with `stack-claim-<run>` (649-notes,
+608-notes, stack-collision-2026-12-23.md), so the mkdir always succeeds and excludes nobody; it also runs the mkdir
+in the same block as the busy checks. T1 runs `pnpm --filter @academy/web typecheck`, which bypasses turbo's
+`^build`, in a worktree where packages/db and packages/lesson-schema have no dist/, so tsc cannot resolve
+`@academy/db` types. R3 removes `arm()` but keeps `expect.poll(handled).toBe(1)` ahead of the status-line assertion,
+so it fails on the handled poll, while T3 tells the tester to confirm a status-line failure.
+Rule: A tester procedure uses the shared slot-claim name, builds what `pnpm --filter` skips, and states each red
+proof's failing assertion by walking the instrumented body's assertions in order.
+
+### 2026-12-23: Red proofs read from output Playwright never writes, and a pkill that kills the run's own wrapper (#673)
+Rev 2 of plans/673-design.md section 9 runs R3 and R1 as `test.fail()` copies and tells the tester to confirm the
+failing assertion "in the log or in apps/web/test-results/". Playwright 1.64.1 prints errors only for unexpected
+outcomes (runner/index.js:1258, 1320) and keeps traces and failure screenshots only when status differs from
+expectedStatus (index.js:500, 578; workerProcessEntry.js:1152), so an expected failure leaves no message anywhere and
+R3/R1 pass on any failure. The collision line `pkill -TERM -f 'isolated-stack.sh t31 --e2e'` also matches the Bash
+tool's background wrapper (`zsh -c ... eval 'cd ... && bash .../isolated-stack.sh t31 --e2e > log ...'`); a scratch
+simulation showed the wrapper dies and `stack-exit=` is never written, so "wait for stack-exit=" never ends.
+Rule: A red proof asserts its own failure site inside a passing test (catch the expected error and match its
+message), and a stop command targets a recorded PID, never a pattern that also appears in a wrapper's argv.
+
+### 2026-12-23: Red-proof copies defined as "the body minus X", keeping asserts that cannot hold there (#673, judge_design round 3, architecture)
+Rev 3 section 9 defines R3 as "the body with three things removed" and R1 as "the full body" with only the status-line
+assert replaced by a catch. Section 1's body continues after that assert with `shownTextValues` equal to
+`[checkMaintenanceStatus]`, the run button not aria-disabled and a size sweep labelled summary 8. In R1 the recorder
+holds `[checkRunnerErrorStatus]`; in R3 it holds the running text and the button is disabled while the granted run
+goes. Read literally, both copies go red on a correct product, so the tally and the C2 run are red for no product
+reason.
+Rule: When a proof copy is derived from a test body, list what is kept as well as what is removed, and walk every
+kept assert against the state the copy produces.
+
+### 2026-12-23: Proof readout expected one log line to carry a multi-line Playwright message (#673)
+Rev 3 section 9 logs `"673-PROOF R3 " + message` and reads it with a plain `grep -E '673-PROOF (R1|R3|tally)'`,
+expecting that line to name the received text. A toHaveText message is multi-line: "expect(locator).toHaveText(expected)
+failed" first, Expected/Received three and four lines down (run 51283491785, e2e job log lines 2047-2051). The grep
+prints only the first line, so a correct run cannot meet the written expectation.
+Rule: A log marker meant to be grepped is a single line (JSON.stringify the message); check the readout against a real
+log of the same reporter before writing the expectation.
+
+### 2026-12-23: The named stub errors are never printed, because the handled poll fails first (#673, judge_code round 1, architecture)
+Design sections 1 and 9 order the asserts as `expect.poll(handled).toBe(1)`, then `errors` equal to `[]`, "each with its
+own message", and section 6 rows 2-4 give "StartStubError names the body" as the mitigation. On every failure path the
+stub records a StartStubError and aborts, so `handled` stays 0. The poll then times out after ACTION_TIMEOUT_MS with
+"Expected: 1, Received: 0", and the `errors` assert on the next line never runs. A fetch timeout has the same 15 s
+budget as the poll, and the poll started first, so that case is masked too. No failure output ever carries a
+StartStubError text, and the class, its three messages and the cause wrap only matter if one is printed.
+Rule: When a design gives a named error as a failure's mitigation, walk each failure path to the first assert that
+goes red and check that this assert's output carries the error. A wait for the success counter comes after the error
+check, or waits on success or error, with a timeout longer than every budget it can wait behind.
+
+### 2026-12-23: Stack-run pass criteria and guards not read against the script's real log and every stop path (#640, judge_design round 1, operations)
+Rev 1's R1 pass says "no `FAIL` line" and "no `failed`", but isolated-stack.sh always prints the red runs' probe
+lines (`NP S1 FAIL ... REACHABLE`) and `<PREFIX> OK red <name>: failed as expected`, so the criterion cannot hold
+on a correct run. B6 guards that the fix is in the tree, but B5 has no guard that the base is, so the red proof
+depends on the tester's ordering. C9 releases the shared claim only after R1, so every stop after a clean R0 leaves
+t31 claimed for other sessions, and C9 checks for leftover containers after the release instead of before it. The
+5 GiB disk floor is checked once in C0, not before R1. B1's language check runs `git diff`, which skips the new
+untracked spec.
+Rule: Read every pass criterion against a real log of the named script, give each launch block a guard for the tree
+it needs, release the claim after the last clean teardown on every stop path, and recheck the disk before each launch.
+
+### 2026-12-23: The FU30 measurement dropped the research's "avoid other stacks running" (#646, judge_design round 1, operations)
+Research :238-239 recorded that #449 run 1 at load 17-105 gave a 1008 ms LD3a miss while runs at load 2-16 were
+clean, and said to avoid other stacks running. Design 3 and 5.3 keep only a per-build count rule (more than 20 of 200
+runs above 16 triggers one rerun, and the rerun decides whatever its load), while STOP-2 and STOP-3 fire on any single
+run with "no rerun to pass". Nothing makes an M run wait for the other isolated slot to be empty or for the host to
+be quiet. During the review t31 was held by another session and the 10-core host sat at load 28-44, so a load spike
+on one run could send the design back, or a loaded main could hide a fix regression behind STOP-1's "main under 100".
+Rule: A measurement whose stop rules fire on one run states the host condition a valid run needs (other stacks down,
+load inside the clean band at start and end), makes the runner check it before starting, and says what a stop hit on
+a run outside that condition becomes (reported to Stepan, not a verdict).
+
+### 2026-12-23: Tester steps need C1 and C2 as commits, but no step says who makes them before the tester (#646, judge_design round 1, architecture)
+Design 5.4's clone prep takes `FIX=$(git -C "$WT" rev-parse HEAD)` "(must be C2)" and 5.2 pushes C1 with the file-level
+`test.fail` lines that the C2 tree no longer holds, while section 6 only says the orchestrator drafts the commit texts.
+In the pipeline the commit phase comes after tester and judge_code, so at M-fix time HEAD is still the base 72be80d,
+the C1 content exists nowhere, and the orchestrator may not write it. T6's `git diff --merge-base origin/main` also
+never sees the two new untracked files (request-watch.ts, home-links-prefetch.spec.ts).
+Rule: A design whose tester steps read commits says who makes each commit and in which phase (here the coder: C1, then
+C2), and every diff-based check names how it covers files that are new in that phase.
+
+### 2026-12-23: T5's "only these lines" grep ignores the design's own dictated comments, and 1.1f's sums leave out the idle it names (#646, judge_design round 1, architecture)
+T5 expects `rg -n 'prefetch' apps/web/components` to print the two call sites, the NavLink prop and its pass-through
+"only". Comments 1.1a-c, dictated in the same design, contain "prefetch" on about five more lines, so a correct C2 fails
+T5 as written. Comment 1.1f says the waits sum to 36 s / at most 45 s / 20-30 s "each hydration wait plus up to 1 s of
+idle", but the derivation counts each hydration wait as 5 s; with the idle the figures are 37, 48 and 21-32 (2.1 counts
+hydration as 6 for the same reason).
+Rule: Run every expected-output check against the design's own dictated text, and add up every sum a dictated comment
+gives with exactly the terms the comment names.
+
+### 2026-12-23: Rev 2 reruns a build for an OUT-OF-BAND hit that its own summary rule keeps forever (#646, judge_design round 2, operations)
+3.2 reruns every build with "a SHORT case or an OUT-OF-BAND hit" and then reads both files, but STOP-2 (and STOP-3 "on
+the same conditions") is `not-measured` whenever "an OUT-OF-BAND line hit STOP-2", and OUT-OF-BAND lines are printed for
+every such line in either file. A run-1 out-of-band hit is still there after the rerun, so a rerun triggered by it alone
+cannot change the verdict: up to an hour of quiet wait, an image build and 200 throttled tests for nothing. The hand-made
+JSONL sets do not include "out-of-band hit in run 1, clean rerun", so sum646.py's behaviour there is undefined.
+Rule: For every retry or rerun a design adds, walk the verdict rules over "run 1 had the trigger, the retry is clean" and
+check the verdict can change; add that case to the hand-made test set.
+
+### 2026-12-23: Dictated timeout comments list goto and waitForURL as the only unbounded waits; every action is one too (#646, judge_design round 2, architecture)
+Rev 2's 1.1f ends "On top come the waits with no timeout of their own (the config sets no navigation timeout): goto in
+both, waitForURL in a client arrival", and 2.1's PREFETCH_CHECK_TIMEOUT_MS sum ends "plus goto". playwright.config.ts
+sets no actionTimeout, and Playwright 1.64.1's default is "0 (no limit)" (types/test.d.ts:7942), so every click, focus,
+hover and key press in these tests waits without a bound as well (#309: the sidebar link's click, focus and F6; handover:
+the menu button's click, the link's click or focus and Enter; PF: hover and the Sheet's menu click). 2.1's terms also
+add up to 33 s, not 36: the control link's action in step 6 is missing from the list. K7's new sentence "the same holds in
+isolated-stack, where a failed e2e suite also skips the later stages" is false: run_e2e_stages sets status=1 and goes on
+(isolated-stack.sh:429-431, :440).
+Rule: A dictated comment that lists "the waits with no timeout" names every call with no timeout of its own, checked
+against the config and the runner's defaults; every sum is recomputed from exactly the terms it lists.

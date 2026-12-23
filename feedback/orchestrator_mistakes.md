@@ -3072,6 +3072,19 @@ Rule: before a brief asks a role to run something, check the role's tools list; 
 me (or the tester) and recorded in the design. Assign the isolated run name after looking at `docker ps -a` for
 both academy-t31 and academy-t32, not from the design's default.
 
+### 2026-12-23: Four design rounds on a local stack procedure for a 13-line fix, and a TASK that was PROJECT by size (#662)
+The product and test design passed every judge_design round; rounds 1-3 failed only on section 7.2, a local
+isolated-stack run I asked for in rev 2 to get ADR-0006 app shots (false collision from two pgrep snapshots, one disk
+check, SIGINT that a stage child swallows inside `if`, a cleanup that failed open on image listings and dead-ended on
+an attached probe helper). Round 4 (Stepan's approval) dropped the local run and took the e2e red proof and the shots
+from CI on the draft PR: test-only commit, fix commit, a temporary upload-artifact commit, a restore commit. It
+passed 3/3 and worked first time. Separately, the diff is 170+/9- (13 product, 157 test), past the TASK cap of 100
+that counts test lines; the architect's rev 1 already said about 120 and I did not re-tier.
+Rule: when ADR-0006 shots or an e2e red proof are needed and the isolated slots are shared, design the CI route from
+rev 1 (test-only commit, fix, temporary upload step on a passing run, byte-identical restore checked against the
+base); a local stack procedure is a design of its own and costs rounds. Re-tier as soon as a design's line budget,
+tests included, passes the tier's cap.
+
 ### 2026-12-23: judge_design took two rounds on wording a scan or a measurement would have caught (#609, #679)
 A docs-only reconcile plus one behaviour rule. Round 1 went 1/3: the L3 list of prototype states was written
 from memory, "closed" named both a row and a check in AC132, and the icon was said to be centred on the whole row
@@ -3091,6 +3104,44 @@ Rule: for a timing flake, before judge_design the researcher replays the failing
 row by row) and the design names the one event that loses the asserted state; a red control must force that event,
 not the conditions around it. When the evidence cannot isolate it, the design says so and states the fix's argument
 without the mechanism.
+
+### 2026-12-23: A shell-less security judge was asked to confirm a commit's scope from `git show` (#673, judge_code round 3, security)
+The round-3 brief asked judge-security to "confirm that bd20934 changes nothing but that comment" with `git show bd20934`
+and `git diff 72be80d bd20934`. The role has Read, Write, Edit, Glob and Grep only, and git objects are compressed, so
+the judge could read the final tree but not the commit's file list or hunks, and could not certify the scope the brief
+asked about. The 2026-12-04 #273 entry already says to save per-commit material under plans/ for a judge without a shell.
+Rule: when a judge brief asks about a commit's scope, save `git show --stat <sha>`, `git show <sha>` and
+`git diff --stat <base> <head>` under plans/ and name the files in the brief.
+
+### 2026-12-23: A "one wording" cleanup I asked for replaced the correct host list with an incomplete one (#632, judge_content round 1, accuracy)
+The first student run noted that 03 theory said "registry.npmjs.org и двух адресов Anthropic" while 04/05 said "registry.npmjs.org и API модели". My fix brief told the author to use one wording across 03, 04 and 05 without saying which one is true. The author picked the shorter one, which leaves out platform.claude.com (services/workspace/src/egress/policy.ts:3-7), and copied it to 06 too; accuracy failed four lessons on it.
+Rule: when a brief asks to unify two wordings of a fact, it names the source of truth (file:line) and says which wording matches it; never "pick one".
+
+### 2026-12-23: Three content rounds on rubric cross-checks that tried to enumerate real tool output (#632, judge_content rounds 1-3)
+#636/#634 replaced a local Docker run and a local E2E run with evidence pasted from the workspace. I let the practice-designer grade that paste by mentor cross-checks against the learner's repo: test titles, file:LINE and counts against the Playwright spec; commands and variables against Dockerfile and compose; server lines against the Go code. Each round the assessment judge found honest variants the rules scored 0 or 1 (round 1: Nitro lines, explained variables; round 2: Playwright projects, slog, builder ENV; round 3: failed-test blocks, terminal reporters erasing lines, BuildKit platform ARGs, CMD/ENTRYPOINT forms). The rule set grew each round and the variant space did not shrink, because it is the whole surface of Playwright, Go logging and the Dockerfile language.
+Rule: when a rubric grades pasted tool output, fix the exact command the learner runs (one reporter, one config, one script) and grade only that form; anything else is graded by judgement with no automatic 0. Decide this in the first author brief, before the student run, not after a judge round.
+
+### 2026-12-23: I cited flake issues from memory, and parallel judges mutated one shared worktree (#640)
+My tester decision said the unrelated e2e failures were "being worked on in #687-#689". judge-operations checked:
+#687 and #689 were already closed by #702 (on main after the base), #688 is a content PR, and S-back-stale, M2 and Q3
+had no issue at all. The text was headed for the PR body. In the same code round the architecture judge ran a mutation
+check by editing status-line.ts in the worktree while the operations judge ran vitest there; the runs happened not to
+overlap, but either verdict could have been measured on a mutated file.
+Rule: before naming an issue as the owner of a failure, `gh issue view` it and quote its state and title; an unfiled
+failure is called unfiled. In a judge brief that allows mutation, require the mutation in a copy (`git worktree add`
+under the scratchpad or a temp copy of the file loaded by path), never in the shared worktree, and say so to every
+judge of the round.
+
+### 2026-12-23: Four content rounds on doc lines nobody re-read whole after an overnight docs restructure (#577)
+The #577 batch (seven-twenty 06 and 07) needed four judge_content rounds (0/3, 1/3, 2/3, 3/3). Round 1 failed on a
+quiz explanation copied from a research proposal that quoted only the first half of a doc paragraph (the second
+half said a 5.5 reply can still miss the schema), and on a mod caveat added at some statements of the rule but not
+all. Round 2 failed on a rewording of that fix ("приходит без stop reason") that changed the source's verb. Round 3
+found a round-1 sampling-parameters clause that two accuracy rounds had passed. Each round's brief listed only the
+items to fix, so nobody re-read the cited paragraph or the cited table whole.
+Rule: when a research item proposes text, the author brief asks to re-read the whole source paragraph or table it
+paraphrases and to keep the source's verb; when a caveat qualifies a rule, the first author brief already asks for
+a sweep of every statement of that rule in theory and quiz explanations of the module.
 
 ### 2026-12-23: A student note on the only new text of the change went to the judges unfixed (#668, judge_content round 1)
 The student report flagged that the new solution/hidden-change/README.md named verify_hidden.py as a consumer of the
