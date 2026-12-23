@@ -1684,6 +1684,45 @@ so every `set -eu` block in section 8 fails open; the architect copied the premi
 Rule: Before a judge dictates or accepts a fail-closed shell fragment, it runs the fragment's failure path as a Bash
 tool call itself, not only under `bash -c`/`zsh -c`.
 
+### 2026-12-23: Round 1 accepted a test.fail() red-proof readout without checking Playwright writes it (#673, judge_design round 2, operations)
+Rev 1 already said "read the failure messages in the log's report or in apps/web/test-results/" for R1 and R3. My
+round-1 finding fixed which assertion R3 fails at, but never asked whether an expected failure prints anything; under
+the list reporter and retain-on-failure it prints and keeps nothing, so round 2 had to raise it.
+Rule: When a procedure reads evidence from a reporter or artifact, check in the pinned tool's source that the
+outcome in question actually produces that output, in the same round.
+
+### 2026-12-23: Round 1 passed a wrapped Playwright error whose text carried the request's cookie (#673, judge_code round 1, security)
+a896e78's StartStubError wrapped `String(error)` of a throw from `route.fetch` and kept it as `cause`. Playwright
+1.64.1 appends a "Call log:" to that message listing every request header, and the armed action's headers carry the
+test user's session cookie, so a failed stub would print the token in the CI job log and the uploaded e2e report.
+`progress-read-fault.ts:24` already states this exact class ("the Playwright report prints a message and its cause").
+I passed round 1 without asking what the wrapped text contains; the tester found it while proving the architecture fix.
+Rule: When a diff puts a caught error's text or `cause` into a message, assertion or log, read what the thrower's
+message holds (for Playwright network calls: the call log with headers) and require only a sanitized first line.
+
+### 2026-12-23: Round 1 prescribed "a detected run/spec mismatch = 0" without generating honest runs to test it on (#632, judge_content round 2, assessment)
+Round 1's assessment fix 1 asked for 0 on a mismatch and fix 2 for comparing "only lines printed by the api binary",
+but named no honest outputs those rules must still accept. The designer bound them to the test count in the spec
+and to `log.*`/`fmt.Fprint*` calls; a three-project Playwright config, a looped `test(...)` and a `slog` healthcheck
+are honest and now score 0. Round 2 had to raise them.
+Rule: A judge fix that turns a mismatch into 0 lists the honest variants it must not catch (tool defaults, other
+print APIs, parametrised forms), runs one of each, and says so in the finding.
+
+### 2026-12-23: Rounds 1-2 tested the 06 count rule only on green runs piped through a non-terminal (#632, judge_content round 3, assessment)
+Round 2 asked for the count rule to accept the three-project init config and loops, and checked it on passing runs.
+Neither round fed it a failed run (which the 1-band names) or a test that prints, and the designer's measurement ran
+without a pty, where the `line` reporter keeps its progress lines. In the learner's terminal they are erased, and a
+`console.log` leaves header lines that break the count; a failed run breaks "N passed". Round 3 had to raise both.
+Rule: When a band names a case (a failed test, no paste), feed that case through every 0 rule above it; measure
+reporter output in a sized pty as well as a pipe before accepting a "measured" claim about what a terminal shows.
+
+### 2026-12-23: Rounds 1-2 accuracy passed "2023-06-01 accepts only the defaults" without reading the table row (#577, judge_content round 3, accuracy)
+06/02 theory.md:109-110 was in the round-1 diff. The Thinking configuration "Sampling parameters" table it cites gives
+`top_p` "Only 0.99" and `top_k` "None" for 4.7 and later, and a 400 for `temperature` with `top_p` even at defaults.
+Rounds 1-2 checked the `2026-10-21` half of the sentence and the glossary quote, not the second clause, so it surfaced
+only in round 3.
+Rule: For a sentence that summarises a source table, open the table and check every cell the sentence covers in round 1.
+
 ### 2026-12-23: Round 1 checked 1.1f's sums but not its list of unbounded waits (#646, judge_design round 2, architecture)
 Round-1 ARCH-3 rechecked the bounded terms of the HELD_TEST_TIMEOUT_MS comment and passed its closing list "goto in
 both, waitForURL in a client arrival" as the waits with no timeout. The config sets no actionTimeout (default 0, no

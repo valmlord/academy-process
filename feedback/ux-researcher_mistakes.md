@@ -2986,3 +2986,28 @@ name only "Проверки завершены" as the exception, so in the thir
 survived both merges of main.
 Rule: When a design adds a member to a set that a precedence rule names, grep every sentence that names an existing
 member as an exception ("unless "X"", "X stays", multiline) and add the new member there in the same revision.
+
+### 2026-12-23: The #679 design said the check row icon is centred on the whole row, meta included (#609, judge_design round 1, consistency)
+D6, the README text R3 and the proto.css comment S1 say the status icon is centred on "the title, a wrapped
+status and the meta together". The grid puts the icon and `.check-row-line` in row 1 and `.check-row-meta` in
+row 2, so `align-items: center` centres the icon on the title line only, in the app (`check-rows.tsx:112`) and in
+the prototype: measured with S1-S2 and the wrap applied, the 47 rows with meta in `lesson/prototype.html` have the
+icon 12 to 26px above the row's centre. The claim was reasoned from the property name, not measured.
+Rule: A sentence that says where an element sits in a grid names the grid row it is placed in, checked against the
+rendered prototype for a row with every optional child present.
+
+### 2026-12-23: L3 listed the prototype states that draw a not-pass row closed from memory, not from the markup (#609, judge_design round 1, usability)
+L3 in plans/609-design.md names `#state-mixed`, `#state-mixed-running`, `#state-statuses`, `#state-checks-weak`,
+the `#state-history*` rows and `#state-quiz-closed-finished` as the states the app opens. A scan of every
+`check-row-trigger` with `aria-expanded="false"` and a not-pass word in `design/pages/lesson/prototype.html` also
+finds `#state-mentor-history` (l.1853, 1864) and `#state-quiz-notice-env` (l.2440). L3 also calls them "load
+states" and says such a row "stands for a row the learner closed", which cannot hold for `#state-mixed` rows whose
+result the run just brought (l.1457, 1469): the rule reopens those.
+Rule: An acceptance note that enumerates prototype states is built from a scan of the markup, and its wording is
+checked against each listed state's path (load or after a run).
+
+### 2026-12-23: AC132 used "closed" for a check and for a row in one sentence (#609, judge_design round 1, usability)
+AC132 lists the not-pass results as "(failed, ..., runner error, closed, ...)" and in the same sentence says a row
+"is closed". One word for two concepts in the clause a dev tester checks.
+Rule: In the open/closed row rule, the check closed by its limit is always "the result that closed the check" or
+"Закрыта: не пройдено", never bare "closed".
