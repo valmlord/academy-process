@@ -3227,3 +3227,17 @@ line the script can end with (RESULT OK, RESULT FAIL failed=0 with and without m
 one action for each, and copy it from the last task that passed rather than having the architect write it. Run R0
 on the real build before judge_design when a test's observable is unmeasured on the real product, so an F3-type
 failure costs a design edit, not a pipeline that cannot go back.
+
+### 2026-12-23: judge_design took three rounds on a docs-only reconcile, and a child session hit a second leftover process worktree (#728)
+Round 1 went 0/3: the architect copied a `body` focus fallback from NV6's generic rule into the new case B text,
+though "The two Sheets" and e2e F3 say a Sheet link returns focus to "Меню"; a #658 observable gated a limit of the
+browser-held setup. Round 2 went 2/3 on the plan record only: the plan claimed post-rework ia.md line numbers but
+kept round 1's, and three "before" strings were rewrapped. Round 3 (decided by recommendation, relayed by the #650
+session) went 3/3, judge_ux 3/3 in one round. Separately, this worktree and the child session's worktree both held a
+leftover process worktree of an older task with an open process PR; I started a child session instead of applying
+the #137 `switch -c` rule, which cost a session.
+Rule: in a design architect brief for a focus or keyboard sentence, ask for the page-specific rule (frame-and-steps,
+the component, its e2e) before any generic fallback. After any rework of a design file that cites line numbers, ask
+the architect to regenerate every number by Grep and to copy "before" strings byte-exact. On a refused `init` because
+`.claude/` is on another task's branch that is clean and pushed, apply the #137 rule here (also when that branch's PR
+is still open) instead of moving the task to a new session.

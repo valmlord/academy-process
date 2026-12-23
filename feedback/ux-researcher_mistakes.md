@@ -3038,3 +3038,46 @@ A:676-680 lists exactly the states whose quiz row reads that and show the text; 
 already sets the pattern for that case (A:667-670 and the SEND_TARGETS comment P:3846-3847); the design is silent.
 Rule: When a design adds a state, grep every enumeration of its family (prefix, defaults paragraph, "only in" lists)
 and follow each control of the new state to the state it opens, noting any check bar that differs as the precedent does.
+
+### 2026-12-23: #728 case B states focus after a Sheet "Меню" press against "The two Sheets" (#728, judge_design round 1, usability)
+The new `press-during-replace` paragraph (`ia.md:1158-1159`) says that after "Главная" in the Sheet "Меню" focus is
+`body` once the Sheet has closed. `frame-and-steps.md` "The two Sheets" (`:288-289`) and "Focus after a step change"
+(`:309-310`) say a press on a Sheet link closes it at the press and returns focus to "Меню" in the header, which stays
+on every lesson step page; LD5 then keeps it there. The new sentence was written from NV6's generic "a menu leaves"
+fallback without reading the Sheet rule that names this exact press, so #658 would test a contradiction.
+Rule: Before stating where focus goes after a control, grep `design/flows/` for the rule that owns that control
+(here "Sheet \"Меню\"") and cite it; NV6's `body` fallback applies only where no named rule keeps an element.
+
+### 2026-12-23: #728 Sheet "Главная" focus claim contradicts the shipped code and its e2e (#728, judge_design round 1, accessibility)
+Same sentence as the usability entry above (`ia.md:1158-1159`, focus `body` after "Главная" in the Sheet "Меню"). Beyond
+`frame-and-steps.md`, the app already does the opposite: `menu-sheet.tsx` closes the Sheet in the link's onClick and
+leaves Radix's close focus return in place (its comment: "Radix returns focus to the button"), and e2e
+`frame.spec.ts` F3 asserts `menuButton` focused after a Sheet link press. Research A3 asserted `body` from NV6 alone,
+and the design copied it into a rule #658 will test against.
+Rule: A focus claim about an existing control is checked against that control's component and its e2e before it
+enters a rule; a claim that the shipped code and a green e2e contradict is either a named defect or wrong.
+
+### 2026-12-23: #728 retired an id range wider than the set it scanned, and stripped the key of bare ids it kept (#728, judge_design round 1, consistency)
+The planned lesson lead (design section 4.1, L1) says "the AC104-AC110 of the #30-#335 dashboard notes (`5f52c87`) are
+retired since #728 and cited by no file of `design/`", while the dashboard pointer (section 3) retires AC105-AC110.
+Old dashboard AC104 is the #308 module-row width check, not a navigation check, and `ia.md:1869` (FU37) cites it as
+"AC100-AC104 of the #30-#335 dashboard notes (`5f52c87`)", a line the same design lists as kept (section 6). Separately,
+edit I1 rewrote the "Loading on arrival (#302)" lead, which was the only place that said bare "AC68" means the
+`5f52c87` dashboard check, but kept bare "AC68" at `ia.md:1089`, `:1096`, `:1100` (twice) and `:1104`, and bare "AC66"
+in LD5's Why at `:1104` ("([LD4](#LD4), AC66)"), the same collision I3 removes from LD4's rule: lesson acceptance has
+its own AC66 (run end) and AC68 (budget) at `lesson/acceptance.md:2352, 2364`.
+Rule: A sentence that retires ids states exactly the range scanned and is checked with `rg 'AC<lo>-AC<hi>|AC<n>'`
+over `design/` for each id; when an edit removes the line that keys a bare id, every remaining bare use is qualified
+(or the key kept) in the same revision.
+
+### 2026-12-23: #728 design claims its ia.md line numbers are post-rework, but ten of them are round 1's (#728, judge_design round 2, consistency)
+Plan section 2 says "Line numbers are of the edited file after the round 2 rework", and its bare-id list (`:1228`,
+`:1232`, `:1717`) is right, but the table above it still carries round 1 numbers, 7 lines short after the
+`press-during-replace` paragraph grew: NV3 `:1220` (is 1227), NV5 `:1222` (1229), NV8 `:1225` (1232), NV9 `:1226`
+(1233), "Known defects (#335)" `:1228-1239` (1235-1247), ES6 `:1256` (1263), link inventory `:1170` (1177), in-page
+traversal `:1184-1188` (about 1191-1196), and section 6's inventory `:1176-1183`; section 6 also cites `progress.md:159`
+for "old dashboard AC100-AC104", which that line does not name. Three section 4 "before" strings (L1's first line,
+AC105's "Passes when NV2 holds", AC105's "is AC111's, known defect (iii))") are rewrapped, so they match the file only
+with whitespace normalised.
+Rule: After the last edit of a revision, regenerate every `file:line` the plan cites with one grep per anchor or id
+(`grep -n 'id="NV8"'`) and paste "before" strings by copying from the file, never retyping or rewrapping them.
