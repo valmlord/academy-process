@@ -9809,3 +9809,57 @@ STORAGE_STATE saves, into the github annotation, e2e.json and error-context.md. 
 4a's "only from the unguarded sites of #715" row is false, and ADR item 2's residual list would be incomplete.
 Rule: Before excluding a call site from a leak inventory, read what the tool logs on both sides of the exchange
 (request headers and response headers, each redirect hop) in the installed source, not only what the request sends.
+
+### 2026-12-23: Tester check prescribed an isolated stack that cannot be configured that way, and no disk cleanup (#574, judge_design round 1, operations)
+Design 4.5 T4 asks for "an isolated stack started without --e2e and with ACADEMY_PUBLIC_ORIGIN in compose's
+environment" and curl against it. isolated-stack.sh builds every compose environment with `env -i` from a fixed list
+(:170-174) that has no origin and no option to add one, and its EXIT trap tears the stack down once its own checks end
+(:636), so there is no stack to curl. Doing it by hand means a compose run on a t31/t32 slot outside the script, which
+the script exists to forbid. T1, T2 and T4 also build apps/web/.next and T4 builds images, with no free-space check and
+no step deleting .next afterwards (tester_mistakes 2026-11-04).
+Rule: Every tester check that starts a stack or process names the exact existing command (or a proven new flag) that
+can run it, says how it is stopped, and ends with the disk cleanup (.next, images) the tester rules require.
+
+### 2026-12-23: Sign-up "off on the VPS" ignored that a rollback or older-commit deploy runs a release without the switch (#574, judge_design round 1, security)
+The design closes sign-up by code in the release, and its ADR texts say the VPS's one account is the operator's, with
+residual 16 covering only accounts "created before a release with #574 was deployed". ADR-0014 items 4-5 keep the
+previous release and make `rollback` (and recovery by "a deploy of a commit the operator chooses", `--restore-db`) a
+normal operation. Right after the #574 deploy the previous release is pre-#574, so a rollback runs a web with sign-up
+open, and accounts made then (or brought back by a dump restore) arrive after #574 and are listed by no runbook step.
+Rule: When a security property lives in the release's code, walk every way the deploy tool can run another release
+(rollback, deploy of an older commit, restore of an older dump) and state each window in the residuals and runbook.
+
+### 2026-12-23: ADR "Why" claimed every stack without a public origin is loopback-only, but `pnpm dev` listens on all interfaces (#574, judge_design round 1, security)
+The dictated ADR-0008 amendment says "a stack without it is published on loopback only, so its accounts are its
+owner's", and design 1.1 lists `pnpm dev` in that row. `next dev` (apps/web/package.json:6) passes no hostname, and
+Next's start-server.js:251/430 calls `server.listen(port, undefined)`, i.e. every interface. Better Auth's
+`allowedHosts` checks the client-sent `Host` header, which a non-browser LAN client sets to `localhost:3000`, so
+sign-up there is reachable from the LAN. That is a DNS-rebinding defence, not access control.
+Rule: Before an ADR sentence says a stack is reachable only from loopback, read the listen address of every way it
+runs (compose publish, next dev, next start, custom server), and never count a `Host` allowlist as a reachability bound.
+
+### 2026-12-23: U-signup-page (d) said it pins "env read after connection()" but leaves the build-time path unguarded (#574, judge_design round 1, architecture)
+Design 4.2 (d) makes `connection` reject and expects the page to reject, and claims this pins that the env is read after
+`connection()`. It does not: reading the env before the call also passes. Worse, (d) does not say which origin it runs
+with. With the origin set, the mutant `if (isSignUpClosed(o)) { await connection(); redirect(...) }` passes (a)-(d). At
+`next build` the origin is unset, so that page is prerendered static and the VPS serves the baked form (F1). Only the
+one-off T4 route-table check would see it, and CI never would.
+Rule: A test that guards a build-time or prerender failure runs in the state the build has (here the origin unset), and
+its stated purpose is checked against a mutant that moves the guarded call into another branch.
+
+### 2026-12-23: The conformance raw-colour grep diffs tracked files only, so new files are never scanned (#574, judge_design round 1, architecture)
+Design 4.4 gives `git diff dd129fb -- apps/web | rg ...` as the empty raw colour grep. The tester runs before the commit
+phase, so the new sign-up-gate.ts and page.test.tsx are untracked and `git diff` never shows them, which makes the check
+pass whatever they hold. The same block marks AC6 ("no horizontal scroll at 375, 768, 1280") as passing on shots at
+375 and 1280 only. This is the same gap as the #38 language-check entry in judge_mistakes.
+Rule: Every diff-based check in a tester procedure also covers `git ls-files -o --exclude-standard`, and every AC marked
+pass names evidence for each width, state or case the AC itself lists.
+
+### 2026-12-23: Tester steps dictated by description, not by a command that was run (#574, judge_design round 2, operations)
+Rev 2 of the #574 design left T9 as "a scratch Playwright script in the scratchpad". Node resolves imports from the
+script's own directory, so such a script fails with ERR_MODULE_NOT_FOUND for `@playwright/test` even when started from
+apps/web; it needs `createRequire(<worktree>/apps/web/package.json)` after T1's install. The same revision gave the
+optional AC6 red as `min-w-[800px]` with the expected failure "/sign-up at 768, light", but the sweep measures 320 first
+(scroll-sweep.ts SWEEP_WIDTHS, light first), so the first and only failure names 320.
+Rule: Every tester step is a command with its real paths, and every red procedure's expected failure text is derived
+from the order the helper actually iterates, not from the row the mutant was meant to hit.
