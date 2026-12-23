@@ -3071,3 +3071,12 @@ so a fixed "t31 first" in a tester brief would have stopped on BUSY.
 Rule: before a brief asks a role to run something, check the role's tools list; shell evidence for a design is run by
 me (or the tester) and recorded in the design. Assign the isolated run name after looking at `docker ps -a` for
 both academy-t31 and academy-t32, not from the design's default.
+
+### 2026-12-23: judge_design took two rounds on wording a scan or a measurement would have caught (#609, #679)
+A docs-only reconcile plus one behaviour rule. Round 1 went 1/3: the L3 list of prototype states was written
+from memory, "closed" named both a row and a check in AC132, and the icon was said to be centred on the whole row
+though the meta sits in a second grid row. Round 2 went 3/3, judge_ux 3/3 in one round. A judge also filed its
+lesson under the dev architect's file for a design-tier architect; I moved it to ux-researcher_mistakes.md.
+Rule: in a design architect brief, ask that any list of prototype states come from a markup scan, and that any
+sentence about where an element sits be checked against the rendered prototype for a row with every optional child.
+In design judge briefs, name the role file a FAIL goes to (the design architect is design/ux-researcher.md).
