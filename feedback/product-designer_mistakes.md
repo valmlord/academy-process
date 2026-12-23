@@ -515,3 +515,13 @@ current dashboard notes have no AC68. not-found AC9 now cites "catalog AC8" for 
 page, but catalog AC8 only covers the success focus; the not-found outcome is in the catalog's Interactions (:109-110).
 Rule: After a renumbering, grep every `AC<n>` (bare and page-qualified) in design/ and open each target to confirm it
 exists and says what the citing sentence claims; a bare AC number from a retired file gets the page and the pin.
+
+### 2026-12-23: C9 applied with an unapproved, unreported word change (#134, judge_ux round 1, consistency)
+The approved design (revision 3, judged 3/3) gives C9's New text as "A new deploy can change either (an added check,
+...". The applied `design/flows/ia.md:249-250` reads "A new deploy can change either of the first two (an added
+check, ...". The author's report listed the other deviations (the blank line after C1's list, two FU8 hits) but not
+this one. The added words also change the sentence's reading: "either" pointed at "the lesson's checks and the
+shipped kinds"; "the first two" now sits right after "replaces the second reason with the first" and reads as the two
+reasons or the first two facts.
+Rule: Apply every New text verbatim; any word you change, however small, is named in the hand-off with its reason, or
+not made.
