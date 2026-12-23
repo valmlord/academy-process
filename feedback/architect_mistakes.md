@@ -9428,3 +9428,14 @@ another session's group leader, R walks that session's tree as OURS and K SIGSTO
 under it. stack-claim.sh already solved this with pid plus `LC_ALL=C TZ=UTC ps -o lstart=`.
 Rule: Any block that signals a saved pid or group stores the pid's start time at launch and refuses (or treats the run
 as gone) when the live pid's start time differs; a kill block also refuses once the run's log has its exit line.
+
+### 2026-12-23: The "environmental failure" void rule counted the probe stage's expected ECONNREFUSED lines (#715, judge_design round 4, operations)
+Rev 4's void rule calls a run void when `grep -c` of `ECONNREFUSED`, `No such container`, `is not running` or
+`connection refused` over the whole `<LOG>.plain` is non-zero "together with failing tests". Every `--e2e` run goes on
+to the network probe and the red runs after the e2e stages, and those print `UNREACHABLE (ECONNREFUSED)` as their
+passing result: the green reference log 646/r-c1-t31-1798022844.log has 63 such lines (from line 1781 on) and 0 before
+`T31 OK e2e-cleanup`. So any failing test made the run "void", it was rerun and then handed to CI, and the rule
+"a non-void failure is never rerun" could not be reached. The rule was written from the error words, not checked
+against a real green log.
+Rule: A log-classification grep is run against a real green log of the same script first and must count 0 there;
+scope it to the stage it judges (here the lines before `<P> (OK|FAIL) e2e-cleanup`).
