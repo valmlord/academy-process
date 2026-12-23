@@ -117,3 +117,11 @@ The preflight checks objects only; it is not a lock.
 Rule: Before starting an isolated stack, check both that no `academy-<run>` objects exist and that `ps` shows no
 `isolated-stack.sh <run>` process from any worktree; recheck two minutes after start that the only such
 processes are yours. On a collision, kill only your own run (no teardown) and tell the other session to rerun.
+
+## 2026-12-23: dark app shots caught buttons mid colour transition (#563, judge_code round 3)
+What happened: the shot helper switched the theme to dark and took the screenshot at once. Buttons have a 150 ms
+background-colour transition (components/ui/button.tsx), so the dark shots showed light fills with dark-scheme text.
+The judge accepted it as an evidence gap, not a product defect, but the dark shots did not show the real button fills.
+Rule: after switching the colour scheme or theme for a shot, wait for transitions to settle (or emulate
+prefers-reduced-motion / disable transitions for the shot) before taking it, and check one computed background
+against the dark token before trusting the set.

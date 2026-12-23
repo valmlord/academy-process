@@ -8886,3 +8886,38 @@ green t32 run has no `T31 RESULT OK` line and the pass rule reports it red; run 
 several worktree sessions sharing t31 and t32, the fallback path is a likely one.
 Rule: Every log pattern in a run plan uses the run's own prefix (`<PREFIX>` = the run name upper-cased), on every
 fallback path the plan offers.
+
+### 2026-12-23: Dropped the machine's view publish with its status, so the panel stays "starting" (#563, judge_design round 1, architecture)
+Design 2.3 said: on a `practice-locked` start answer, `CheckBarMachine` sets phase idle and calls `onPracticeLocked()`
+"instead of `#publish`". But `#publish` does two things (machine.ts:799-808): it always calls `onView` with the new
+view, and only then `onStatus`. `start()` has already published a view with phase `starting` (:273-281), and the
+panel gates the button on that published view, not on the machine's private phase: `runChecksReason` returns
+`waitForCheckReason` for `view.phase === "starting"` (status-line.ts:271-272), and `runChecks` returns while a reason
+is set (check-bar-panel.tsx:187-191). Skipping `#publish` leaves the panel's view at `starting` for good, so in the
+open-again case (F2, PL2) "Проверить" stays aria-disabled with "wait for the check" shown and no press starts a run.
+The design's "phase idle keeps next press works" was reasoned from the machine's field, not from what its consumer
+reads.
+Rule: When a state change is moved off a notification path, list everything that path also delivered (views,
+derived flags) and keep each one; prove "the next action works" through the consumer's own gate, not the producer's
+internal field.
+
+### 2026-12-23: An e2e guard counted requests that the router queues behind the held refresh (#563)
+Design PL1 held the practice page's refresh, pressed "Проверить" twice more and asserted that the count of refused
+start responses stayed 1 while held, citing it as F1's red proof. In next 16.4.3 a server action goes through
+`callServer` -> `dispatchAppRouterAction` (sequential-call-server.js), and `dispatchAction` appends any non-navigate
+action to the queue while the refresh is pending (app-router-instance.js:142-172). So without the `isPending` guard
+the second start POST does not leave the browser until release: the count is 1 either way, the start publishes no
+status text (machine.ts:273-281), and PL1 stays green on the unguarded code. The queued POST fires after release and
+only then makes the count 2, which PL1 never measured.
+Rule: A guard that holds one request must assert on what the unguarded code would do after the hold ends too; before
+counting browser requests during a hold, check whether the client queues them behind the held one.
+
+### 2026-12-23: PL1 counts Next's link prefetches of the practice path as refreshes (#563, judge_design round 2, operations)
+PL1 steps 4 and 7 rely on `holdRefresh`'s `heldCount` being exactly 1, but `isRefreshOf` (held-refresh.ts:20-26) matches
+any GET fetch of the path, and `router.refresh()` calls `invalidateSegmentCacheEntries` -> `pingVisibleLinks` (Next
+16.4.5 segment-cache/cache.js:281-283, links.js:285-305), which re-prefetches every visible Link. At Desktop Chrome
+1280 the rail (`xl:block`, step-frame.tsx) is visible and holds the "Практика" self link (step-row.tsx:31-34), so a
+prefetch of the practice path (rsc 1, next-router-prefetch 1) is held and counted too, and step 7 goes red on correct code.
+The repo already tells the two apart (`isNavigationRequest`, held-navigation.ts:37-46).
+Rule: Before a test asserts an exact request count on a page path, list every client request to that path (prefetches of
+visible self links included) and filter by headers, not by method and resource type.
