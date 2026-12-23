@@ -2818,3 +2818,12 @@ so after the edit it quotes a sentence R1 no longer has. The same revision also 
 its F14.4 sentence, D2), a term defined nowhere in `design/`, in the very sentence a round-1 finding asked to make exact.
 Rule: Before rewording a sentence, grep `design/` for its distinctive words in quotation marks; keep the wording or
 list each quoting line. Use only terms `design/` already defines, or define the new one where it first appears.
+
+### 2026-12-23: B35 kept "unless "Проверки завершены" holds" after #134 added the second nothing-to-run reason (#134, judge_design merge round, accessibility)
+#134 added "Все проверки, кроме квиза, завершены" to R1 and wrote in `ia.md` that both nothing-to-run reasons win over
+"Сначала войдите снова". The B35 row of `checks.md` (and its copies in `acceptance.md`, the B35 row and AC115 (f)) still
+name only "Проверки завершены" as the exception, so in the third case a 401 with no run followed reads as giving
+"Проверить" the description "Сначала войдите снова", against R1's order. The gap was on the branch since b017837 and
+survived both merges of main.
+Rule: When a design adds a member to a set that a precedence rule names, grep every sentence that names an existing
+member as an exception ("unless "X"", "X stays", multiline) and add the new member there in the same revision.
