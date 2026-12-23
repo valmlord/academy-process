@@ -3178,3 +3178,12 @@ Rule: in the first architect brief for an e2e test, ask (1) that every dictated 
 read can observe under the test's own arrange, (2) that every grep pattern over a Playwright log is derived from the
 reporter code and checked against a real earlier log of the same spec, and (3) that each precondition guard is checked
 against the worktree's actual state, not the main checkout's.
+
+### 2026-12-23: I stacked #718 on an open PR without a merge path or a watch on its state (#718)
+The researcher found the #718 bug exists only with #725's code, and I moved the branch onto #725's head and told the
+architect "our PR will be stacked". I gave no merge procedure in the brief (round 1 FAIL, operations) and did not
+re-check #725's state before round 2, though #725 was green and mergeable; it merged mid-round and round 2 failed on
+the stale stack text. A third round needed the parent orchestrator's OK.
+Rule: When a task depends on an open PR that is green and mergeable, first ask whether it merges soon; if so, wait
+for it and branch from main instead of stacking. If stacking, the architect brief carries the merge path, and before
+each judge round I run `gh pr view <base PR> --json state` and move the branch onto origin/main once it merged.
