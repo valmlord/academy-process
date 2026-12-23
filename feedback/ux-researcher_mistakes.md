@@ -3011,3 +3011,30 @@ AC132 lists the not-pass results as "(failed, ..., runner error, closed, ...)" a
 "is closed". One word for two concepts in the clause a dev tester checks.
 Rule: In the open/closed row rule, the check closed by its limit is always "the result that closed the check" or
 "Закрыта: не пройдено", never bare "closed".
+
+### 2026-12-23: The #698 Tab-order script stops on an element that never takes focus (#698, judge_design round 1, accessibility)
+Section 3c told the script to press Tab "until `nav[data-state-index]` gets focus". The nav has no tabindex and
+its links sit inside a closed `<details>` in `.proto-chrome`, so focus never lands there: a probe of 200 Tabs in
+`#state-history-cost`, `#state-mixed` and `#state-quiz-closed-finished` never hit it and the sequence wrapped. The
+same script measured only the 10 runner-error states, leaving 7 states whose rows were opened (and the new
+`#state-quiz-open-finished`) with an unmeasured "adds no Tab stop" claim, and in the two quiz states the Квиз tab is
+selected on load, so the opened row is not even in the Tab order there.
+Rule: Before dictating a measurement loop, run its stop condition once against the page, and measure every state
+the change touches, selecting the tab that shows the changed element.
+
+### 2026-12-23: The #698 design measured no focus pair and missed B26, which ends in two redrawn states (#698, judge_design round 1, usability)
+Issue #698 asks to redo the Tab-order and focus-pair evidence of the redrawn states. Section 3c measures Tab order
+only and its evidence bullet excuses focus pairs because the two `#state-history-*-running` pairs touch no redrawn
+state. The B-table row B26 (acceptance.md:1075) lists `#state-quiz-closed-finished` and `#state-quiz-notice-env` as
+the end states of a quiz send, and both have a row #698 opens (`row-cf-mr`); their arrival focus (`STATE_FOCUS`) was
+neither re-measured nor named.
+Rule: Before saying no focus pair touches the changed states, grep every B-row's prototype column and `STATE_FOCUS`
+for each changed state, and list what was found.
+
+### 2026-12-23: #698 design added a quiz state without walking every quiz-state list and the send path (#698, judge_design round 1, consistency)
+The new `#state-quiz-open-finished` has a quiz row "Ответы не отправлялись" but no "Попыток пока нет..." text, and
+A:676-680 lists exactly the states whose quiz row reads that and show the text; the design did not touch it. Its
+"Отправить ответы" goes to `#state-quiz-sending`, whose check bar is "before any run", although `#state-history-quiz`
+already sets the pattern for that case (A:667-670 and the SEND_TARGETS comment P:3846-3847); the design is silent.
+Rule: When a design adds a state, grep every enumeration of its family (prefix, defaults paragraph, "only in" lists)
+and follow each control of the new state to the state it opens, noting any check bar that differs as the precedent does.
