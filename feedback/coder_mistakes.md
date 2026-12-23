@@ -759,3 +759,33 @@ design 1 says ("checks made where the id is in scope pass it directly"). A reade
 per-item catches and misses two sources of the abort line's id.
 Rule: A doc comment that says where a field comes from lists every place that sets it; grep the constructor and
 helper calls before writing "when X".
+
+### 2026-12-22: A catch comment listed the failures it handles as two reset cases (#205, judge_code round 1, architecture)
+The onRoute fix in apps/web/e2e/leak.spec.ts:170-172 says the catch is reached when the page went away "or the fetch
+failed for good (a server action on a stale socket, or a GET whose one retry failed too)". The catch takes every
+throw of route.fetch, response.text() and route.fulfill: a server action failing for any reason, and a GET failing
+with no reset at all (refused connection, the fetch timeout), which is never retried. The helper above it is named
+`isStaleSocketReset` and justified by "a GET failing that way was never served", but it matches every
+ECONNRESET / socket hang up, including a reset after the server answered. Playwright 1.64.1 already has
+`route.fetch({ maxRetries })`, which retries exactly ECONNRESET by error code, so the 13 hand-written lines and the
+message-text match were not needed.
+Rule: A catch comment names the calls whose throws reach it and gives examples as "such as", never a closed list
+that only covers the case being fixed; before hand-writing a retry, check the library call's own options.
+
+### 2026-12-23: Copied a design's library claim into a comment without checking it (#471, judge_code round 1, architecture)
+step-row.tsx says a streamed mark is "React Flight's thenable, not a Promise"; the installed Flight client's chunk
+inherits `Promise.prototype`, so it is `instanceof Promise`. The claim came from design 2.3 (see architect_mistakes.md).
+Rule: Before writing a comment about a dependency's runtime behaviour, grep the installed package for it, even when the
+design dictates the sentence.
+
+### 2026-12-23: A route tracker cut the 120 s workspace start to route.fetch's 30 s default (#563, judge_code round 1, operations)
+`trackPracticeActions` in e2e/practice-locked.spec.ts is registered before `page.goto`, so every server action of the
+page goes through `await route.fetch()`, startEnvironment included. Route.fetch has a 30 s default timeout (Playwright
+1.64.1 types.d.ts, interface Route, `timeout` "Defaults to 30000"), while the spec's own budget is the 120 s PUT
+(`test.setTimeout(240_000)`, `waitUntilRunnable` with ENVIRONMENT_START_TIMEOUT_MS). A fresh user's start slower than
+30 s on a loaded CI runner is aborted by the spec itself, the page shows a failed start, and the test fails 120 s later
+at waitUntilRunnable with the real cause hidden in `unreadable`, which nothing prints at that point. The design text
+dictated a bare `route.fetch()` and the existing `countCheckStateReads` has the same call, but there it only sees a
+worker user's already running workspace.
+Rule: A route that passes requests on with route.fetch sets `timeout` to the budget of the slowest request it can
+see (or 0 under a test timeout); never inherit the 30 s default for a path that carries a workspace start.

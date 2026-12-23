@@ -102,3 +102,26 @@ promise evidence nobody can read.
 Rule: Before deferring any evidence to CI, grep .github/workflows for the spec file and the switch it needs, and name
 the exact CI step that produces it; if none does, say the evidence is missing and how to get it (a local run once
 Docker builds), not "CI".
+
+### 2026-12-23: A zsh variable before `:apps/...` truncated a product file through `>|` (#373, R1 step 4)
+The tester stored the base sha in `B` and ran `git show $B:apps/web/components/top-bar.tsx >| ...`. zsh read `$B:a` as
+the `:a` (absolute path) modifier, `git show` failed, and the redirect had already emptied top-bar.tsx. The backup
+from step 3 saved it. Rule: in zsh write `${B}:path` or the sha in full before a colon, and never redirect onto a
+tracked file from a command that can fail: write to a scratch file, check its exit and size, then `cp` it over.
+
+## 2026-12-23 #467: an empty stack slot is not a free one
+The tester found t32 busy, saw t31 with no objects, and started `isolated-stack.sh t31 --e2e` 18 s after
+another session had started its own t31 run that had not built anything yet. Both preflights passed, and the
+second run's compose up recreated the first run's web, workspace and egress containers from another tree.
+The preflight checks objects only; it is not a lock.
+Rule: Before starting an isolated stack, check both that no `academy-<run>` objects exist and that `ps` shows no
+`isolated-stack.sh <run>` process from any worktree; recheck two minutes after start that the only such
+processes are yours. On a collision, kill only your own run (no teardown) and tell the other session to rerun.
+
+## 2026-12-23: dark app shots caught buttons mid colour transition (#563, judge_code round 3)
+What happened: the shot helper switched the theme to dark and took the screenshot at once. Buttons have a 150 ms
+background-colour transition (components/ui/button.tsx), so the dark shots showed light fills with dark-scheme text.
+The judge accepted it as an evidence gap, not a product defect, but the dark shots did not show the real button fills.
+Rule: after switching the colour scheme or theme for a shot, wait for transitions to settle (or emulate
+prefers-reduced-motion / disable transitions for the shot) before taking it, and check one computed background
+against the dark token before trusting the set.

@@ -588,3 +588,11 @@ the item exists for) is excluded for the wrong reason. The student cheater run r
 Rule: After choosing a key for a measurement item, list the role/type priors a learner could guess from (who writes,
 who reads, who aggregates; biggest saving; smallest drop) and run each against the key. If any prior lands on the key,
 move the deciding trap onto a row the prior gets wrong, then recheck lengths and per-success numbers.
+
+### 2026-12-22: A brief row gained "exit 0 in 2.1.311" with no graded case (#553, judge_content round 1, assessment)
+The 03/02-05 pipeline-brief row "сообщения `result` нет вовсе" changed from "не 0" to "обычно не 0, в 2.1.311 бывает и 0",
+and 03/02 theory now teaches "нет сообщения `result` значит сбой при любом коде выхода". verify_role_call.py still
+replies to the no-result call only with exit 1 (and task.md:183 says so). A wrapper changed to
+`if message is None and code != 0:`, which crashes with AttributeError on exit 0 and no result, passed role-call 3 of 3 runs.
+Rule: When a learner-visible contract row (brief, task, theory) gains a case, the grader exercises that case in the same
+change, the task text describing the check is updated, and a wrapper that ignores the new case is run and must fail.

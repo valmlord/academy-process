@@ -2775,6 +2775,15 @@ retry at all.
 Rule: When a finding names a class of statement (per-state landing), apply it to every flow the task touched, and
 check every control a sentence cites "as built" against the rendered component before writing it.
 
+### 2026-12-22: #555 added an element to the quiz panel but did not list the panel's DOM-order copies (#555, judge_design round 1, consistency)
+Design 1.4 puts the pre-send note in `.quiz-intro` after `.quiz-header`, and section 3 updates the lesson-quiz Layout
+item 2. It leaves out the panel order's own source, `quiz.md` "Quiz panel, in DOM order" (items 3 and 4: header, then
+result block), and the copies that cite it: README "Quiz panel" markup block (`.quiz-intro` with h2, status and header
+only), the README sentence "`.quiz-intro` keeps the heading and the header `space-2` apart", and the proto.css
+composition comment that lists the parts of `.quiz-intro`. Dev would then read two panel orders.
+Rule: When a design adds or moves an element, grep every DOM-order list, markup block and layout comment of that
+container (`rg -n '<container class>|in DOM order'`) and put each hit in the file list.
+
 ### 2026-12-22: #134 argued "Проверки завершены" is not false by one sense of "проверка" while the same line uses the other (#134, judge_design round 1, usability)
 D1 kept "Проверки завершены" beside an open quiz because "the check bar's own word "проверка" is a run". ia.md:52-53
 give "проверка" both senses, and the status line shown in that very state uses the check sense in the plural
@@ -2818,6 +2827,156 @@ so after the edit it quotes a sentence R1 no longer has. The same revision also 
 its F14.4 sentence, D2), a term defined nowhere in `design/`, in the very sentence a round-1 finding asked to make exact.
 Rule: Before rewording a sentence, grep `design/` for its distinctive words in quotation marks; keep the wording or
 list each quoting line. Use only terms `design/` already defines, or define the new one where it first appears.
+
+### 2026-12-23: A focus definition keyed on the status word, and a reduced-motion reason the words do not give (#472, judge_design round 1, accessibility)
+R1b defined "a newer result with no raw error" as "any word but "Сбой проверки, попытка не засчитана"". A passed
+command check whose newer result is a runner error shows "Пройдено" with the sticky-pass note and keeps
+"Подробности" (`check-row-view.ts` panelItems, checks.md:166), so B9/B14/B17/B31 read through R1b would remove the
+button and move focus that the app leaves on it. I3 said the word next to `running` and `running-still` tells the
+live run from the snapshot, but both carry "Идёт проверка" (progress.md A72-6, A72-8; the tab's ", идёт проверка").
+Rule: Define a focus case by the data the app tests (result status and raw error), never by the status word, and
+check every "the word tells them apart" claim against the actual copy of both places.
+
+### 2026-12-23: "Until X" rules that hold on one path only (#472, judge_design round 1, usability)
+O3 said a row left in "Идёт" keeps the word with its time stopped "until a read or a reconnect shows the run's
+end". It also changes when the page follows another run (B7, B8: `machine.ts` #follow clears the rows for a new
+id), the very path the same plan's R4 relies on, and its time runs again when the page follows the same run again
+(rows-state.ts, the plan's own O2). R1a and AC25 said a newer runner error keeps "Подробности" and focus on it, but
+on the usual path (a followed run) the button unmounts at the queued event (`check-row-view.ts` queued/running
+panel is the counter only) and focus goes to the row button; only a read that brings the newer result directly
+keeps it. R2 said the rows keep their words "until the run's first event" while the attach read (#takeRun) and
+B31's read that finds a run going can change them first.
+Rule: For every "until", "keeps" or "stays" sentence, list each machine transition that touches the thing (clear,
+follow, takeRun, endRun, unmount) and either name it in the sentence or scope the sentence to the paths it holds on;
+cross-check against the plan's other items.
+
+### 2026-12-23: Copied the app's grid floor into proto.css without the wrap it depends on (#472)
+The design moved `.check-row-trigger` to `minmax(7rem, 1fr)` "as the app" and gave the app's reason (with `1fr`
+a long status word narrows the title to a letter per line). That effect and the fix both rest on the title's
+`wrap-anywhere` (`check-rows.tsx:115`), which `.check-row-title` in `proto.css` does not have. With a fixed 7rem
+floor and no wrap, a title word wider than 7rem (".claude/settings.json" in the lesson prototype) overflows into
+the status column, and the new comment describes a prototype behaviour that cannot happen. The same rule also
+gives the history rows (`.history-plain`) the floor, which the design did not mention.
+Rule: When a design copies one app value into proto.css, copy every app property that value relies on (and name
+every selector the rule shares), then read the stated reason against the prototype's own CSS.
+
+### 2026-12-23: "Exactly" over a condition the app does not test, and a walk table that read a reason as a builder (#472, judge_design round 2, usability)
+R4 defined the empty text as showing "exactly while the page holds no row of a run it follows" and the read's
+data. The app tests any run row (`check-rows.tsx:47-50`, `attemptChecks.length === 0`), and before the bar mounts
+the rows come from the load's running attempt with no run followed (`initial-view.ts:17`), the very case the same
+plan's O1 describes; so for a lesson's first run R4 says the text shows where the app hides it. The walk table also
+kept acc:2922 ("its reason and re-set are #458's, FU38") and ia.md:378's "In the app: FU38 (#458)" as "builder
+names" while C3 says #560 and #499 built the reason, so both now contradict C3a and C3d.
+Rule: A definition that says "exactly" copies the app's condition term by term and is read against every other
+item of the same plan; a line kept in a walk table is re-read for each claim it makes, not only the one the item fixes.
+
+### 2026-12-23: Repeated an app comment's width measure as a design fact without measuring it (#472, judge_design round 2, accessibility)
+P1c wrote into README that 7rem "still leaves the longest status word room on the practice step at 320px",
+citing the app's comment (check-rows.tsx:106-110, "needs about 52"). The longest word is "запускалась" in "Не
+запускалась": 83.7px at text-sm in system-ui, measured in lesson-practice/prototype.html at 320px with P1a and
+P1b applied. The row's content box is 220px, so 20 + 12 + 112 + 12 = 156 leaves 64px, and the word runs about
+20px into the row's padding and 3px past the list border. The app has the same geometry and font stack.
+Rule: A width or fit claim about 320px is measured in the prototype (with the edit applied) for the longest
+value the element can hold, never copied from a code comment.
+
+### 2026-12-23: #488 wrote the NV2 exception in the gate's terms and covered a traversal the gate never sees (#488, judge_design round 1, usability)
+E1 starts the hold at "a client navigation ... (a link navigation, a traversal, a router push or replace)" and ends it
+"until the new page commits". ia.md has no "commit" (the next sentence of the same cell says "arrival frame"), and v1
+has no router push. ia.md's "traversal" also covers a Back to an entry a fragment link wrote (Known defects (#335) (i)).
+Next's `handlePopState` returns there and the hook never runs, which research A3 says. Read literally, NV2 then holds
+the lesson's environment calls forever on a page that stays: a dead end the code does not have. E2's cost also gave
+the idle-host 55-140 ms as "that window", but the hold lasts as long as the page left stays (a held Back, or LD3's 1 s
+in a handover).
+Rule: State a rule that rests on a code mechanism in the file's own terms (page left, start, the page left's `main`
+leaving the document). Walk every term through each case it covers, known defects included, and size a stated
+window by the rule's own bound, not by the one measurement.
+
+### 2026-12-23: #488 left a stop open to the tester's choice and named only some outcomes of the gate (#488, judge_design round 1, accessibility)
+E6's FU30 stop fires "under one slow condition the dev task measures (CPU throttling or a slow network profile)" with
+no rate, profile, hold or prefetch state in the design text. Under any network profile whose latency passes 100 ms the
+build with no prefetch passes 100 ms by construction and the stop fires; under a mild CPU throttle it likely does not,
+so the verdict is the tester's pick, not a measurement. In the same design E1 listed what a back-forward cache restore
+shows for a parked start, restart, reset and terminal open but not for a parked "Продолжить работу" (the 2.2.1
+extension), whose warning the next read shows again (`idle.ts:125-134`); E2 quoted #451's "55 to 140 ms on an idle
+host" and dropped #488's "longer when the server or the browser is slow"; and ia.md:1166 still says a restore "is not
+designed here" while E1 designs one.
+Rule: A stop names every parameter that can flip its verdict (condition and rate, hold, arrivals, the comparison
+build's state), and an exception lists the visible outcome of every gated call, the time-limit extension first.
+
+### 2026-12-23: #488 wrote NV2's exception in code words and E6 out of step with the text around it (#488, judge_design round 1, consistency)
+E1 opens NV2's exception with "a client navigation to another path (a link navigation, a traversal, a router push or
+replace; ...) until the new page commits": ia.md's vocabulary row "navigation interval (#335)" and the press table
+know only link navigations and traversals (v1 calls no `router.push`/`replace`, grep of `apps/web`), and "commits" and
+"new page" are no ia.md terms (the section says "target page", "page left", "arrival frame"); E2 adds "a page that is
+leaving". E6 names the post-#525 link places "(since #537)" while every other design file points them at
+`frame-and-steps.md` A525-8, and says the decision "closes the known limit above" while the kept intro (`ia.md:1088`)
+says the app "can still miss" LD3 and E3 says "Once the links ... send no page prefetch".
+Rule: A new rule sentence uses only the terms of the section's vocabulary row; a place already defined by an id is
+cited by that id; a decision whose code has not shipped is written in the same tense as the kept text around it.
+
+### 2026-12-23: #488 round 2 ended NV2's hold only by a navigation, not by the in-page traversal that also ends it (#488, judge_design round 2, usability)
+E1 ends the hold when the page left's `main` leaves or "a navigation back to the page left's path starts". ia.md
+calls a Forward (or a second Back) to an entry of the page left during a held Back an in-page traversal, which "starts
+no navigation" (`ia.md:1163-1164,1187-1188`), and NV5 keeps the page left shown. The router runs that Forward as a
+traverse to the owner's path and the gate flushes (research A3), so the code sends the calls while the rule, read in
+ia.md's terms, holds them forever on a page that stays: the round-1 dead end again, from the other side. The same
+round's defect (i) clause said that once #372 ships "the clause names an empty set", while defect (ii), a Back the
+router turns into a reload, stays (#372 design section 3), and E1 named the code's "environment region" where ia.md
+says "environment panel". E2 sized a handover at LD3's 1 s while FU30's known limit, which E6 itself quotes (12 s),
+can keep the page left longer until the dev task ships.
+Rule: For every end of a hold, list every event that ends it in code (flush, drop, reject) and name each one in the
+section's terms, in-page traversals included; check a "before and after #N" claim against what #N leaves undone.
+
+### 2026-12-23: #488 round 2 bound the FU30 stop to the visual frame only and left its median's population open (#488, judge_design round 2, accessibility)
+E6's stop takes its 4x CPU rate from LD5's Why, where #400 measured the route announcement at that rate, yet it
+checks only the click to the first loading frame and LD3's 1 s, never LD5's announcement bound; FU30 "Settled by
+#334" itself says the known limit misses LD3's 1 s "and with it LD1 and LD5's announcement bound", so a build
+without the prefetch whose announcement comes late under 4x would not return to design. The stop also says "the
+median" over "#449 item 3's arrivals" without saying per arrival or over which runs, while #449 item 3 gave one
+median per arrival over AC68's matrix (36 and 24 runs): pooling the arrivals or taking a few runs can flip it.
+Rule: A stop that guards a handover checks the sign without sight (LD5's announcement) next to the visual frame
+it checks, and a statistic in a stop names its population (per arrival, which cases, how many repetitions).
+
+### 2026-12-23: #488 round 2 sized E2's cost as "a press does not reach the service" while E1 keeps the check bar and quiz working (#488, judge_design round 2, consistency)
+E2 (NV2 Why) says "Cost, accepted for #451: a press while the page left stays does not reach the service", but E1,
+two sentences earlier in the same row, holds back only the lesson's environment calls and says "the check bar, the
+quiz and the rest of the page work as before" (`check-bar.tsx`, `quiz/page.tsx` call no gate). Read alone, the Why
+tells a tester that "Проверить" or a quiz answer pressed during a navigation is dropped. The sentence came from round
+1 ("a press in that window") and survived the reword. Round 2 also kept E1's "a navigation back to the page left's
+path starts", a phrase ia.md has no term for (the Forward it means is an in-page traversal, "no navigation"), and
+"environment region" where ia.md says "environment panel".
+Rule: A cost or reason sentence names the same set the rule sentence names (here "a press that makes one of these
+calls"), and every noun phrase of a rule edit is checked against the section's terms list, not only the ones a judge
+quoted.
+
+### 2026-12-23: #488 round 3 widened FU30 stop 2's FU33 exemption to every miss main shares (#488, judge_design round 3, accessibility)
+E6's new stop sends "a miss that main has in the same case" to FU33, "as stop 2 says". Stop 2 (`ia.md:1695-1698`)
+exempts one case only: the announcement "Главная" missing after a client navigation from `/`, because the announcer
+already holds it. Read as written, the parenthetical also covers a first loading frame past LD3's 1 s and an
+announcement miss after a document load, which FU33 (route announcer titles) does not own, so a shared LD3 miss
+under 4x would neither return to design nor reach an issue that fixes it. The Follow-up A body repeats it.
+Rule: An exemption borrowed from another stop is quoted with that stop's own case and cause, and every miss outside
+it keeps the stop's default (back to design).
+
+### 2026-12-23: #488 round 3 named NV2's held calls "parked" in the rule and "held back" everywhere else (#488, judge_design round 3, consistency)
+E1's NV2 Rule says the calls "are not sent" and then names them "a parked start, restart or reset", "a parked
+terminal open" and "a parked "Продолжить работу"". "Parked" is the gate's code word (`parked`, `dropParked`) and no
+design file defines or uses it, while E2 (NV2 Why) says "held back", E8 says "the calls NV2 holds back" and E7 puts
+"a start that `ia.md` NV2 held back" into `lesson-environment.md`. E7's Because then claims ""Held back" is E1's
+word, so the two files name the cause alike", which E1's applied text does not bear out. The word came from round 1
+and survived three rounds of vocabulary fixes.
+Rule: Before writing that two files "name it alike", grep the applied text of both for the word; one held-back set
+gets one name in the rule, its Why and every pointing file, and a code identifier never names it.
+
+### 2026-12-23: Round 4 narrowed the FU33 carve-out in one passage of three and widened it to "late" in another (#488, judge_design round 4, accessibility)
+The round-3 finding said the E6 carve-out was wider than FU30 stop 2 (`ia.md:1695-1698`), whose only case is a missing
+"Главная" after a client navigation from `/` because the announcer already holds "Главная". Revision 4 named that cause
+in the adjustments bullet only. E6 says "if only the announcement misses", and E6's own bound "not within" covers a late
+announcement too; Follow-up A says outright "A missing or late "Главная" ... is reported with FU33". FU33's defect
+(`ia.md:1752-1762`) makes the announcement silent, never late, so a late "Главная" that main shares would go to FU33
+from the stop and the dev brief while the bullet sends it back to design.
+Rule: When a finding narrows a condition, write the narrowed condition once, word for word, in every passage that states
+it (rule, rationale, issue draft), and check each word ("misses", "late") against the cited rule's own case.
 
 ### 2026-12-23: B35 kept "unless "Проверки завершены" holds" after #134 added the second nothing-to-run reason (#134, judge_design merge round, accessibility)
 #134 added "Все проверки, кроме квиза, завершены" to R1 and wrote in `ia.md` that both nothing-to-run reasons win over
