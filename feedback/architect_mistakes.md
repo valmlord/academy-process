@@ -8850,3 +8850,11 @@ ADR-0006 item 5 section. The tester followed section 6 and reported it "not run"
 Rule: When the changed files are rendered by a page with `design/pages/<slug>/`, the tester procedure has a Design
 conformance step that lists every AC id of its acceptance.md with the test that answers it or the reason it cannot
 differ, and the raw colour grep of the diff.
+
+### 2026-12-23: Run plan falls back to t32 but greps only `^T31` (#467, judge_design round 1, operations)
+Section 11.3 says to rerun with t32 when the log has `T31 STOP`, then judges the run by `grep -c '^T31 RESULT OK'` and
+`grep '^T31 FAIL '`. isolated-stack.sh prints its lines with `PREFIX=$(printf '%s' "$run" | tr a-z A-Z)` (:68), so a
+green t32 run has no `T31 RESULT OK` line and the pass rule reports it red; run B's expectations name `T31` only. With
+several worktree sessions sharing t31 and t32, the fallback path is a likely one.
+Rule: Every log pattern in a run plan uses the run's own prefix (`<PREFIX>` = the run name upper-cased), on every
+fallback path the plan offers.

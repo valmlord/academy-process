@@ -108,3 +108,12 @@ The tester stored the base sha in `B` and ran `git show $B:apps/web/components/t
 the `:a` (absolute path) modifier, `git show` failed, and the redirect had already emptied top-bar.tsx. The backup
 from step 3 saved it. Rule: in zsh write `${B}:path` or the sha in full before a colon, and never redirect onto a
 tracked file from a command that can fail: write to a scratch file, check its exit and size, then `cp` it over.
+
+## 2026-12-23 #467: an empty stack slot is not a free one
+The tester found t32 busy, saw t31 with no objects, and started `isolated-stack.sh t31 --e2e` 18 s after
+another session had started its own t31 run that had not built anything yet. Both preflights passed, and the
+second run's compose up recreated the first run's web, workspace and egress containers from another tree.
+The preflight checks objects only; it is not a lock.
+Rule: Before starting an isolated stack, check both that no `academy-<run>` objects exist and that `ps` shows no
+`isolated-stack.sh <run>` process from any worktree; recheck two minutes after start that the only such
+processes are yours. On a collision, kill only your own run (no teardown) and tell the other session to rerun.
