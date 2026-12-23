@@ -596,3 +596,17 @@ replies to the no-result call only with exit 1 (and task.md:183 says so). A wrap
 `if message is None and code != 0:`, which crashes with AttributeError on exit 0 and no result, passed role-call 3 of 3 runs.
 Rule: When a learner-visible contract row (brief, task, theory) gains a case, the grader exercises that case in the same
 change, the task text describing the check is updated, and a wrapper that ignores the new case is run and must fail.
+
+### 2026-12-23: Residuals explanation states two absolutes no live page has, and narrows the optional-property skip (#577, judge_content round 1, accuracy)
+06/02 quiz.yaml:113-115 (ccd-structured-output-residuals) says "Обязательное поле модель не пропускает: на моделях с номером
+версии 5.5 и ниже она может пропустить только необязательное, которое стоит в схеме перед обязательным. Строка вместо
+числа в полном ответе тоже не приходит." The wording came from the research's proposed explanation, which itself called
+later-model behaviour "by implication". No live structured-outputs page says a required field or a type is never wrong in a
+complete reply. The main page says "In rare cases, a response might not match your schema. On models later than Claude 5.5,
+a stop reason can tell you when.", and that section is not in earlier-models' "Sections for later models only" list, so
+it reads as covering 5.5 too, with no signal. The "только" is also false: Troubleshooting (not later-only) says "Claude
+might also skip an optional property, even when your input has a value for it"; earlier-models adds only that on 5.5 one
+listed before a required property can be skipped even with a value in the input.
+Rule: An explanation states only what a cited page says. When a distractor is wrong because the docs do not list it as a
+residual, say exactly that ("документация не называет ...") instead of asserting it never happens, and check every
+"только"/"не бывает" against each page of the feature, including its troubleshooting page.

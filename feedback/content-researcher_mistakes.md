@@ -113,3 +113,17 @@ about 10 minutes and that overriding `timeout` disables it, so "required" is fal
 into the 2.4 theory and into the new 2.4 Q4 explanation.
 Rule: Every number recorded as verified carries a verbatim quote from the page named in its source line, fetched on the
 checkedAt date; a figure found only in search snippets or an old docs host is marked "not on the current page".
+
+### 2026-12-23: "b and c stay wrong" on Opus 5.5 rested on half of a two-sentence paragraph (#577, judge_content round 1, assessment)
+
+For `ccd-structured-output-residuals` the research decided that with "Claude Opus 5.5" in the stem, options b (a complete
+`end_turn` reply missing a required property) and c (a string in a number field) stay wrong, citing the main page's
+"Claude returns JSON that follows your schema". The next sentence on that page, repeated at troubleshooting#schema-enforcement-failed,
+is "In rare cases, a response might not match your schema. On models later than Claude 5.5, a stop reason can tell you
+when." Read whole, it says a 5.5 model can still return a rare silent mismatch, so b and c "can still happen" under the
+cited sources. The sentences that used to make them wrong ("Type safe: Guaranteed field types and required fields", "5.5
+and earlier ... guarantee schema-compliant responses") were gone, as the same research noted. The proposed explanation
+("Обязательное поле модель не пропускает", "Строка вместо числа в полном ответе тоже не приходит") had no source, and
+the author copied it.
+Rule: When a quoted guarantee disappears from the docs, re-justify every distractor that relied on it from a sentence
+that is still live. Read the whole paragraph around the quote that replaces it, and write "no live source" when none says it.

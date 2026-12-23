@@ -1669,3 +1669,10 @@ R1 in `ia.md` says both nothing-to-run reasons win over "Сначала войд
 AC115 (f) still say only "Проверки завершены" holds over it. The #134 rounds checked R1's order but did not grep the
 rows that state the same order as an exception, so the merge round had to raise it.
 Rule: When a review checks a precedence order, grep every "unless"/"stays where it holds" sentence that restates it.
+
+### 2026-12-23: Rounds 1-2 accuracy passed "2023-06-01 accepts only the defaults" without reading the table row (#577, judge_content round 3, accuracy)
+06/02 theory.md:109-110 was in the round-1 diff. The Thinking configuration "Sampling parameters" table it cites gives
+`top_p` "Only 0.99" and `top_k` "None" for 4.7 and later, and a 400 for `temperature` with `top_p` even at defaults.
+Rounds 1-2 checked the `2026-10-21` half of the sentence and the glossary quote, not the second clause, so it surfaced
+only in round 3.
+Rule: For a sentence that summarises a source table, open the table and check every cell the sentence covers in round 1.
