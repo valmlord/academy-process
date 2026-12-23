@@ -3270,3 +3270,12 @@ line the script can end with (RESULT OK, RESULT FAIL failed=0 with and without m
 one action for each, and copy it from the last task that passed rather than having the architect write it. Run R0
 on the real build before judge_design when a test's observable is unmeasured on the real product, so an F3-type
 failure costs a design edit, not a pipeline that cannot go back.
+
+### 2026-12-23: The issue named a data source that nothing writes (#102)
+#102 said the dashboard remarks read `mentor_reviews` (#37). The researcher found that table is only ever
+inserted by tests: #37 shipped the rubric check and stored the mentor text in `check_results.message`. A
+design built on the issue text would have drawn a section that is always empty. The source was switched to
+rubric grader messages by recommendation, the deviation stated in F39 and the dev issue (#741), and the stale
+#37 rows went to FU45. Both judge rounds then passed 3/3 in round 1.
+Rule: when a design or dev issue names a table or field as its data source, the researcher brief asks for
+the code paths that write it (not only the schema), and the brief to the architect carries that answer.
