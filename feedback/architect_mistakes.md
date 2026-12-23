@@ -3,6 +3,21 @@
 Methodology lessons for designing. Seeded with design-discipline lessons; append new
 project-specific ones as they are found.
 
+### 2026-12-23: ADR-0006 block reasoned "no rendered file changed, so no other AC can differ" for a server-side fix of a 401 path (#649, judge_design round 1, architecture)
+plans/649-design.md section 6 answered AC117 (a) and said every other AC of the lesson pages "cannot differ because no
+rendered file changed". The fix changes what every lesson server action answers for a revoked cookie (alert instead of a
+redirect to /sign-in), so every AC about an action answered 401 changes outcome for that cause: lesson AC54, AC116,
+AC117 (a)-(c), AC118, AC119 and AC120 (401 runs), AC123, AC124, AC125. None of them was listed.
+Rule: For a behaviour change without a rendered change, grep the acceptance notes for the changed path's trigger (here
+"answered 401") and list every AC row it reaches, with how each is answered (run, sampled by which test, or residual).
+
+### 2026-12-23: Dictated-comment list missed the slot comment a new globalThis symbol makes false (#649, judge_design round 1, architecture)
+Design 1.1 listed the comments of lib/auth/index.ts that change and the ones that "stay true", but not index.ts:26
+("globalThis declares no slot for these two symbols; the assertion adds exactly those two"), which the new
+`academy.web.auth.session-read` slot makes false.
+Rule: When a design adds a member to a counted set (slots, symbols, plugins), grep the touched files for the count word
+("two", "both", "only", "one") and dictate every comment that states it.
+
 ### 2026-12-23: The fallback for a lost race on main was one clause that does not say what is reverted (#204, judge_design round 1, operations)
 F5 says "fallback is reverting to the default sysctl step (one commit)". Restoring only the CI step leaves the README
 ("CI installs the same file ... its netlink guard fails the e2e job") and the rule header ("CI installs this file")
@@ -9036,6 +9051,25 @@ Auth's getSession deletes the session cookie on a null session (session.mjs:153-
 write leaves it in place. E-keep-401 cannot pass as designed, and its failure would read as the fix's, not the arrange's.
 Rule: An e2e arrange that makes a real server answer differently (401, refused, expired) is probed against the real
 framework path the answer takes (auth library hooks, framework re-render, redirects), not only against a stub server.
+
+### 2026-12-23: Stack procedure with no slot claim and a red-run table blind to dependent projects (#649, judge_design round 1, operations)
+Section 8 says RUN is "assigned by the orchestrator" but has no claim and release step, although isolated-stack.sh
+has no lock and two sessions collided on t31/t32 the same day (side-session notes, stack-collision-2026-12-23.md).
+R0 expects "1 failed" and stops on "anything else", but a failure in the `terminal` project makes Playwright skip
+`terminal-webkit` and `terminal-firefox` (runner/index.js:6757, hasFailedDeps), so the designed red also prints
+"did not run" and the table can stop a correct R0. The background stack line also sets no variable and no `cd`.
+Rule: A stack procedure claims the run name atomically before the first run and releases it after the last
+teardown, and each red-run expectation lists every count the reporter prints, dependent projects included.
+
+### 2026-12-23: Section 8 blocks rely on `set -e`, which the Bash tool's shell ignores (#649, judge_design round 2, operations)
+Rev 2's C0, B5/B6 launches, C9 and the swap/restore blocks are written as one Bash tool call starting `set -eu;`.
+The tool evaluates the call in zsh inside a construct where errexit has no effect (measured: `setopt` lists
+errexit, yet `false; echo AFTER` prints AFTER). In that shell C0 run against another session's claim prints
+`mkdir: File exists`, overwrites that session's owner file and prints CLAIMED; B5 with a foreign owner launches the
+stack; C9 with a foreign owner removes the claim and prints RELEASED. The architect's fail-closed reasoning was
+checked under `bash -c`/`zsh -c`, not in the shell the tester actually gets.
+Rule: A dictated tester block that must stop on failure runs as `bash -eu <<'EOF' ... EOF` (or chains every guard
+with `|| exit 1`), and its fail-closed path is executed once in the Bash tool itself before the design is handed on.
 
 ### 2026-12-23: Accepted latency on the result path, and read "same response" as "same commit" (#608, tester r1)
 Rev 1 put `refresh()` from `next/cache` inside `sendQuizAnswers` and listed the extra page render as F4 "accepted: one

@@ -1676,3 +1676,10 @@ same request (Better Auth deleting the cookie through nextCookies, Next re-rende
 traced, so rev 2 fixed the jar and round 2 had to fail the arrange again.
 Rule: When a finding is about an e2e arrange that produces an error answer, trace that answer through the server's
 auth hooks and the framework's response handling too, not only the client side.
+
+### 2026-12-23: Round 1 dictated `set -e` shell for the stack claim without running it in the tester's shell (#649, judge_design round 2, operations)
+My round-1 O1/O3 text gave `set -eu; mkdir ... && printf ...; echo CLAIMED` style blocks and reasoned about `set -e`
+semantics. In round 2, running the same lines directly in the Bash tool showed errexit is ignored there altogether,
+so every `set -eu` block in section 8 fails open; the architect copied the premise from my finding.
+Rule: Before a judge dictates or accepts a fail-closed shell fragment, it runs the fragment's failure path as a Bash
+tool call itself, not only under `bash -c`/`zsh -c`.
