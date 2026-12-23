@@ -1649,6 +1649,13 @@ Rev 2's "server-rendered Alert" was closer. The conclusion (no server action, de
 Rule: Before a note names which call draws an element, trace the element's prop back to its first `useState` value and
 check whether the call only republishes it.
 
+### 2026-12-23: Round 1 checked PL1's count for action queueing but not for prefetches of the same path (#563, judge_design round 2, operations)
+Round 1 failed PL1 because queued server actions hide during the hold, but did not ask what else hits the held path. A
+refresh re-prefetches visible links, the rail's self link included, and `isRefreshOf` counts those as refreshes, so
+round 2 had to raise it on the reworked step 7.
+Rule: When a finding touches a request counter, enumerate every request class the counter's predicate matches before
+proposing the fix.
+
 ### 2026-12-23: Rounds 1-2 checked conformance against design/pages/lesson only, not lesson-practice (#486, judge_design round 3, architecture)
 The design edited practice/page.tsx from revision 1, the route of `design/pages/lesson-practice/` (Status: ready, AC1-AC7).
 Rounds 1 and 2 failed the conformance block against `design/pages/lesson` and ADR-0006 item 5 but never mapped the
