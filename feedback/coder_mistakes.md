@@ -789,3 +789,15 @@ dictated a bare `route.fetch()` and the existing `countCheckStateReads` has the 
 worker user's already running workspace.
 Rule: A route that passes requests on with route.fetch sets `timeout` to the budget of the slowest request it can
 see (or 0 under a test timeout); never inherit the 30 s default for a path that carries a workspace start.
+
+### 2026-12-23: Two timeout comments list "the waits with no bound" but leave some out (#646, judge_code round 1, architecture)
+Design 1.1f said to recount the unbounded calls against the final files and name any it missed. The coder added the
+handover's two page.evaluate calls to HELD_TEST_TIMEOUT_MS (held-navigation.ts) but kept "In #309 these are goto and
+the sidebar link's click, focus and F6", while #309 ends in expectFocusKept (held-refresh.ts), which makes eleven
+locator.evaluate reads. Locator.evaluate's timeout is the wait for the locator and "Defaults to 0 - no timeout"
+(Playwright docs, locator.evaluate). The same gap is in PREFETCH_CHECK_TIMEOUT_MS (request-watch.ts): its list for
+home-links-prefetch.spec.ts names goto, the actions and the CDP touch events, not page.clock.install,
+page.clock.fastForward or the CDP session's newCDPSession and detach. A list written as "these are" reads as complete;
+an incomplete one tells the next reader that the rest is bounded.
+Rule: Before writing a list of unbounded waits, walk every await of the test and its helpers (one level into
+e2e helpers such as expectFocusKept and waitForHydration) and check each call's timeout default; name every one.

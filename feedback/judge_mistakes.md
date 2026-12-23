@@ -1683,3 +1683,18 @@ semantics. In round 2, running the same lines directly in the Bash tool showed e
 so every `set -eu` block in section 8 fails open; the architect copied the premise from my finding.
 Rule: Before a judge dictates or accepts a fail-closed shell fragment, it runs the fragment's failure path as a Bash
 tool call itself, not only under `bash -c`/`zsh -c`.
+
+### 2026-12-23: Round 1 checked 1.1f's sums but not its list of unbounded waits (#646, judge_design round 2, architecture)
+Round-1 ARCH-3 rechecked the bounded terms of the HELD_TEST_TIMEOUT_MS comment and passed its closing list "goto in
+both, waitForURL in a client arrival" as the waits with no timeout. The config sets no actionTimeout (default 0, no
+limit), so every click, focus and key press is unbounded too; it surfaced in round 2.
+Rule: For a timeout comment, check both halves in round 1: each bounded term against its call, and the "no timeout of
+their own" list against every call in the test and the config's action and navigation defaults.
+
+### 2026-12-23: Round 2 passed the rerun's clone prep without walking it for a rerun (#646, judge_design round 3, operations)
+5.4's rerun bullet says "on a fresh clone prepared as below", and the prep's step 2 runs `test ! -e "$S/m-<b>.jsonl"`
+inside a `bash -eu` block. On a rerun that file is run 1's output and exists, so the prep as written stops before the
+rerun (fail safe: the SHORT case goes to Stepan instead of being filled). Round 2 checked the rerun's trigger and
+verdict, not the commands that start it, so round 3 found it as a note.
+Rule: For every rerun or retry a design adds, walk the dictated prep and launch commands with the rerun's own labels
+and file names, not only the rules that decide whether it runs.
