@@ -3227,3 +3227,14 @@ line the script can end with (RESULT OK, RESULT FAIL failed=0 with and without m
 one action for each, and copy it from the last task that passed rather than having the architect write it. Run R0
 on the real build before judge_design when a test's observable is unmeasured on the real product, so an F3-type
 failure costs a design edit, not a pipeline that cannot go back.
+
+### 2026-12-23: Three design rounds for a startup sweep whose proof I never asked for, and a reused worktree carrying another task's lessons (#78)
+Round 1 failed on server-only imports into startup-node.ts that an integration test loads, and round 2 on a startup
+step nobody would notice missing. My first architect brief asked for the sweep's behaviour and its tests, but not how
+anything proves the step runs in the real process, though ci.yml already guards startup steps by grepping the web log
+(#342). The worktree session also opened on a reused worktree with a parked #407 state and five uncommitted architect
+lessons on a stale process branch; init refused until they were committed and pushed on their own branch.
+Rule: when a design adds a startup step or a background loop, the first architect brief asks for (1) the module
+graph of every file a test imports, with the server-only marker checked, and (2) a log line plus a CI log grep that
+goes red when the step is removed, modelled on the #342 step. At session start in a worktree, check `git -C .claude
+status` and the state's branch before init; commit and push any leftover process work on its own branch first.
