@@ -3071,3 +3071,16 @@ so a fixed "t31 first" in a tester brief would have stopped on BUSY.
 Rule: before a brief asks a role to run something, check the role's tools list; shell evidence for a design is run by
 me (or the tester) and recorded in the design. Assign the isolated run name after looking at `docker ps -a` for
 both academy-t31 and academy-t32, not from the design's default.
+
+### 2026-12-23: Four design rounds on a local stack procedure for a 13-line fix, and a TASK that was PROJECT by size (#662)
+The product and test design passed every judge_design round; rounds 1-3 failed only on section 7.2, a local
+isolated-stack run I asked for in rev 2 to get ADR-0006 app shots (false collision from two pgrep snapshots, one disk
+check, SIGINT that a stage child swallows inside `if`, a cleanup that failed open on image listings and dead-ended on
+an attached probe helper). Round 4 (Stepan's approval) dropped the local run and took the e2e red proof and the shots
+from CI on the draft PR: test-only commit, fix commit, a temporary upload-artifact commit, a restore commit. It
+passed 3/3 and worked first time. Separately, the diff is 170+/9- (13 product, 157 test), past the TASK cap of 100
+that counts test lines; the architect's rev 1 already said about 120 and I did not re-tier.
+Rule: when ADR-0006 shots or an e2e red proof are needed and the isolated slots are shared, design the CI route from
+rev 1 (test-only commit, fix, temporary upload step on a passing run, byte-identical restore checked against the
+base); a local stack procedure is a design of its own and costs rounds. Re-tier as soon as a design's line budget,
+tests included, passes the tier's cap.
