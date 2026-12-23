@@ -798,3 +798,33 @@ mutation M8 did not turn T13 red.
 Rule: never pass a multi-word value through word splitting into positional arguments; split it explicitly
 (`"${pair%% *}" "${pair#* }"`). A new SC2086 disable needs a comment saying why the split is wanted, and the guard it
 sits in must be shown red by a mutation before the hand-back.
+
+### 2026-12-23: A timeout margin comment named a step the wait never waits for and left out the one it does (#673, judge_code round 2, architecture)
+check-run.spec.ts:150-151 says the extra 5 s of STUB_OUTCOME_TIMEOUT_MS "cover response.text(), route.fulfill and the
+abort". In answerNextStart (check-run-page.ts:505-520) every failure is pushed to `errors` before `await route.abort()`,
+so the poll on `handled() + errors.length` ends before the abort starts; the abort is never on the wait's path. The
+comment leaves out what the margin is really for, the round-1 finding itself: the poll's clock starts at the click's
+return and route.fetch's 15 s starts only when the route handler reaches it, after the request is intercepted and its
+body checked.
+Rule: A comment that justifies a timeout margin lists the steps between the wait's start and the event it waits for,
+traced in the code, and nothing that runs after that event.
+
+### 2026-12-23: A margin comment stated an order between the click's return and the route handler that nothing enforces (#673, judge_code round 3, architecture)
+bd20934's check-run.spec.ts:151-152 says the press reaching the route and its body check "run after this wait starts".
+The wait starts when `runButton(page).click()` returns; Playwright 1.64.1's click waits only for initiated navigations
+(types.d.ts:2318), and the start is a server action fetch issued inside the press (lib/check-bar/machine.ts:296), not a
+navigation. The route handler runs when Playwright receives that request, so it can start before or after the click
+returns. The margin arithmetic holds either way, but the sentence asserts an order the code does not have.
+Rule: A comment that places two events in order names the call that orders them; if none does, it says "can".
+
+### 2026-12-23: Two timeout comments list "the waits with no bound" but leave some out (#646, judge_code round 1, architecture)
+Design 1.1f said to recount the unbounded calls against the final files and name any it missed. The coder added the
+handover's two page.evaluate calls to HELD_TEST_TIMEOUT_MS (held-navigation.ts) but kept "In #309 these are goto and
+the sidebar link's click, focus and F6", while #309 ends in expectFocusKept (held-refresh.ts), which makes eleven
+locator.evaluate reads. Locator.evaluate's timeout is the wait for the locator and "Defaults to 0 - no timeout"
+(Playwright docs, locator.evaluate). The same gap is in PREFETCH_CHECK_TIMEOUT_MS (request-watch.ts): its list for
+home-links-prefetch.spec.ts names goto, the actions and the CDP touch events, not page.clock.install,
+page.clock.fastForward or the CDP session's newCDPSession and detach. A list written as "these are" reads as complete;
+an incomplete one tells the next reader that the rest is bounded.
+Rule: Before writing a list of unbounded waits, walk every await of the test and its helpers (one level into
+e2e helpers such as expectFocusKept and waitForHydration) and check each call's timeout default; name every one.
