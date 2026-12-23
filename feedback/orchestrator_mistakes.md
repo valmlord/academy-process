@@ -2904,3 +2904,11 @@ Rule: when a red proof swaps a tracked file under uncommitted work, the first ar
 command list) with `set -eu`, a required SCRATCH, a verified save per attempt under noclobber, a restore trap, a log per
 attempt, and a scratch-repo run with a stale save and with SCRATCH unset pasted into the design. A script whose verdict
 compares later attempts with attempt 1 should take the reference log as an argument, since attempt 1 may be the flaky one.
+
+### 2026-12-23: A judge's non-blocking wording note passed to the author as an edit, outside the approved text (#134)
+judge_design round 3 passed with a non-blocking note to write "either of the first two" in C9. I put it in the
+author brief, the product-designer applied it, and judge_ux round 1 failed consistency on it: the applied text no
+longer matched the approved C9, and in context "the first two" read as the two reasons. One extra judge round.
+Rule: after judge_design passes, the author applies the approved text verbatim. A non-blocking note that changes
+approved wording goes back through the architect and the design text, or is dropped; it never goes into the author
+brief alone.
