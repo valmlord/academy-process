@@ -1683,3 +1683,8 @@ semantics. In round 2, running the same lines directly in the Bash tool showed e
 so every `set -eu` block in section 8 fails open; the architect copied the premise from my finding.
 Rule: Before a judge dictates or accepts a fail-closed shell fragment, it runs the fragment's failure path as a Bash
 tool call itself, not only under `bash -c`/`zsh -c`.
+
+### 2026-12-23: Round 1 grepped the only-lists of the new quiz state but not the #517 view list (#698, judge_design round 2, consistency)
+Round 1 caught A:676-681 ("Попыток пока нет" only-list) for `#state-quiz-open-finished` but did not grep the other
+lists naming its model `-row`; A:688 ("question 1 in `#state-quiz`, `-row`") surfaced only in round 2.
+Rule: For a new state, grep its model state's id in every short form (`#state-x`, `` `-x` ``) across design/ in round 1.

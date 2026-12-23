@@ -3,6 +3,15 @@
 Methodology lessons for running the pipeline. Seeded with pipeline-discipline lessons; append
 new project-specific ones as judges surface them.
 
+### 2026-12-23: A design-only follow-up took three judge_design rounds on its evidence script and lists (#698)
+#698 (with #638, #696) was text and prototype edits only. Round 1 failed 0/3: my architect brief asked for a Tab-order
+script but not that it be written and run, so the plan described a stop condition that never fires and measured only
+10 of 16 states. Round 2 sent a run script (2/3) and failed on one view list the new state joined (A:688) that no
+grep for the model state ids had covered. judge_ux then passed 3/3 in one round.
+Rule: in a DESIGN brief that asks for evidence, have the architect write and run the script on the unedited prototype
+and watch its compare go red before round 1. When the design adds a state modelled on others, run the grep for every
+list naming each model state id (and "-<suffix>" short forms) myself before round 1 and pass it to the judges.
+
 ### 2026-12-23: Two design rounds for a fix whose premise one CI run disproved (#204)
 The design for #204 was an opt-in udev rule that takes IPv6 off new veth* host ends; its whole value rested on the
 udev write landing before the veth gets carrier, which research had marked unmeasured. judge_design took two rounds
