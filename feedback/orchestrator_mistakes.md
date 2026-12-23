@@ -3091,3 +3091,15 @@ Rule: for a timing flake, before judge_design the researcher replays the failing
 row by row) and the design names the one event that loses the asserted state; a red control must force that event,
 not the conditions around it. When the evidence cannot isolate it, the design says so and states the fix's argument
 without the mechanism.
+
+### 2026-12-23: Three design rounds lost on a password inventory outside the issue, and a scope sentence I dictated (#708)
+#708 asks to keep the session cookie out of CI logs and artifacts. Round 1 security asked where the seed password
+goes once traces are off; I answered by asking the architect for a per-channel password list, which round 2 found
+incomplete (toHaveValue diffs, a password derived from the email). For round 3 I dictated "ADR-0008's acceptance of
+per-job seed and throwaway-user passwords in artifacts and logs is unchanged"; ADR-0008:160-170 accepts only the seed
+password in the uploaded trace and report artifacts, so two judges failed it. Round 3 security also found that the html
+report keeps every failed pw:api step's own error (with the call log), so wrapping the test error does not clean the
+html report; nobody had checked step errors.
+Rule: when a judge raises something outside the issue's scope, answer with one scope sentence copied from the ADR's own
+words, never a paraphrase that widens it. For a leak fix, ask the researcher from the start for every field each
+reporter writes (test errors AND step errors, per reporter), verified on a scratch run, before any design.
