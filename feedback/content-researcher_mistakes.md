@@ -113,3 +113,21 @@ about 10 minutes and that overriding `timeout` disables it, so "required" is fal
 into the 2.4 theory and into the new 2.4 Q4 explanation.
 Rule: Every number recorded as verified carries a verbatim quote from the page named in its source line, fetched on the
 checkedAt date; a figure found only in search snippets or an old docs host is marked "not on the current page".
+
+### 2026-12-23: Prescribed a checkedAt bump for the hooks source without re-reading the lesson's other hooks quotes (#620, judge_content round 1, accuracy)
+
+Research A1 told the author to bump the 01-verification hooks source to 2026-12-23 after checking only the `continue`
+quotes. theory.md:84 still quotes `${CLAUDE_PROJECT_DIR}` as "stays put", and the hooks page (live and the 12-23 copy)
+no longer has that phrase: it now reads "**`${CLAUDE_PROJECT_DIR}` remains the same**: it still points at the directory
+the session started in". The new date certifies a quote the page does not contain.
+Rule: Before prescribing a checkedAt bump, grep the lesson (theory, quiz, task, checks) for every quote attributed to that
+source and confirm each one verbatim on the page fetched that day. List any quote that fails as a work item.
+
+### 2026-12-23: Quoted the skill-hooks sentence and cut the "remove one sooner" sentence after it (#621, judge_content round 1, accuracy)
+
+Research A2 gave the hooks.md "**Skill hooks**" quote ending at "`/clear` or `/resume`." The bullet goes on: "To remove
+one sooner, see [`once`]", and `once: true` removes a skill hook after its first successful run. The lesson then wrote
+the unconditional "после вызова продолжают срабатывать на следующих ходах, пока вы не выйдете", and quiz key c and its
+explanation say the same. This is the #217 rule on dropped condition sentences again.
+Rule: When a quoted bullet ends with a pointer to an exception ("to X sooner, see Y", "unless", "except"), record the
+exception with the quote and mark it as a condition that the theory and quiz text must keep.

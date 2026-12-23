@@ -596,3 +596,21 @@ replies to the no-result call only with exit 1 (and task.md:183 says so). A wrap
 `if message is None and code != 0:`, which crashes with AttributeError on exit 0 and no result, passed role-call 3 of 3 runs.
 Rule: When a learner-visible contract row (brief, task, theory) gains a case, the grader exercises that case in the same
 change, the task text describing the check is updated, and a wrapper that ignores the new case is run and must fail.
+
+### 2026-12-23: A reserve key kept the vendor claim the batch removed from theory (#625, judge_content round 1, pedagogy)
+#625 replaced 02/05 theory's "more likely to cause over-work than fix a stall" with the current best-practices row ("Current
+models usually continue through an agreed task without being told"); the vendor page no longer says over-work. The
+mentor-review reserve `checks/data/reserve/anti-pattern-hunt.yaml:65` (ss-keep-going) still gives "'Продолжай, не ленись'
+подталкивает к лишней работе" as its reason. The research sweep grepped the English quote only, so the Russian paraphrase
+was not on the work list, and the practice-designer did not grep the claim in the files it owns either.
+Rule: When a vendor claim is removed or reworded, grep its meaning in both languages (the English quote and the Russian
+paraphrase, here "лишн" + "работ") across theory, quiz, bugs.yaml, findings.json and every reserve file of the lesson and of
+earlier lessons that teach the same row, and list each hit as fixed or out of scope.
+
+### 2026-12-23: The reworded reserve title dropped the vendor's "usually" (#625, judge_content round 2, accuracy)
+The round-1 fix of ss-keep-going (`checks/data/reserve/anti-pattern-hunt.yaml:65`) now says "хотя модели и так доводят
+согласованную задачу". best-practices says "Current models usually continue through an agreed task without being told", and
+its next sentence covers the case "If a run does stop short". The theory quote kept "usually", the title did not, so the
+reason a mentor gives is an absolute the source qualifies. The excerpt line 29 even shows the agent stopping.
+Rule: When a key, title or explanation paraphrases a vendor sentence, keep its qualifier (usually, can, nearly) in the
+paraphrase and read it against the quote in theory before handing it over.
