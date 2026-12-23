@@ -2892,3 +2892,15 @@ on both new branches, since a task branch must not track `main`.
 Rule: in a reused worktree, first run `pipeline-advance.sh worktrees "<path>"` and check
 `rev-list --count origin/main..HEAD` in `.claude/` is 0; only then cut the new process branch from `origin/main`,
 unset its upstream, and init. Any finding or a nonzero count: stop and ask Stepan.
+
+### 2026-12-23: A red-proof file swap dictated without the guards it needed (#492)
+judge_design round 1 went 0/3 although every judge passed the routing change. Security and operations both broke
+section 5.3 in a scratch repo: its "guards" only printed, so a stale save or an unset SCRATCH let the base overwrite the
+uncommitted fix; the mutation reused the red run's save path; `tee` truncated the rerun log. Architecture failed one
+comment that cited B30 for a read B30 does not name. Round 2 passed 3/3 once the swap became a script under `set -eu`
+with noclobber saves per attempt and a restore trap, run by the architect in a scratch repo three ways before handover.
+My architect brief asked for a red run against the old file but said nothing about how a swap must fail safe.
+Rule: when a red proof swaps a tracked file under uncommitted work, the first architect brief asks for a script (not a
+command list) with `set -eu`, a required SCRATCH, a verified save per attempt under noclobber, a restore trap, a log per
+attempt, and a scratch-repo run with a stale save and with SCRATCH unset pasted into the design. A script whose verdict
+compares later attempts with attempt 1 should take the reference log as an argument, since attempt 1 may be the flaky one.
