@@ -14,6 +14,33 @@ packages/lesson-schema/dist, so it cannot exit 0 as written.
 Rule: A settle borrowed from a precedent copies every wait of it, and each red proof's expected failure is walked
 through every assertion that runs before the one it names.
 
+### 2026-12-23: An absence regex applied to `stack` and `util.inspect()`, which carry the worktree path (#708, judge_design round 1, architecture)
+plans/708-design.md 6 case 3 asserts that the RequestFailedError's `stack` and `util.inspect()` hold no `/cookie/i`. A V8
+stack holds the absolute path of every frame, and the tester's worktree is `.../test-708-e2e-cookie-leak-116908/`, so the
+green run fails case 3 on the correct code. Case 1 also left open whether its "line 1" is computed with `firstLineOf`,
+which decides whether red run A reads 3 or 4 failed.
+Rule: An absence assertion on a stack, an inspect dump or any text that embeds file paths checks only the secret value
+and the leaked structure (the call-log marker), never a common word; and a precondition case never calls the code a red
+run mutates.
+
+### 2026-12-23: A commit's comment states the effect of a later commit, and an ADR amendment rewrites the text it amends (#708, judge_design round 1, architecture)
+The 708 commit plan put the check-run-page.ts:602 comment ("CI records none") in commit 2, while CI stops recording traces
+only in commit 3. K6 rewrote ADR-0008 :160-170 in place and added a Proposed amendment after #32, although every amendment
+of ADR-0008 says "the text above stays, and the text here wins once accepted" (:186, :214, :283) and the bullets run in
+date order, #457 last.
+Rule: Put each comment in the commit that makes it true, and amend an ADR only by a new dated bullet at the end that
+leaves the amended text untouched.
+
+### 2026-12-23: A one-letter literal as the absent secret, while the message holds "apiRequestContext" (#708, judge_design round 2, architecture)
+plans/708-design.md rev2 6 case 3 says "A URL with `?token=q` keeps no `q` in the message". The message is
+`<METHOD> <pathname> <failure>: <firstLineOf(error)>`, and line 1 of the test's real error is
+`Error: apiRequestContext.get: connect ECONNREFUSED 127.0.0.1:1` (research F8), which contains "q" (Re-q-uest). Built
+with that error, the correct code fails case 3, so the green `4 passed` cannot happen. It also breaks the design's own
+"assertions take the value from beforeAll, never a literal". Fixed in round 1 for `/cookie/i`, the same class came back
+one assertion lower.
+Rule: Every absence assertion checks a random token that cannot occur in the rest of the text (randomUUID), never a
+letter or a common word; walk each one against the full text the code under test produces.
+
 ### 2026-12-23: ADR-0006 block reasoned "no rendered file changed, so no other AC can differ" for a server-side fix of a 401 path (#649, judge_design round 1, architecture)
 plans/649-design.md section 6 answered AC117 (a) and said every other AC of the lesson pages "cannot differ because no
 rendered file changed". The fix changes what every lesson server action answers for a revoked cookie (alert instead of a
@@ -9709,3 +9736,76 @@ web` cannot tell "sweep running, idle" from "sweep never started". The repo alre
 Rule: For a step added to a startup or wiring path that no test calls, give it an unconditional log line and a guard
 that goes red when the call is removed (a CI log check like #342's), and name that removal as a mutant; "a throw stops
 web" covers only a throw.
+
+### 2026-12-23: Traces turned off, but the HTML report's step titles still carry the seed password (#708, judge_design round 1, security)
+The design rewrites ADR-0008's residual (which names the seed password in traces) to "CI records no traces" and lists
+the evidence left in `e2e-report`, but never asked what else the uploaded `playwright-report` holds. Playwright 1.64.1
+titles every `pw:api` step with `renderTitleForCall`, and `Frame.fill` is `Fill "{value}"` (coreBundle.js:4275,
+playwright/lib/index.js:102); the HTML reporter serializes every step of every test, passed ones included
+(runner/index.js:3924, 4041, 4061). So `sign-in.spec.ts` / `sign-out.spec.ts` filling `credentials().password` put
+`Fill "<SEED_PASSWORD>"` into the report uploaded on any failure, with traces off. The channel is neither closed nor
+listed, and the amended ADR would read as if it were gone.
+Rule: When a design closes one artifact channel for a secret, enumerate every file each uploaded path holds (reports,
+step titles, attachments, snapshots) and the reporter code that writes it, and close or list each one.
+
+### 2026-12-23: Tester commands skipped the workspace-package build a fresh worktree needs (#708, judge_design round 1, operations)
+Section 6 runs `pnpm --filter @academy/web exec vitest run ...` and `pnpm --filter @academy/web typecheck` right after
+`pnpm install --frozen-lockfile`. Neither goes through turbo's `^build`, and a fresh worktree has no
+packages/*/dist: importing e2e/check-run-page.ts fails with `Cannot find package '@academy/lesson-schema/schema'`
+and typecheck fails with TS2307 on `@academy/db`. The coder's "check the import first" (F-g) would hit the same
+error and could take the fallback for an environment cause. Typecheck's `next typegen` also creates apps/web/.next,
+which the cleanup line tied to a build only.
+Rule: Run the dictated command list in a fresh worktree before handing it over, and build the package's workspace
+dependencies (`pnpm turbo run build --filter='<pkg>^...'`) before any filtered exec, typecheck or test.
+
+### 2026-12-23: The security-relevant config switch shipped with no guard and no observed evidence (#708, judge_design round 1, operations)
+The whole artifact fix rests on `trace: isCi ? "off" : "retain-on-failure"`, yet section 6 checks it "by the diff"
+and defers evidence to some later failing CI run, and section 7 drops a config unit test without a reason. Reverting
+the ternary passes every check and quietly puts the cookie back into a public artifact; lib/disposable-stack.test.ts
+already imports playwright.config.ts under stubbed env, so a guard is ten lines.
+Rule: When a design's protection is a single config value, give it a test that can go red (import the config under
+the env it protects) or name the reason it cannot have one.
+
+### 2026-12-23: The artifact inventory marked test errors password-free by the log mask, and missed a password derived from the email (#708, judge_design round 2, security)
+Rev 2's section 4a says the test-error rows (e2e.json, html report errors, error-context.md error part, `::error`
+annotation) carry no password "because SEED_PASSWORD is add-masked in the log". The mask covers the job log only, not
+uploaded files, and the errors do carry passwords: `toHaveValue("")` on a password field prints the received value
+(sign-in.spec.ts:184 after filling `${password}-wrong`, account.spec.ts:157-158 with the throwaway password). Also,
+`newTestUser` builds the password as `e2e-password-<id>` from the same UUID as the email `e2e-<id>@example.com`
+(fixtures.ts:73-74), and that email is printed in the public annotation by `sign-in status of ${user.email}`
+(fixtures.ts:94, :111), where no mask applies. K6 item 3 then names only the Fill titles and the page snapshot.
+Rule: For each secret, check every channel by what the code prints (assertion "Received" values, custom expect
+messages, values derived from printed ones), and never mark a file clean because of a log mask that does not apply to it.
+
+### 2026-12-23: An "unchanged acceptance" sentence claimed more than the ADR accepts (#708, judge_design round 3, operations)
+Rev 3's K6 item 3, the text the coder writes into ADR-0008, says "the acceptance above of the per-job seed password and
+the throwaway users' passwords in uploaded artifacts and logs is unchanged". ADR-0008 :160-170 accepts only that run's
+seed password, and only in the uploaded trace artifacts (`e2e-report`, `e2e-handover-report`). It says nothing about
+throwaway users' passwords (fixtures.ts:74 `e2e-password-<id>`), and it accepts nothing in logs (:103 the seed never
+prints the password; CI add-masks it). Recording the sentence would put an acceptance Stepan never made into the ADR,
+labelled as pre-existing.
+Rule: A sentence that says an earlier decision is "unchanged" quotes that decision's own scope (which secret, which
+channel, which line); anything wider is a new decision and is either stated as one or left out.
+
+### 2026-12-23: Wrapped the test error, but the html report keeps the failed API call's own step error (#708, judge_design round 3, security)
+Rev 3 section 4a checks the html report's pw:api step titles and the test errors, and says the four guarded sites
+"print line 1". A failed Playwright API call is also a pw:api step of the running test, route-handler calls included:
+`csiListener.onApiCallBegin` adds the step for `globals.currentTestInfo()` (playwright/lib/index.js:84-112), the
+client stores the full error, call log and cookie included, as `apiZone.error` (coreBundle.js:58913, after :65449
+appended the call log), `step.complete({ error })` keeps it (workerProcessEntry.js:1018-1025), and the html reporter
+writes `error: step.error?.message` for every step of every test (runner/index.js:4077). So the uploaded
+`playwright-report` holds the cookie for each failed `route.fetch` / `page.request.*` at the guarded sites too, even
+when the wrapper caught it and the test passed. The design never asked what else the reporter serializes per step.
+Rule: When a fix rewrites the error a caller sees, trace the original error through every recorder the tool keeps
+beside the caller (steps, events, traces) to each reporter's serializer, and close or name each one.
+
+### 2026-12-23: A call site dismissed because "set-cookie is not in the call log", which the call log does hold (#708, judge_design round 4, security)
+Rev 4 section 7 and 4a name the unguarded request sites of #715 from research F2, which ruled out e2e/auth.setup.ts:9
+(`request.post` sign-in of the seeded user) with "the response's set-cookie is not in the call log". playwright-core
+1.64.1 logs every response header into the same call log as soon as the headers arrive, before the body is read
+(coreBundle.js:27927-27929, `fetchLog` = `progress.log` at :27832-27835). A timeout or socket reset while the sign-in
+body is read throws an error whose call log holds `set-cookie: better-auth.session_token=<value>`, the very cookie
+STORAGE_STATE saves, into the github annotation, e2e.json and error-context.md. The site is neither guarded nor named,
+4a's "only from the unguarded sites of #715" row is false, and ADR item 2's residual list would be incomplete.
+Rule: Before excluding a call site from a leak inventory, read what the tool logs on both sides of the exchange
+(request headers and response headers, each redirect hop) in the installed source, not only what the request sends.

@@ -1801,3 +1801,10 @@ or CI step goes red when the new step is simply not called surfaced in round 2, 
 startup-log guard for exactly this class.
 Rule: For every new startup or wiring step, ask in round 1 what goes red if the call is deleted, and grep ci.yml for
 the existing startup-log guards it should join.
+
+### 2026-12-23: Round 1 failed one absence word in case 3 and passed the `?token=q` letter beside it (#708, judge_design round 2, architecture)
+Round 1 A1 failed `/cookie/i` on `stack` for a common word in the text, but did not walk the other absence assertions
+of the same case. "keeps no `q` in the message" was there too, and line 1 of the real error ("apiRequestContext.get")
+holds a "q". Round 2 had to raise it.
+Rule: When failing one absence assertion for a token that occurs naturally, walk every absence assertion of the test
+file against the full text produced, in the same round.
