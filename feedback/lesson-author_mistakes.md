@@ -266,3 +266,28 @@ approved key's win "молча", which no source says; the gateway troubleshooti
 credential sources are set.
 Rule: Before writing "документация не обещает X", grep the whole page for X's wording (here "cancel", `""`, "empty"), and
 quote the sentence that comes closest. Do not add adverbs ("молча", "всегда") that no source states.
+
+### 2026-12-23: A student fix stacked two version caveats into a core rule bullet (#619, judge_content round 1, pedagogy)
+
+06 theory.md:44-50, the never-matching rules bullet, holds the rule and its replacements, and then three more clauses:
+`Tool(*)` equals the bare name in 2.1.311, a 2.1.317 change to `Edit(*)`/`Write(*)` allow rules ("только в рабочих
+папках"), and the date when Grep appeared on the page. The bullet also restates "пишите только его имя" right before the
+`Tool(*)` clause. The 2.1.317 parenthesis is about a later CLI than the lesson's 2.1.311, about allow rules the practice's
+closed allow set rejects anyway, and it brings in a new idea ("рабочие папки") the lesson never uses. Line 50 also runs
+far past the file's wrap width. For a beginner who asked for short text, this is the densest bullet in the lesson, and
+the learner needs none of the caveats for the task.
+Rule: When a fix adds a dated or versioned fact, ask whether the learner needs it for the practice or the quiz at the
+lesson's pinned version. If not, keep it to one short clause or leave it to the sources list. Never add a fact about a
+later version inside a rule bullet. Re-wrap every edited line to the file's width.
+
+### 2026-12-23: "и другие `Tool(*)`" widened two source sentences and the grader's list to every tool (#619, judge_content round 1, accuracy)
+
+06 theory.md:47-49 says "в 2.1.311 `Write(*)`, `Grep(*)` и другие `Tool(*)` значят то же, что голое имя", and task.md:113-114
+says the check "как и Claude Code 2.1.311" reads `Write(*)`, `Grep(*)` "и другие `Tool(*)`" as the bare tool. The permissions
+page has two sentences on this: "`Bash(*)` is equivalent to `Bash`" and, for a file-tool `(*)` allow rule, "Versions before
+v2.1.317 treat the rule as the bare name". Neither covers WebFetch or any other tool. The grader (verify_permissions.py:298)
+normalises `(*)` only for Bash, Write, MultiEdit, NotebookEdit, Glob and Grep. `WebFetch(*)` raises "unsupported rule form",
+and `Read(*)` and `Edit(*)` go through compile_path_rule as a project path pattern. So the task text misdescribes the
+check, and the theory states an equivalence for WebFetch that the same lesson calls undocumented (theory.md:51-54).
+Rule: When text says what a grader does, list exactly the cases its code handles (read the branch, name the tools). When
+text generalises a source to "and others", find the sentence that covers each other member, or drop the "and others".
