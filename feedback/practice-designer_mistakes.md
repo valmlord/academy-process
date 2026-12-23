@@ -769,6 +769,29 @@ Rule: When a 0 rule scans "the file" for a pattern, list what in a real honest o
 failing, rerun, other form) carries that pattern, and either restrict the rule to the lines that claim a test
 (result lines; a failure block's header) or exclude the rest by name in the rule itself, in rubric.md and task.md.
 
+### 2026-12-23: Residuals explanation states two absolutes no live page has, and narrows the optional-property skip (#577, judge_content round 1, accuracy)
+06/02 quiz.yaml:113-115 (ccd-structured-output-residuals) says "Обязательное поле модель не пропускает: на моделях с номером
+версии 5.5 и ниже она может пропустить только необязательное, которое стоит в схеме перед обязательным. Строка вместо
+числа в полном ответе тоже не приходит." The wording came from the research's proposed explanation, which itself called
+later-model behaviour "by implication". No live structured-outputs page says a required field or a type is never wrong in a
+complete reply. The main page says "In rare cases, a response might not match your schema. On models later than Claude 5.5,
+a stop reason can tell you when.", and that section is not in earlier-models' "Sections for later models only" list, so
+it reads as covering 5.5 too, with no signal. The "только" is also false: Troubleshooting (not later-only) says "Claude
+might also skip an optional property, even when your input has a value for it"; earlier-models adds only that on 5.5 one
+listed before a required property can be skipped even with a value in the input.
+Rule: An explanation states only what a cited page says. When a distractor is wrong because the docs do not list it as a
+residual, say exactly that ("документация не называет ...") instead of asserting it never happens, and check every
+"только"/"не бывает" against each page of the feature, including its troubleshooting page.
+
+### 2026-12-23: The overlay README names verify_hidden.py as a consumer of the v3 reference it never reads (#668, judge_content round 1, pedagogy)
+`08-deploy-and-change/solution/hidden-change/README.md:4-6` says the overlay on `checks/reference/` gives "the v3
+reference that `checks/verify_hidden.py` expects". verify_hidden.py grades against `checks/data/openapi.expected.v3.json`
+and `checks/data/refserver/`; no `checks/*.py` of the lesson reads `checks/reference/`. The student report flagged it
+as a note and it shipped unchanged. The README exists for #667, which will build the v3 reference from it, so a false
+consumer sends that work to the wrong file.
+Rule: A maintainer note that says "X expects Y" is checked by grepping X for Y before handover; an unresolved student
+note on the only new text of a change is fixed or explicitly accepted, never left as a note.
+
 ### 2026-12-23: A cue reword rewrote a Select TWO key and kept it the only option with a leading article (#693, judge_content round 1, pedagogy)
 seven-twenty 06/03 `ccd-phi-eval` key b was reworded ("An LLM yes/no grader ..." to "A binary LLM grader ...") and is
 still the only one of four options that starts with an article (a "Human review ...", c "Regex grading ...", d "Edge
