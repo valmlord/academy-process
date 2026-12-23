@@ -1794,3 +1794,10 @@ Rule: Before a note names a tool for another role, read that role's `tools:` fro
 My round-3 finding (2) took for granted that the Bash tool kills a call at its timeout, and rev 4 built its kill rows
 on that. One call with a 3 s timeout showed the tool moves it to the background and the script runs to its end.
 Rule: Before a finding states what a tool does at a limit, push one call past that limit and read the tool's answer.
+
+### 2026-12-23: Round 2 prescribed a threshold-crossing paired rule without its power condition (#744, judge_design round 3, architecture)
+My round-2 fix for R0 (second press past 5 s while its control is within, in 9 of 10 pairs) was checked on quiet-host
+product logs and on noise logs, not on a log where load and the product cost act together. With controls past 5 s
+the rule has no pairs to count and R0 prints R0-OK on a real 2 s cost; it surfaced in round 3, the last round.
+Rule: When a judge prescribes a statistical stop rule, run it in round 1 on the four arranges: neither, product only,
+load only, both, and name what it prints when it cannot decide.

@@ -3279,3 +3279,20 @@ rubric grader messages by recommendation, the deviation stated in F39 and the de
 #37 rows went to FU45. Both judge rounds then passed 3/3 in round 1.
 Rule: when a design or dev issue names a table or field as its data source, the researcher brief asks for
 the code paths that write it (not only the schema), and the brief to the architect carries that answer.
+
+### 2026-12-23: My rev 2 brief let the architect drop the rule R0 existed for (#744, judge_design round 2, architecture)
+Round 1 architecture failed R0's stop rule because a median cost rule could call host load a product bug, and asked
+for it to be gated on the controls. My rev 2 brief said "gated on the control spread, or dropped if you judge it
+cannot be made robust". The architect dropped it, and round 2 failed: a quiet host where every second press shows
+content 2 s after its paired control (past the old 5 s window, #744's exact symptom) now prints R0-OK, so R0 can no
+longer tell "the second press is slow" from "the host is slow", which was its purpose.
+Rule: when a judge asks to gate a check, the brief never offers removal as an option; if a check misfires under
+noise, ask for a paired or relative form (each run against its adjacent control) and for one product-only log on a
+quiet host next to the noise-only logs, so the fix is seen catching what the check exists for.
+Round 3 (approved by the parent orchestrator session, not by Stepan) went 2/3 again: my rev 3 brief dictated the
+round 2 judge's paired rule as the fix without asking whether it can fire on a loaded host, #744's own condition. A
+pair counts only when its control is within 5 s, so with two or more controls at 5-8 s the rule cannot reach 9 of 10
+and R0 printed R0-OK ("trusted") for a constant 2 s second-press cost. Round 4 went to Stepan.
+Rule: a brief that dictates a stop rule asks for it to be run on a log that has both the noise and the effect at once
+(load plus product cost), and for an explicit "cannot decide" verdict whenever the rule's precondition fails, never a
+fall-through to OK.
