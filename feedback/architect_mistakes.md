@@ -3,6 +3,38 @@
 Methodology lessons for designing. Seeded with design-discipline lessons; append new
 project-specific ones as they are found.
 
+### 2026-12-23: R and K take a saved pid number as "our run" with no identity check (#715, judge_design round 3, security)
+plans/715-design.md rev 3 6.5 stores only the launch pid in `<LOG>.pgid`. R treats the run as alive and ours when
+`ps -o pgid= -p $PG` equals PG, and K's only guard is the same test. F18 hands R and K to the orchestrator "later" after a
+killed wrapper, and "VERDICT collision -> K at once" is not excluded when `exit=` is already in the log. Once the run is
+gone and macOS reuses that pid for another session's group leader (a turbo task, a shell), R walks the foreign tree as
+OURS and K SIGSTOPs and SIGKILLs every group of it. A pid number is not an identity after its process exits.
+Rule: A saved pid used to signal is paired with an identity recorded at launch (start time `ps -o lstart=`), every block
+that signals re-checks it first, and no kill step runs once the run's end (`exit=`, group gone) has been observed.
+
+### 2026-12-23: A fixed-string grep for a line the formatter breaks, and an argument check that covers one file of four (#715, judge_design round 2, architecture)
+plans/715-design.md rev 2 6.4 checks the A1 fix with `grep -c 'return await db.delete(sessions)'` -> 1. The dictated
+statement sits at indent 8 in environment-actions.spec.ts and is 105 characters; biome.json has lineWidth 100 and
+`pnpm lint` is `biome check .`, so the coder must format it, and biome (like prettier, the head `db` is not merged in a
+return) breaks it to `return await db` / `.delete(sessions)` / ... as practice-locked.spec.ts:183 already shows. The
+grep then reads 0 on the correct code and 0 on the bare-return regression, so it cannot tell them apart. The A2 check
+also covers only auth.setup.ts: a `const options = { headers: authHeaders(address) }` moved inside the try in
+fixtures.ts still matches the `response = await ...(path, options);` regex, and the TypeError is again wrapped as a
+POST that threw, the F15 failure the check is named for.
+Rule: Before dictating a grep on a source line, measure that line at its indentation against the formatter's lineWidth
+and grep a form the formatter cannot split; a check for "X before the try" covers every site that has an X.
+
+### 2026-12-23: A try around a returned Drizzle query with no dictated `await`, and try blocks that wrap argument setup (#715, judge_design round 1, architecture)
+plans/715-design.md 2.7 puts the try/catch "inside the withDatabase callback, around db.delete(...)" without saying
+`return await`. Drizzle's query builder is a QueryPromise, so `try { return db.delete(...)... } catch` compiles, passes
+biome (preset none) and the 6.4 grep, and catches nothing: the rejection settles after the callback returned, and the raw
+DrizzleQueryError with the token on line 2 reaches the test error. No step of section 6 can fail on that form (unit test
+covers only the class, e2e covers only the success path). 2.6 and 2.5 also put `request.post(..., { data: credentials(),
+headers: authHeaders(address) })` whole inside the try, so a MissingSeedCredentialsError becomes a RequestFailedError
+saying the POST threw although no request was sent, against the design's own K5 rule (setup errors keep their types).
+Rule: When a guard is a try around an async call, dictate `await` inside the try and give the review a check that fails on
+the dropped-await form; evaluate every argument that can throw before the try, as K5 does for the setup.
+
 ### 2026-12-23: Settle dropped the attach wait its cited precedent has, and a red proof's expected failure point skipped an earlier assert (#673, judge_design round 1, architecture)
 plans/673-design.md section 1 runs `waitUntilRunnable` then `settle()` and drops the old `waitForShell`. The run button
 and the running text already show in `connecting` (lib/terminal/state.ts:76-91, status-view.ts:95-113), and a new
@@ -9360,3 +9392,39 @@ The one message dictated for all four reads ("a terminal socket opened or attach
 the only failure the re-read can actually catch (`readyState` not OPEN).
 Rule: For every red build a design names, trace it through the test's own arrange (cookies, held routes) to the first
 observable it changes, and give each read a message that names the event that read detects.
+
+### 2026-12-23: Tester procedure trusted the slot claim alone and checked languages on an empty commit range (#715, judge_design round 1, operations)
+plans/715-design.md 6.5 told the tester not to pre-check the t31/t32 slot and to rely on isolated-stack.sh's own claim,
+but 53 of 66 worktrees on this machine, the main checkout included, carry an isolated-stack.sh without stack_claim, so
+their runs are invisible to it (tester_mistakes #467 keeps the `pgrep` check for exactly this; orchestrator #491/#471
+add the notes-folder claim and "kill only your own process group" on a collision). The log name was fixed, so a rerun
+overwrites its evidence, and the local run was the only "e2e green" evidence although #467 says CI proves green. 6.2.5
+grepped `git diff 5cd9e1c..HEAD`, which is empty while the coder's diff is uncommitted (commit comes after judge_code)
+and never shows the untracked new files, so the language check passes on nothing; 6.3's "git status shows no change by
+the tester" had no pre-state to compare with.
+Rule: A tester procedure that starts a shared stack carries the pgrep/container precheck, the notes-folder claim, a new
+log name per attempt and the collision action, and names CI as the green gate; every diff-based check is written for the
+state the tester actually sees (uncommitted and untracked files) with a pre/post snapshot.
+
+### 2026-12-23: K kills only the launch's process group, but turbo runs each task in a new one (#715, judge_design round 2, operations)
+6.5 K sends SIGKILL to `-$PG` and says every child of the script shares that group. The main suite and the seed run
+through `pnpm test:e2e` / `pnpm seed`, i.e. `turbo run`, and turbo 2.11.10 starts each task (pnpm -> playwright test,
+workers, browsers) as the leader of its own process group. Rehearsed here: a setpgrp'd `turbo run slp` with a
+`sleep 40` task, `kill -KILL -- -<PG>` killed turbo, the task group survived (re-parented), and K's `pgrep -g <PG>`
+printed an empty `LEFT`. On a real collision the orphaned Playwright run keeps signing in, creating workspaces and
+deleting session rows on ports 53080/55432, which then belong to the other session's stack, and the report says
+nothing is left.
+Rule: A kill of "our own process group" first snapshots the launch's whole descendant tree (ps pid/ppid/pgid), kills
+every group led by one of those pids, and checks LEFT over all of them; prove it on the real launcher chain (turbo,
+pnpm, Playwright), not on sleep.
+
+### 2026-12-23: R, K and Normal end trust a bare pid that this Mac recycles in about 18 minutes (#715, judge_design round 3, operations)
+6.5 stores only `$PG` in the .pgid file, and R/K/Normal end take "a process with pid PG whose pgid is PG" as our run.
+Measured on this Mac during the review: about 93 new pids per second (928 in 10 s, 2950 in 30 s), so the 99999 pid
+space wraps in about 18 minutes, and 517 of 657 live processes are group leaders (every Bash tool shell is one). The
+design sends K after the run can be over: R's "collision" outcome applies on the poll where `exit=` already shows,
+and F18 tells the orchestrator to run R or K "later" for a run whose wrapper was killed. Once PG is recycled by
+another session's group leader, R walks that session's tree as OURS and K SIGSTOPs and SIGKILLs it and every group
+under it. stack-claim.sh already solved this with pid plus `LC_ALL=C TZ=UTC ps -o lstart=`.
+Rule: Any block that signals a saved pid or group stores the pid's start time at launch and refuses (or treats the run
+as gone) when the live pid's start time differs; a kill block also refuses once the run's log has its exit line.
