@@ -3011,3 +3011,86 @@ AC132 lists the not-pass results as "(failed, ..., runner error, closed, ...)" a
 "is closed". One word for two concepts in the clause a dev tester checks.
 Rule: In the open/closed row rule, the check closed by its limit is always "the result that closed the check" or
 "Закрыта: не пройдено", never bare "closed".
+
+### 2026-12-23: The #698 Tab-order script stops on an element that never takes focus (#698, judge_design round 1, accessibility)
+Section 3c told the script to press Tab "until `nav[data-state-index]` gets focus". The nav has no tabindex and
+its links sit inside a closed `<details>` in `.proto-chrome`, so focus never lands there: a probe of 200 Tabs in
+`#state-history-cost`, `#state-mixed` and `#state-quiz-closed-finished` never hit it and the sequence wrapped. The
+same script measured only the 10 runner-error states, leaving 7 states whose rows were opened (and the new
+`#state-quiz-open-finished`) with an unmeasured "adds no Tab stop" claim, and in the two quiz states the Квиз tab is
+selected on load, so the opened row is not even in the Tab order there.
+Rule: Before dictating a measurement loop, run its stop condition once against the page, and measure every state
+the change touches, selecting the tab that shows the changed element.
+
+### 2026-12-23: The #698 design measured no focus pair and missed B26, which ends in two redrawn states (#698, judge_design round 1, usability)
+Issue #698 asks to redo the Tab-order and focus-pair evidence of the redrawn states. Section 3c measures Tab order
+only and its evidence bullet excuses focus pairs because the two `#state-history-*-running` pairs touch no redrawn
+state. The B-table row B26 (acceptance.md:1075) lists `#state-quiz-closed-finished` and `#state-quiz-notice-env` as
+the end states of a quiz send, and both have a row #698 opens (`row-cf-mr`); their arrival focus (`STATE_FOCUS`) was
+neither re-measured nor named.
+Rule: Before saying no focus pair touches the changed states, grep every B-row's prototype column and `STATE_FOCUS`
+for each changed state, and list what was found.
+
+### 2026-12-23: #698 design added a quiz state without walking every quiz-state list and the send path (#698, judge_design round 1, consistency)
+The new `#state-quiz-open-finished` has a quiz row "Ответы не отправлялись" but no "Попыток пока нет..." text, and
+A:676-680 lists exactly the states whose quiz row reads that and show the text; the design did not touch it. Its
+"Отправить ответы" goes to `#state-quiz-sending`, whose check bar is "before any run", although `#state-history-quiz`
+already sets the pattern for that case (A:667-670 and the SEND_TARGETS comment P:3846-3847); the design is silent.
+Rule: When a design adds a state, grep every enumeration of its family (prefix, defaults paragraph, "only in" lists)
+and follow each control of the new state to the state it opens, noting any check bar that differs as the precedent does.
+
+### 2026-12-23: A release retag left half the tagged clauses on the old release (#719/#724)
+The #724 design moves the quiz-record parts of F19 from #36 to #723 and the new `progress.md` paragraph says
+"Each is tagged "(from #723)" where it is stated below", but `progress.md:350`, `:446`, `:449`, `:475` still say
+"from #36" for the quiz send re-read, the visibility re-read trigger and the quiz-record row announcement;
+`checks.md:432-433` still says the history keeps its own baseline over every record kind; `quiz.md:1302-1305`
+(item 11) still says the history lists quiz attempt records; and the planned acceptance edits skip
+`acceptance.md:1351` ("№ 9" from #36), `:1480` (copy row), `:1550` (F19.2 from #36) and AC41's tail `:2188-2189`
+("after the first answered send the history lists its record"). #36 has shipped, so each of these reads as
+behaviour due now that #713 does not have. Section 5 even stated checks.md and quiz.md need no change.
+Rule: When a retag moves a feature to another release, grep every file in design/ for the old release tag next to
+the feature's terms (here `#36` with "quiz attempt record", "quiz send", "latestAttemptRecordId", "history") and
+list each hit as retagged or deliberately kept, before claiming the retag is complete.
+
+### 2026-12-23: Retag of the quiz history to #723 and the AC62 rule change left copies untouched (#719/#724, judge_design round 1, consistency)
+The design retags the quiz attempt record in F19 from "(from #36)" to "(from #723)" and moves the second empty
+form's start from the press to the first moment the page knows of the run, but lists edits only for the places
+it grepped by state id. Still on #36: acceptance.md:509 (inventory), :1351 (Attempt panels "№ 9"), :1480 (Copy
+table row "quiz result in an attempt panel"), :1550 (Copy notes, F19.2); progress.md:350, :446, :449, :475 still
+say "from #36" for the quiz record's re-read and row, while the new "As #713 builds F19" paragraph claims each
+part is tagged "(from #723)" below. Still the old trigger: acceptance.md:1355-1356 (Empty forms), ia.md:131 and
+:785 ("from the moment the first run disables Проверить").
+Rule: When a design changes a release tag or a rule, grep its content words (the string, the copy, the trigger
+phrase), not only the state ids, across design/flows and design/pages, and list every hit as an edit or a reason.
+
+### 2026-12-23: The new AC62 trigger names the start answer, but #713 switches at the first stream event (#719/#724, judge_design round 2, usability)
+Round 2 changed the AC62 rule to "the first moment the page knows of the run (a start answer, a refusal that
+attaches, or a read that finds it going)" in `progress.md:408-412`, `ia.md:131`, `:785` and A29/A39, as the
+behaviour #713 ships. On `origin/feat/713-attempt-history` a start answer (and a 409 attach) calls
+`#follow(attemptId, null)`, which clears the rows, so `hasNoRunYet` stays true and the long text stays until
+the stream's first event; `checks-tab.test.tsx` CW-5 asserts exactly that ("before the first event"). The
+research had equated "first event" with "the start answer" without opening the machine. The same round also
+left two #35 tags on #723 parts in `ia.md` vocabulary rows: `:54` (`latestAttemptRecordId` "from #35") and
+`:112` ("from #35 "Верно C из Q." ... in an open attempt of the history").
+Rule: A note rewritten "to match what shipped" quotes the code path and the test that pins it; and the
+content-word grep of a retag includes the vocabulary rows of `ia.md`, each hit listed as an edit or a reason.
+
+### 2026-12-23: Retagged the F19.1 Interactions row but not the F19.2 row under it (#719/#724, judge_design round 3, consistency)
+A15 moves the F19.1 row of the lesson Interactions table (`acceptance.md:338`) to "(from #723)", and A18 and P2
+retag `#state-history-quiz-open`, but the F19.2 row on the next line (`:339`, "a quiz result ... in
+`#state-history-quiz-open` (from #36)") keeps "(from #36)", and section 5 does not list it as kept. With the
+planned edits applied the same state carries #723 in its state row and label and #36 in the Interactions table,
+so the notes claim the quiz result panel has been in the app since #36. Round 2's grep worked on content words
+next to `#36`; this row names the state, not the words.
+Rule: For a retag of a state, grep the state's id in every short form (`#state-x`, `` `-x` ``, the label) across
+`acceptance.md` and `prototype.html`, apply the planned edits to a copy, and confirm no hit still carries the old
+release.
+
+### 2026-12-23: New vocabulary row claimed exclusivity for words existing copy already uses (#734, judge_design round 1, consistency)
+The #734 row "answer key (bug-hunt)" in ia.md:76 says "ключ" and "пояснения" occur "only in the key block's strings"
+and that "Ключ" alone is always the bug-hunt key, "the API key is always "ключ API"". The registered environment
+note (ia.md:109, lesson-environment.md A108-4, lesson acceptance.md:1492) says "...добавьте ключ в .env..." for the
+API key, and the quiz copy (ia.md:145) says "Ниже верные ответы и пояснения." and "Верные ответы и пояснения квиз
+покажет...". The design did not grep the Russian word forms before writing "only" and "always".
+Rule: Before a vocabulary row says a word is "only" or "always" one thing, grep design/ for every form of the word
+(rg -i 'ключ|пояснени') and reword the row around each existing use.
