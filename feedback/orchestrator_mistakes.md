@@ -3279,3 +3279,13 @@ rubric grader messages by recommendation, the deviation stated in F39 and the de
 #37 rows went to FU45. Both judge rounds then passed 3/3 in round 1.
 Rule: when a design or dev issue names a table or field as its data source, the researcher brief asks for
 the code paths that write it (not only the schema), and the brief to the architect carries that answer.
+
+### 2026-12-23: Three design rounds on the tester procedure, none on the product (#741)
+The product design passed security and architecture from round 1 (architecture's one round-1 FAIL was a missing
+boundary test). Operations failed rounds 1-3 on the tester procedure only: round 1 on the local isolated-stack run my
+brief had made primary, round 2 on the CI draft-PR route that replaced it (no place for the main merge, no action for
+a missing run, rerun steps, draft never marked ready), round 3 on cleanup after a red sha and a rerun that skips the
+local checks. My rev-1 brief asked for the local stack run first and CI only as a fallback, against the #662 rule.
+Rule: when ADR-0006 app shots are needed, the first architect brief dictates the CI draft-PR route and asks that
+every step of it (commits, main merge, push, wait, download, revert, check, rerun after a judge_code FAIL) has an
+action for every outcome, cleanup on every exit, and the same local checks for a fix commit as for the first commits.

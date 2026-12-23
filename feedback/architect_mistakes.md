@@ -9640,3 +9640,47 @@ a held navigation away from /. Rev 6 then dropped BB, leaving one held Back (BA)
 Backs" and the bare "#658" (case B now a follow-up) went into the code as written (dashboard.spec.ts:581-583).
 Rule: When a design dictates a comment's wording, check each claim against the tests that will exist, and recheck
 every dictated comment when a revision removes a test.
+
+### 2026-12-23: The excerpt boundary decision had no test that can fail, and the mutant table claimed one (#741, judge_design round 1, architecture)
+Design 4.3 settled the research's open question (a space at index 160 is not a cut point; a space at index 159 is)
+and 8 step 5 listed M4 `lastIndexOf(" ", MAX)` -> E3 red. E3 (`"a".repeat(160) + " b"`) has no earlier space, so the
+rule and the mutant both keep 160 `a` and add "...": identical output, M4 stays green (run in node). No example has a
+space at index 159 either, so an off-by-one the other way (`MAX - 2`) also survives E4 and P-EX1. The one boundary
+the issue and the research singled out was unguarded on both sides.
+Rule: For a boundary decision, write the two examples whose outputs differ across it (an earlier space plus a space
+exactly at the boundary, and exactly one past it), and run the claimed mutant against each before listing it as killed.
+
+### 2026-12-23: Tester procedure restores mutants with `git checkout` on files the clone does not track, and the local stack stop has no observable teardown marker (#741, judge_design round 1, operations)
+Rev 1 section 8 step 5 restores each mutant with `git -C "$M" checkout -- <file>`, but the new modules (remark-excerpt.ts,
+mentor-remarks.ts) are copied into the clone untracked, so 7 of 9 mutants (M1-M5, M7, M8) cannot be restored
+("pathspec did not match", measured) and the next mutant runs on top of the last one. Step 7 sends `kill -TERM` "only
+while the log has no teardown line yet", but isolated-stack.sh prints no line when teardown() starts (the first
+teardown-only lines come after compose down), re-reads the claim link only once at 2 minutes and not at kill time, and
+gives no action for a `T32 STOP ...` line or for objects left under the academy-t32 label, while step 9 removes the
+clone anyway. The orchestrator's #662 rule already asks for the CI route first when the slots are shared. Step 6's
+language grep covers new non-test files only (#569).
+Rule: Walk every restore and stop command against the clone's real git state and the script's real log lines; when
+the isolated slots are shared, make the CI draft-PR route primary and give every script outcome line an action.
+
+### 2026-12-23: The CI draft-PR route has no place for the origin/main merge, no ready step, and a rerun that skips its own push (#741, judge_design round 2, operations)
+Rev 2 section 8 step 9 checks the T1 restore with `git diff "$F4" HEAD`, fixed to the fourth feature commit. The
+branch must merge origin/main before the final PR (three commits already on main, #744 still editing
+dashboard.spec.ts), and the design never says where: a merge or a judge_code fix between F4 and the revert makes the
+check non-empty, a default merge message lacks `#741` so `pipeline-advance.sh pr` refuses (rule 6, last commit), and a
+conflicting PR gets no `pull_request` run, which step 4 waits for with no action. The fix rerun "repeats 2, 4, 5, 6",
+so T1 is never pushed (the push is in 3), `$F4` is stale and `mkdir "$S/741-shots"` fails on the existing directory.
+The PR stays a draft, which GitHub refuses to merge, and no step runs `gh pr ready`. The green proof cites
+"MR-E passed in its JSON", a file a green run never uploads, and says the upload runs after every test step while
+service-down, several-courses and fixture-check run after it and are skipped when it fails.
+Rule: For a CI route on a draft PR, walk it once through a main merge, a fix rerun and the final merge: base each
+restore check on the commit right before the temporary one, give each run-less, draft and stale-base state an action,
+and cite only evidence the run actually uploads or logs.
+
+### 2026-12-23: Rev 3 CI route leaves the clone on a red sha and a fix rerun that cannot pass step 1 (#741, judge_design round 3, operations)
+Section 8 step 9.3 typechecks each feature sha in the clone, "then step 8's cleanup", and a red sha means "stop";
+step 8 is scoped to "every outcome of steps 2-7", so a red sha leaves `$M` with its node_modules, and the next round's
+step 2 (`[ ! -e "$M" ]`) refuses. The judge_code rerun "commits the coder's fix, then repeats 4-8": it never says the
+fix gets steps 1-8 and 9.3 first, and if the tester runs step 1 anyway, `[ -s 741-new.txt ]` (and step 6's
+`${#files[@]} -gt 0`) is false for a fix that only edits existing files, the likeliest kind, with no action given.
+Rule: Give every cleanup a scope that names each step that creates the resource, and walk the rerun path through
+each guard of the first run with a fix that adds no new file.
