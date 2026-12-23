@@ -114,6 +114,19 @@ into the 2.4 theory and into the new 2.4 Q4 explanation.
 Rule: Every number recorded as verified carries a verbatim quote from the page named in its source line, fetched on the
 checkedAt date; a figure found only in search snippets or an old docs host is marked "not on the current page".
 
+### 2026-12-23: Fix spec removed a distractor's only wrong reason and kept the distractor (#575, judge_content round 1, accuracy)
+
+The B Q7 spec rightly dropped the false "all deferred gives 400" reason for option c ("Mark all 38 tools `defer_loading:
+true` and add tool search") and kept c as a distractor on "deferring does not change names". The same Tool search page
+says "Claude's ability to pick the right tool degrades once you exceed 30-50 available tools. Because tool search loads
+only a focused set of relevant tools on demand, selection accuracy stays high", and 05/01 theory tells the learner to
+turn tool search on at 10 or more tools. With 38 tools and wrong picks in the stem, c reads as a documented fix. The
+same spec's B Q12 wording "start-with-the-strongest advice" misstates the page, which says start with Opus 5.6 while
+Fable 5.2 is the more capable model.
+Rule: When a fix removes the reason a distractor is wrong, reread the distractor's own feature page and the course
+lesson on it for any sentence that makes it a fix for the stem's symptom; if one exists, replace the distractor. A
+paraphrase of vendor advice in a fix spec names the model the page names.
+
 ### 2026-12-23: Prescribed a checkedAt bump for the hooks source without re-reading the lesson's other hooks quotes (#620, judge_content round 1, accuracy)
 
 Research A1 told the author to bump the 01-verification hooks source to 2026-12-23 after checking only the `continue`

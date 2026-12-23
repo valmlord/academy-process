@@ -266,3 +266,75 @@ approved key's win "молча", which no source says; the gateway troubleshooti
 credential sources are set.
 Rule: Before writing "документация не обещает X", grep the whole page for X's wording (here "cancel", `""`, "empty"), and
 quote the sentence that comes closest. Do not add adverbs ("молча", "всегда") that no source states.
+
+### 2026-12-23: A fact refresh grew one alias bullet into a version-history paragraph and added an untaught term (#580, judge_content round 1, pedagogy)
+
+02/03 theory.md:98-110 went from five lines to thirteen: the quote, the ANTHROPIC_DEFAULT_MODEL distinction, a five-provider
+list, CLI 2.1.311 vs v2.1.354 history and an EU/APAC caveat whose "там могут остаться Opus 5.5 и Sonnet 4.5" puts an `opus`
+fact into a sentence about `sonnet`. The #571 decision allows current behaviour plus one line for an older difference. In
+02/02 theory.md:113-115 the new Resumable bullet used "подпись `thinking`", which no lesson introduces, and the field name
+`incomplete: true`, next to a practice whose own status is `"incomplete"`, without saying the practice never sends it.
+Rule: After a refresh, re-read each touched bullet as the learner: one current fact, at most one line for an old or
+edge case, nothing the quiz and practice do not need. Every new term is either defined in place or left out, and a new
+field whose name matches a practice value says whether the practice uses it.
+
+### 2026-12-23: Student fix counted the placement rules of a mid-conversation system message as "two" (#581, judge_content round 1, accuracy)
+
+02/01 theory.md:55-57 now says "Условий два": not the first element of `messages`, and right after a `user` turn. The
+Limitations section of Mid-conversation system messages and tool changes lists more: the message "precedes an `assistant`
+turn or ends the array", "isn't between a `tool_use` block and its `tool_result`", and may also follow "an `assistant`
+turn that ends in a server tool result". A learner who puts a `user` message right after the system message meets both
+stated conditions and gets a 400. The research sheet did not cover this line; the count was added while applying the
+student's "split the two conditions" note without re-reading the page's Limitations list, although the page is in
+`sources`.
+Rule: A count ("условий два", "три случая") is a closed-list claim. Before writing it, open the section of the source
+that lists the conditions, count its bullets, and either list them all or drop the number.
+
+### 2026-12-23: 5.5 vs 5.6 note listed two differences as the whole set and asserted what the exam guide names (#583, judge_content round 1, accuracy)
+
+04/02 theory.md:28-31 says the exam guide "стоят Opus 5.5 и Sonnet 5.5" and that 5.5 and 5.6 "Отличаются effort по
+умолчанию ... и калибровка уровней effort". Nobody read the guide PDF (research Open questions; reference.md names no
+model versions), so the first part is unverified. The second reads as the complete list, while the release notes of
+2026-12-21 say code for Sonnet 5.5 "can break on Claude Sonnet 5.6, for example, if it turns thinking off or edits a
+conversation's system prompt, tools, or earlier messages", and lesson 01 of the same module teaches that `between_tools`
+works only on Sonnet 5.5. The student flagged the "only difference" reading; the fix added one item instead of opening the
+list. Separately, 04/01 quiz.yaml:73 kept "thinking текущего хода входит в этот лимит" on a rewritten line, though the
+new context-and-caching table says only "The current request" counts toward `max_tokens` (earlier requests of the turn:
+No), and theory.md:96 already says "текущего запроса".
+Rule: A "differs in X and Y" sentence between model generations is a closed list: either take it from a source that lists
+the differences or write "например" and point to the migration notes. Do not state what an unread source contains. When a
+source moves from per-turn to per-request wording, grep the lesson for the old unit ("хода") on every line you touch.
+
+### 2026-12-23: A re-dated source title kept a section name the page no longer has (#626, judge_content, accuracy)
+
+03/01 lesson.yaml:32 (Models overview) was edited to add the 5-6 IDs and re-dated checkedAt 2026-12-23, but it still
+says "ссылки Legacy models на страницы прежних моделей". The live overview has no "Legacy models" heading or word: its
+sections are "Latest models" and "All models", and Fable 5.1 is a row of "All models". The new fact was added, the old
+fact in the same title was not re-read.
+Rule: When you bump a source's checkedAt, re-read every fact and every quoted heading in that title against the live
+page, not only the one you came to add. A heading name in a title is a quote and must exist on the page.
+
+### 2026-12-23: A student fix stacked two version caveats into a core rule bullet (#619, judge_content round 1, pedagogy)
+
+06 theory.md:44-50, the never-matching rules bullet, holds the rule and its replacements, and then three more clauses:
+`Tool(*)` equals the bare name in 2.1.311, a 2.1.317 change to `Edit(*)`/`Write(*)` allow rules ("только в рабочих
+папках"), and the date when Grep appeared on the page. The bullet also restates "пишите только его имя" right before the
+`Tool(*)` clause. The 2.1.317 parenthesis is about a later CLI than the lesson's 2.1.311, about allow rules the practice's
+closed allow set rejects anyway, and it brings in a new idea ("рабочие папки") the lesson never uses. Line 50 also runs
+far past the file's wrap width. For a beginner who asked for short text, this is the densest bullet in the lesson, and
+the learner needs none of the caveats for the task.
+Rule: When a fix adds a dated or versioned fact, ask whether the learner needs it for the practice or the quiz at the
+lesson's pinned version. If not, keep it to one short clause or leave it to the sources list. Never add a fact about a
+later version inside a rule bullet. Re-wrap every edited line to the file's width.
+
+### 2026-12-23: "и другие `Tool(*)`" widened two source sentences and the grader's list to every tool (#619, judge_content round 1, accuracy)
+
+06 theory.md:47-49 says "в 2.1.311 `Write(*)`, `Grep(*)` и другие `Tool(*)` значят то же, что голое имя", and task.md:113-114
+says the check "как и Claude Code 2.1.311" reads `Write(*)`, `Grep(*)` "и другие `Tool(*)`" as the bare tool. The permissions
+page has two sentences on this: "`Bash(*)` is equivalent to `Bash`" and, for a file-tool `(*)` allow rule, "Versions before
+v2.1.317 treat the rule as the bare name". Neither covers WebFetch or any other tool. The grader (verify_permissions.py:298)
+normalises `(*)` only for Bash, Write, MultiEdit, NotebookEdit, Glob and Grep. `WebFetch(*)` raises "unsupported rule form",
+and `Read(*)` and `Edit(*)` go through compile_path_rule as a project path pattern. So the task text misdescribes the
+check, and the theory states an equivalence for WebFetch that the same lesson calls undocumented (theory.md:51-54).
+Rule: When text says what a grader does, list exactly the cases its code handles (read the branch, name the tools). When
+text generalises a source to "and others", find the sentence that covers each other member, or drop the "and others".
