@@ -635,3 +635,15 @@ its next sentence covers the case "If a run does stop short". The theory quote k
 reason a mentor gives is an absolute the source qualifies. The excerpt line 29 even shows the agent stopping.
 Rule: When a key, title or explanation paraphrases a vendor sentence, keep its qualifier (usually, can, nearly) in the
 paraphrase and read it against the quote in theory before handing it over.
+
+### 2026-12-23: The hidden-task end list stopped at the agent tokens (#665, judge_assessment round 1, contract)
+`docs/check-exit-codes.md` "Hidden-task checks" lists "The ends without verify" as the budget stop, the copy failure and
+the agent error, and puts the `timeoutSec` kill under verify's end. On `feat/39-hidden-task-checks` the runner also ends a
+run without verify on a non-exit end of exec A (`timeout-kill`, signal, `container-ended`), on a failed cleanup between
+the execs (`no-result`, reason `between-cleanup`, runner.ts) and before the start (`pre-start`), and web maps each by
+`classifyResult` (ADR-0007 #39 amendment: "Every other end of a hidden-task check is mapped by `classifyResult`"), so a
+container stop during the agent is a counted failure with no script. task.md l.273 says the same thing in learner terms
+("Любой другой конец работы агента ... ведёт к скрипту"), and its "не вернул результат" also covers a KILLed CLI with no
+result (exit 137), which `agentOutcome` reads as `stopped` and sends to verify.
+Rule: When a doc lists the ends of a multi-step check, enumerate every return of the runner and every branch of the web
+mapper and say where each one lands; a list headed "the ends" must be exhaustive or say "and every other end as ...".
