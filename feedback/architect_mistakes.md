@@ -8989,3 +8989,14 @@ not-run and not-reachable row") leaves out an ADR-0006 item 5 requirement (375 a
 judge_code must FAIL it.
 Rule: For every screenshot pair the procedure lists, check that both halves exist in every width and theme ADR-0006
 item 5 names; a half no spec produces gets its own section 4 row, so the PR body lists it as a deviation.
+
+### 2026-12-23: Accepted latency on the result path, and read "same response" as "same commit" (#608, tester r1)
+Rev 1 put `refresh()` from `next/cache` inside `sendQuizAnswers` and listed the extra page render as F4 "accepted: one
+server render, no extra round trip". The render sits on the path the learner waits on: the result block cannot show until
+the action response, now carrying the page, arrives. Under load, with StepIdleWatch's `readEnvironmentIdle` serialised
+ahead of the send at hydration, Q1's result block missed its 5 s focus budget in 2 of 2 runs and S-back-stale's
+`passByUi` once. The design also claimed the rail updates "in this same response", and the 1280 shot showed lesson 01
+still not started: the result block committed before the refreshed tree, so one response did not mean one commit.
+Rule: Latency is never "accepted" on a path a focus or visibility assertion waits on; put extra work after that path
+(a background refresh after the result is shown) and keep the existing budget as the guard. A claim that two updates
+land together names the commit that does it and the check that sees both in it, not the response that carries them.
