@@ -338,3 +338,24 @@ and `Read(*)` and `Edit(*)` go through compile_path_rule as a project path patte
 check, and the theory states an equivalence for WebFetch that the same lesson calls undocumented (theory.md:51-54).
 Rule: When text says what a grader does, list exactly the cases its code handles (read the branch, name the tools). When
 text generalises a source to "and others", find the sentence that covers each other member, or drop the "and others".
+
+### 2026-12-23: A student-gap fix offered an alternative that the same task's rubric and Makefile reject (#665, judge_content, pedagogy)
+
+08 task.md:258-260 fixes the empty-HOME git identity gap with two options: set `user.name`/`user.email` in the repo, "или
+напишите в `AGENTS.md`, что коммитить не нужно". The same task asks the agent to commit the client (step 7, line 49), the
+rubric criterion 4 (line 312-315) wants AGENTS.md to say "`make gen` с коммитом клиента", and the starter's `drift` is
+`git diff --exit-code -- schema.d.ts`, so an uncommitted, unstaged regenerated client makes the agent's own `make ci` red.
+A learner who picks the second option writes an AGENTS.md that contradicts its rubric and its "ready when make ci passes".
+Rule: When a fix offers the learner a choice, check each option against every other place of the task that grades or
+instructs the same artifact (rubric, steps, Makefile targets the agent runs) and drop an option any of them rejects.
+
+### 2026-12-23: Two Claude Code facts added to 08 task.md with no sources entry in lesson.yaml (#665, judge_content round 2, accuracy)
+
+08 task.md:254-257 states when Claude Code reads `AGENTS.md` ("это правило из документации Claude Code") and :270-273
+how `--max-budget-usd` overshoots (checked after each model response, that response completes, running subagents add
+their spend). Both are correct: code.claude.com/docs/en/memory "When Claude Code reads AGENTS.md" and
+code.claude.com/docs/en/agent-sdk/agent-loop "Budget headroom" (with cli-reference `--max-budget-usd`). But lesson.yaml
+`sources` lists only Docker, BuildKit, compose, distroless, Go and YAML pages, so a learner or a later fact refresh cannot
+find where "the Claude Code docs" say it, and the next re-check has no URL to open.
+Rule: Every vendor fact a fix adds to task.md or theory.md gets a `sources` entry (title naming the section, url,
+checkedAt the day you read it) in the same commit. Text that says "по документации X" without an X entry is unsourced.

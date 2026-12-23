@@ -3071,3 +3071,12 @@ so a fixed "t31 first" in a tester brief would have stopped on BUSY.
 Rule: before a brief asks a role to run something, check the role's tools list; shell evidence for a design is run by
 me (or the tester) and recorded in the design. Assign the isolated run name after looking at `docker ps -a` for
 both academy-t31 and academy-t32, not from the design's default.
+
+### 2026-12-23: My fix brief offered an option that contradicts the same task (#665, judge_content round 1, pedagogy)
+The student found that the hidden-task agent runs with an emptied HOME, so `git config --global` does not reach it.
+My brief to the lesson-author offered two fixes: a repo-local git identity, or "AGENTS.md says not to commit". The
+author wrote both. The second contradicts step 7 ("make gen и коммит клиента"), rubric criterion 4 and the starter's
+`drift` target, which the agent's own `make ci` runs. Pedagogy failed the round on it. I invented the alternative in
+the brief without reading what the task already asks the agent to do.
+Rule: before a fix brief offers the author a choice, check each option against the task's own steps, rubric and
+starter files; give only the options that survive, or one.

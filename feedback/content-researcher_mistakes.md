@@ -144,3 +144,14 @@ the unconditional "после вызова продолжают срабатыв
 explanation say the same. This is the #217 rule on dropped condition sentences again.
 Rule: When a quoted bullet ends with a pointer to an exception ("to X sooner, see Y", "unless", "except"), record the
 exception with the quote and mark it as a condition that the theory and quiz text must keep.
+
+### 2026-12-23: Stale "after #39" list covered the lesson files and missed module.yaml (#665, judge_content round 1, accuracy)
+
+Research section 6 listed the stale #39 sentences in task.md and the lesson.yaml outcome "(hidden-task, исполняется
+после #39)". The same phrase is in `04-final-project/module.yaml:13`, the module outcome. The author removed it from
+lesson.yaml only, so after the merge the module page still says the check runs "after #39". Research 1 also cited the
+exec B 112 exit as "the copy is missing", while `VERIFY_CWD_EXIT`'s doc comment in hidden-task.ts says "found no copy
+to enter, or a `work` that resolves elsewhere". The exit-codes doc took the narrower reason.
+Rule: For a "stale since #N" sweep, grep the whole course directory (module.yaml, course.yaml, every lesson file) for
+the issue number and the stale phrase, and list every hit. When citing an exit code, copy every condition its constant's
+doc comment names.
