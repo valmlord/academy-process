@@ -266,3 +266,12 @@ approved key's win "молча", which no source says; the gateway troubleshooti
 credential sources are set.
 Rule: Before writing "документация не обещает X", grep the whole page for X's wording (here "cancel", `""`, "empty"), and
 quote the sentence that comes closest. Do not add adverbs ("молча", "всегда") that no source states.
+
+### 2026-12-23: A re-dated source title kept a section name the page no longer has (#626, judge_content, accuracy)
+
+03/01 lesson.yaml:32 (Models overview) was edited to add the 5-6 IDs and re-dated checkedAt 2026-12-23, but it still
+says "ссылки Legacy models на страницы прежних моделей". The live overview has no "Legacy models" heading or word: its
+sections are "Latest models" and "All models", and Fable 5.1 is a row of "All models". The new fact was added, the old
+fact in the same title was not re-read.
+Rule: When you bump a source's checkedAt, re-read every fact and every quoted heading in that title against the live
+page, not only the one you came to add. A heading name in a title is a quote and must exist on the page.
