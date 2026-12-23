@@ -2979,3 +2979,22 @@ failed at the designed step. The test never waited for the environment to be run
 Rule: when both isolated run names are busy, prefer the CI red proof from the start (test-only commit, wait for the run
 to conclude, a cancelled run is no proof). An e2e red proof that grows content on a page with a live environment
 waits for the environment's settled state before the focus, so the only growth after the focus is the test's own.
+
+### 2026-12-23: Accepted an architect's "teardown failed=1 still passes" without reading what sets the flag (#373)
+judge_design round 3 went 0/3 on one row: revision 3 let a complete isolated run with only `teardown failed=1` pass,
+and I had accepted that deviation from the report alone. In `isolated-stack.sh` the flag is set by every `tfail`,
+including the checks that the owner's real stack (db volume, web image, containers) is still there, so the rule would
+have passed a run that damaged Stepan's stack and started a second run on that host.
+Rule: before accepting a relaxation of a pass criterion, read every place that sets the signal it relaxes. When the
+signal mixes harmless and harmful causes, keep the strict rule (stop and report) unless the design splits them by text.
+
+### 2026-12-23: Limited the tester to section 6, then waived ADR-0006's Design conformance in an addendum (#373, judge_code round 1, architecture)
+#373 changes `top-bar.tsx` and `frame-nav.tsx`, which the dashboard (`design/pages/dashboard/`, `Status: ready`) renders,
+and the press behaviour of dashboard AC1, AC9 and the Interactions lines :125-128 (sidebar press, Sheet closes at the
+press). My tester brief limited the run to design section 6, so the report says "Design conformance: not run ... must be
+waived by the orchestrator", and my addendum wrote "Design conformance sweep waived" with one collective reason. ADR-0006
+item 5 makes judge-architecture fail a change without that section; an ADR item is changed by Stepan, not waived by me.
+The product code had no defect; the round was lost on the report, the fourth time after #106, #426 and #445.
+Rule: I never waive an ADR item. When the changed files are rendered by a page with `design/pages/<slug>/`, the tester
+line asks for the Design conformance section (every AC id answered with a test name or the reason it cannot differ,
+the raw colour grep of the diff), whatever the design's own procedure lists.

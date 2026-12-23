@@ -8767,3 +8767,86 @@ and a `$@` reference resolves to that chunk, so a streamed mark is `instanceof P
 copied both reasons into step-row.tsx and rail-view.ts, where they now misinform the next reader.
 Rule: A design that dictates a comment stating a library's runtime behaviour cites the line in the installed package
 that proves it; otherwise the comment says only what the code itself guarantees.
+
+### 2026-12-23: A "scroll unchanged" assertion recorded before the test's own click scrolled the page (#373, judge_design round 1, architecture)
+Design 5.1 `expectPressKeepsPage` records `scrollY`, then runs the press, then asserts the scroll position is the same.
+In T2 the press follows the skip link: `/#main` scrolls the (tall) dashboard so `main` is at the top and the
+non-sticky header with the brand link is above the viewport. Playwright's `click()` scrolls its target into view before
+clicking, and `locator.focus()` (the Enter rows) scrolls too, so "brand link click on /#main" and "brand link Enter on
+/#main" fail at `scroll position` on a correct fix: the test moved the page, not the app. R1 runs only base, where an
+earlier clause fails first, so the red proof hid it; R2 and CI on the fix would have shown it.
+Rule: For every "X unchanged" clause, list what the test's own actions do to X between the record and the assert
+(auto-scroll on click, focus scroll, viewport changes), and record after them; walk each press row from each start
+state (top of page, after a fragment link).
+
+### 2026-12-23: Dictated frame-nav comment says the current link "does nothing" while D5 closes the Sheet (#373, judge_design round 1, architecture)
+Design 4.2 dictates "so the link marked current is the one that does nothing" above NavLink. The same design's D5 keeps
+the Sheet closing on that press (focus to "Меню"), T4 keeps Ctrl/Cmd and middle clicks opening a new tab, and F4 leaves a
+pre-hydration press a document load. The #156 and #480 lessons again: a dictated absolute the design itself qualifies.
+Rule: Read each dictated comment against every decision and failure row of the same design (D-items, F-rows, tests) and
+state what the code decides ("the press PageLink cancels"), not what the user sees.
+
+### 2026-12-23: Tester procedure never runs the real fix, and T3's hold is dictated as a bare path (#373, judge_design round 1, operations)
+Section 6 runs R1 on base product files and R2 on a mutant page-link.tsx, so the coder's PageLink is never built by
+`next build` nor run in a browser before judge_code; "green is CI's" comes after judge_code and the commit. T3 says
+"`page.route` on `catalogPath(course.id)`": a string pattern is resolved against baseURL and anchored `^...$`
+(playwright-core 1.64.1 coreBundle.js globToRegexPattern), so it never matches the RSC request `...?_rsc=...` and
+nothing is held. Reruns on an unrelated failure are unbounded, at about 20 minutes a run, not the 10-12 stated.
+Rule: A red-proof procedure also has one green run on the exact tree the judges review, with a cap on inconclusive
+reruns; a route the design dictates is written as the URL predicate the repo's held helpers already use.
+
+### 2026-12-23: Revision 2's attempt cap leaves R1 outcomes unassigned, and "prints exactly" is false under rg -n (#373, judge_design round 2, operations)
+Section 6 lists R0's outcomes in full, but for R1 attempt 1 it names only "all as stated", "NV5 red as stated plus another
+test" and a wrong clause. An infra fault (a stage before e2e, `isolated-stack exit` not 1, `teardown failed=1`, no e2e
+summary) and an NV5 test green on base fall in neither the cap's stop list nor a rerun rule, so the tester must guess
+between a 20-minute rerun and a stop. Separately, 6.5 step 4 and 6.6 step 7 say `rg -n '^T32 RESULT '` "prints exactly
+`T32 RESULT OK`", while `-n` prints `<line>:T32 RESULT OK`.
+Rule: Each run of a tester procedure gets an exhaustive outcome table (every outcome maps to pass, rerun or stop, with
+an "anything else: stop" row), and a criterion that says "prints exactly" is checked against the command's real output.
+
+### 2026-12-23: Revision 2's dictated `prepare` comment says every scroll and focus move of the test happens before the record (#373, judge_design round 2, architecture)
+Design 4.3 dictates above the `prepare` field: "Everything the test itself does that can scroll or move focus (click and
+focus scroll their target into view, ...) happens here, before the record". The same design's 5.1 makes `press` a
+`click()` or an Enter after the record, and its 5.2 table has a column "Test's own moves after the record" listing that
+`click()` (its scroll-into-view, predicted a no-op) and, implicitly, its focus move: Chromium focuses a clicked link,
+which is why `focusAfter` is the pressed link. So the comment is false for every click row, and it also lists "click"
+as a prepare action, which rows 1-4 do not have. The #156, #480 and round-1 #373 lessons again, in the revision that
+fixed the round-1 comment.
+Rule: After rewriting a section, read each dictated comment against the tables of the same revision that describe the
+same steps (here 5.1 and 5.2), and phrase what runs before a boundary as "before the press", never "everything".
+
+### 2026-12-23: Revision 3 passes every `teardown failed=1` as "left objects of the run behind", owner damage included (#373, judge_design round 3, security)
+Rows R0-4 and R1-6 pass a run whose only defect is `teardown failed=1` and say it means the teardown "left objects of
+the run behind". In `isolated-stack.sh` `failed=1` also comes from the owner checks after the cleanup: `tfail "owner
+volume academy_db-data or image academy-web:local missing"` (:356), `tfail "owner volume academy_transcripts missing"`
+(:364) and `tfail "owner container missing: <name>"` (:372). Those lines mean the owner's real stack lost an object
+during the run, the exact event the protected-set check exists to catch, and the design sends it to "pass: go to R1",
+pasted only among "own leftovers". The orchestrator's accepted deviation was about leftovers, not about owner damage.
+Rule: Before a decision row passes on a script's aggregate flag, list every line that sets the flag (grep the setter)
+and split the row by cause; a line that reports harm to objects the run does not own is always a stop.
+
+### 2026-12-23: R0-4/R1-6 "Means" column states one cause of `teardown failed=1` as the only one (#373, judge_design round 3, architecture)
+Found independently of the security entry above. The 29 `tfail` calls in `isolated-stack.sh` (:289-372, counted from
+`grep -n tfail`) fall in groups: a failed removal or `left behind:` (:343, :349) means an object of the run is still
+there; a failed `list of ...` means its state is unknown; `rm -rf of the temp directory` (:335) is a host directory; and
+:356, :360, :364, :372 concern the owner's objects. The rows' "only the teardown ... left objects of the run behind" is
+true of the first group only.
+Rule: A "Means" cell for a flag is written from the setter's full list (grep `tfail`), and a row that passes names the
+setter lines it accepts by their text.
+
+### 2026-12-23: R0-4/R1-6 let a run that damaged the owner stack go on to a second stack run (#373, judge_design round 3, operations)
+Same root as the two entries above, from the recovery side: after R0-4 passes on `teardown failed=1` the procedure
+starts R1 on the other run name, so a run whose teardown printed `owner volume academy_db-data ... missing` or
+`owner container missing: ...` (isolated-stack.sh:356, :364, :372) is followed by another 20-minute stack run
+against a host whose main stack is already damaged, and the only trace is a pasted line in "own leftovers".
+Rule: A row that continues to the next stack run after a teardown failure first proves, by an anchored grep run in
+the tester's shell, that no teardown line names an object the run does not own; any such line stops all stack runs.
+
+### 2026-12-23: The tester procedure had no Design conformance step for components the dashboard renders (#373, judge_code round 1, architecture)
+Design section 6 (6.1-6.7) changes `top-bar.tsx` and `frame-nav.tsx`, rendered by `design/pages/dashboard/` (`Status:
+ready`), and changes the press behaviour behind dashboard AC1, AC9 and Interactions :125-128, yet no step produces the
+ADR-0006 item 5 section. The tester followed section 6 and reported it "not run"; judge_code had to FAIL on it. The
+2026-11-17 #150 lesson again.
+Rule: When the changed files are rendered by a page with `design/pages/<slug>/`, the tester procedure has a Design
+conformance step that lists every AC id of its acceptance.md with the test that answers it or the reason it cannot
+differ, and the raw colour grep of the diff.
