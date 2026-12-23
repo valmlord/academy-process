@@ -3118,3 +3118,15 @@ Rule: before naming an issue as the owner of a failure, `gh issue view` it and q
 failure is called unfiled. In a judge brief that allows mutation, require the mutation in a copy (`git worktree add`
 under the scratchpad or a temp copy of the file loaded by path), never in the shared worktree, and say so to every
 judge of the round.
+
+### 2026-12-23: Spawned the researcher at init again, and a size cap met a design four rounds long (#713)
+After `init PROJECT 713` I spawned dev/researcher.md before `researcher`, the #407 entry's exact mistake; I advanced
+while it ran. Separately, the parent capped the slice at about 600 lines; the architect's real minimum was about 1150,
+the cap was raised to 1120, and judge_design then took four rounds (rounds 3 and 4 approved by the parent and by
+Stepan), all on test fakes and tester procedure, never on product behaviour. The coder's product diff came to about
+880 lines against the design's 535 (formatter, JSX, date helpers), which judge_code accepted as no extras. One
+temporary shot test also failed on its own seed: a learner with no quiz record meets the ADR-0015 gate, so practice
+was locked and the shot run had to be repeated.
+Rule: run `pipeline-advance.sh <phase>` in the same message as the spawn of that phase's role, every time. A size
+estimate for a UI slice counts formatted JSX and helpers at about 1.6x the architect's product lines. A design for
+temporary e2e seeds names the gate state each seeded learner needs (quiz record or run) before the first CI run.

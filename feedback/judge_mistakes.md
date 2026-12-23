@@ -1715,3 +1715,26 @@ without a pty, where the `line` reporter keeps its progress lines. In the learne
 `console.log` leaves header lines that break the count; a failed run breaks "N passed". Round 3 had to raise both.
 Rule: When a band names a case (a failed test, no paste), feed that case through every 0 rule above it; measure
 reporter output in a sized pty as well as a pipe before accepting a "measured" claim about what a terminal shows.
+
+### 2026-12-23: Round-1 consumer finding named the files, not the assertions in them (#713, judge_design round 2, architecture)
+Round 1 A3 said PG2/PG4 would throw on the missing mock export and asked for every constructor and mock to be listed. It
+did not read the rest of course-pages.test.tsx (PG5 counts the shared `failingQuery`, :466) or the existing checks-tab
+tests against the harness default "empty loaded history" that was already in rev 3 (CE-4a asserts no h3, :1250). Rev 4
+listed the files and dictated fakes that turn both red; round 2 had to raise them.
+Rule: A consumer finding walks every existing assertion of each listed test file against the change's new calls and
+elements (call counts, single-element role queries, absence checks), not only whether the file compiles and imports.
+
+### 2026-12-23: Round 1 asked for a mutant scratch worktree's teardown without asking which verb and gate it meets (#713, judge_design round 2, operations)
+My round-1 O3 asked rev 4 to give the mutant worktree a ref, install, build and teardown. I did not check that
+`git worktree add`/`remove` is the shape orchestrator_mistakes #148 already ruled out, nor that the write gate treats a
+registered worktree with no state as "no-pipeline" and blocks the tester's edits there; rev 4 built the teardown I asked
+for on that base, and round 2 had to fail it.
+Rule: When a judge finding touches where a role writes files, it names the mechanism (clone, not worktree) and checks
+it against the write gate's owner rule and the feedback precedents in the same round.
+
+### 2026-12-23: Rounds 1-2 read the mutant column without walking M21 through AH-AD6's sequence (#713, judge_design round 3, architecture)
+AH-AD6 and its M21 row stood from rev 4. Rounds 1-2 checked the deep link rows and the tab gate but not that the
+dictated sequence makes `checkView` change while focus is off the target; it never does, so M21 survives. Found only
+in round 3, the last allowed round.
+Rule: In round 1, walk every row of a mutant column through its test's dictated steps (where focus is, which deps
+change, which elements exist at each step) and name the step at which the assertion first diverges.
