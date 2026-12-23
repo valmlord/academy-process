@@ -643,3 +643,12 @@ ends on the fragment "On models later than Claude 5.5, a stop reason can tell yo
 reason, the very misconception option d sells. The student flagged the "when" quote as unclear; it shipped anyway.
 Rule: After replacing a sentence inside an explanation, read the sentence after the splice against its new neighbour
 (pronouns, "так", "это") and quote a vendor sentence only when it makes sense alone in the explanation.
+
+### 2026-12-23: The overlay README names verify_hidden.py as a consumer of the v3 reference it never reads (#668, judge_content round 1, pedagogy)
+`08-deploy-and-change/solution/hidden-change/README.md:4-6` says the overlay on `checks/reference/` gives "the v3
+reference that `checks/verify_hidden.py` expects". verify_hidden.py grades against `checks/data/openapi.expected.v3.json`
+and `checks/data/refserver/`; no `checks/*.py` of the lesson reads `checks/reference/`. The student report flagged it
+as a note and it shipped unchanged. The README exists for #667, which will build the v3 reference from it, so a false
+consumer sends that work to the wrong file.
+Rule: A maintainer note that says "X expects Y" is checked by grepping X for Y before handover; an unresolved student
+note on the only new text of a change is fixed or explicitly accepted, never left as a note.

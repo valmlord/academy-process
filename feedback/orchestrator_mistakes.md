@@ -3091,3 +3091,10 @@ Rule: for a timing flake, before judge_design the researcher replays the failing
 row by row) and the design names the one event that loses the asserted state; a red control must force that event,
 not the conditions around it. When the evidence cannot isolate it, the design says so and states the fix's argument
 without the mechanism.
+
+### 2026-12-23: A student note on the only new text of the change went to the judges unfixed (#668, judge_content round 1)
+The student report flagged that the new solution/hidden-change/README.md named verify_hidden.py as a consumer of the
+overlay it never reads, marked non-blocking. I advanced to validate and judge_content without a rework, and two judges
+failed the round on that one sentence.
+Rule: before advancing past student, every student note on text the change adds is either sent back to its author in the
+same phase window or accepted in writing with a reason; a non-blocking label is not acceptance.
