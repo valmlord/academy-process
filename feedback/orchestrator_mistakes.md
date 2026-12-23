@@ -3098,3 +3098,11 @@ overlay it never reads, marked non-blocking. I advanced to validate and judge_co
 failed the round on that one sentence.
 Rule: before advancing past student, every student note on text the change adds is either sent back to its author in the
 same phase window or accepted in writing with a reason; a non-blocking label is not acceptance.
+
+### 2026-12-23: I advanced pr -> notify before CI finished, and a CI fix then had no judge phase left (#668)
+After `pr` I advanced to notify to quiet the Stop hook while CI ran. CI then failed on biome linting the moved
+solution/hidden-change/frontend/app/api/schema.d.ts; the fix (one biome.json line) was approved for a judge round 3, but
+pipeline-advance refuses to go back and phase-gate blocks judges outside a judge phase, so the round could not run.
+Rule: stay in `pr` until CI on the product PR is green; wait on CI with a background `gh pr checks --watch` and let the
+Stop hook block. A fix found by CI before notify is made and judged while a rework is still possible; never advance a
+phase only to silence Stop.
