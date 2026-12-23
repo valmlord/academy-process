@@ -1670,6 +1670,13 @@ AC115 (f) still say only "Проверки завершены" holds over it. Th
 rows that state the same order as an exception, so the merge round had to raise it.
 Rule: When a review checks a precedence order, grep every "unless"/"stays where it holds" sentence that restates it.
 
+### 2026-12-23: Round 1 checked where the revoked cookie lives, not what the server does with it (#570, judge_design round 2, operations)
+Round 1 failed E-keep-401 because a same-context sign-out empties the jar, and stopped there. The server side of the
+same request (Better Auth deleting the cookie through nextCookies, Next re-rendering the page and redirecting) was not
+traced, so rev 2 fixed the jar and round 2 had to fail the arrange again.
+Rule: When a finding is about an e2e arrange that produces an error answer, trace that answer through the server's
+auth hooks and the framework's response handling too, not only the client side.
+
 ### 2026-12-23: Round 1 dictated `set -e` shell for the stack claim without running it in the tester's shell (#649, judge_design round 2, operations)
 My round-1 O1/O3 text gave `set -eu; mkdir ... && printf ...; echo CLAIMED` style blocks and reasoned about `set -e`
 semantics. In round 2, running the same lines directly in the Bash tool showed errexit is ignored there altogether,

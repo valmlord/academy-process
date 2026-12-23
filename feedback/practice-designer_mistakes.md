@@ -596,3 +596,42 @@ replies to the no-result call only with exit 1 (and task.md:183 says so). A wrap
 `if message is None and code != 0:`, which crashes with AttributeError on exit 0 and no result, passed role-call 3 of 3 runs.
 Rule: When a learner-visible contract row (brief, task, theory) gains a case, the grader exercises that case in the same
 change, the task text describing the check is updated, and a wrapper that ignores the new case is run and must fail.
+
+### 2026-12-23: The length rebalance of 02 made the student's theory-overlap cheat pass (#584, judge_assessment round 1)
+To break the rank-3 length rule the designer edited single words in 02 Q1 d ("try lower effort" to "try lower effort
+levels") and Q2 b ("Haiku 5.5, then move up" to "Haiku 5.5; move up"). Both edits raised the keyed option's share of
+words found in theory.md. The student's own ovl.mjs (unigram overlap, top 1 / top 2) went from 3/6 on main to 5/6 on
+the branch, which meets passScore 0.8. Tie-aware, the Latin-word fraction passes with P 0.50 per attempt (3 attempts),
+and a 5-letter-prefix variant passes with P 1.00. Length attacks were rerun after the rebalance, overlap attacks were not.
+Rule: After any option rewording, rerun every attack class the student report lists (length in chars and words,
+overlap with theory, position), tie-aware, on the edited files, and add a prefix-stem overlap variant for English
+options against a theory that quotes the docs.
+
+### 2026-12-23: Mock B Q7 kept a docs-backed distractor and Q18 gained a stem clause that gives the key away (#575, judge_content round 1, assessment)
+Q7 option c (defer all 38 tools, add tool search) lost its false "400" reason, and the only reason left is "names do not
+change". The Tool search page says "Claude's ability to pick the right tool degrades once you exceed 30-50 available
+tools ... selection accuracy stays high", and the stem has 38 tools and wrong picks, so c is defensible in an exact-set
+Select TWO. Q18's stem now says "none of those responses has a `note` key" next to "reads the values by position": key b
+restates that clause, a is eliminated by `date`/`total` being present and c by "some receipts", so the item is solved
+by reading, not by knowing that Claude can skip an optional property.
+Rule: When a fix removes a distractor's false reason, re-read every source page of the feature the distractor names for
+a sentence that supports it under the stem's numbers. When a stem fact is added to make the key true, check that the key
+is not that fact restated and that no other option falls to the stem alone.
+
+### 2026-12-23: A reserve key kept the vendor claim the batch removed from theory (#625, judge_content round 1, pedagogy)
+#625 replaced 02/05 theory's "more likely to cause over-work than fix a stall" with the current best-practices row ("Current
+models usually continue through an agreed task without being told"); the vendor page no longer says over-work. The
+mentor-review reserve `checks/data/reserve/anti-pattern-hunt.yaml:65` (ss-keep-going) still gives "'Продолжай, не ленись'
+подталкивает к лишней работе" as its reason. The research sweep grepped the English quote only, so the Russian paraphrase
+was not on the work list, and the practice-designer did not grep the claim in the files it owns either.
+Rule: When a vendor claim is removed or reworded, grep its meaning in both languages (the English quote and the Russian
+paraphrase, here "лишн" + "работ") across theory, quiz, bugs.yaml, findings.json and every reserve file of the lesson and of
+earlier lessons that teach the same row, and list each hit as fixed or out of scope.
+
+### 2026-12-23: The reworded reserve title dropped the vendor's "usually" (#625, judge_content round 2, accuracy)
+The round-1 fix of ss-keep-going (`checks/data/reserve/anti-pattern-hunt.yaml:65`) now says "хотя модели и так доводят
+согласованную задачу". best-practices says "Current models usually continue through an agreed task without being told", and
+its next sentence covers the case "If a run does stop short". The theory quote kept "usually", the title did not, so the
+reason a mentor gives is an absolute the source qualifies. The excerpt line 29 even shows the agent stopping.
+Rule: When a key, title or explanation paraphrases a vendor sentence, keep its qualifier (usually, can, nearly) in the
+paraphrase and read it against the quote in theory before handing it over.
