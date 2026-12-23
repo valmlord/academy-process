@@ -103,6 +103,12 @@ Rule: Before deferring any evidence to CI, grep .github/workflows for the spec f
 the exact CI step that produces it; if none does, say the evidence is missing and how to get it (a local run once
 Docker builds), not "CI".
 
+### 2026-12-23: A zsh variable before `:apps/...` truncated a product file through `>|` (#373, R1 step 4)
+The tester stored the base sha in `B` and ran `git show $B:apps/web/components/top-bar.tsx >| ...`. zsh read `$B:a` as
+the `:a` (absolute path) modifier, `git show` failed, and the redirect had already emptied top-bar.tsx. The backup
+from step 3 saved it. Rule: in zsh write `${B}:path` or the sha in full before a colon, and never redirect onto a
+tracked file from a command that can fail: write to a scratch file, check its exit and size, then `cp` it over.
+
 ## 2026-12-23 #467: an empty stack slot is not a free one
 The tester found t32 busy, saw t31 with no objects, and started `isolated-stack.sh t31 --e2e` 18 s after
 another session had started its own t31 run that had not built anything yet. Both preflights passed, and the
