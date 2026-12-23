@@ -3279,3 +3279,12 @@ rubric grader messages by recommendation, the deviation stated in F39 and the de
 #37 rows went to FU45. Both judge rounds then passed 3/3 in round 1.
 Rule: when a design or dev issue names a table or field as its data source, the researcher brief asks for
 the code paths that write it (not only the schema), and the brief to the architect carries that answer.
+
+### 2026-12-23: A parallel DESIGN PR took the flow id this task had claimed, found only at commit time (#734)
+#734 claimed F39 from the ia.md registry at architect time. While its judges ran, #742 merged with its own F39
+(dashboard mentor remarks), and #740 rewrote nearby lesson acceptance lines. I saw it only when I fetched main
+before the second judge_ux round: the rebase conflicted in the registry and the R6 bullet, the validator then
+failed on a flow declared twice, and the flow had to be renumbered to F40 in 68 places before round 2.
+Rule: in a DESIGN task, `git fetch` and compare `origin/main` against the branch base before every judge round,
+and look at the ia.md registry "next free" line on main. With several design sessions running in parallel,
+rebase as soon as main moves under design/, so a renumber or a conflict is fixed before a round, not after.
