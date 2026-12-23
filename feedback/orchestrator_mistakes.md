@@ -3,6 +3,15 @@
 Methodology lessons for running the pipeline. Seeded with pipeline-discipline lessons; append
 new project-specific ones as judges surface them.
 
+### 2026-12-23: A design-only follow-up took three judge_design rounds on its evidence script and lists (#698)
+#698 (with #638, #696) was text and prototype edits only. Round 1 failed 0/3: my architect brief asked for a Tab-order
+script but not that it be written and run, so the plan described a stop condition that never fires and measured only
+10 of 16 states. Round 2 sent a run script (2/3) and failed on one view list the new state joined (A:688) that no
+grep for the model state ids had covered. judge_ux then passed 3/3 in one round.
+Rule: in a DESIGN brief that asks for evidence, have the architect write and run the script on the unedited prototype
+and watch its compare go red before round 1. When the design adds a state modelled on others, run the grep for every
+list naming each model state id (and "-<suffix>" short forms) myself before round 1 and pass it to the judges.
+
 ### 2026-12-23: Two design rounds for a fix whose premise one CI run disproved (#204)
 The design for #204 was an opt-in udev rule that takes IPv6 off new veth* host ends; its whole value rested on the
 udev write landing before the veth gets carrier, which research had marked unmeasured. judge_design took two rounds
@@ -3157,6 +3166,18 @@ pipeline-advance refuses to go back and phase-gate blocks judges outside a judge
 Rule: stay in `pr` until CI on the product PR is green; wait on CI with a background `gh pr checks --watch` and let the
 Stop hook block. A fix found by CI before notify is made and judged while a rework is still possible; never advance a
 phase only to silence Stop.
+
+### 2026-12-23: judge_design for a test-only e2e task took three rounds (#674)
+Round 1 failed on the tester procedure only: a list-reporter grep pattern for a test inside a `describe` that left out
+the describe title, and an install guard (`[ -d node_modules ]`) that a worktree with a stale root node_modules skips.
+Round 2 failed on a rev 2 addition: a new re-read in the test got one failure message naming an event (a new socket
+or attach) that the cookie-less test cannot produce. My architect brief for this task asked for red builds per
+assertion but not for the message of each assertion to be checked against what its read can actually observe, and
+I did not ask for the procedure's patterns to be checked against a real log of the same suite.
+Rule: in the first architect brief for an e2e test, ask (1) that every dictated failure message names only what its
+read can observe under the test's own arrange, (2) that every grep pattern over a Playwright log is derived from the
+reporter code and checked against a real earlier log of the same spec, and (3) that each precondition guard is checked
+against the worktree's actual state, not the main checkout's.
 
 ### 2026-12-23: Two design rounds lost on a stack procedure the architect wrote from scratch (#714, judge_design rounds 1-2, operations)
 The fix itself (a status recorder in one spec) passed security and architecture in round 1. Operations failed rounds 1
