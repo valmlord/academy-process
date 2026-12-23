@@ -338,3 +338,19 @@ and `Read(*)` and `Edit(*)` go through compile_path_rule as a project path patte
 check, and the theory states an equivalence for WebFetch that the same lesson calls undocumented (theory.md:51-54).
 Rule: When text says what a grader does, list exactly the cases its code handles (read the branch, name the tools). When
 text generalises a source to "and others", find the sentence that covers each other member, or drop the "and others".
+
+### 2026-12-23: 08 theory says the rehearsal starts the servers "с переменными из compose.yaml", leaving out Dockerfile ENV (#632, judge_content round 1, pedagogy)
+08 theory.md:108-109 describes the rehearsal as building with the Dockerfile commands and starting "с переменными из
+`compose.yaml`". A container also gets the final stage's `ENV`, and the rubric cross-check compares it. The reference
+web image takes `HOST`/`PORT` from `ENV` alone, so the theory sentence teaches the same omission as task step 5.
+Rule: When theory summarises what a practice step runs, read it against the rubric line that grades the step and
+against the reference files, and name every input the step needs.
+
+### 2026-12-23: 06 step 6 asks for "сценарии Playwright" without naming the three scenarios the rubric zeroes on (#632, judge_content round 3, pedagogy)
+06 task.md:56-60 (step 6) says only "компонентный тест и сценарии Playwright в `frontend/e2e/` только на фикстуре
+`request`". Criterion 4 gives 0 for fewer than two of three named scenarios and caps at 1 when a request bypasses
+`/api/` or tests share data, but these appear only in the "Готово, когда" block (task.md:156-169). The only spec the
+theory shows (theory.md:128-132, `/api/event-types`) is none of the three, so a learner who follows step 6 and the
+theory example can score 0. In 08 the same round's fix moved every graded rule of criterion 3 into step 5.
+Rule: When a rubric band turns on named content (which scenarios, which route, own data, rerun after edit), the task
+step that asks for the artifact names that content too. Check that the theory example is not mistaken for one of them.

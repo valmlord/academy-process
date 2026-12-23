@@ -3084,3 +3084,50 @@ Rule: when ADR-0006 shots or an e2e red proof are needed and the isolated slots 
 rev 1 (test-only commit, fix, temporary upload step on a passing run, byte-identical restore checked against the
 base); a local stack procedure is a design of its own and costs rounds. Re-tier as soon as a design's line budget,
 tests included, passes the tier's cap.
+
+### 2026-12-23: judge_design took two rounds on wording a scan or a measurement would have caught (#609, #679)
+A docs-only reconcile plus one behaviour rule. Round 1 went 1/3: the L3 list of prototype states was written
+from memory, "closed" named both a row and a check in AC132, and the icon was said to be centred on the whole row
+though the meta sits in a second grid row. Round 2 went 3/3, judge_ux 3/3 in one round. A judge also filed its
+lesson under the dev architect's file for a design-tier architect; I moved it to ux-researcher_mistakes.md.
+Rule: in a design architect brief, ask that any list of prototype states come from a markup scan, and that any
+sentence about where an element sits be checked against the rendered prototype for a row with every optional child.
+In design judge briefs, name the role file a FAIL goes to (the design architect is design/ux-researcher.md).
+
+### 2026-12-23: A flake's red control tested a mechanism nobody had read off the trace (#687)
+The research explained K2's lost "moved-back" row as "keys typed at a stale width"; it was inferred from one screenshot
+and the timing, and the design built three red controls on it. On the stack all three stayed green 10/10, the tester
+stopped as designed, and only then did the architect rebuild the xterm rows from the CI trace snapshots and find the
+real event (the late resize frame reaching bash after the output printed, so readline redrew the prompt one row up).
+That cost one stack run and two rework rounds, and a dictated comment then carried a false detail into judge_code.
+Rule: for a timing flake, before judge_design the researcher replays the failing trace frame by frame (snapshots,
+row by row) and the design names the one event that loses the asserted state; a red control must force that event,
+not the conditions around it. When the evidence cannot isolate it, the design says so and states the fix's argument
+without the mechanism.
+
+### 2026-12-23: A shell-less security judge was asked to confirm a commit's scope from `git show` (#673, judge_code round 3, security)
+The round-3 brief asked judge-security to "confirm that bd20934 changes nothing but that comment" with `git show bd20934`
+and `git diff 72be80d bd20934`. The role has Read, Write, Edit, Glob and Grep only, and git objects are compressed, so
+the judge could read the final tree but not the commit's file list or hunks, and could not certify the scope the brief
+asked about. The 2026-12-04 #273 entry already says to save per-commit material under plans/ for a judge without a shell.
+Rule: when a judge brief asks about a commit's scope, save `git show --stat <sha>`, `git show <sha>` and
+`git diff --stat <base> <head>` under plans/ and name the files in the brief.
+
+### 2026-12-23: A "one wording" cleanup I asked for replaced the correct host list with an incomplete one (#632, judge_content round 1, accuracy)
+The first student run noted that 03 theory said "registry.npmjs.org и двух адресов Anthropic" while 04/05 said "registry.npmjs.org и API модели". My fix brief told the author to use one wording across 03, 04 and 05 without saying which one is true. The author picked the shorter one, which leaves out platform.claude.com (services/workspace/src/egress/policy.ts:3-7), and copied it to 06 too; accuracy failed four lessons on it.
+Rule: when a brief asks to unify two wordings of a fact, it names the source of truth (file:line) and says which wording matches it; never "pick one".
+
+### 2026-12-23: Three content rounds on rubric cross-checks that tried to enumerate real tool output (#632, judge_content rounds 1-3)
+#636/#634 replaced a local Docker run and a local E2E run with evidence pasted from the workspace. I let the practice-designer grade that paste by mentor cross-checks against the learner's repo: test titles, file:LINE and counts against the Playwright spec; commands and variables against Dockerfile and compose; server lines against the Go code. Each round the assessment judge found honest variants the rules scored 0 or 1 (round 1: Nitro lines, explained variables; round 2: Playwright projects, slog, builder ENV; round 3: failed-test blocks, terminal reporters erasing lines, BuildKit platform ARGs, CMD/ENTRYPOINT forms). The rule set grew each round and the variant space did not shrink, because it is the whole surface of Playwright, Go logging and the Dockerfile language.
+Rule: when a rubric grades pasted tool output, fix the exact command the learner runs (one reporter, one config, one script) and grade only that form; anything else is graded by judgement with no automatic 0. Decide this in the first author brief, before the student run, not after a judge round.
+
+### 2026-12-23: I cited flake issues from memory, and parallel judges mutated one shared worktree (#640)
+My tester decision said the unrelated e2e failures were "being worked on in #687-#689". judge-operations checked:
+#687 and #689 were already closed by #702 (on main after the base), #688 is a content PR, and S-back-stale, M2 and Q3
+had no issue at all. The text was headed for the PR body. In the same code round the architecture judge ran a mutation
+check by editing status-line.ts in the worktree while the operations judge ran vitest there; the runs happened not to
+overlap, but either verdict could have been measured on a mutated file.
+Rule: before naming an issue as the owner of a failure, `gh issue view` it and quote its state and title; an unfiled
+failure is called unfiled. In a judge brief that allows mutation, require the mutation in a copy (`git worktree add`
+under the scratchpad or a temp copy of the file loaded by path), never in the shared worktree, and say so to every
+judge of the round.
