@@ -103,6 +103,16 @@ Rule: Before deferring any evidence to CI, grep .github/workflows for the spec f
 the exact CI step that produces it; if none does, say the evidence is missing and how to get it (a local run once
 Docker builds), not "CI".
 
+### 2026-12-24: Test report handed to the judges with no Design conformance section (#782, judge_code round 1, architecture)
+#782 rebuilds the quiz step (design/pages/lesson-quiz, `Status: ready`) and changes lesson-practice. The report the judges got
+lists suites, red runs and fixed defects, but has no "Design conformance" section: no row for AC1 to AC12 of lesson-quiz or
+for the lesson-practice ACs, no prototype and app shots at 375 and 1280 with a path, no token diff, destructive contrast or
+raw colour grep. "step-shots green 10 of 10" names no directory and no comparison with the prototype. Design 7.6 held a
+planned AC table, which is intent, not evidence. Defects P3 and P4 (link style, bar height) were design deviations, so a
+comparison was partly done, and its result was not written down.
+Rule: Condensing the report over several rounds never drops the Design conformance section: the last version handed to the
+judges carries every AC id of each touched page with its evidence, the shots path, and the output of the three checks.
+
 ### 2026-12-23: A zsh variable before `:apps/...` truncated a product file through `>|` (#373, R1 step 4)
 The tester stored the base sha in `B` and ran `git show $B:apps/web/components/top-bar.tsx >| ...`. zsh read `$B:a` as
 the `:a` (absolute path) modifier, `git show` failed, and the redirect had already emptied top-bar.tsx. The backup

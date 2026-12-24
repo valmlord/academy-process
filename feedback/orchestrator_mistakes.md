@@ -3284,6 +3284,33 @@ one action for each, and copy it from the last task that passed rather than havi
 on the real build before judge_design when a test's observable is unmeasured on the real product, so an F3-type
 failure costs a design edit, not a pipeline that cannot go back.
 
+### 2026-12-23: A DESIGN error state drawn for a case its loaded code can never reach (#712, judge_design round 3)
+#712 asked for a message for a sign-up form submitted after sign-up closed. Research, architect and two judge rounds
+designed a new outcome row and Alert for it; round 3 usability showed that every tab able to submit after sign-up went
+off on the VPS was loaded under a release without the new client code (the form is a client component that imports its
+error mapping statically, and the VPS requires the origin), so the Alert is unreachable there. Rounds 1-2 were spent on
+test procedures for a state that should first have been checked for reachability. My research brief took the issue's
+case as given and never asked which build the affected page runs.
+Rule: when a DESIGN issue asks for UI for a transition (deploy, release, config change), the research brief asks which
+code version the affected page runs at that moment and whether the new UI can reach it; an unreachable case becomes a
+documented residual, not a state.
+
+### 2026-12-24: Rev 5 dropped the design/ record of the dev build that the "from #712" markers wait for (#712, judge_ux round 1, consistency)
+Judge_design round 4 noted that nothing in design/ tracks the dev build behind the "from #712" markers. The rev 5
+decision ("orchestrator's decision, MVP", design note section 15) left out the FU entry because the PR would link the
+dev issue. #805 was filed, but its number never reached design/. A PR link does not survive in the design files.
+After the merge closes #712, sign-in's ready notes mark the pending behaviour with a closed issue.
+Rule: When a design marks behaviour "from #N" with a design issue, design/ must name the dev issue that builds it,
+either in a definition sentence or as an FU item. A PR body is not a substitute.
+
+### 2026-12-24: A judge_ux finding in a flow file had no owner left (#712, judge_ux round 1)
+judge_ux consistency asked for a marker definition in ia.md, but phase-gate.sh blocks the ux-researcher after
+judge_design. The fix that passed was a definition paragraph in the normative acceptance notes that names every flow
+location it covers (precedent: lesson/acceptance.md Status for #406). Its first wording then said "the rest holds now"
+for the other ACs without walking them, and judge_ux round 2 failed on AC5.
+Rule: when a design uses a design-issue "from #N" marker, file the dev issue before judge_design and put its
+definition in a flow file during the architect phase. Any Status sentence about which checks hold now is written only
+after walking every AC against the app on the branch.
 ### 2026-12-23: The issue named a data source that nothing writes (#102)
 #102 said the dashboard remarks read `mentor_reviews` (#37). The researcher found that table is only ever
 inserted by tests: #37 shipped the rubric check and stored the mentor text in `check_results.message`. A
@@ -3523,3 +3550,27 @@ whenever the diff touches a page of `design/pages/`: every `AC<n>`, 375 and 1280
 on that alone and cost one more stack and three more judges.
 Rule: when a dev task touches a page of `design/pages/`, the plan names those pages and "Design conformance per tester.md step 7" as a
 tester item, and I check that the section exists before I advance to judge_code.
+
+### 2026-12-24: The design took three judge rounds on claims the first brief could have ruled out (#782)
+judge_design round 1 failed on a renumbered history, a line hung on an unreachable predicate, a VPS rollback claim and
+e2e specs the research had already listed; round 2 failed on one e2e claim its no-JavaScript harness could not show.
+The storage, rules and key protection held from round 1.
+Rule: the first architect brief for a task that removes a rule asks for three things: for every changed text or predicate
+the state in which today's code reaches it; for every new or rewritten e2e claim how its harness produces the state
+(JavaScript, seed, environment); and a check of the design's file lists against the research report's lists before judging.
+
+### 2026-12-24: I shortened the test report for the judges and cut the evidence they need (#782)
+The tester had walked the acceptance list. I handed the judges my own short summary without it, so judge_code round 1
+failed on evidence alone and cost a full second round of three judges.
+Rule: the judges get the tester's own report file, written by the tester with every required section. The orchestrator
+adds a pointer to it, never a summary in its place. Before the round, compare the file with the sections ADR-0006 item 5
+names when the diff touches a page under design/pages/.
+
+### 2026-12-24: The deletion list named code, not the comments that lean on it (#793, judge_code round 1, architecture)
+The design listed every component and export to delete, with a grep per name, and the coder ran it. Two surviving comments
+still gave a reason or an "only" that was true only of the deleted or replaced code, and the round was lost on them. The
+sweep I asked for afterwards also found citations of the old acceptance numbers in several more files, because the page's
+acceptance notes had been rewritten before the page was built.
+Rule: when a design deletes components or implements rewritten acceptance notes, the first coder brief asks for a comment
+sweep over the files that import or mention the deleted names and over every AC or Copy citation of that page, before the
+first judge round.
