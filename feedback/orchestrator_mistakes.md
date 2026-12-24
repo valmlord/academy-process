@@ -3367,6 +3367,13 @@ Rule: any procedure split over several Bash calls sets and validates its own pat
 (`${M:?}` plus the fixed-path check) before its first `cd`, `git -C` or write; the brief says so whenever it touches
 a per-call step.
 
+### 2026-12-24: My brief asked for harder distractors without asking to prove them wrong (#775, judge_content round 1, assessment)
+After the cheater run I asked the practice designer to replace weak distractors in lesson 02, with no check attached. One new
+option (`ccd-prompt-same-score` c) became a second right answer. When round 1 forced a check of every distractor against its
+stem, three more reworded items turned out to be arguable, although the judge had passed them.
+Rule: a brief that asks for stronger distractors also asks to carry each one out with the facts and numbers of its stem and to
+report, per option, the sentence or number that makes it wrong, before the judges are spawned.
+
 ### 2026-12-23: My rev 2 brief let the architect drop the rule R0 existed for (#744, judge_design round 2, architecture)
 Round 1 architecture failed R0's stop rule because a median cost rule could call host load a product bug, and asked
 for it to be gated on the controls. My rev 2 brief said "gated on the control spread, or dropped if you judge it

@@ -810,3 +810,12 @@ writes the invitation as text, and the same fix round added to theory.md that in
 ("судить тут не о чем") contradicts it, and 06/03 `ccd-phi-eval` marks date patterns in free text as wrong.
 Rule: When a reword removes a form cue, keep the fact that makes the option right (here: a separate field), and re-run the
 option against the final theory.md, including sentences added in the same fix round.
+
+### 2026-12-24: A harder distractor became a second right answer once the stem's totals are used (#775, judge_content round 1, assessment)
+seven-twenty 03/02 `ccd-prompt-same-score`: the stem gives 8 of 10 before and 8 of 10 after and asks how to find out whether
+the edit broke anything (key d, compare which cases failed). To make the item harder, the weak option c was replaced with
+"Прогнать ещё раз два случая, упавшие до правки". With both totals known that answers the question too: if both still
+fail, they are the two failures after the edit and nothing broke; if k of them now pass, k others broke. The explanation
+says the opposite ("покажут починку, а сломаться мог любой из восьми остальных").
+Rule: After strengthening a distractor, carry it out with every number the stem gives and write down what each possible
+result tells. If the results separate "yes" from "no" on the question asked, it is a second key: replace it.
