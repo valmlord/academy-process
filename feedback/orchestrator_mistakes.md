@@ -3454,3 +3454,11 @@ judge_content round 1. The other fixes of both rounds held.
 Rule: never ask for a harder question by hiding facts. Ask for more evidence in the stem and for more tempting distractors, and
 have every reworded option put to the exact stem and to the current theory. When theory and quiz are edited in parallel, compare
 the changed options with the changed sentences before the judges do.
+
+### 2026-12-24: Module 05 rewrite: what paid off and one shared-folder slip (#776)
+Two lesson authors ran in parallel with one scratchpad path in the brief, and one overwrote the other's `ed.py`. No
+lesson text was lost. A second blind reader, spawned fresh after the fix pass and told not to open the first report,
+found gaps the first one and the authors had not seen: how a stdio server becomes an HTTP one, "token" used for both
+text size and a pass, and an opening that ignored the server built two lessons earlier.
+Rule: a brief for parallel roles gives each role its own scratchpad subfolder. After a fix pass on lesson texts, run one
+more blind read with a new agent on all lessons of the module in order, before the content judges.
