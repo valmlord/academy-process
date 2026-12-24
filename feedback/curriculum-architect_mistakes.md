@@ -1643,3 +1643,65 @@ lesson does either. 2.4 Q2 d2 ("Retry at the start of the next clock minute") is
 Rule: For every changed option, write down the sentence that decides it, then find that fact in the content bullets of
 the item's lesson or an earlier one. If it is only in the explanation, add a forced content line, for every item, not
 only for the ones a judge named.
+
+### 2026-12-24: The lesson's own plot does what its quiz marks as wrong (#774, judge_design round 1, pedagogy)
+
+Lesson 06/01 Q1 marks a pass count "on the letters used while tuning the instruction" as a wrong criterion, while section 7
+accepts the third version on the same ten messages whose errors it was written to fix. In 06/03 item 3 the rerun was justified
+by "the old counts used wrong answers", though the answers were right when that comparison was made.
+Rule: For every wrong option and every stated reason, check the lesson's own plot against it, with the plot's dates in order.
+
+### 2026-12-24: The drill item is solved with numbers the item does not give (#774, judge_design round 1, pedagogy)
+
+06/03 item 1 states only 24 and 26 of 30, but every option is judged by a 4 to 2 split that appears after the item.
+The learner is asked to solve it first and cannot use the shown reasoning.
+Rule: Solve each worked item from its printed text alone; any deciding fact goes into the item, or the reasoning does not use it.
+
+### 2026-12-24: Self-check claimed every joint holds without quoting both sides (#774, judge_design round 1, pedagogy)
+
+Section 9 said each last line raises the next heading's question. 06/01 s1 ends on "what did we check" and s2 answers "what is
+better"; s6 ends on a third version nobody has mentioned; 06/03 s4 ends on "more questions", which s6 answers, not s5.
+Two sections (06/01 s7, 06/03 s6) also packed two and five ideas into 140 and 170 words.
+Rule: In the self-check write, per joint, the last line, the next heading and the sentence that answers it, and list the
+ideas per section; a section with more than one idea is split or cut before review.
+
+### 2026-12-24: Wrong options that are right as written, and drill data that breaks its own premise (#774, judge_design round 1, accuracy)
+
+06/02 Q7 marks "send a conversation id instead of the messages" as wrong, but the beta message threads feature does exactly that
+(`thread: continue` plus `previous_message_id`). 06/01 Q1 asks which goal "can be checked" and marks a countable goal (36 of 40 on
+tuning letters) as wrong. 06/03 calls 120 questions "about different pages", then item 3 has 12 of them on one rules page.
+Rule: Answer the exact stem with each distractor and search the current docs for a feature that makes it true. Recheck every
+later number in a plot against the property (independence, dates, totals) an earlier section relied on.
+
+### 2026-12-24: The outcome map claimed coverage the quiz rows do not give, and a stem admitted its distractors (#774, judge_design round 1, assessment)
+`plans/774-module-readable.md` maps O4 to all of L02 Q1-Q8, but every row asks for a fix or a layer, and none asks the
+learner to name the failure mode, the first verb of O4 and of the exam objective. L01 Q1 asks "Which wording can be
+checked?" while all three distractors can be checked too, and its tuning-set distractor is what the lesson's own third
+version does. L03 Q2 replaced plausible distractors with three that need no theory. The deciding facts for L02 Q8 c,
+L03 Q4 c (which side context rot is on) and L03 Q9 c (why a regex misses identifiers) are in no section row.
+Rule: Map each verb of an outcome, not the outcome, to a question. For every row, put the stem's exact question to each
+distractor, and write down the theory sentence that decides each option; a missing sentence is a forced content line.
+
+### 2026-12-24: A made-less-obvious stem lost the fact that rules its distractors out (#774, judge_design round 2, assessment)
+06/01 Q3 was reworded so that it no longer names the missing kind of case, and now says only that the lamp is controlled
+"badly". New wordings and noisy-room requests are then also missing from the set and also explain the complaint, and s7b
+itself teaches checking on new messages. 06/02 Q5 asks which edit helps "most strongly", while forcing a call on every
+message removes the described symptom completely; its cost ("spasibo" opens the tool) is only in the theory.
+Rule: After softening a stem, give each distractor the best case it can make from the stem alone. If it survives, add a
+neutral fact to the stem that excludes it, and ask for the cause instead of the strongest effect.
+
+### 2026-12-24: A split section was refilled with quiz-deciding sentences (#774, judge_design round 2, pedagogy)
+
+06/03 s7 came out of the split of the old s6 as "old and new skill, two numbers side by side", then took in "what to do when the
+suite drops after a model change" and "public tests do not replace it", because Q2 needs both. It is planned at 90 words; its
+mandatory sentences alone take about 120, and the design's overflow rule allows no cut there, since section 6 names them all.
+Rule: When a quiz option forces a sentence into a section, check it answers that section's question; if not, give it its own short
+section or change the option. Draft the forced sentences of the tightest sections and count them before review.
+
+### 2026-12-24: Making a stem less obvious made its distractors true (#774, judge_design round 2, accuracy)
+
+06/01 Q3 no longer names the missing kind of case: the set passes, the family says the lamp is "controlled badly", and the
+learner is asked what the set lacks. Requests from a noisy room (d) and other wordings (a) are also missing from the set and
+explain the same complaint, so both are defensible while only b is the key.
+Rule: After removing a hint from a stem, answer it again with each distractor. Close the others with a fact in the stem
+(what the set already covers), not with a theory sentence about "the same kind".

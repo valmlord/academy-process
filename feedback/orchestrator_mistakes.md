@@ -3384,3 +3384,12 @@ controls 3095-3564 ms), so LD4's 3/3 local misses were host load, not the second
 a measurement script whose verdict could have been read off one quiet-host run first.
 Rule: when a flake's question is "product or load", run the cheapest direct measurement on a quiet host (a focused
 diagnostic run) before designing a stop rule for loaded hosts; design the stop rule only if that run is ambiguous.
+
+### 2026-12-24: "Make it less obvious" in two fix briefs broke quiz items that were right (#774)
+judge_design round 2 failed in two judges on 06/01 `ccd-lamp-set`: my round 1 brief asked to make the item less obvious, the
+symptom in the stem became vague, and two distractors became defensible. After the student run I again asked to soften form cues;
+`ccd-invitation-code-checks` lost the separate date field, contradicted a theory sentence added in the same round, and failed
+judge_content round 1. The other fixes of both rounds held.
+Rule: never ask for a harder question by hiding facts. Ask for more evidence in the stem and for more tempting distractors, and
+have every reworded option put to the exact stem and to the current theory. When theory and quiz are edited in parallel, compare
+the changed options with the changed sentences before the judges do.
