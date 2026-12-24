@@ -792,6 +792,16 @@ consumer sends that work to the wrong file.
 Rule: A maintainer note that says "X expects Y" is checked by grepping X for Y before handover; an unresolved student
 note on the only new text of a change is fixed or explicitly accepted, never left as a note.
 
+### 2026-12-24: A cue reword removed the listed clues but left the key as the odd one out (#780, judge_content round 1, assessment)
+seven-twenty 01/04 quiz was reworded after a cheater run scored 6/6 on it. The re-test scored 6/6 again. Three keys
+still stand out without the theory: `ccd-camp-second-group-letters` a is the only option that repeats "второго
+отряда" from the stem; in `ccd-leaf-spots-never-called` a, c and d all mean "give it more" and only b does not; in
+`ccd-lab-cabinet-refusal` only b both words the refusal and names `check_badge`. With a coin on the other three
+items a reader passes about half the time. Length, letter and word-overlap scripts stayed at 3 of 6 or lower.
+Rule: After a cue reword, write down for each item the reason a reader without the theory would pick the key (echo,
+odd one out, only option with both stem features). Fix it by giving a wrong option the same feature, so that the pair
+differs only in the point the theory teaches. A green length or overlap script does not replace this pass.
+
 ### 2026-12-23: A cue reword rewrote a Select TWO key and kept it the only option with a leading article (#693, judge_content round 1, pedagogy)
 seven-twenty 06/03 `ccd-phi-eval` key b was reworded ("An LLM yes/no grader ..." to "A binary LLM grader ...") and is
 still the only one of four options that starts with an article (a "Human review ...", c "Regex grading ...", d "Edge
