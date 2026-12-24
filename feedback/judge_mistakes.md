@@ -1808,6 +1808,11 @@ My round-3 finding (2) took for granted that the Bash tool kills a call at its t
 on that. One call with a 3 s timeout showed the tool moves it to the background and the script runs to its end.
 Rule: Before a finding states what a tool does at a limit, push one call past that limit and read the tool's answer.
 
+### 2026-12-23: Rounds 1-2 passed the 9.5/9.7 shot evidence without taking one shot (#723, judge_design round 3, operations)
+Rounds 1 and 2 checked the shot paths, names and counts of plans/723-design.md 9.5 and 9.7, but never opened a shot.
+One run of the 9.7 loop showed the full-page shots end at the first check row: the lesson pane scrolls inside a
+viewport-high layout, so the history the shots are meant to show is not in them.
+Rule: When a procedure's evidence is a screenshot, produce one and look at it before passing the step.
 ### 2026-12-23: Round 1 asked how the startup wiring loads, not whether anything proves it runs (#78, judge_design round 2, operations)
 Round 1 found that the static import broke `startup.int.test.ts`, and checked the fix's loading only. Whether any test
 or CI step goes red when the new step is simply not called surfaced in round 2, though ci.yml already holds the #342
@@ -1821,3 +1826,10 @@ of the same case. "keeps no `q` in the message" was there too, and line 1 of the
 holds a "q". Round 2 had to raise it.
 Rule: When failing one absence assertion for a token that occurs naturally, walk every absence assertion of the test
 file against the full text produced, in the same round.
+
+### 2026-12-23: Round 2 prescribed a threshold-crossing paired rule without its power condition (#744, judge_design round 3, architecture)
+My round-2 fix for R0 (second press past 5 s while its control is within, in 9 of 10 pairs) was checked on quiet-host
+product logs and on noise logs, not on a log where load and the product cost act together. With controls past 5 s
+the rule has no pairs to count and R0 prints R0-OK on a real 2 s cost; it surfaced in round 3, the last round.
+Rule: When a judge prescribes a statistical stop rule, run it in round 1 on the four arranges: neither, product only,
+load only, both, and name what it prints when it cannot decide.

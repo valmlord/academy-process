@@ -35,6 +35,19 @@ saying the POST threw although no request was sent, against the design's own K5 
 Rule: When a guard is a try around an async call, dictate `await` inside the try and give the review a check that fails on
 the dropped-await form; evaluate every argument that can throw before the try, as K5 does for the setup.
 
+### 2026-12-23: Mutant rows that a second guard in the same design also catches, and a conformance block that skipped the practice page (#723, judge_design round 1, architecture)
+plans/723-design.md 2.3.7 checks "panel shown" twice: at the failure (container absent or `visibility: hidden`) and again
+at the timer (the node seen at `announce` still attached, not hidden). SW-3 (a) mounts the container after a failure seen
+with no container, so under M20 (no check at the failure) the timer's identity check still drops the write and the row
+stays green; SW-3 (b) keeps the container hidden from before the failure to the end, so removing either visibility check
+alone stays green. Likewise `latestAttemptRecordIdOf` filters `status !== "running"` and `finishedAt !== null`, and the
+row "only a running attempt" (finishedAt null) stays green under M6. Section 9.7 listed design/pages/lesson only, while
+the design edits practice/page.tsx, the route of design/pages/lesson-practice (Status: ready). Section 10 also said AH-1
+and AH-2 turn green at C2, though both assert "Верно 0 из 1.", which 2.3.9 adds in C3.
+Rule: For every mutant row, list every other guard in the design that stops the same effect and build the arrange so
+that only the mutated guard stands between the input and the effect (state differs at the failure and at the write);
+map each changed app file to its design page before writing the conformance block.
+
 ### 2026-12-23: Settle dropped the attach wait its cited precedent has, and a red proof's expected failure point skipped an earlier assert (#673, judge_design round 1, architecture)
 plans/673-design.md section 1 runs `waitUntilRunnable` then `settle()` and drops the old `waitForShell`. The run button
 and the running text already show in `connecting` (lib/terminal/state.ts:76-91, status-view.ts:95-113), and a new
@@ -9746,6 +9759,59 @@ Backs" and the bare "#658" (case B now a follow-up) went into the code as writte
 Rule: When a design dictates a comment's wording, check each claim against the tests that will exist, and recheck
 every dictated comment when a revision removes a test.
 
+### 2026-12-23: Tester procedure reused another task's stack blocks "verbatim" with a wrong count and an AND slot check (#723, judge_design round 1, operations)
+Design 9.5 ran 714's C0/C3/C4/C5 "verbatim" with deltas, but left 714-only lines that cannot hold for #723 (C4's
+714-PROOF greps, C5's `shasum -c "$S/714-spec.sha256"` of a file never written, C5's unguarded `rm -rf "$C"`, and a
+pre-teardown STOP that removes the clone, here M with its install and builds, before a retry on the other slot). Its
+slot check took t31 unless "a live lock AND containers", although 27 worktrees run a pre-#704 script that takes no
+lock, and the preflight STOPs on any leftover object. The sweep promised 24 shots and marker lines for 9 states at 3
+widths (27). 10 also dropped 713's "the feature is pushed after C1's run concluded", which ci.yml's
+`cancel-in-progress: true` makes load-bearing, and the copied language gate has a dead `^` alternative that passes
+JSDoc lines.
+Rule: When a procedure imports another design's blocks, list every line kept, changed or dropped, recount every
+expected number from the design's own list, and treat any one busy signal (live lock, any listed object) as busy.
+
+### 2026-12-23: Rev 2 mutant walk named a row the section's own absence masks, and kept a redundant cause guard (#723, judge_design round 2, architecture)
+plans/723-design.md rev 2 maps M24 (announce on every failed background read) to SW-5, a recovery read that fails while
+the history is `unread`. ChecksPanel renders AttemptHistory only for a status other than `unread`
+(checks-panel.tsx:53), so the container is not mounted at that failure and G1 returns: SW-5 stays green under M24
+although 8.0 says "none left". The same fact makes `cause === "record"` in the announce condition redundant: a recovery
+read starts only from `unread` (use-attempt-history.ts:80-82) and the status stays `unread` until it answers, so the
+held-status condition ("loaded, no attempts") already excludes it; deleting the cause check fails no row (M14 only
+mutates the argument the dead check reads). This repeats the round-1 lesson one guard further down.
+Rule: For every mutant row, write down which component renders the mutated path's target in the row's arrange state
+(here: is the section mounted in `unread`?), and drop any condition the other conditions already imply.
+
+### 2026-12-23: Rev 2 stack readout greps a marker that is a prefix of another, and the sweep inherits a 30 s test budget (#723, judge_design round 2, operations)
+plans/723-design.md rev 2 E3 counts `grep -F "$P OK e2e"` as "1 line" and reads `$P FAIL e2e` as "the sweep failed",
+but isolated-stack.sh:629/:631 also print `$P OK e2e-cleanup` / `$P FAIL e2e-cleanup`, so a clean run gives 2 lines and a
+cleanup failure reads as a sweep failure. The sweep tests (3 practice page loads, sign-up, 66 key presses, 3 full-page
+shots each) get no `test.setTimeout`, while the same design budgets about 22 s per load for AH-2 (110 s for five). The
+9.5 commands also rely on R, M and S being set in each Bash call; an unset R silently runs the default slot t31 (:57).
+Rule: Grep every marker a readout uses against the script for longer markers it prefixes, give each dictated e2e test a
+timeout from the design's own per-load budget, and make every dictated Bash fragment fail on an unset name (`${R:?}`).
+
+### 2026-12-23: Rev 3 shot evidence is a full-page shot of a page whose history scrolls inside a pane (#723, judge_design round 3, operations)
+plans/723-design.md rev 3 9.7 takes the prototype shots with `playwright screenshot --full-page` and 9.5 E1 takes the
+app shots with a full-page `page.screenshot`, then compares the two "for structure, order, words, icons and spacing"
+of the history. Both pages keep the document at the viewport height and scroll the lesson pane inside it
+(globals.css `.step-main > .lesson-layout` height calc(100vh - ...) with overflow hidden above 30rem; all sweep heights
+are above it). Running the 9.7 loop as dictated gave 10 files, and at 375 and 1280 none shows the history: the shot
+ends at the first check row, and `history-quiz` and `history-quiz-open` are the same picture. The counts (10, 27) pass
+on shots that cannot show what they are counted for.
+Rule: Before dictating a screenshot as evidence for an element, take one and check that the element is in it; on a page
+with an inner scroll pane, scroll the element into view or shoot the element (`locator.screenshot()`), not the page.
+
+### 2026-12-24: Rev 4 compares the LP frame against a shot scrolled past the frame's top (#723, judge_design round 4, operations)
+plans/723-design.md rev 4 9.7 compares the LP prototype shots (h1, crumbs, tabs with Проверки selected, check rows,
+check bar) with the 9.5 heading shot `ah-history-<w>.png` "for the frame only (panes, check bar, rail, Проверки
+selected)", and the LP AC1 row calls it "a viewport shot of the whole frame (checkBarRatio >= 0.99)". The heading shot
+is taken after `scrollIntoView({ block: "start" })` on the history heading, which scrolls the lesson pane's ScrollArea;
+practice/page.tsx:112-125 puts the header and PracticeTabs inside that ScrollArea, so the h1 and the tabs are scrolled
+out of the shot. Running the 9.7 script showed it on the prototype: lesson-history-quiz-1280.png has no h1, no tabs and
+no top bar. `checkBarRatio` guards only the bottom of the frame, so it cannot make the shot "the whole frame".
+Rule: A guard that makes a shot valid evidence must cover every part the comparison names; when a scroll brings one
+element in, list what the same scroll takes out and take a separate unscrolled shot for those parts.
 ### 2026-12-23: Stack reruns overwrite the first run's log, and the E1 rerun re-applies mutants still applied (#650, judge_design round 1, operations)
 Section 3.4 writes every stack run to `e1-<run>.log` / `e2-<run>.log` with `>`, so a rerun on the same slot destroys
 the first run's evidence, while E2-3 asks the tester to report both runs' failure lists and E1-7 to report after a
@@ -9941,3 +10007,99 @@ optional AC6 red as `min-w-[800px]` with the expected failure "/sign-up at 768, 
 (scroll-sweep.ts SWEEP_WIDTHS, light first), so the first and only failure names 320.
 Rule: Every tester step is a command with its real paths, and every red procedure's expected failure text is derived
 from the order the helper actually iterates, not from the row the mutant was meant to hit.
+
+### 2026-12-23: The excerpt boundary decision had no test that can fail, and the mutant table claimed one (#741, judge_design round 1, architecture)
+Design 4.3 settled the research's open question (a space at index 160 is not a cut point; a space at index 159 is)
+and 8 step 5 listed M4 `lastIndexOf(" ", MAX)` -> E3 red. E3 (`"a".repeat(160) + " b"`) has no earlier space, so the
+rule and the mutant both keep 160 `a` and add "...": identical output, M4 stays green (run in node). No example has a
+space at index 159 either, so an off-by-one the other way (`MAX - 2`) also survives E4 and P-EX1. The one boundary
+the issue and the research singled out was unguarded on both sides.
+Rule: For a boundary decision, write the two examples whose outputs differ across it (an earlier space plus a space
+exactly at the boundary, and exactly one past it), and run the claimed mutant against each before listing it as killed.
+
+### 2026-12-23: Tester procedure restores mutants with `git checkout` on files the clone does not track, and the local stack stop has no observable teardown marker (#741, judge_design round 1, operations)
+Rev 1 section 8 step 5 restores each mutant with `git -C "$M" checkout -- <file>`, but the new modules (remark-excerpt.ts,
+mentor-remarks.ts) are copied into the clone untracked, so 7 of 9 mutants (M1-M5, M7, M8) cannot be restored
+("pathspec did not match", measured) and the next mutant runs on top of the last one. Step 7 sends `kill -TERM` "only
+while the log has no teardown line yet", but isolated-stack.sh prints no line when teardown() starts (the first
+teardown-only lines come after compose down), re-reads the claim link only once at 2 minutes and not at kill time, and
+gives no action for a `T32 STOP ...` line or for objects left under the academy-t32 label, while step 9 removes the
+clone anyway. The orchestrator's #662 rule already asks for the CI route first when the slots are shared. Step 6's
+language grep covers new non-test files only (#569).
+Rule: Walk every restore and stop command against the clone's real git state and the script's real log lines; when
+the isolated slots are shared, make the CI draft-PR route primary and give every script outcome line an action.
+
+### 2026-12-23: The CI draft-PR route has no place for the origin/main merge, no ready step, and a rerun that skips its own push (#741, judge_design round 2, operations)
+Rev 2 section 8 step 9 checks the T1 restore with `git diff "$F4" HEAD`, fixed to the fourth feature commit. The
+branch must merge origin/main before the final PR (three commits already on main, #744 still editing
+dashboard.spec.ts), and the design never says where: a merge or a judge_code fix between F4 and the revert makes the
+check non-empty, a default merge message lacks `#741` so `pipeline-advance.sh pr` refuses (rule 6, last commit), and a
+conflicting PR gets no `pull_request` run, which step 4 waits for with no action. The fix rerun "repeats 2, 4, 5, 6",
+so T1 is never pushed (the push is in 3), `$F4` is stale and `mkdir "$S/741-shots"` fails on the existing directory.
+The PR stays a draft, which GitHub refuses to merge, and no step runs `gh pr ready`. The green proof cites
+"MR-E passed in its JSON", a file a green run never uploads, and says the upload runs after every test step while
+service-down, several-courses and fixture-check run after it and are skipped when it fails.
+Rule: For a CI route on a draft PR, walk it once through a main merge, a fix rerun and the final merge: base each
+restore check on the commit right before the temporary one, give each run-less, draft and stale-base state an action,
+and cite only evidence the run actually uploads or logs.
+
+### 2026-12-23: Rev 3 CI route leaves the clone on a red sha and a fix rerun that cannot pass step 1 (#741, judge_design round 3, operations)
+Section 8 step 9.3 typechecks each feature sha in the clone, "then step 8's cleanup", and a red sha means "stop";
+step 8 is scoped to "every outcome of steps 2-7", so a red sha leaves `$M` with its node_modules, and the next round's
+step 2 (`[ ! -e "$M" ]`) refuses. The judge_code rerun "commits the coder's fix, then repeats 4-8": it never says the
+fix gets steps 1-8 and 9.3 first, and if the tester runs step 1 anyway, `[ -s 741-new.txt ]` (and step 6's
+`${#files[@]} -gt 0`) is false for a fix that only edits existing files, the likeliest kind, with no action given.
+Rule: Give every cleanup a scope that names each step that creates the resource, and walk the rerun path through
+each guard of the first run with a fix that adds no new file.
+
+### 2026-12-23: Rev 4 guards the clone's `rm -rf` against an empty `$M` but not its `cd` and `git -C` (#741, judge_design round 4, security)
+Section 8 guards the cleanup (`[ -n "$S" ] && [ "$M" = "$S/741-clone" ]`), but steps 3, 4 and the per-sha calls of
+9.3 run `cd "$M" && git -C "$M" checkout --detach "$sha" && pnpm install ...`. Shell variables do not survive between
+Bash calls and 9.3 is now one call per sha, so an unset `$M` is likely; `cd ""` succeeds in zsh, bash and sh, and
+`git -C ""` means the current directory, which for an agent is the shared worktree `$T`. The call then detaches the
+task branch's HEAD in `$T` and installs and builds there (#714); the guard that exists only fires afterwards.
+Rule: Every Bash call of a procedure assigns its own path variables and validates them before the first `cd`, `git -C`
+or write (`cd "${M:?}"`, or the same check the cleanup uses), not only before `rm`.
+
+### 2026-12-23: R0's stop rule calls a slow host a product bug (#744, judge_design round 1, architecture)
+plans/744-design.md r0-read.sh checks `late["second-press"]` (STOP-PRODUCT late) before `late["control"]`
+(STOP-ENVIRONMENT), and the section 6 table says the same ("control > 8 000 (and no second press over it)"). On a
+loaded host, the very condition #744 is about, both kinds run slow: a hand-made log with 3 late controls, 2 late
+second presses and cost -45 ms prints `VERDICT STOP-PRODUCT late`. The cost rule has the same gap: it compares two
+medians with no check of the controls' own spread, so load noise alone can print STOP-PRODUCT cost. A STOP-PRODUCT
+goes to Stepan as evidence of a product bug.
+Rule: In a measurement's stop rule, every environment check (the control misbehaving, the control's spread) comes
+before any verdict that blames the product, and each verdict is run once on a log where only the environment is bad.
+
+### 2026-12-23: CI fallback verdict counted skipped tests as unexpected, and started from a clone the stack path had already edited or removed (#744, judge_design round 1, operations)
+plans/744-design.md ci-read.mjs prints `UNEXPECTED` for every test whose status is not "expected", and 5.3 CI step 6
+needs exactly one such line. CI's e2e job always skips tests (the shot specs, handover.spec.ts): on a real CI
+e2e.json (#714's artifact) the script prints 544 UNEXPECTED lines, 543 of them `(skipped)`, so the fallback can never
+give a verdict. Its step 1 also edits "C" without saying which C: after a stack run C5 has removed it, or it still
+holds C2's `test.only` and the appended proof block, which step 1 appends a second time. And Appendix A uses `P` and
+`FLOOR`, which 714-design defined outside the copied section.
+Rule: Run a report reader on a real artifact of the job it reads before writing its verdict rule, and give every
+fallback path its own starting state (fresh clone, files copied, hashes checked) and every name it uses.
+
+### 2026-12-23: R0 rev 2 dropped the cost rule instead of gating it, so a second press that alone reproduces #744 reads R0-OK (#744, judge_design round 2, architecture)
+Round 1 asked for the cost rule to be gated on the controls; rev 2 removed it. The extracted `r0-read.sh` (hash
+3189bbfa...) prints `VERDICT R0-OK` on a quiet-host log where every control has content at 3180-3300 ms and every
+interleaved second press at 5100-5600 ms (each past the old 5 s window, so old LD4 fails LD1a on the second press
+alone), and on one where every second press is 4.6 s slower (7750-7900 ms). The widened window then hides exactly
+the delay section 2 says "R0 decides whether that delay is the second press's own" before the window is trusted;
+section 6's residual admits the gap instead of closing it. "No stable spread of two medians under load" is an argument
+against comparing medians, not against a paired rule on adjacent runs with the controls already in time.
+Rule: When a judge says a product check is ungated, gate it (paired, after every environment check) and run it on a
+quiet-host product-only log; never drop the check the design's own goal statement relies on.
+
+### 2026-12-23: R0 rev 3 prints R0-OK on a host where its paired rule cannot fire (#744, judge_design round 3, architecture)
+`paired-slow` counts a pair only when its control is within 5 000 ms, so with 2 or more controls past 5 s (but under
+8 s, which no environment row catches) it cannot reach 9, and R0 falls through to `VERDICT R0-OK`, "the widened
+window is trusted". The extracted `r0-read.sh` (840012e2...) prints R0-OK on a log where every second press is
+exactly 2 s slower than its own control and the controls sit at 5100-5900 ms (0/10), on one with half the controls
+past 5 s (5/10), and on the quiet-host product log with two control spikes to 5.6-5.9 s (8/10). The same R0-OK comes
+from pure load (every run 5.9-7.2 s, pairs alike), so on a loaded host, the #650 condition, R0 says OK without having
+looked. Rev 3 listed such a load log as correct evidence, and section 2 / section 9 / the residual still claim R0
+decides whether the delay is the second press's own.
+Rule: A verdict that a check passed is a verdict too: before printing OK, test that the check could have fired on
+this log (enough decidable pairs), and send "could not decide" to an environment STOP, not to OK.
