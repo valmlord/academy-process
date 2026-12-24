@@ -35,6 +35,18 @@ saying the POST threw although no request was sent, against the design's own K5 
 Rule: When a guard is a try around an async call, dictate `await` inside the try and give the review a check that fails on
 the dropped-await form; evaluate every argument that can throw before the try, as K5 does for the setup.
 
+### 2026-12-24: The "PGID is not ours" fallback pointed at the group kill, and the group kill had no liveness check (#464 v2, judge_design round 2, security)
+plans/464-checks-tab-space-v2-design.md T4 step 2 says: when the started run's PGID differs from its PID, "kill that
+pid's run at once (step 4 kill)". The only kill literal in the design is step 4's `kill -KILL -- -<our PGID>`, and in
+that branch the PGID is the group of the tool shell, Claude Code or the app that spawned it, which can hold other
+sessions. The Bash tool runs zsh here, where `set -m` in a non-interactive shell may not give the job its own group, so
+this branch is a likely path, not a corner. Step 4 ("noticed later") also sends the group kill without checking that the
+group still exists and is led by our isolated-stack.sh, so a finished run's reused PGID would be hit.
+Rule: Every kill in a procedure is a literal: a single positive pid where the group is not proven ours, a negative pid
+only after `ps -axo pid=,pgid=,command= | awk '$2 == <pgid>'` shows our script as leader (pid = pgid) in that same
+step, never a pointer to
+another step's kill.
+
 ### 2026-12-23: Mutant rows that a second guard in the same design also catches, and a conformance block that skipped the practice page (#723, judge_design round 1, architecture)
 plans/723-design.md 2.3.7 checks "panel shown" twice: at the failure (container absent or `visibility: hidden`) and again
 at the timer (the node seen at `announce` still attached, not hidden). SW-3 (a) mounts the container after a failure seen
@@ -10103,6 +10115,25 @@ looked. Rev 3 listed such a load log as correct evidence, and section 2 / sectio
 decides whether the delay is the second press's own.
 Rule: A verdict that a check passed is a verdict too: before printing OK, test that the check could have fired on
 this log (enough decidable pairs), and send "could not decide" to an environment STOP, not to OK.
+
+### 2026-12-24: The design leaned on the slot claim alone for an isolated-stack run (#464, judge_design round 1, operations)
+plans/464-checks-tab-space-v2-design.md T4 and section 5 say "the lock refuses collisions" and stop there. The claim
+from #704 (stack-claim.sh) only refuses a second run that also takes it. A run started from a worktree on an older main
+takes no claim, its preflight passes during the image build, and the two runs share one compose project, so either
+teardown removes the other session's stack. tester_mistakes (#653 update) keeps the `ps` check for exactly this. The
+design also gave no step for a collision: kill only your own run's process group before its teardown, tell the other
+session.
+Rule: When a test plan runs isolated-stack.sh, write the pre-start `ps` check, the recheck after start and the
+own-process-group kill for a collision into the plan; do not cite the claim as the whole collision answer.
+
+### 2026-12-24: T4 started the stack with `set -m` in the tool's zsh, where it aborts the call (#464, judge_design round 2, operations)
+Rev 2 T4 step 2 dictates `set -m; bash .../isolated-stack.sh t3<n> --e2e > log 2>&1 & echo $! > pid`. The Bash tool
+runs the command through `eval` in a non-interactive zsh, which answers `set: can't change option: -m` and aborts the
+eval: nothing starts and no pid file is written (measured). The PGID != PID branch then says to use "the step 4 kill",
+which is a group kill and would hit the caller's group. The 2-minute recheck can also fall inside `up --build`, the
+window in which an unclaimed run's preflight still passes, and no recheck follows once the stack's objects exist.
+Rule: Run every process-control line of a test procedure once in the tool's own shell with a stand-in script before
+dictating it, and place each collision recheck after the step that closes the window it guards.
 
 ### 2026-12-23: Dictated header said every failed goto names the URL on line 1; the design's own F6 and the research table say not (#732, judge_design round 1, architecture)
 Rev 1 of plans/732-design.md 2.1 dictates the navigation-error.ts why-comment "a failed `page.goto` names the full URL
