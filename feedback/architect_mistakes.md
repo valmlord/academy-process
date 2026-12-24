@@ -3,6 +3,60 @@
 Methodology lessons for designing. Seeded with design-discipline lessons; append new
 project-specific ones as they are found.
 
+### 2026-12-24: A rewritten role file kept a storage path that a feedback rule had banned (#811, judge_design round 1, security)
+plans/811-readable-role-rules-design.md:155 keeps "your solution in `checks/reference/`". practice-designer_mistakes.md:450-457
+(#217) records that the platform ships all of `checks/` into the container, where learner code imported the reference and
+passed; its rule puts the reference in lesson-root `solution/`. The role file and its own feedback file now disagree.
+Rule: When rewriting a role file, grep that role's feedback file for every path and command the text keeps, and take the
+newer rule.
+
+### 2026-12-24: A shortened role rule dropped the student's list of allowed files (#811, judge_design round 1, security)
+The old student.md:16-17 named what the student gets: `theory.md`, `task.md`, `starter/`. plans/811-readable-role-rules-design.md:181
+says only "what the learner gets" and forbids only `checks/`. Lessons also keep a reference answer in `solution/` (for
+example seven-twenty 01/02 `solution/harness.py`), which the new text never mentions, so the honest run may open it. The
+before/after table of section 2 does not list the change.
+Rule: When shortening an access rule, keep the allowlist or name every answer-bearing path (list the real lesson
+directories first), and give each dropped restriction its own row in the before/after table.
+
+### 2026-12-24: Role rules that consume something no other role produces (#811, judge_design round 1, architecture)
+In plans/811-readable-role-rules-design.md the student skips questions raised on purpose but the judge does not (:187, :236);
+the judge tests the module plan for "an example to follow by hand" that the architect never plans (:242, :97); section 5
+says author and practice designer "both report" plot and step signs, but the author text asks for no such report (:62-65).
+The walk of section 3 also missed "Tools and MCP" in lesson 01 (theory.md:131), a term never explained.
+Rule: For a set of role files, write a table "produced by / consumed by / exemptions" and quote the producing line for
+every consumed item; walk the strictest rule over every line of the sample, tables and the closing section included.
+
+### 2026-12-24: "A notice only scrolls the page" ignored the page scrollbar's own width (#797, judge_design round 1, security)
+plans/797-design.md section 2 says "a notification appears: no frames", because `main` keeps its height and the page scrolls.
+From 64rem the page has no scrollbar until the idle warning makes it overflow. With classic scrollbars (macOS with a mouse,
+Windows, Linux) the new scrollbar narrows the page and the terminal, the ResizeObserver sends a resize, the service counts it
+as activity, the warning clears, the scrollbar goes and the box changes again: the idle stop is postponed on every warning.
+No `scrollbar-gutter` exists in the app, and the design names no test with visible scrollbars.
+Rule: A claim that a box does not change when the page starts to scroll is checked in both axes with classic scrollbars, and
+its test runs with scrollbars that take width.
+
+### 2026-12-24: A blanket test edit named a spec that must not do it (#797, judge_design round 1, security)
+plans/797-design.md section 9 says `leak` needs "Терминал 1" selected first. leak.spec.ts opens practice with JavaScript off
+(`IS_PRACTICE_JAVASCRIPT_ENABLED = false`) and its afterEach fails on any practice server action (#205), so no tab can be
+pressed there. What that spec really needs, `checkRowTitles` without the quiz (e2e/course.ts:108), was not named.
+Rule: Before listing a spec under a shared edit, read its setup and its guards, and name the assertion that changes.
+
+### 2026-12-24: "Only the expected rows change" missed a locator the new page makes ambiguous (#797, judge_design round 2, security)
+Revision 2 says of leak.spec.ts "Only the expected rows change". The design also adds a second tab "Задание" in "Окружение", and
+that panel is in the server HTML. leak.spec.ts:431 finds the tab on the whole page (`page.getByRole("tab", { name: taskTabLabel })`),
+so `toHaveAttribute` meets two tabs and fails by Playwright's strict mode in every practice leak test, before any scan runs.
+Rule: When a design adds a second element with an existing role and name, grep every page-wide locator of that name in
+`e2e/` and list each one to scope, before writing that a spec changes in one place only.
+
+### 2026-12-24: Deleted a shared focus fallback whose last branch serves other pages (#797, judge_design round 1, architecture)
+plans/797-design.md section 7 says `notifications.tsx` "loses `shownPaneLanding` (347-356)" and replaces it with practice
+targets only ("Проверить", else the selected lesson tab). `Notifications` stands in the app layout, and theory and quiz mount
+`StepIdleWatch`, which sends the same warning and `IDLE_CLEARED_EVENT`. They have no pane, run button or lesson tab: their
+landing is that function's last line, `#main`. With it gone, focus drops to `body` there when the warning leaves with focus
+in it. No test in notifications.test.tsx covers the `#main` branch, so nothing would go red.
+Rule: Before deleting a function of a component the app layout mounts, list the pages that reach each of its branches and
+name the replacement and a test for every page the task does not touch.
+
 ### 2026-12-24: A retry moved into a Radix dialog kept the page's focus guard block (#781, judge_design round 1, architecture)
 plans/781-learner-screens-design.md section 3 (and plans/781-issue-rail.md "Theory dialog") puts `LessonTextError` with its
 `RetryButton` inside the theory dialog and says focus goes to the text container after a successful retry. No
@@ -10512,6 +10566,30 @@ E-nv3-check-end says "After the run end: wait for the page's own refresh respons
 response can be gone by then, `waitForResponse` never settles, and CI requires this test by name.
 Rule: For a one-shot network event, the procedure says where the wait is registered, and that is before the press that causes it.
 
+### 2026-12-24: "No resize when a notice appears" ignored the width a classic scrollbar takes (#797, judge_design round 1, operations)
+plans/797-design.md section 2 promised no resize frame when a notification shows, because `main` keeps its height and the page
+scrolls. A page that starts to scroll gets a scrollbar; where scrollbars take layout space (macOS with a mouse, Windows, Linux) every
+region gets narrower, the observer fires, and the frame counts as activity: the cancelled idle stop the rule was written against.
+Hiding the bottom panel below 64rem does the same in reverse. Playwright's headless Chromium starts with `--hide-scrollbars`, so the
+planned E-stable test stays green.
+Rule: For a "this box never changes" promise, check width as well as height, treat page scroll appearing or going as a width change, and
+test it with scrollbars that take space.
+
+### 2026-12-24: Tester steps named a stage and a time at which the stack cannot run them (#797, judge_design round 1, operations)
+Plan 9 took the pictures in step 5, after `isolated-stack.sh` (step 3) had already torn the stack down, and sent the failed-state
+picture to the service-down stage, which runs `e2e/service-down.spec.ts` by name only. The e2e mutants, the only proof of the main
+invariant, had no command: "the orchestrator decides when".
+Rule: Walk a tester procedure against the script it calls: what is alive at each step, which spec files each stage runs, and one
+command per mutant.
+
+### 2026-12-24: A CSS mutant put `flex: 1` on an element whose parent is a grid, so it survives (#797, judge_design round 2, operations)
+The "fixed `main` height" mutant in plans/797-design.md section 9 sets the app shell to 100dvh and `main` to `height: auto; flex: 1; min-height: 0`,
+and expects `notice`. `main` is not a child of the shell: StepFrame's wrapper between them is a grid with `items-start` (step-frame.tsx:52),
+so `flex` does nothing, `main` gets its content height and the notice sends no frame. A static copy of the page in Chromium reported no
+`notice` violation. A failed test in the `terminal` project also skips `terminal-webkit` and `terminal-firefox` in the one full run.
+Rule: For a mutant that restores another layout, list every element between the changed ones and the declarations each needs, and check
+that the parent's display makes each property apply.
+
 ### 2026-12-24: A back-dated insert, a rollback the deploy tool refuses, and an e2e list shorter than the research's (#782, judge_design round 1, operations)
 plans/782-design.md 1.1 inserts a finished quiz attempt with `started_at` = its first check. The history numbers records
 by `started_at` order (lib/progress/attempt-history.ts:89, "a number never changes once it is shown"), and practice is
@@ -10533,3 +10611,10 @@ says the same). QO1 and QO2 work there only because the nothing-to-run reason is
 Built as written, the e2e job is red on every run.
 Rule: Before copying a no-JavaScript harness to a new state, derive each asserted attribute from the server render's initial
 state; an assertion on an enabled control needs a running environment.
+
+### 2026-12-24: Shortened role text lost a boundary, and two checks went to a role that cannot run them (#811, judge_design round 1, operations)
+The new student.md dropped the list `theory.md`, `task.md`, `starter/` and forbids only `checks/`, while four lessons keep the
+answer in `solution/` (the sample 02-agentic-loop among them). judge-pedagogy.md fails a report without `Read twice` but its
+attribution list has no student, so nobody is named to re-run. Checks 8 and 9 need fresh readers, and tester.md has no Agent tool.
+Rule: When shortening a role file, list each boundary the old text set and test it against the real folders; name an owner for
+every new FAIL, and match each check to the tools of the role that runs it.
