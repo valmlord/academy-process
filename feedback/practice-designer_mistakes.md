@@ -802,6 +802,15 @@ Rule: In a cue sweep, every option the diff touches is checked against the full 
 construction, closing phrase); "pre-existing" is accepted only for options the diff leaves untouched, and is named in
 the hand-off as out of scope, not as kept.
 
+### 2026-12-24: Softening a form cue turned a code-checkable field into a date in free text (#774, judge_content round 1, assessment)
+06/01 `ccd-invitation-code-checks` key a was "Поле `date` в приглашении равно дате из карточки праздника". After the
+cheater run flagged the backticks, it became "Дата в приглашении совпадает с датой в карточке праздника". The assistant
+writes the invitation as text, and the same fix round added to theory.md that in free text dates are written in any form
+("15.09", "пятнадцатого", "через два дня") and need judgment. The theory now argues against the key, the explanation
+("судить тут не о чем") contradicts it, and 06/03 `ccd-phi-eval` marks date patterns in free text as wrong.
+Rule: When a reword removes a form cue, keep the fact that makes the option right (here: a separate field), and re-run the
+option against the final theory.md, including sentences added in the same fix round.
+
 ### 2026-12-24: A harder distractor became a second right answer once the stem's totals are used (#775, judge_content round 1, assessment)
 seven-twenty 03/02 `ccd-prompt-same-score`: the stem gives 8 of 10 before and 8 of 10 after and asks how to find out whether
 the edit broke anything (key d, compare which cases failed). To make the item harder, the weak option c was replaced with
