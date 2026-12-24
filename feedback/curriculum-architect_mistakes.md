@@ -1691,6 +1691,48 @@ Rule: In the stem sweep, put the official term in the stem only when it names th
 the explanation. Compare each option's phrases with the stem word for word. For each distractor, name the main-text sentence
 that makes it wrong, not only the one that makes the key right.
 
+### 2026-12-24: Demonstrations that do not show their conclusion, and closing questions the next section skips (#773, judge_design round 1, pedagogy)
+plans/773-module-readable.md 02 S1 shows a narrow deny beating a wider allow and concludes "a more specific allow does not
+cut a hole in a deny"; the example fits "the more specific rule wins", the misconception quiz 02-2 punishes. 01's opening log
+has the model call `read_letter`, then S2 says the program glued the letter into the user message. 02 S4 proves the repaired
+hook with a forbidden command only, which a still-broken hook with `onFailure: "block"` blocks too. 04 S3 ends with "what after
+the next change?", S4 answers over-blocking, and S4 has no closing question. "Developer key", "Bash sandboxing" and "classifier"
+are used in quizzes but not introduced in the sections named. O3 lost credentials other than Claude API keys.
+Rule: For each section, write what a reader would conclude from the example alone and check that it is the stated conclusion
+and not the quiz's misconception. Put each closing question beside the first sentence of the next section. Grep every term
+in quiz stems, keys and options against the section that teaches it.
+
+### 2026-12-24: A story its own section's fact makes impossible, and conditions dropped around keys and hooks (#773, judge_design round 1, accuracy)
+plans/773-module-readable.md 03 S5 has a leaked key work all night and then be found "in a public repository", while the same
+section says a key in a public GitHub repository is deactivated automatically. 03 S2 says an organization-wide service account
+key "opens every project" (the docs: the workspaces where the service account's role allows API use), and quiz 03-3 marks that
+key wrong with no stem condition that rules it out, although it does restore the report. 02 S4 says "the command proceeds" when
+the hook fails, but the deny rule from S1 is still in place and stops a plain `terraform destroy`. 02 Справка gives the
+Claude Code version for `onFailure` right after the Agent SDK line, and the SDK has its own minimum versions.
+Rule: Run each story through every fact of its own section and through every setting left on by earlier sections. For a
+distractor that is "too wide" or "less good" but works, put the requirement that excludes it in the stem. Copy "where the role
+allows" and per-product versions together with the fact.
+
+### 2026-12-24: Quiz table with keys readable off the options, and a map row no item backs (#773, judge_design round 1, assessment)
+plans/773-module-readable.md quiz 03 can be passed without the theory: 03-5's key is the only complete five-step plan, 03-2's
+key is the only option that is not an admin key, 03-4's key d says "на этом workspace" and so points at key b, and 03-1's key
+alone has a remedy in two parts. 02-6 d refutes itself ("и оставить остальные пути к базе"), and 01-6 a is excluded by its
+own stem ("чужих текстов не читает"). 01-5 and 01-6 lean on "breaks the function", but the stem never says the function must
+stay. The map lists "layers" under 04-2 and 04-10, and neither item asks about combining measures, which is what O1 promises.
+Rule: Read each option set without its stem and ask which one a stranger picks (the only complete, the only different, the
+one another option refers to). Give a sequence item four plans of equal length. Put a requirement that excludes a distractor
+in the stem, never its flaw in the option. For each map row, quote the words of the item that test it.
+
+### 2026-12-24: Stem conditions that spell out the key, a superset key, and a drill item that clears a mock item's distractors (#773, judge_design round 2, assessment)
+plans/773-module-readable.md revision 2 fixed the option shapes of quiz 03, but the stems of 03-2 ("не должен открывать другие
+workspace") and 03-3 ("нужен один workspace, другие ключ открывать не должен") now repeat the words of the key, so matching
+stem to option is enough. 04-10 offers "attacks", "twins", "nothing" and the key "attacks and twins", so the most complete
+option wins without the theory. 04-1 uses the three wrong ideas of mock A `ccd-mock1-misleading-tool-label` (system prompt
+with a warning, `user` text, classifier on the user's messages), and its explanation clears them for the mock.
+Rule: Write an excluding condition as a fact of the situation (six workspaces, one is used), never in the words of an option.
+A key must not be the sum of two distractors. Before fixing a distractor set, put it beside every mock item of the domain and
+share at most one wrong idea with it.
+
 ### 2026-12-17: Forced content lines added for two new distractors, not for the other two that need one (#217 modules 02-03, judge_design round 4, pedagogy)
 Round 4 added forced content lines for the new 2.3 Q5 d3 (auto memory) and 3.1 Q1 d1 (`tool_uses` trigger), but not
 for two other changed items whose deciding fact no lesson teaches. 3.4 Q4: the stem was cut to name no window, and the
