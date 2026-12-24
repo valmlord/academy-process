@@ -395,3 +395,21 @@ defaults". So `top_k` takes no value at all, `top_p` takes 0.99 (the page notes 
 together are a 400. "Only the defaults" is false for two of the three parameters and for the combination.
 Rule: When a sentence summarises a table cell by cell, write each cell's value (or drop the clause); never fold
 several cells into one category word ("default", "supported") the source does not use for every cell.
+
+### 2026-12-24: 08/02 uses `published.log` as evidence for each run but never says it is cleared between runs (#772, judge_content round 1, pedagogy)
+
+02-permissions-modes/theory.md:79 says the allowed run added a line to `published.log`. The next run (:106) is refused and
+the text says "журнала нет", and :151 proves the bypass by "в `published.log` есть строка". The script only appends, and no
+sentence says the file was removed, so the reader sees a file vanish without a cause, and the line at :151 could be the
+old one. A learner who repeats the commands still has the log after the refused run.
+Rule: When several runs share a folder and a file is the evidence, say in the text how the folder is reset before the next
+run, then walk the runs in order and check that each "file is there" or "file is not there" follows from what was said.
+
+### 2026-12-24: "Хранится только разговор" says less than a resumed session restores (#772, judge_content round 1, accuracy)
+
+03-sessions-headless-ci/theory.md:195 gives "Хранится только разговор" as the reason to pass flags again. The cited sessions
+page ("What a resumed session restores") says a resumed session restores "the conversation along with the state saved in it",
+and lists the model for `--resume` and `--continue`. The advice is right (the page lists `--tools`, `--allowedTools`,
+`--settings` and others under "Flags to pass again when you resume"), the reason given for it is not.
+Rule: A "только" added to explain a rule is a claim of its own. Check it against the whole section it comes from, or give the
+rule without the reason.
