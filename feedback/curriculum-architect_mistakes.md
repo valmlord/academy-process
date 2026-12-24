@@ -1988,3 +1988,67 @@ Section 3 plays the client with `json.tool`, which accepts that JSON line (exit 
 In 01/3 and 04/2 the key was the longest option and the only one repeating the stem's nouns.
 Rule: Run each distractor through the section's own demo. If the demo accepts it, dictate the sentence that refutes it.
 Measure word overlap with the stem next to length: a key that is both longest and the only match is reworded.
+
+### 2026-12-24: Exam facts packed into the last sections of a readable lesson, with no example (#772, judge_design round 1, pedagogy)
+The approved samples explain about one new thing per section and show its result. The #772 design does that in the first
+sections of each lesson, then lists: 08/02 section 6 has six modes in 200 words, three of them one line each with nothing shown,
+and carries 4 of 8 questions; 08/03 section 5 joins a turn limit and streaming; 08/04 section 4 has a hook, two exit codes, four
+events and a limit in 230 words. Quiz keys rest on facts given only in half a sentence (merged `allow` lists in 08/01, before
+lesson 02 explains `allow`; `Edit(folder/**)` in 08/02) or only in "Справка" (the mode name Manual). The main ideas of 08/03 and
+08/04 do not cover their own last sections.
+Rule: For each section, count the new terms and facts and write next to each keyed fact the example that shows it. More than
+two or three new things, or a keyed fact with no example, means split the section, move the fact to the lesson whose idea it
+serves, or put it in "Справка" and stop grading it. Then read the main idea against every section heading: a section it does
+not cover is a second idea.
+
+### 2026-12-24: Quiz stems gave away the answer, and three items copied a neighbour (#772 module 08, judge_design round 1, assessment)
+plans/772-module-claude-code.md section 5. L03 Q3 states exit code 1, `is_error: true`, no `result` and an empty
+`permission_denials`, so its stem rules out all three distractors and the key needs no theory. In L01 Q4 only the key
+names a path from the stem's `recipes/**`; in L02 Q4 only the key does not start with the stem's `rm `. L04 Q1 offers the
+note in capitals after saying the note is forgotten; L03 Q8 offers "only the talk" after "code included". Section 5 claims
+no plot comes from the theory or the mocks, but L01 Q3 rebuilds ccd-mock1-subdir-claudemd (start in the root, only README
+read, note ignored, same key, two of its distractors), L02 Q2 is the `git *` / `git status` example of 02 section 4 with
+`docker`, and L02 Q4 is the `Bash(rm *)` / `/bin/rm` pair of 07/02 `ccd-bash-rule-text`.
+Rule: Read each stem with its options and no theory: strike every option the stem's facts or a word match decide; at
+least two distractors must survive. Then put each item beside the theory example, the mock item and the other modules'
+quiz item with the same key fact; changing only the nouns is a copy.
+
+### 2026-12-24: Short glosses dropped the exception the docs state, and a run flag that decides the result was left out (#772 module 08, judge_design round 1, accuracy)
+plans/772-module-claude-code.md. 08/02 section 6 says `bypassPermissions` "asks nothing", but ask rules and critical `rm`
+still prompt. 08/02 section 5 offers a hook as a ban for "any wording", while the docs give only the sandbox as independent of
+the command text. 08/01 "Справка" says the "личный файл" does not count against `AGENTS.md`; `CLAUDE.local.md` does count, only
+`~/.claude/CLAUDE.md` does not. Every model run of 08/04 used `--permission-mode acceptEdits`, which the design neither shows
+nor lists as hidden, so its commands as printed would be refused by the rule 08/02 has just taught. 08/01 shows
+`/context` where the run was `/context all`.
+Rule: Beside each absolute in a gloss ("nothing", "any", "only", "does not count") write the vendor sentence with its exceptions.
+For each shown command, diff it against the dry-run README and list every flag that is hidden; a flag that changes the
+result is shown, never hidden.
+
+### 2026-12-24: The story said something its own files and runs contradict (#772 module 08, judge_design round 2, pedagogy)
+plans/772-module-claude-code.md section 3. 08/02 section 5 shows `deny-one-form.json` and lists "New: none", but the publication
+passes only because that file also has `allow: ["Bash"]`, a form without brackets that no section explains. 08/02 sections 2
+and 6 teach "no rule means ask, and `-p` refuses", yet 08/03 section 5 lets Claude open night.log in `-p` with no rule: that
+reading needs no permission is said nowhere. 08/04 section 2 opens with "Claude не знал", while the quoted run warns about
+exactly this edit. 08/04 section 4 never says how the call reaches the hook script or shows `old-file.json`. 08/04 section 6
+has two hundred migrations while the next number is still 0002.
+Rule: For each section, ask "why did this run end like this?" and answer using only what the reader has been told so far; every
+key of a shown file and every input file needs a gloss. Then read the whole raw answer, not only the quoted part, and check
+numbers and names of the story from the first section to the last.
+
+### 2026-12-24: A judge's wording copied against the design's own ban list, and a try-it step without the file it needs (#772 module 08, judge_design round 2, accuracy)
+plans/772-module-claude-code.md. 08/02 section 2 dictates "В обычном терминале он спросил бы вас" (wording from round-1 finding B2).
+Since 2.1.283 a terminal session starts in `auto` by default, where a second model decides and nobody is asked; section 4 of the
+same design bans "a terminal always asks", and the lesson's "Справка" says the opposite. The optional try of 08/04 tells the learner to
+save only the hook script and `old-file.json`, but `protect_migrations.py` blocks only if `path.exists()`: without
+`migrations/0001_customers.sql` it is silent and exits 0, not 2 as section 4 shows.
+Rule: Check every dictated sentence, a judge's wording included, against the design's own "must not say" table and "Справка". For
+every step the learner repeats, list the files the program reads or tests for and start from an empty folder.
+
+### 2026-12-24: A distractor's "why wrong" contradicted the lesson's own theory, and one pair item had no live distractor (#772 module 08, judge_design round 2, assessment)
+plans/772-module-claude-code.md section 5. L04 Q3 (advice needed when working on `emails/`, not in other talks) rejects the skill `/tone` because
+"somebody must call it each time", but 08/04 section 3 teaches that Claude itself also calls a skill by its `description`, and mock A
+`ccd-mock1-skill-user-invocable` keys a skill for this very need. So the skill is a second defensible answer. L02 Q8 pairs "approve each edit himself"
+with `dontAsk` and "a laptop with production keys" with `bypassPermissions`: the names alone strike both wrong options, although section 5 claims
+at least two survive in every row.
+Rule: For each distractor, look up its "why wrong" in the planned theory and in the mock items on the same mechanism; if either says the option can do
+the job, change the stem or the option. For a "choose two" item, check that both wrong pairs stay tempting when read by the mode or flag name alone.

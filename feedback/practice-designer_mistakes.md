@@ -829,3 +829,22 @@ fail, they are the two failures after the edit and nothing broke; if k of them n
 says the opposite ("покажут починку, а сломаться мог любой из восьми остальных").
 Rule: After strengthening a distractor, carry it out with every number the stem gives and write down what each possible
 result tells. If the results separate "yes" from "no" on the question asked, it is a second key: replace it.
+
+### 2026-12-24: Two stems left out the fact that separates the key from a near-miss (#772, judge_content round 1, assessment)
+seven-twenty 08/02 Q1 `ccd-ban-that-holds` was reworded after the student run to "Что без участия человека не даст Claude
+поменять эти файлы через `Edit`?". Read literally, option c (`ask`) fits too: with nobody to answer, an `ask` call is
+refused in `claude -p` (the theory shows exactly that) and waits in a terminal. The explanation rejects c because a person
+may agree, which the stem has just ruled out. 08/04 Q6 `ccd-hook-tried-by-hand` says "Правила в настройках разрешают
+`git push`" while Claude calls `git push --force`. 08/02 teaches that a rule compares the text of the call, and
+`Bash(git push)` does not match `git push --force`, so "Claude Code спросит" is defensible until the rule is written out.
+Rule: After every stem reword, assume each distractor is true and look for a reading of the stem that allows it; the
+reason the explanation gives against it must be possible inside the stem. A permission rule in a stem is written in full
+(`Bash(git push *)`), never as the bare command, because its exact text decides the outcome.
+
+### 2026-12-24: An explanation says only notes add up, while the module teaches that settings lists add up too (#772, judge_content round 1, accuracy)
+seven-twenty 08/01 quiz.yaml:131 (`ccd-flag-against-files`) says "А складываются только записки". The settings page has the
+section "Lists merge instead of overriding" (`permissions.allow` from several files is combined), 08/01 theory.md:217 says the
+same, and 08/02 theory.md:132 and its questions `ccd-let-one-command-pass` and `ccd-ask-meets-allow` depend on it. The clause
+after the colon limits the case to `language`, but the "только" before it is false.
+Rule: Before writing "только X" in an explanation, search the module for the same property of anything else, Справка and the
+next lesson included. If one exists, name the case in the stem instead of the absolute.
