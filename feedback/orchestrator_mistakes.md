@@ -3531,3 +3531,12 @@ failed on evidence alone and cost a full second round of three judges.
 Rule: the judges get the tester's own report file, written by the tester with every required section. The orchestrator
 adds a pointer to it, never a summary in its place. Before the round, compare the file with the sections ADR-0006 item 5
 names when the diff touches a page under design/pages/.
+
+### 2026-12-24: The deletion list named code, not the comments that lean on it (#793, judge_code round 1, architecture)
+The design listed every component and export to delete, with a grep per name, and the coder ran it. Two surviving comments
+still gave a reason or an "only" that was true only of the deleted or replaced code, and the round was lost on them. The
+sweep I asked for afterwards also found citations of the old acceptance numbers in several more files, because the page's
+acceptance notes had been rewritten before the page was built.
+Rule: when a design deletes components or implements rewritten acceptance notes, the first coder brief asks for a comment
+sweep over the files that import or mention the deleted names and over every AC or Copy citation of that page, before the
+first judge round.
