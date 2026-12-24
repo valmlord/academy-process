@@ -1643,3 +1643,38 @@ lesson does either. 2.4 Q2 d2 ("Retry at the start of the next clock minute") is
 Rule: For every changed option, write down the sentence that decides it, then find that fact in the content bullets of
 the item's lesson or an earlier one. If it is only in the explanation, add a forced content line, for every item, not
 only for the ones a judge named.
+
+### 2026-12-24: Rules without a worked case, the two-call round before the one-call round, a demo signal that broken loops also print (#765, judge_design round 1, pedagogy)
+Lesson 01 section 6 packs a table, six rules and a worked case into 150 words; rule 6 ("minute 115") has no example, and
+the catch-up case needs 1:20 per item while rule 2 still allows 1:43. Lesson 02 section 3 walks round 2 (two results)
+before the reader has seen one `tool_result`, which first appears as data in section 4. Section 6 (failed tool) answers a
+question section 5 does not raise and only asserts what an empty string does. The task.md plan says "run the demo after
+each step", but `FakeClient` ignores what it is sent: after step 2 the demo prints `model calls: 4` and `end_turn` with no
+gate, no cap, and even with no history appended.
+Rule: For every row of a section chain, write the last sentence of the previous section and check that it raises this
+row's question; for every rule, name its worked case or cut the rule; show the one-item case as data before the many-item
+case. For every self-check a task gives, run it against the solution with that step missing: the output must differ.
+
+### 2026-12-24: One reason written for two different mistakes, true for only one of them (#765, judge_design round 1, accuracy)
+Section 6 dictates for task.md: an empty string instead of the result, and a caught exception without `is_error: true`,
+"В обоих случаях модель не узнает, что произошло". With the flag missing the model still reads the error text in
+`content` (requirement 4 sends `str(exc)`); what it lacks is the mark that the call failed. The sentence is true for the
+empty string only.
+Rule: When one sentence explains several mistakes, check it against each mistake separately, using the data the model
+would actually receive in that case.
+
+### 2026-12-24: The scripted model's behaviour was attributed to the real API, in a case the API rejects (#765, judge_design round 2, accuracy)
+Lesson 02 section 4 says that without either `append` the model does not see that the recipe was read, and that a real
+model "скорее всего попросит рецепт снова". That holds only when both `append` lines are gone. With one gone, `tool_use` and
+`tool_result` are no longer a pair, and the real API answers with a 400 error instead of a model response. The dry run
+could not show this: `kitchen.py` counts roles and does not check pairs.
+Rule: For every "a real model would ..." next to a scripted stand-in, write out the exact `messages` of each case and check
+them against the API's formatting requirements first. A dry run on the stand-in is no evidence about the real API.
+
+### 2026-12-24: A log line added to rule out distractors also stated the key (#765, judge_design round 2, assessment)
+Lesson 02 Q2 gained "The log: one request to the model, no run of `save_note`" and its key is "The program never ran the
+function": the stem says the answer, so no knowledge of who runs a tool is needed. Lesson 01 Q1 has the same shape: the stem
+says the finished text was saved under the category name and the other kettles got it, the key repeats that detail, and none
+of the three distractor details is in the stem, so the key is found by matching words.
+Rule: After adding evidence to a stem, read the key against the stem alone. The evidence may rule out a distractor through one
+inference, but it must not name the key's fact. In a "which detail explains it" item all options are details of the stem.
