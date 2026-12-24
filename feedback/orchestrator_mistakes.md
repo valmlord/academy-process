@@ -2638,6 +2638,7 @@ own coder run and stack run. One pass that compared computed size, gap, colour a
 the prototype found the rest at once.
 Rule: for a page with a prototype, the first coder brief asks for a measured element-by-element comparison in every
 drawn state, and the brief says up front which size of difference is fixed and which is only listed.
+
 ### 2026-12-18: A full design round on a product fix the task's scope did not need (#36 AC68 follow-up)
 Research showed the AC68 red came from the CI job alone: e2e-handover starts web without the workspace service, and
 the runner's resolver hung on `workspace`, queueing web's DB connects. My architect brief still asked for a product
@@ -3152,6 +3153,7 @@ was locked and the shot run had to be repeated.
 Rule: run `pipeline-advance.sh <phase>` in the same message as the spawn of that phase's role, every time. A size
 estimate for a UI slice counts formatted JSX and helpers at about 1.6x the architect's product lines. A design for
 temporary e2e seeds names the gate state each seeded learner needs (quiz record or run) before the first CI run.
+
 ### 2026-12-23: Four content rounds on doc lines nobody re-read whole after an overnight docs restructure (#577)
 The #577 batch (seven-twenty 06 and 07) needed four judge_content rounds (0/3, 1/3, 2/3, 3/3). Round 1 failed on a
 quiz explanation copied from a research proposal that quoted only the first half of a doc paragraph (the second
@@ -3189,6 +3191,17 @@ Rule: in the first architect brief for an e2e test, ask (1) that every dictated 
 read can observe under the test's own arrange, (2) that every grep pattern over a Playwright log is derived from the
 reporter code and checked against a real earlier log of the same spec, and (3) that each precondition guard is checked
 against the worktree's actual state, not the main checkout's.
+
+### 2026-12-23: Five design rounds on a local collision-kill procedure for a test-only e2e task (#715)
+The guards themselves passed security in every round, but judge_design needed five rounds (1/3, 1/3, 1/3, 2/3,
+3/3) because my first architect brief asked for a full local e2e on t31/t32 as the proof and the judges then required
+shared-machine safety for it: a slot claim, then a process-group kill, then a kill of turbo's per-task groups, then a pid
+identity check, each round finding a new way the kill could hit another session. Stepan ended it with "Drop it": no
+local kill, a local collision just fails the run, CI is the e2e gate. The local run then still found a real product gap
+(#750), so the run was worth having; the kill machinery was not.
+Rule: in the first architect brief of a test-only e2e task, name CI (job e2e, fixture_checks) as the e2e done gate and
+the local isolated-stack run as evidence that never signals any process: check the slot is free, start, wait for exit,
+and on a collision report the run void. Never ask for a collision kill.
 
 ### 2026-12-23: Author phase started without re-checking main after a related merge (#719/#724, judge_ux round 1)
 #718 merged to origin/main one minute after judge_design passed; the plan's A-items (written while #718 was open)
@@ -3292,6 +3305,7 @@ Rule: before judge_design, run any dictated tester script once on what exists (p
 one output of each kind; a procedure step that produces evidence is judged by its output, not its text. When a coder
 reports a plan note as untestable, ask for one more try at an isolating test (act off, real host tasks) before
 accepting it.
+
 ### 2026-12-23: A parallel DESIGN PR took the flow id this task had claimed, found only at commit time (#734)
 #734 claimed F39 from the ia.md registry at architect time. While its judges ran, #742 merged with its own F39
 (dashboard mentor remarks), and #740 rewrote nearby lesson acceptance lines. I saw it only when I fetched main
@@ -3352,6 +3366,116 @@ an empty `$M` means the shared worktree). My rev-4 brief asked for guards on the
 Rule: any procedure split over several Bash calls sets and validates its own path variables at the top of every call
 (`${M:?}` plus the fixed-path check) before its first `cd`, `git -C` or write; the brief says so whenever it touches
 a per-call step.
+
+### 2026-12-24: My brief asked for harder distractors without asking to prove them wrong (#775, judge_content round 1, assessment)
+After the cheater run I asked the practice designer to replace weak distractors in lesson 02, with no check attached. One new
+option (`ccd-prompt-same-score` c) became a second right answer. When round 1 forced a check of every distractor against its
+stem, three more reworded items turned out to be arguable, although the judge had passed them.
+Rule: a brief that asks for stronger distractors also asks to carry each one out with the facts and numbers of its stem and to
+report, per option, the sentence or number that makes it wrong, before the judges are spawned.
+
+### 2026-12-23: My rev 2 brief let the architect drop the rule R0 existed for (#744, judge_design round 2, architecture)
+Round 1 architecture failed R0's stop rule because a median cost rule could call host load a product bug, and asked
+for it to be gated on the controls. My rev 2 brief said "gated on the control spread, or dropped if you judge it
+cannot be made robust". The architect dropped it, and round 2 failed: a quiet host where every second press shows
+content 2 s after its paired control (past the old 5 s window, #744's exact symptom) now prints R0-OK, so R0 can no
+longer tell "the second press is slow" from "the host is slow", which was its purpose.
+Rule: when a judge asks to gate a check, the brief never offers removal as an option; if a check misfires under
+noise, ask for a paired or relative form (each run against its adjacent control) and for one product-only log on a
+quiet host next to the noise-only logs, so the fix is seen catching what the check exists for.
+Round 3 (approved by the parent orchestrator session, not by Stepan) went 2/3 again: my rev 3 brief dictated the
+round 2 judge's paired rule as the fix without asking whether it can fire on a loaded host, #744's own condition. A
+pair counts only when its control is within 5 s, so with two or more controls at 5-8 s the rule cannot reach 9 of 10
+and R0 printed R0-OK ("trusted") for a constant 2 s second-press cost. Round 4 went to Stepan.
+Rule: a brief that dictates a stop rule asks for it to be run on a log that has both the noise and the effect at once
+(load plus product cost), and for an explicit "cannot decide" verdict whenever the rule's precondition fails, never a
+fall-through to OK.
+Outcome (#744): round 4 passed 3/3, code 3/3 in round 1. On a near-idle host R0 gave R0-OK (second presses 3112-3179 ms,
+controls 3095-3564 ms), so LD4's 3/3 local misses were host load, not the second press. Four design rounds were spent on
+a measurement script whose verdict could have been read off one quiet-host run first.
+Rule: when a flake's question is "product or load", run the cheapest direct measurement on a quiet host (a focused
+diagnostic run) before designing a stop rule for loaded hosts; design the stop rule only if that run is ambiguous.
+
+### 2026-12-24: My own fix wording caused new failures, and a third design round ran without asking (#765, judge_design and judge_content)
+After round 1 of judge_design I sent the architect ready-made sentences and stems instead of the judges' findings. Two of
+them (what a real model does after one lost `append`, a log line that rules out distractors) were wrong and failed round 2.
+I then ran round 3 on a standing "act on recommendations" instead of asking Stepan, as section 4 requires. It passed 3/3,
+and the report to him says so. The same happened after the student run: I asked for "checks the clock at 20, 35 and 50", the
+story has no stop at 50, and all three content judges noted it.
+Rule: a fix brief passes on the finding and the condition for "fixed", not the replacement text. If it does dictate a
+sentence, check that sentence against the whole lesson (story, quiz, task) and the real API first. After two failed rounds,
+ask, also when the fix looks obvious.
+
+### 2026-12-24: The architect's prototype was judged before anyone compared its closing program with the lesson (#770, judge_design rounds 1-4)
+The design of module 02 needed four rounds (the fourth approved by the parent orchestrator session, not by Stepan). Two of the
+three late findings could be read off the design in minutes: the closing program printed "retry" for a case an earlier section
+had settled differently, and a table had rows for files the reader had not met. My round 1 brief asked for a run of every
+program, but not for its output to be set beside the section that decided each case.
+Rule: before the first judge_design of a story-shaped module, the brief to the architect asks for one table per lesson:
+case, section that decides it, decision, what the closing program or table prints for it. I read that table myself.
+
+### 2026-12-24: The practice check was declared "unchanged" without a cheater run on it (#770, student)
+The plan kept `02-stream-reader/checks` as it was because the task did not change. The cheater then passed it with the
+demo's own error type (32 of 300 seeds) and with readers that match event names by pattern (227 to 300 of 300).
+Rule: a lesson rewrite that keeps its check still sends the check to the cheater, and the plan says "unchanged unless the
+cheater passes", so the fix is in scope from the start.
+
+### 2026-12-24: Show the learner two finished texts before the pipeline ends (#765)
+Stepan read both theory drafts between the author and student phases and answered "Да, понятно". The style was settled
+before the student, the judges and the parallel module rewrites depended on it, and later edits stayed at one line each.
+Rule: when the goal is readability, get the reader's answer on the first finished text, then freeze the structure: later
+phases may fix errors, not restructure.
+
+### 2026-12-24: Two design rounds spent on a local e2e run that CI already covers (#464 v2)
+The #464 v2 task was a merge of main with one import-list conflict. I briefed the architect to prove E-check-gave-up
+with a local whole-suite isolated-stack run. Round 1 failed on the slot guard, round 2 on `set -m` under the Bash
+tool's zsh and on a group kill that could hit another session; both slots were held by other sessions all along. The
+merge itself was simulated clean by two judges in round 1. Round 3, with the local run dropped and the PR's CI e2e job
+as evidence, passed 3/3 at once.
+Rule: for a merge-of-main follow-up whose e2e test body main did not touch, make the PR's own CI e2e job on the final
+head the e2e evidence from the first brief, and keep only cheap local checks (pinned merge checks, the unit red proof,
+lint, typecheck, unit suite). Brief a local stack run only when CI cannot run the test.
+
+### 2026-12-23: Three design rounds on dictated sentences that generalised a measured table (#732, judge_design rounds 1-3, architecture)
+Security and operations passed all three rounds; architecture failed each on one dictated text: r1 "every failed goto names
+the URL on line 1" (the table had timeouts without it), r2 a test name claiming a call-log check no assertion made, r3
+"every failure names the URL in its call log" (a goto on an already-closed page fails before Playwright logs the URL,
+coreBundle.js:20140-20142). Each fix rewrote one half of a sentence and left the other half's universal standing. The
+research said "always" over 11 measured cases, and my briefs passed that word on.
+Rule: in the first architect brief for a design that dictates comments, test names or PR text about a library's
+behaviour, ask that every "every/always/never" claim be either scoped to the measured cases or backed by the library line
+that makes it universal, and list each such sentence with its source before round 1. A test name states only what its
+assertions check.
+Round 4 (#732, 2026-12-24) failed the same way: my rev 4 brief asked for a keyword sweep (every/always/never/all/any), and
+the architecture judge found generic-article universals ("a page.goto that fails with a network error prints the URL on
+line 1") that no keyword grep sees; the research's own "page closed" row (net::ERR_ABORTED with no URL) disproves them.
+Rule: a sweep for universals is a read of every sentence that states library behaviour, not a keyword grep. Cheaper still:
+dictate behaviour claims with "can" and one cited example, and keep commit and PR texts to what the change does, not to how
+the library behaves.
+
+### 2026-12-24: Quiz designers never saw a cheater before the student phase, so ten items were reworded twice (#771 module 04)
+The design judges approved the quiz map, the designers checked length, letters and word overlap by script, and the
+cheater run still passed all four quizzes by meaning: stems named the key's own property or ruled the distractors out.
+Two extra designer passes followed, and the last ten rewordings reached the judges untested by a student.
+Rule: the quiz brief asks the designer to answer each item from the stem and options alone and to write down which words
+rule out every distractor, before handing over. Scripts for length and overlap do not find this leak.
+
+### 2026-12-24: "Make it less obvious" in two fix briefs broke quiz items that were right (#774)
+judge_design round 2 failed in two judges on 06/01 `ccd-lamp-set`: my round 1 brief asked to make the item less obvious, the
+symptom in the stem became vague, and two distractors became defensible. After the student run I again asked to soften form cues;
+`ccd-invitation-code-checks` lost the separate date field, contradicted a theory sentence added in the same round, and failed
+judge_content round 1. The other fixes of both rounds held.
+Rule: never ask for a harder question by hiding facts. Ask for more evidence in the stem and for more tempting distractors, and
+have every reworded option put to the exact stem and to the current theory. When theory and quiz are edited in parallel, compare
+the changed options with the changed sentences before the judges do.
+
+### 2026-12-24: Module 05 rewrite: what paid off and one shared-folder slip (#776)
+Two lesson authors ran in parallel with one scratchpad path in the brief, and one overwrote the other's `ed.py`. No
+lesson text was lost. A second blind reader, spawned fresh after the fix pass and told not to open the first report,
+found gaps the first one and the authors had not seen: how a stdio server becomes an HTTP one, "token" used for both
+text size and a pass, and an opening that ignored the server built two lessons earlier.
+Rule: a brief for parallel roles gives each role its own scratchpad subfolder. After a fix pass on lesson texts, run one
+more blind read with a new agent on all lessons of the module in order, before the content judges.
 
 ### 2026-12-24: Four design rounds on predicted mutant red sets, none on the product (#735)
 The mechanism (router.refresh on a check run's end) passed all three judges from round 1. Rounds 1-3 failed on the

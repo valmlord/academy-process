@@ -3,6 +3,50 @@
 Methodology lessons for designing. Seeded with design-discipline lessons; append new
 project-specific ones as they are found.
 
+### 2026-12-23: R and K take a saved pid number as "our run" with no identity check (#715, judge_design round 3, security)
+plans/715-design.md rev 3 6.5 stores only the launch pid in `<LOG>.pgid`. R treats the run as alive and ours when
+`ps -o pgid= -p $PG` equals PG, and K's only guard is the same test. F18 hands R and K to the orchestrator "later" after a
+killed wrapper, and "VERDICT collision -> K at once" is not excluded when `exit=` is already in the log. Once the run is
+gone and macOS reuses that pid for another session's group leader (a turbo task, a shell), R walks the foreign tree as
+OURS and K SIGSTOPs and SIGKILLs every group of it. A pid number is not an identity after its process exits.
+Rule: A saved pid used to signal is paired with an identity recorded at launch (start time `ps -o lstart=`), every block
+that signals re-checks it first, and no kill step runs once the run's end (`exit=`, group gone) has been observed.
+
+### 2026-12-23: A fixed-string grep for a line the formatter breaks, and an argument check that covers one file of four (#715, judge_design round 2, architecture)
+plans/715-design.md rev 2 6.4 checks the A1 fix with `grep -c 'return await db.delete(sessions)'` -> 1. The dictated
+statement sits at indent 8 in environment-actions.spec.ts and is 105 characters; biome.json has lineWidth 100 and
+`pnpm lint` is `biome check .`, so the coder must format it, and biome (like prettier, the head `db` is not merged in a
+return) breaks it to `return await db` / `.delete(sessions)` / ... as practice-locked.spec.ts:183 already shows. The
+grep then reads 0 on the correct code and 0 on the bare-return regression, so it cannot tell them apart. The A2 check
+also covers only auth.setup.ts: a `const options = { headers: authHeaders(address) }` moved inside the try in
+fixtures.ts still matches the `response = await ...(path, options);` regex, and the TypeError is again wrapped as a
+POST that threw, the F15 failure the check is named for.
+Rule: Before dictating a grep on a source line, measure that line at its indentation against the formatter's lineWidth
+and grep a form the formatter cannot split; a check for "X before the try" covers every site that has an X.
+
+### 2026-12-23: A try around a returned Drizzle query with no dictated `await`, and try blocks that wrap argument setup (#715, judge_design round 1, architecture)
+plans/715-design.md 2.7 puts the try/catch "inside the withDatabase callback, around db.delete(...)" without saying
+`return await`. Drizzle's query builder is a QueryPromise, so `try { return db.delete(...)... } catch` compiles, passes
+biome (preset none) and the 6.4 grep, and catches nothing: the rejection settles after the callback returned, and the raw
+DrizzleQueryError with the token on line 2 reaches the test error. No step of section 6 can fail on that form (unit test
+covers only the class, e2e covers only the success path). 2.6 and 2.5 also put `request.post(..., { data: credentials(),
+headers: authHeaders(address) })` whole inside the try, so a MissingSeedCredentialsError becomes a RequestFailedError
+saying the POST threw although no request was sent, against the design's own K5 rule (setup errors keep their types).
+Rule: When a guard is a try around an async call, dictate `await` inside the try and give the review a check that fails on
+the dropped-await form; evaluate every argument that can throw before the try, as K5 does for the setup.
+
+### 2026-12-24: The "PGID is not ours" fallback pointed at the group kill, and the group kill had no liveness check (#464 v2, judge_design round 2, security)
+plans/464-checks-tab-space-v2-design.md T4 step 2 says: when the started run's PGID differs from its PID, "kill that
+pid's run at once (step 4 kill)". The only kill literal in the design is step 4's `kill -KILL -- -<our PGID>`, and in
+that branch the PGID is the group of the tool shell, Claude Code or the app that spawned it, which can hold other
+sessions. The Bash tool runs zsh here, where `set -m` in a non-interactive shell may not give the job its own group, so
+this branch is a likely path, not a corner. Step 4 ("noticed later") also sends the group kill without checking that the
+group still exists and is led by our isolated-stack.sh, so a finished run's reused PGID would be hit.
+Rule: Every kill in a procedure is a literal: a single positive pid where the group is not proven ours, a negative pid
+only after `ps -axo pid=,pgid=,command= | awk '$2 == <pgid>'` shows our script as leader (pid = pgid) in that same
+step, never a pointer to
+another step's kill.
+
 ### 2026-12-23: Mutant rows that a second guard in the same design also catches, and a conformance block that skipped the practice page (#723, judge_design round 1, architecture)
 plans/723-design.md 2.3.7 checks "panel shown" twice: at the failure (container absent or `visibility: hidden`) and again
 at the timer (the node seen at `announce` still attached, not hidden). SW-3 (a) mounts the container after a failure seen
@@ -9476,6 +9520,52 @@ the only failure the re-read can actually catch (`readyState` not OPEN).
 Rule: For every red build a design names, trace it through the test's own arrange (cookies, held routes) to the first
 observable it changes, and give each read a message that names the event that read detects.
 
+### 2026-12-23: Tester procedure trusted the slot claim alone and checked languages on an empty commit range (#715, judge_design round 1, operations)
+plans/715-design.md 6.5 told the tester not to pre-check the t31/t32 slot and to rely on isolated-stack.sh's own claim,
+but 53 of 66 worktrees on this machine, the main checkout included, carry an isolated-stack.sh without stack_claim, so
+their runs are invisible to it (tester_mistakes #467 keeps the `pgrep` check for exactly this; orchestrator #491/#471
+add the notes-folder claim and "kill only your own process group" on a collision). The log name was fixed, so a rerun
+overwrites its evidence, and the local run was the only "e2e green" evidence although #467 says CI proves green. 6.2.5
+grepped `git diff 5cd9e1c..HEAD`, which is empty while the coder's diff is uncommitted (commit comes after judge_code)
+and never shows the untracked new files, so the language check passes on nothing; 6.3's "git status shows no change by
+the tester" had no pre-state to compare with.
+Rule: A tester procedure that starts a shared stack carries the pgrep/container precheck, the notes-folder claim, a new
+log name per attempt and the collision action, and names CI as the green gate; every diff-based check is written for the
+state the tester actually sees (uncommitted and untracked files) with a pre/post snapshot.
+
+### 2026-12-23: K kills only the launch's process group, but turbo runs each task in a new one (#715, judge_design round 2, operations)
+6.5 K sends SIGKILL to `-$PG` and says every child of the script shares that group. The main suite and the seed run
+through `pnpm test:e2e` / `pnpm seed`, i.e. `turbo run`, and turbo 2.11.10 starts each task (pnpm -> playwright test,
+workers, browsers) as the leader of its own process group. Rehearsed here: a setpgrp'd `turbo run slp` with a
+`sleep 40` task, `kill -KILL -- -<PG>` killed turbo, the task group survived (re-parented), and K's `pgrep -g <PG>`
+printed an empty `LEFT`. On a real collision the orphaned Playwright run keeps signing in, creating workspaces and
+deleting session rows on ports 53080/55432, which then belong to the other session's stack, and the report says
+nothing is left.
+Rule: A kill of "our own process group" first snapshots the launch's whole descendant tree (ps pid/ppid/pgid), kills
+every group led by one of those pids, and checks LEFT over all of them; prove it on the real launcher chain (turbo,
+pnpm, Playwright), not on sleep.
+
+### 2026-12-23: R, K and Normal end trust a bare pid that this Mac recycles in about 18 minutes (#715, judge_design round 3, operations)
+6.5 stores only `$PG` in the .pgid file, and R/K/Normal end take "a process with pid PG whose pgid is PG" as our run.
+Measured on this Mac during the review: about 93 new pids per second (928 in 10 s, 2950 in 30 s), so the 99999 pid
+space wraps in about 18 minutes, and 517 of 657 live processes are group leaders (every Bash tool shell is one). The
+design sends K after the run can be over: R's "collision" outcome applies on the poll where `exit=` already shows,
+and F18 tells the orchestrator to run R or K "later" for a run whose wrapper was killed. Once PG is recycled by
+another session's group leader, R walks that session's tree as OURS and K SIGSTOPs and SIGKILLs it and every group
+under it. stack-claim.sh already solved this with pid plus `LC_ALL=C TZ=UTC ps -o lstart=`.
+Rule: Any block that signals a saved pid or group stores the pid's start time at launch and refuses (or treats the run
+as gone) when the live pid's start time differs; a kill block also refuses once the run's log has its exit line.
+
+### 2026-12-23: The "environmental failure" void rule counted the probe stage's expected ECONNREFUSED lines (#715, judge_design round 4, operations)
+Rev 4's void rule calls a run void when `grep -c` of `ECONNREFUSED`, `No such container`, `is not running` or
+`connection refused` over the whole `<LOG>.plain` is non-zero "together with failing tests". Every `--e2e` run goes on
+to the network probe and the red runs after the e2e stages, and those print `UNREACHABLE (ECONNREFUSED)` as their
+passing result: the green reference log 646/r-c1-t31-1798022844.log has 63 such lines (from line 1781 on) and 0 before
+`T31 OK e2e-cleanup`. So any failing test made the run "void", it was rerun and then handed to CI, and the rule
+"a non-void failure is never rerun" could not be reached. The rule was written from the error words, not checked
+against a real green log.
+Rule: A log-classification grep is run against a real green log of the same script first and must count 0 there;
+scope it to the stage it judges (here the lines before `<P> (OK|FAIL) e2e-cleanup`).
 ### 2026-12-23: Stacked PR designed without its merge procedure (#718, judge_design, operations)
 The #718 design stacks the PR on #725's branch but never says how it reaches main. The repo has
 delete_branch_on_merge false, so after #725 squash-merges GitHub does not retarget the #718 PR: merged as is, the fix
@@ -9982,6 +10072,133 @@ Bash calls and 9.3 is now one call per sha, so an unset `$M` is likely; `cd ""` 
 task branch's HEAD in `$T` and installs and builds there (#714); the guard that exists only fires afterwards.
 Rule: Every Bash call of a procedure assigns its own path variables and validates them before the first `cd`, `git -C`
 or write (`cd "${M:?}"`, or the same check the cleanup uses), not only before `rm`.
+
+### 2026-12-23: R0's stop rule calls a slow host a product bug (#744, judge_design round 1, architecture)
+plans/744-design.md r0-read.sh checks `late["second-press"]` (STOP-PRODUCT late) before `late["control"]`
+(STOP-ENVIRONMENT), and the section 6 table says the same ("control > 8 000 (and no second press over it)"). On a
+loaded host, the very condition #744 is about, both kinds run slow: a hand-made log with 3 late controls, 2 late
+second presses and cost -45 ms prints `VERDICT STOP-PRODUCT late`. The cost rule has the same gap: it compares two
+medians with no check of the controls' own spread, so load noise alone can print STOP-PRODUCT cost. A STOP-PRODUCT
+goes to Stepan as evidence of a product bug.
+Rule: In a measurement's stop rule, every environment check (the control misbehaving, the control's spread) comes
+before any verdict that blames the product, and each verdict is run once on a log where only the environment is bad.
+
+### 2026-12-23: CI fallback verdict counted skipped tests as unexpected, and started from a clone the stack path had already edited or removed (#744, judge_design round 1, operations)
+plans/744-design.md ci-read.mjs prints `UNEXPECTED` for every test whose status is not "expected", and 5.3 CI step 6
+needs exactly one such line. CI's e2e job always skips tests (the shot specs, handover.spec.ts): on a real CI
+e2e.json (#714's artifact) the script prints 544 UNEXPECTED lines, 543 of them `(skipped)`, so the fallback can never
+give a verdict. Its step 1 also edits "C" without saying which C: after a stack run C5 has removed it, or it still
+holds C2's `test.only` and the appended proof block, which step 1 appends a second time. And Appendix A uses `P` and
+`FLOOR`, which 714-design defined outside the copied section.
+Rule: Run a report reader on a real artifact of the job it reads before writing its verdict rule, and give every
+fallback path its own starting state (fresh clone, files copied, hashes checked) and every name it uses.
+
+### 2026-12-23: R0 rev 2 dropped the cost rule instead of gating it, so a second press that alone reproduces #744 reads R0-OK (#744, judge_design round 2, architecture)
+Round 1 asked for the cost rule to be gated on the controls; rev 2 removed it. The extracted `r0-read.sh` (hash
+3189bbfa...) prints `VERDICT R0-OK` on a quiet-host log where every control has content at 3180-3300 ms and every
+interleaved second press at 5100-5600 ms (each past the old 5 s window, so old LD4 fails LD1a on the second press
+alone), and on one where every second press is 4.6 s slower (7750-7900 ms). The widened window then hides exactly
+the delay section 2 says "R0 decides whether that delay is the second press's own" before the window is trusted;
+section 6's residual admits the gap instead of closing it. "No stable spread of two medians under load" is an argument
+against comparing medians, not against a paired rule on adjacent runs with the controls already in time.
+Rule: When a judge says a product check is ungated, gate it (paired, after every environment check) and run it on a
+quiet-host product-only log; never drop the check the design's own goal statement relies on.
+
+### 2026-12-23: R0 rev 3 prints R0-OK on a host where its paired rule cannot fire (#744, judge_design round 3, architecture)
+`paired-slow` counts a pair only when its control is within 5 000 ms, so with 2 or more controls past 5 s (but under
+8 s, which no environment row catches) it cannot reach 9, and R0 falls through to `VERDICT R0-OK`, "the widened
+window is trusted". The extracted `r0-read.sh` (840012e2...) prints R0-OK on a log where every second press is
+exactly 2 s slower than its own control and the controls sit at 5100-5900 ms (0/10), on one with half the controls
+past 5 s (5/10), and on the quiet-host product log with two control spikes to 5.6-5.9 s (8/10). The same R0-OK comes
+from pure load (every run 5.9-7.2 s, pairs alike), so on a loaded host, the #650 condition, R0 says OK without having
+looked. Rev 3 listed such a load log as correct evidence, and section 2 / section 9 / the residual still claim R0
+decides whether the delay is the second press's own.
+Rule: A verdict that a check passed is a verdict too: before printing OK, test that the check could have fired on
+this log (enough decidable pairs), and send "could not decide" to an environment STOP, not to OK.
+
+### 2026-12-24: The design leaned on the slot claim alone for an isolated-stack run (#464, judge_design round 1, operations)
+plans/464-checks-tab-space-v2-design.md T4 and section 5 say "the lock refuses collisions" and stop there. The claim
+from #704 (stack-claim.sh) only refuses a second run that also takes it. A run started from a worktree on an older main
+takes no claim, its preflight passes during the image build, and the two runs share one compose project, so either
+teardown removes the other session's stack. tester_mistakes (#653 update) keeps the `ps` check for exactly this. The
+design also gave no step for a collision: kill only your own run's process group before its teardown, tell the other
+session.
+Rule: When a test plan runs isolated-stack.sh, write the pre-start `ps` check, the recheck after start and the
+own-process-group kill for a collision into the plan; do not cite the claim as the whole collision answer.
+
+### 2026-12-24: T4 started the stack with `set -m` in the tool's zsh, where it aborts the call (#464, judge_design round 2, operations)
+Rev 2 T4 step 2 dictates `set -m; bash .../isolated-stack.sh t3<n> --e2e > log 2>&1 & echo $! > pid`. The Bash tool
+runs the command through `eval` in a non-interactive zsh, which answers `set: can't change option: -m` and aborts the
+eval: nothing starts and no pid file is written (measured). The PGID != PID branch then says to use "the step 4 kill",
+which is a group kill and would hit the caller's group. The 2-minute recheck can also fall inside `up --build`, the
+window in which an unclaimed run's preflight still passes, and no recheck follows once the stack's objects exist.
+Rule: Run every process-control line of a test procedure once in the tool's own shell with a stand-in script before
+dictating it, and place each collision recheck after the step that closes the window it guards.
+
+### 2026-12-23: Dictated header said every failed goto names the URL on line 1; the design's own F6 and the research table say not (#732, judge_design round 1, architecture)
+Rev 1 of plans/732-design.md 2.1 dictates the navigation-error.ts why-comment "a failed `page.goto` names the full URL
+on line 1 (`net::<code> at <url>` ...)". Research section 1 measured line 1 without the URL for a timeout, a download,
+a closed page and an invalid URL, and the design's own F6 says "No URL on line 1". Only the call log and `log` hold the
+URL in every case. K3 and 2.1 also give `Omit<TokenLink, "url">` as "the error cannot be handed the URL" / "never
+receives the URL", while `gotoWithToken` passes the whole `link`, url included. TypeScript accepts that because only a
+fresh object literal gets the excess-property check. What the type actually guarantees is that the constructor body
+cannot read `url`.
+Rule: Before handing on a dictated comment or a key-decision reason, check each absolute against the research table and
+the design's own failure-mode rows, and state a type's guarantee as what the code can read, not what it is passed.
+
+### 2026-12-23: Renamed unit case 1 to claim the call log names the url with the token, but no assertion checks it (#732, judge_design round 2, architecture)
+Rev 2 of plans/732-design.md 2.3 renamed case 1 to "a goto to the target port names the url with the token on line one
+and in its call log" while fixing A1. Its assertions count the token on line 1 and check only that `String(raw)`
+contains `Call log` and that `raw` has an own `log`; nothing checks that the text after line 1 or `log` holds the
+token. If Playwright dropped the URL from the call log, the case would stay green under a name that says otherwise,
+which is the #657 lesson (a dictated text claiming coverage no test has) in a test name.
+Rule: When a revision rewords a test name, match every clause of the new name to an assertion in the same case, and
+either add the assertion or drop the clause.
+
+### 2026-12-23: The round-1 fix moved the "every failed goto" absolute from line 1 to the call log, which is also false (#732, judge_design round 3, architecture)
+Rev 3 of plans/732-design.md dictates "Every failure names the URL in its call log and in its own `log` property" (2.1
+header), "(the call log and `.log` hold the URL on every failure)" (section 1), and "every failed goto prints it in its
+call log and log property" (commit 2 body, PR body). Research section 1 measured 11 cases and wrote "always"; the
+round-1 judge repeated "in every case". playwright-core 1.64.1 logs `navigating to` only inside `gotoImpl`
+(coreBundle.js:24901). A goto on a page that is already closed fails earlier: the server answers with a bare
+TargetClosedError and no log when the dispatcher is gone (:20140-20142) or replaced (:20188-20189), and the client then
+sets `log = []` with no "Call log" section (:65448-65449). That error names the URL nowhere. So the dictated text claims a
+universal that the installed source contradicts. Same class as round 1, now on the other half of the sentence.
+Rule: When a fix moves an absolute ("every", "always") from one claim to another, check the new claim against the
+library source for failures that happen before the logging line, not only against the measured cases.
+
+### 2026-12-24: The rev-4 sweep looked for "every/always/never/all/any" and missed the generic-article universal (#732, judge_design round 4, architecture)
+Rev 4 of plans/732-design.md keeps "a page.goto that fails with a network error prints the full URL on line 1" (commit 2
+body; PR body "A page.goto ... prints its full URL on line 1"; 2.1 header "names"; K1 "has the URL on line 1"), plus
+"a failed goto ... put the reset token into" (PR body) and "printed the reset token when they failed" (commit 3).
+Research section 1's own "page closed" row has line 1 `page.goto: net::ERR_ABORTED; maybe frame was detached?`, a
+network error with no URL. That shape comes from `requestFailed` -> `frameAbortedNavigation` (coreBundle.js:24619-24626,
+:24565-24580), which carries only `errorText`. Only Chromium's navigate step appends ` at ${url}` (:39090). A goto on an
+already-closed page (round 3) prints the token nowhere. "A X does Y" with a generic article claims the same as "every X
+does Y", and the keyword sweep cannot find it.
+Rule: A claim sweep also reads every sentence whose subject is a generic "a/an <case>" or a bare plural, and scopes it
+("can", "such as <measured cases>") unless the source shows it holds on every path.
+
+### 2026-12-24: Dictated committed comments cite "research section 1", "the research harness" and an unversioned bundle line (#732, judge_code round 1, architecture)
+plans/732-design.md 2.1 and 2.3 dictate the navigation-error.ts header "(`net::<code> at <url>`, Chromium's navigate,
+research section 1)", the withoutToken doc "(its source, coreBundle.js:24931; not reproduced)" and the test's
+TARGET_ORIGIN comment "measured in the research harness". The coder copied them word for word. The research is
+plans/732-research.md, under the git-ignored `/plans/` (.gitignore:5), gone when the worktree is archived, and no issue
+or PR number points to it; `coreBundle.js:24931` names no package or version, and the line moves on the next
+Playwright upgrade. So three committed comments send a later reader to a source that does not exist for them. The
+same facts are checked by committed code: case 1 of test/navigation-error.test.ts asserts the URL with the token on
+line 1, case 2 asserts `net::ERR_`. The #273 entry above already says "never cites a file under `plans/`".
+Rule: A comment the design dictates for committed code cites only what the repo or GitHub holds (a committed file or
+test case, an issue or PR, a vendor path with its package version), never plans/, "the research" or a bare bundle line.
+
+### 2026-12-24: The first unit test that needs a browser shipped without the README's getting-started line (#732, judge_code round 1, operations)
+Design 2.4 gave the CI `checks` job a Playwright install before `pnpm test`, because test/navigation-error.test.ts
+launches Chromium and fails without it (red run RB). It did not give the same step to the other place that runs
+`pnpm test` on a fresh machine: README "Getting started" (README.md:44-45) runs `pnpm install` then
+`pnpm lint && pnpm typecheck && pnpm test`, and the browser install appears only later, in the e2e section
+(README.md:187). A fresh clone that follows the README now goes red at `pnpm test` with `Executable doesn't exist`.
+Rule: When a design adds a CI step a test needs, it lists every documented local path that runs that test (README,
+scripts) and adds the same step there.
 
 ### 2026-12-24: The tester procedure's timeout paths rely on a stop file the stack script does not read yet (#735, judge_design round 1, operations)
 Design 7.5 step 2 says that when no READY appears after two 9-minute polls the tester touches `$D/stop` and waits for

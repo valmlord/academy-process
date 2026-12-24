@@ -3,6 +3,7 @@
 Lessons appended by judges when this role caused a FAIL. Load before working. Let it grow.
 
 Format:
+
 ### YYYY-MM-DD: Short description (#issue)
 
 What happened and why it is wrong.
@@ -1320,6 +1321,7 @@ well-known URI), the same as 2025-11-25.
 Rule: For every stem that names a scope or a unit (turn, request, loop, session), use the docs' own term and check it
 against the definition sentence on the keyed feature's page. A quiz key cites a primary-source sentence, never an
 earlier lesson of this course; when no sentence exists, take the fallback before the judge round.
+
 ### 2026-12-17: Theory openings that are an item's exact case; a drill item whose fact no theory teaches; a key that misses its stem (#217 m06-07, judge_design round 1, pedagogy)
 The design states "theory never solves an item's exact case" and then gives openings that do: 06 L2 recipe app (0
 errors, blank cards, HTTP 200 refusal) is Q2; 06 L3 "prompt B over A, 2 points, one run of 40 tasks" is Q1 (82 vs 84,
@@ -1361,6 +1363,7 @@ not to use the tool"; Anthropic's `web_search` server tool takes no description,
 the system prompt.
 Rule: A design keys and teaches only what a source says; a recommended reading of the guide is labelled as the course's
 reading. Scenario tools get names that no Anthropic-defined tool uses, unless the item is about that tool's own page.
+
 ### 2026-12-17: A theory "Проблема" and a quiz scenario built on behaviour the research contradicts; a scenario word that collides with an earlier lesson's term (#217, judge_design round 1, pedagogy)
 The module 08 design opened L3 with "a nightly script hangs on a permission prompt", and L3-Q6 asked for calls to be
 "refused at once rather than wait for approval". The research the design cites (R5.5) quotes the docs: in `-p`, "Calls
@@ -1433,6 +1436,7 @@ design treated "a different file" as a different example.
 Rule: A theory example that teaches an item's principle has to differ from the item in the decision it walks, not
 just the noun. Use a different tool, event or outcome branch. For each item, write down the decision the item asks
 for, then check that no example in the theory makes that decision.
+
 ### 2026-12-15: Outcome clauses named skills no quiz item checks (#217, judge_design round 1, pedagogy)
 Module 01 of seven-twenty: O1 says the learner identifies an item's domain "и сценарий", but no L01 item asks for a
 scenario (Q4 is about which scenarios appear, not mapping an item). O3 lists routing and parallelization among the
@@ -1572,6 +1576,7 @@ request with a user message asking the model to continue" and option b (partial 
 rule 9 text script would pass both.
 Rule: Grep decisive tokens over whole quiz.yaml files (ids, prompts, explanations), not option lines; and treat any hit
 whose item keys the same decision as a repeat to replace, even when the wording differs.
+
 ### 2026-12-17: Shortcut table claimed "every seed" for rows a random draw can skip (#217 modules 02-03, judge_design round 1, assessment)
 The stream-reader design drew S1's stop reason from {end_turn, stop_sequence} and S3's from {max_tokens,
 model_context_window_exceeded}, and let S1 have one text block. A mapping that forgets `stop_sequence` or
@@ -1633,6 +1638,146 @@ change hourly", and six more unchanged items have the same flaw (2.2 Q5, 2.3 Q5,
 Rule: Before writing "none is ruled out by its stem", read every option of every item with only its stem beside it and
 list each option that repeats an action the stem shows failing or breaks a constraint the stem states.
 
+### 2026-12-24: The opening failure was never shown repaired, and exam facts were bolted onto sections with no case (#775, judge_design round 1, pedagogy)
+The module 03 redesign has good section chains, but lesson 01 opens with "why did it forget the cat?" and never shows an
+answer that remembers it. Its section 2 says 27 old listings are not needed, although the task is to choose among all 30.
+Facts kept for an outcome were attached to a section about something else, with no case of their own: a model as grader in
+02 s6, system placement and input screening together in 02 s7, all-or-none citations in 04 s3, documents-first in 04 s2. 03 s6 took
+its reason from the next lesson and switched the fields of the example. 03 s3 showed code with the hours check one section before
+the problem that check solves.
+Rule: For each lesson, write the repaired version of the opening answer and the section that shows it. For each fact in a section,
+name the line of the example that shows it; a fact with no such line gets its own case, moves to where a case exists, or goes to
+"Справка". Code shown in a section contains nothing whose reason comes in a later section.
+
+### 2026-12-24: The worked example broke the rule its own lesson teaches (#775, judge_design round 1, accuracy)
+In lesson 02 the prompt says "Факты бери из <context>", yet the prepared answer that passes every check (`letters.py` `REFUND`)
+demands a receipt the memo never mentions, so an invented fact is shown as a 4 of 4 result. In lesson 03 `phone` may be `null`
+because the model may make a value up, but `hours`, taken from "в прошлый раз чинили два часа", is a required plain integer:
+a first-time customer gets an invented number, and 1-8 passes the range check.
+Rule: Check every prepared "good" answer fact by fact against the data it is given, and apply each rule a lesson teaches to
+every field and answer of that lesson's own example, not only to the one that illustrates it.
+
+### 2026-12-24: Quiz sketches decided by the stem, and an outcome half with no key (#775, judge_design round 1, assessment)
+The map gave "O3 schema or `strict`" one item (03 Q5), whose key is `strict`; the answer schema, the main fix of the lesson, is
+never a key. In 02 Q3, 03 Q4, 04 Q9 and others the distractors repeat what the stem shows failing or contradict its words, and
+in 01 Q4, 03 Q6, 04 Q8 the key repeats the stem. In 01 Q2 "turn clearing off" is wrong only by a fact (the essays do not fit)
+missing from the stem. 03 Q5, 03 Q8 and 01 Q6 reuse the theory's own plot, against the design's own rule.
+Rule: For "A or B" in an outcome, name one item keyed on A and one keyed on B. Then read each item without the theory: strike
+every option the stem alone kills and every key that quotes the stem; at least two live distractors must remain, and each
+must be wrong by a fact taught in the named section and not by a fact that only the "why wrong" column holds.
+
+### 2026-12-24: A section's motive taught the false belief that a later distractor tests (#775, judge_design round 2, pedagogy)
+02 s6 ends with "every letter makes us paste all of it again" and s7 answers with `system` ("only `user` changes"), so a beginner
+concludes that `system` is sent once. 04 Q6 option a (move the catalogue into `system`) is wrong only because `system` goes with
+every request, and that fact stood only in "Справка" of 01. In 03 s4 "a person will call" Pavel, whose printed `phone` is `null`,
+and s6 sends an order to a person for a missing `phone`, although s4 stores Oleg's order with the same `phone: null`.
+Rule: Read each bridge sentence as a claim: write down what a beginner will believe after it, and check that against the research
+list of false shortcuts and every distractor in the module. For each sentence about what happens to a record, reread that record's
+printed fields, and apply one decision rule to the same field in every section.
+
+### 2026-12-24: A program signal was given a meaning that the same program's output refutes (#775, judge_design round 2, accuracy)
+04 s4 says the program "relies on the missing citation" to recognise "not found". One section earlier the same `rules.py` prints
+"цитаты нет" under a correct answer, because the rules were sent as a photo. The citations page also says the API does not
+guarantee a citation for each value. So a missing citation means "not confirmed by the document", not "the answer is not there".
+Rule: When a text says that code recognises state A by signal S, list every case in the lesson's own output that shows S. If one
+of them is not A, name what S really proves and what the program does with it.
+
+### 2026-12-24: The bracketed English term and an echoed phrase still gave keys away after the stem sweep (#775, judge_design round 2, assessment)
+02 Q8 asks "Какую защиту добавить (input sanitization)?" and s8 glosses that term as "проверка ввода", so the only option that
+checks the letter is named by the question. In 03 Q5 the key repeats the stem's "в описании инструмента", is the only option that
+names the tool and is the longest. 03 Q8 c adds a field that the stem leaves out of the needed ones. 04 Q6 a is wrong only by a
+fact that the main text never states (`system` goes with every request).
+Rule: In the stem sweep, put the official term in the stem only when it names the situation; when it names the answer, move it to
+the explanation. Compare each option's phrases with the stem word for word. For each distractor, name the main-text sentence
+that makes it wrong, not only the one that makes the key right.
+
+### 2026-12-24: Demonstrations that do not show their conclusion, and closing questions the next section skips (#773, judge_design round 1, pedagogy)
+plans/773-module-readable.md 02 S1 shows a narrow deny beating a wider allow and concludes "a more specific allow does not
+cut a hole in a deny"; the example fits "the more specific rule wins", the misconception quiz 02-2 punishes. 01's opening log
+has the model call `read_letter`, then S2 says the program glued the letter into the user message. 02 S4 proves the repaired
+hook with a forbidden command only, which a still-broken hook with `onFailure: "block"` blocks too. 04 S3 ends with "what after
+the next change?", S4 answers over-blocking, and S4 has no closing question. "Developer key", "Bash sandboxing" and "classifier"
+are used in quizzes but not introduced in the sections named. O3 lost credentials other than Claude API keys.
+Rule: For each section, write what a reader would conclude from the example alone and check that it is the stated conclusion
+and not the quiz's misconception. Put each closing question beside the first sentence of the next section. Grep every term
+in quiz stems, keys and options against the section that teaches it.
+
+### 2026-12-24: A story its own section's fact makes impossible, and conditions dropped around keys and hooks (#773, judge_design round 1, accuracy)
+plans/773-module-readable.md 03 S5 has a leaked key work all night and then be found "in a public repository", while the same
+section says a key in a public GitHub repository is deactivated automatically. 03 S2 says an organization-wide service account
+key "opens every project" (the docs: the workspaces where the service account's role allows API use), and quiz 03-3 marks that
+key wrong with no stem condition that rules it out, although it does restore the report. 02 S4 says "the command proceeds" when
+the hook fails, but the deny rule from S1 is still in place and stops a plain `terraform destroy`. 02 Справка gives the
+Claude Code version for `onFailure` right after the Agent SDK line, and the SDK has its own minimum versions.
+Rule: Run each story through every fact of its own section and through every setting left on by earlier sections. For a
+distractor that is "too wide" or "less good" but works, put the requirement that excludes it in the stem. Copy "where the role
+allows" and per-product versions together with the fact.
+
+### 2026-12-24: Quiz table with keys readable off the options, and a map row no item backs (#773, judge_design round 1, assessment)
+plans/773-module-readable.md quiz 03 can be passed without the theory: 03-5's key is the only complete five-step plan, 03-2's
+key is the only option that is not an admin key, 03-4's key d says "на этом workspace" and so points at key b, and 03-1's key
+alone has a remedy in two parts. 02-6 d refutes itself ("и оставить остальные пути к базе"), and 01-6 a is excluded by its
+own stem ("чужих текстов не читает"). 01-5 and 01-6 lean on "breaks the function", but the stem never says the function must
+stay. The map lists "layers" under 04-2 and 04-10, and neither item asks about combining measures, which is what O1 promises.
+Rule: Read each option set without its stem and ask which one a stranger picks (the only complete, the only different, the
+one another option refers to). Give a sequence item four plans of equal length. Put a requirement that excludes a distractor
+in the stem, never its flaw in the option. For each map row, quote the words of the item that test it.
+
+### 2026-12-24: Stem conditions that spell out the key, a superset key, and a drill item that clears a mock item's distractors (#773, judge_design round 2, assessment)
+plans/773-module-readable.md revision 2 fixed the option shapes of quiz 03, but the stems of 03-2 ("не должен открывать другие
+workspace") and 03-3 ("нужен один workspace, другие ключ открывать не должен") now repeat the words of the key, so matching
+stem to option is enough. 04-10 offers "attacks", "twins", "nothing" and the key "attacks and twins", so the most complete
+option wins without the theory. 04-1 uses the three wrong ideas of mock A `ccd-mock1-misleading-tool-label` (system prompt
+with a warning, `user` text, classifier on the user's messages), and its explanation clears them for the mock.
+Rule: Write an excluding condition as a fact of the situation (six workspaces, one is used), never in the words of an option.
+A key must not be the sum of two distractors. Before fixing a distractor set, put it beside every mock item of the domain and
+share at most one wrong idea with it.
+
+### 2026-12-24: "One idea" claimed over topics that contradict it; a plot whose state breaks between sections (#780, judge_design round 1, pedagogy)
+The #780 design joined every section with a question and called that one idea, but the questions hid breaks:
+- 04 (idea: code enforces a mandatory rule) also taught `description`, which the model reads at its own discretion, and a
+  budget limit. The design said all of them are "taken away from the model's discretion". The budget story was a repeated
+  call, which `max_turns` stops, while its program showed something else. About 14 new names against about 10 in sample 02.
+- 05 section 1 ended with "Все 300 фото подписаны", then sections 3 and 4 went on with unfinished photos. Section 5
+  (resume or new) stood between the fourth breakdown and the recap of four, so the recap did not follow from it.
+- 03 section 5 opened with a table of four unknown products. Its deciding requirement failed for the named custom tool
+  `partner_search`, which our own code runs in any environment. Section 1 said a code check catches a date the model
+  misread, but the code compares that same misread date.
+- The 03 outcome named "цена ошибки" and "затраты", and no item was decided by either (the 2026-12-17 O3 lesson again).
+Rule: For each section write the sentence "this is the lesson's idea because ..." and test it against how the mechanism
+works. Keep a line of plot state after each section (what is done, what is left, who knows what) and check the next section
+against it. For each failure shown, confirm that the named fix stops that exact failure. A table comes after the case that
+needs it.
+
+### 2026-12-24: Outcomes named choices no item decides, a stem gave away its diagnosis, and a "mixed" drill was grouped by topic (#780, judge_design round 1, assessment)
+Outcome 03 claimed a choice by cost ("затраты"), but no item of 03 or 05 turns on cost; outcome 05 claimed "продолжить или
+начать новую", but the only item keys resume. 05 item 4 asked "which two changes reduce what fills the window?", so the
+stem named the context-window cause and no item checked that diagnosis. The 12 items ran breakdowns 1-6, architecture
+7-9, hooks 10-12, while task.md promised that the order does not hint at the topic.
+Rule: For every word in an outcome's list, name the item whose key flips when that word's fact changes; else cut the
+word. In a diagnosis item the stem gives symptoms and never the pattern's name. For a mixed drill, write the topic
+sequence in one line and check that no topic forms a block before task.md claims it is mixed.
+
+### 2026-12-24: "Only reachable from the inside" keyed a self-hosted sandbox although the docs give two other ways in (#780, judge_design round 1, accuracy)
+Lesson 03 section 5 and 05 item 9 key the self-hosted sandbox on "the service is reachable only from its own network". The
+docs name two ways to reach such a service from a cloud environment: an MCP tunnel (self-hosted-sandboxes, "Self-hosted
+sandboxes and MCP tunnels") and a custom tool, which the application runs itself (managed-agents/tools). The old item was
+tight because it said that the built-in bash tool must run inside the network; the rewrite dropped that condition. The
+03 "Справка" also said `omitClaudeMd` exists "только в TypeScript"; that holds for the SDK's `AgentDefinition` only, and
+the field is also in subagent file frontmatter and `--agents` JSON (code.claude.com/docs/en/sub-agents). The research had
+the same gap.
+Rule: When a rewrite shortens an item, list the conditions that ruled out each old distractor and keep them. Before writing
+"only in X", check the feature's page for every other place it can be set, and name the scope of the "only".
+
+### 2026-12-24: Sentences added to fix round 1 opened new holes in three stems (#780, judge_design round 2, assessment)
+Revision 2 added one sentence to each of three items, and each addition weakened its item. 03 Q3 got "Работа посильна одному
+агенту", which repeats the key "один агент" and makes it right even without the shared teachers. 05 #4 got "always does
+three steps", so "fixed steps -> workflow" finds the only workflow option without the cost of an error, while section 3 of
+the design says the cost decides alone; "range" also stood only in the stem and the key. 05 #10 got "The limit was not
+reached" without saying which limit, and read as the context limit it rules out the item's own diagnosis.
+Rule: After adding a sentence to a stem, redo the whole item check: delete the deciding fact and see whether the key still
+wins, compare the new words with the key, and read every "limit" or "it" in its other possible sense.
+
 ### 2026-12-17: Forced content lines added for two new distractors, not for the other two that need one (#217 modules 02-03, judge_design round 4, pedagogy)
 Round 4 added forced content lines for the new 2.3 Q5 d3 (auto memory) and 3.1 Q1 d1 (`tool_uses` trigger), but not
 for two other changed items whose deciding fact no lesson teaches. 3.4 Q4: the stem was cut to name no window, and the
@@ -1643,3 +1788,203 @@ lesson does either. 2.4 Q2 d2 ("Retry at the start of the next clock minute") is
 Rule: For every changed option, write down the sentence that decides it, then find that fact in the content bullets of
 the item's lesson or an earlier one. If it is only in the explanation, add a forced content line, for every item, not
 only for the ones a judge named.
+
+### 2026-12-24: Rules without a worked case, the two-call round before the one-call round, a demo signal that broken loops also print (#765, judge_design round 1, pedagogy)
+Lesson 01 section 6 packs a table, six rules and a worked case into 150 words; rule 6 ("minute 115") has no example, and
+the catch-up case needs 1:20 per item while rule 2 still allows 1:43. Lesson 02 section 3 walks round 2 (two results)
+before the reader has seen one `tool_result`, which first appears as data in section 4. Section 6 (failed tool) answers a
+question section 5 does not raise and only asserts what an empty string does. The task.md plan says "run the demo after
+each step", but `FakeClient` ignores what it is sent: after step 2 the demo prints `model calls: 4` and `end_turn` with no
+gate, no cap, and even with no history appended.
+Rule: For every row of a section chain, write the last sentence of the previous section and check that it raises this
+row's question; for every rule, name its worked case or cut the rule; show the one-item case as data before the many-item
+case. For every self-check a task gives, run it against the solution with that step missing: the output must differ.
+
+### 2026-12-24: "Leaves open" cells that import a new incident instead of a question the section raised (#770, judge_design round 1, pedagogy)
+The section chain was checked by "each leaves-open cell is the next section's question", which is true by construction.
+Lesson 03 kept going by adding news at each seam (Игорь, "a month later", "yet once Claude edited `prices.csv`"), and so
+held three ideas: what each place gets, what moves with time, request against ban. 01 S5 (history unchanged), 02 S4 (a tool
+nobody had mentioned) and 04 S4 (a cut answer, a timeout and batches under one heading) have the same seam. 04 S3 also asked an
+exam item about `document` and `image` blocks before showing either.
+Rule: For each seam, point to the line of output, log or snippet in the previous section that makes the reader ask the next
+question. If the question needs a new fact, plant that fact in the opening, or the section belongs to another idea: move it out.
+
+### 2026-12-24: "I ran every step" while two shown steps were not in the prototype or not what a learner would see (#770, judge_design round 1, pedagogy)
+`t1.py` never runs the refusal of 01 S3. In `house.py` that refusal has empty `content`, so the old program would die with the same
+`IndexError` that S4 presents as its discovery. In the 02 task, step 1 promises that `dropped` matches, but only a reader
+that already returns an empty text for `incomplete` gets that, and step 1 does not ask for it.
+Rule: Run each promised output with the program as the reader has it at that point, and with the most natural reading of the step
+text, not with the reference that already knows the later steps.
+
+### 2026-12-24: A documented error attached to a different cause, and a version range moved from a plugin dependency to a plugin (#770, judge_design round 1, accuracy)
+01 S5 and `ccd-api-filtered-blocks` show a 400 after a filter that drops every `thinking` block. "Thinking with tool use" gives
+the 400 for editing, reordering or dropping some blocks of a run; for dropping all of them it says "Claude loses that reasoning, even
+when there's no error". The design read only the Errors page, which says a mismatch "can" give 400. Item `ccd-config-moves-by-itself`
+gives a plugin the version `=2.1.0`; the docs have that range only on a dependency declared by a plugin.
+Rule: For every error a story or stem shows, find the doc row whose cause is the story's exact action (all, some, edited), on the
+feature's own page and not only on the errors list. In an option, name the object the doc puts the setting on.
+
+### 2026-12-24: Keys pushed off both length ends piled up on one inner rank; items replayed the lesson's own case; an outcome clause met only by a distractor (#770, judge_design round 1, assessment)
+The length rule forbade the longest and shortest key, so in `resilience-drill-quiz` six of eight single keys became the second
+longest option and both Select TWO keys the middle pair: "take the second longest, for TWO the middle two" scores 8 of 10, a pass
+with no knowledge. `ccd-res-prompt-from-chat` is the opening of lesson 03 (tables in claude.ai, plain paragraphs through the API), and
+`ccd-config-everyone-and-hard` is 03 S5 with another file name, and its stem says that the text request fails. The 04 outcome says a
+timeout and a 429 with `retry-after` are waited out and repeated; the only timeout item keys streaming and marks a retry wrong, and
+`retry-after` is only in a distractor.
+Rule: Score every fixed length-rank and position strategy against K for each quiz, not only the two ends. Set each item beside every
+theory case of the module, not only its own lesson. For each verb and object of an outcome, name the item whose KEY shows it.
+
+### 2026-12-24: The closing program gives the answer an earlier section rejected (#770, judge_design round 2, pedagogy)
+04 S5 says that the 504 of letter 188 may simply time out again, so take the answer as a stream or send it as a batch. S6 then runs
+`next_step` on 188, prints "wait with growing pauses, then retry" and calls it right, while quiz item 6 marks "Retry the same
+request" wrong. The seam says "all four lines have an answer, put them into the program", but 101 is in no version of it.
+Rule: When a last section collects the earlier answers in a program or table, put its real output for each case beside the
+section that decided that case. Every case is there, with the same decision, or the text says where it is handled.
+
+### 2026-12-24: A reference table brings names the story has not shown (#770, judge_design round 2, pedagogy)
+03 S2 asks why CI missed the rating, which needs only `CLAUDE.md` and `CLAUDE.local.md`. Its table also lists `settings.json` and
+`settings.local.json`, and one sentence says whose key wins, but the first settings key is shown in S3.
+Rule: A table holds only rows that answer its section's question. A row whose file or term is shown later moves to that section.
+
+### 2026-12-24: A docs heading for an error shown as the text of its `message` field (#770, judge_design round 3, accuracy)
+04 S2 shows the 400 body of letter 047 with `message`: "Invalid file type". The Files API page uses these words only as the name of a
+list entry ("Invalid file type (400): ..."). On the same page the entry "File not found (404)" has the body `message` "File `file_...`
+not found.", so an entry's name is not the text the API sends. No page checked gives the real `message` of this 400.
+Rule: A value shown inside an API body comes from a body printed in the docs or from a real response. A name from a list of errors
+goes in the prose ("the docs call this error ..."), not into a field.
+
+### 2026-12-24: One reason written for two different mistakes, true for only one of them (#765, judge_design round 1, accuracy)
+Section 6 dictates for task.md: an empty string instead of the result, and a caught exception without `is_error: true`,
+"В обоих случаях модель не узнает, что произошло". With the flag missing the model still reads the error text in
+`content` (requirement 4 sends `str(exc)`); what it lacks is the mark that the call failed. The sentence is true for the
+empty string only.
+Rule: When one sentence explains several mistakes, check it against each mistake separately, using the data the model
+would actually receive in that case.
+
+### 2026-12-24: The scripted model's behaviour was attributed to the real API, in a case the API rejects (#765, judge_design round 2, accuracy)
+Lesson 02 section 4 says that without either `append` the model does not see that the recipe was read, and that a real
+model "скорее всего попросит рецепт снова". That holds only when both `append` lines are gone. With one gone, `tool_use` and
+`tool_result` are no longer a pair, and the real API answers with a 400 error instead of a model response. The dry run
+could not show this: `kitchen.py` counts roles and does not check pairs.
+Rule: For every "a real model would ..." next to a scripted stand-in, write out the exact `messages` of each case and check
+them against the API's formatting requirements first. A dry run on the stand-in is no evidence about the real API.
+
+### 2026-12-24: A log line added to rule out distractors also stated the key (#765, judge_design round 2, assessment)
+Lesson 02 Q2 gained "The log: one request to the model, no run of `save_note`" and its key is "The program never ran the
+function": the stem says the answer, so no knowledge of who runs a tool is needed. Lesson 01 Q1 has the same shape: the stem
+says the finished text was saved under the category name and the other kettles got it, the key repeats that detail, and none
+of the three distractor details is in the stem, so the key is found by matching words.
+Rule: After adding evidence to a stem, read the key against the stem alone. The evidence may rule out a distractor through one
+inference, but it must not name the key's fact. In a "which detail explains it" item all options are details of the stem.
+
+### 2026-12-24: One running example gave two sizes for the same text, and a drill used a lever before explaining it (#771 module 04, judge_design round 1, pedagogy)
+Lesson 01 section 1 sets "four sentences = about 100 tokens". Sections 4-5 then call 100 tokens of text a cut answer, 200
+the full one, and 100 the result of "не больше двух предложений". Lesson 04 item 1 offers batch as an option and section 2
+rejects it "because the host is waiting", but that batch results come later is first said in section 3; the item also
+gives token counts without the prices its split needs.
+Rule: Walk every number of the running example through all sections against the first equivalence the reader is given.
+For a worked item, list what each option and the split need (term, price) and put it in the stem or an earlier line.
+
+### 2026-12-24: Two cache quiz plots contradict the cache lifetime and the per-prefix match (#771, judge_design round 1, accuracy)
+03 q1 shows the symptom "next morning everything is written again" and keys the fix "rules first, two points". Overnight
+the record has expired (5 minutes, 1 hour at most), so the keyed fix does not remove the symptom. 03 q5 puts only the
+user's name into a tool description and says nobody gets reads, but that beginning is the same in every request of one
+user, so the user's second request within the lifetime does read. The old stem also had the current time there.
+Rule: For every cache plot, write the times of two consecutive requests and the exact beginning of each, then derive
+written/read from match and lifetime. The stem's symptom must follow, and the key must remove it.
+
+### 2026-12-24: Quiz map items fall to the stem alone, or to a cheaper method than the one they check (#771, judge_design round 1, assessment)
+In plans/771-module-04.md both distractors of 02 q6 restate what the stem already denies (the plan under correction, the
+date three months away), and 02 q5 and 03 q4 print the cause in the stem (old default high / new medium; 300 tokens / minimum 512).
+02 q3 checks cost per completed task, but the cheapest total above the bar ($2.64) is the same option, so nobody has to divide.
+03 q1 and q5 describe symptoms the key does not repair (records expire overnight; a user's own prefix repeats).
+Rule: For every item, solve it three ways before fixing the map: from the stem without the theory, by the nearest wrong
+method, and by applying the key to the stem's timeline. The first two must not reach the key, the third must remove the symptom.
+
+### 2026-12-24: The lesson's own plot does what its quiz marks as wrong (#774, judge_design round 1, pedagogy)
+
+Lesson 06/01 Q1 marks a pass count "on the letters used while tuning the instruction" as a wrong criterion, while section 7
+accepts the third version on the same ten messages whose errors it was written to fix. In 06/03 item 3 the rerun was justified
+by "the old counts used wrong answers", though the answers were right when that comparison was made.
+Rule: For every wrong option and every stated reason, check the lesson's own plot against it, with the plot's dates in order.
+
+### 2026-12-24: The drill item is solved with numbers the item does not give (#774, judge_design round 1, pedagogy)
+
+06/03 item 1 states only 24 and 26 of 30, but every option is judged by a 4 to 2 split that appears after the item.
+The learner is asked to solve it first and cannot use the shown reasoning.
+Rule: Solve each worked item from its printed text alone; any deciding fact goes into the item, or the reasoning does not use it.
+
+### 2026-12-24: Self-check claimed every joint holds without quoting both sides (#774, judge_design round 1, pedagogy)
+
+Section 9 said each last line raises the next heading's question. 06/01 s1 ends on "what did we check" and s2 answers "what is
+better"; s6 ends on a third version nobody has mentioned; 06/03 s4 ends on "more questions", which s6 answers, not s5.
+Two sections (06/01 s7, 06/03 s6) also packed two and five ideas into 140 and 170 words.
+Rule: In the self-check write, per joint, the last line, the next heading and the sentence that answers it, and list the
+ideas per section; a section with more than one idea is split or cut before review.
+
+### 2026-12-24: Wrong options that are right as written, and drill data that breaks its own premise (#774, judge_design round 1, accuracy)
+
+06/02 Q7 marks "send a conversation id instead of the messages" as wrong, but the beta message threads feature does exactly that
+(`thread: continue` plus `previous_message_id`). 06/01 Q1 asks which goal "can be checked" and marks a countable goal (36 of 40 on
+tuning letters) as wrong. 06/03 calls 120 questions "about different pages", then item 3 has 12 of them on one rules page.
+Rule: Answer the exact stem with each distractor and search the current docs for a feature that makes it true. Recheck every
+later number in a plot against the property (independence, dates, totals) an earlier section relied on.
+
+### 2026-12-24: The outcome map claimed coverage the quiz rows do not give, and a stem admitted its distractors (#774, judge_design round 1, assessment)
+`plans/774-module-readable.md` maps O4 to all of L02 Q1-Q8, but every row asks for a fix or a layer, and none asks the
+learner to name the failure mode, the first verb of O4 and of the exam objective. L01 Q1 asks "Which wording can be
+checked?" while all three distractors can be checked too, and its tuning-set distractor is what the lesson's own third
+version does. L03 Q2 replaced plausible distractors with three that need no theory. The deciding facts for L02 Q8 c,
+L03 Q4 c (which side context rot is on) and L03 Q9 c (why a regex misses identifiers) are in no section row.
+Rule: Map each verb of an outcome, not the outcome, to a question. For every row, put the stem's exact question to each
+distractor, and write down the theory sentence that decides each option; a missing sentence is a forced content line.
+
+### 2026-12-24: A made-less-obvious stem lost the fact that rules its distractors out (#774, judge_design round 2, assessment)
+06/01 Q3 was reworded so that it no longer names the missing kind of case, and now says only that the lamp is controlled
+"badly". New wordings and noisy-room requests are then also missing from the set and also explain the complaint, and s7b
+itself teaches checking on new messages. 06/02 Q5 asks which edit helps "most strongly", while forcing a call on every
+message removes the described symptom completely; its cost ("spasibo" opens the tool) is only in the theory.
+Rule: After softening a stem, give each distractor the best case it can make from the stem alone. If it survives, add a
+neutral fact to the stem that excludes it, and ask for the cause instead of the strongest effect.
+
+### 2026-12-24: A split section was refilled with quiz-deciding sentences (#774, judge_design round 2, pedagogy)
+
+06/03 s7 came out of the split of the old s6 as "old and new skill, two numbers side by side", then took in "what to do when the
+suite drops after a model change" and "public tests do not replace it", because Q2 needs both. It is planned at 90 words; its
+mandatory sentences alone take about 120, and the design's overflow rule allows no cut there, since section 6 names them all.
+Rule: When a quiz option forces a sentence into a section, check it answers that section's question; if not, give it its own short
+section or change the option. Draft the forced sentences of the tightest sections and count them before review.
+
+### 2026-12-24: Making a stem less obvious made its distractors true (#774, judge_design round 2, accuracy)
+
+06/01 Q3 no longer names the missing kind of case: the set passes, the family says the lamp is "controlled badly", and the
+learner is asked what the set lacks. Requests from a noisy room (d) and other wordings (a) are also missing from the set and
+explain the same complaint, so both are defensible while only b is the key.
+Rule: After removing a hint from a stem, answer it again with each distractor. Close the others with a fact in the stem
+(what the set already covers), not with a theory sentence about "the same kind".
+
+### 2026-12-24: Main idea of lesson 01 covered five of its eight sections (#776, judge_design round 1, pedagogy)
+The stated idea was "the model knows only what you wrote and what you returned". Sections 6 (who runs the tool) and 7
+(ask a person first) are about what the program decides, and section 6 opened with a question the parcel story does not
+raise. Section 8 gave three techniques (names, `action`, tool search) in 110 words, the last one with no example, although
+a quiz item asks for it. The design saw the length (open doubt 2) but not the mismatch.
+Rule: Beside each section row write which words of the main idea it proves. A row with none is merged, moved to
+"Справка", or the idea is reworded. A technique that a quiz item keys gets an example in the text, not only a sentence.
+
+### 2026-12-24: Simplified examples contradicted the lesson's own later facts (#776 module 05, judge_design round 1, accuracy)
+Four examples said more or less than is true. 01 s3 concludes a schema cannot stop "Казань" because it is a string, but
+`pattern` is supported with `strict` and the module's own practice contract uses one. 02 s1 presents a `tools/call`
+without `_meta` as a normal request, and s6 of the same lesson says such a request must be refused. 03 s1 keeps only the
+variable name `DUTY_KEY` in the file, and s2 says copying the folder copied the key. 04 s1 gives Claude Code its own custom
+tool, but the tools reference says "To add custom tools, connect an MCP server".
+Rule: For every example, write the general conclusion a reader will take from it, then check that conclusion against the
+docs and against every later section, config and practice contract of the module. If the example is shortened, dictate the
+sentence that says what was left out.
+
+### 2026-12-24: A planned demo proved a quiz distractor right (#776 module 05, judge_design round 1, assessment)
+02/1 keys stderr for a stray `print`; option 3 prints `{"log": ...}` as JSON and option 4 prints after the first answer.
+Section 3 plays the client with `json.tool`, which accepts that JSON line (exit 0), and its row says only that the client
+"gets clean JSON". No row holds the sentence that refutes options 3 and 4, and the design's list of deciding sentences omits it.
+In 01/3 and 04/2 the key was the longest option and the only one repeating the stem's nouns.
+Rule: Run each distractor through the section's own demo. If the demo accepts it, dictate the sentence that refutes it.
+Measure word overlap with the stem next to length: a key that is both longest and the only match is reworded.

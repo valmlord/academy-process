@@ -1765,6 +1765,19 @@ Round 1 caught A:676-681 ("Попыток пока нет" only-list) for `#stat
 lists naming its model `-row`; A:688 ("question 1 in `#state-quiz`, `-row`") surfaced only in round 2.
 Rule: For a new state, grep its model state's id in every short form (`#state-x`, `` `-x` ``) across design/ in round 1.
 
+### 2026-12-23: Round 1 prescribed "kill only our own process group" without checking the run's process tree (#715, judge_design round 2, operations)
+My round-1 O1 asked for a setpgrp launch and a group kill on a collision, and did not ask whether every stage stays
+in that group. turbo puts each task in a new process group, so the e2e suite survives the kill; round 2 found it by
+rehearsing turbo itself.
+Rule: Before prescribing a group kill, run the real launcher chain under setpgrp and list pid/ppid/pgid of every
+descendant; require the kill to cover each group that appears.
+
+### 2026-12-23: Rounds 1-2 accepted a saved PGID as the identity of our run without asking how fast pids recycle (#715, judge_design round 3, operations)
+Both rounds checked which groups K kills, not whether `$PG` read from the .pgid file is still our process when R, K
+or Normal end run, possibly an hour later (F18). On this Mac pids wrap in about 18 minutes, so a delayed K can hit
+another session's group leader; round 3 found it by measuring the pid rate.
+Rule: For every block that signals a pid saved earlier, ask what else that pid can be by the time the block runs, and
+require a start-time (lstart) match, as stack-claim.sh does.
 ### 2026-12-23: Round 2 consistency passed the #723 retag with one Interactions row still on #36 (#719/#724, judge_design round 3, consistency)
 Round 2 checked that A1-A49 apply and that the content-word hits were edited or kept, not that every line naming
 `#state-history-quiz-open` carries the new release once the edits are applied. `acceptance.md:339` (F19.2 row)
@@ -1813,3 +1826,62 @@ of the same case. "keeps no `q` in the message" was there too, and line 1 of the
 holds a "q". Round 2 had to raise it.
 Rule: When failing one absence assertion for a token that occurs naturally, walk every absence assertion of the test
 file against the full text produced, in the same round.
+
+### 2026-12-24: Round 1 asked for stem conditions without saying how, and compared only one item with the mocks (#773, judge_design round 2, assessment)
+Round 1 A4 asked that the 03-3 stem say "one workspace and nothing else"; the architect copied it, and the stem now names the
+key. Round 1 also failed 01-6 for sharing two distractors with a mock B item, but did not put 04-1 beside mock A
+`ccd-mock1-misleading-tool-label`, which shares three.
+Rule: When a finding asks for an excluding condition, check that the proposed wording does not repeat the key's words. When
+one item fails for overlap with a mock, compare every item of the module with every mock item of the domain in that round.
+
+### 2026-12-23: Round 2 prescribed a threshold-crossing paired rule without its power condition (#744, judge_design round 3, architecture)
+My round-2 fix for R0 (second press past 5 s while its control is within, in 9 of 10 pairs) was checked on quiet-host
+product logs and on noise logs, not on a log where load and the product cost act together. With controls past 5 s
+the rule has no pairs to count and R0 prints R0-OK on a real 2 s cost; it surfaced in round 3, the last round.
+Rule: When a judge prescribes a statistical stop rule, run it in round 1 on the four arranges: neither, product only,
+load only, both, and name what it prints when it cannot decide.
+
+### 2026-12-24: Round 1 asked for a 2-minute recheck without placing it against the build window (#464, judge_design round 2, operations)
+Round 1 copied "recheck two minutes after start" from tester_mistakes #467 into the fix. The window it guards lasts
+until `up -d --build` creates the run's first object, which can be longer than two minutes on an uncached build; round 2
+had to ask for a second recheck after `OK web answers`.
+Rule: When a fix prescribes a timed recheck, tie it to the event that closes the race (first object created), not only
+to a clock.
+
+### 2026-12-23: Round-1 finding said the call log holds the URL "in every case" from the research table alone (#732, judge_design round 3, architecture)
+My round-1 FAIL on the line-1 absolute said "Only the call log and `log` hold the URL in every case", taken from research
+section 1's 11 measured cases. Rev 2 and rev 3 kept that universal in the header, section 1, commit 2 and the PR body.
+In playwright-core 1.64.1 a goto on an already closed page fails before `gotoImpl` logs `navigating to`
+(coreBundle.js:20140-20142, :20188-20189) and reaches the caller with `log = []` and no call log (:65448-65449).
+Round 3 had to raise it.
+Rule: A judge's replacement wording that keeps an "every" is checked against the library source for paths that fail
+before the line that produces the claimed text, not only against the measured table.
+
+### 2026-12-24: Round 1 checked seams between sections, not a table's rows or a closing program's output (#770, judge_design round 2, pedagogy)
+The settings rows in 03 S2 and the plain retry printed for letter 188 in 04 were both in the round-1 design. Round 1 did not
+raise them, and its way out for 04 dictated the `next_step` shape without asking what it prints for 188.
+Rule: In round 1, tick each table row against its section's question, and compare each line of a closing program's output with
+the section that decided that case.
+
+### 2026-12-24: Rounds 2-3 passed "a page.goto that fails with a network error prints the full URL on line 1" (#732, judge_design round 4, architecture)
+The sentence stood in commit 2 and the PR body from rev 2 on. Rounds 2 and 3 read its second half (the call log) and
+asked for a sweep of "every/always/never/all/any". Neither checked the first half against research section 1's "page
+closed" row (`net::ERR_ABORTED; maybe frame was detached?`, no URL), and the sweep did not cover a generic-article
+universal. Round 4 had to raise it.
+Rule: When a judge asks for a sweep of absolutes, it names generic "a/an <case> does Y" sentences as part of the class,
+and checks both halves of every sentence it rewrites against the measured table.
+
+### 2026-12-24: Design rounds dictated and passed committed comments that cite "research section 1" (#732, judge_code round 1, architecture)
+Round 4's replacement text for the navigation-error.ts header ended its first clause with "research section 1", and
+rounds 1-5 passed the test's TARGET_ORIGIN comment ("measured in the research harness") and the unversioned
+`coreBundle.js:24931` in the withoutToken doc. The research lives in git-ignored `/plans/` and goes with the worktree,
+and the bundle line moves on the next Playwright upgrade, so the committed comments point a later reader at nothing.
+The coder copied them word for word; judge_code round 1 had to FAIL them.
+Rule: A judge's dictated comment text cites only what a later reader can open from the repo (a committed file or test,
+an issue or PR number, a versioned vendor path), never `plans/` or "the research"; check every source pointer in the
+dictated comments before PASS.
+
+### 2026-12-24: Design rounds passed a new CI prerequisite of `pnpm test` without its local twin (#732, judge_code round 1, operations)
+Operations rounds 1-5 measured the checks-job install step (duration, placement, cache path) and never asked who
+else runs `pnpm test`. README "Getting started" (README.md:44-45) does, on a fresh clone with no browser, and goes red.
+Rule: For a new CI step that a test needs, grep README and scripts for the command the step precedes and check each.
