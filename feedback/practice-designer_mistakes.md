@@ -792,16 +792,6 @@ consumer sends that work to the wrong file.
 Rule: A maintainer note that says "X expects Y" is checked by grepping X for Y before handover; an unresolved student
 note on the only new text of a change is fixed or explicitly accepted, never left as a note.
 
-### 2026-12-23: A cue reword rewrote a Select TWO key and kept it the only option with a leading article (#693, judge_content round 1, pedagogy)
-seven-twenty 06/03 `ccd-phi-eval` key b was reworded ("An LLM yes/no grader ..." to "A binary LLM grader ...") and is
-still the only one of four options that starts with an article (a "Human review ...", c "Regex grading ...", d "Edge
-cases ..."). The author notes record it as "as before" and accepted it, although the same sweep fixed exactly this cue
-in Q4 (d "Logged requests" to "A logged request") and rejected the student's c wording because a leading article on c
-raised the oddness attack. A cue that already existed is still a cue when the option carrying it is rewritten.
-Rule: In a cue sweep, every option the diff touches is checked against the full form list (grammar, leading article,
-construction, closing phrase); "pre-existing" is accepted only for options the diff leaves untouched, and is named in
-the hand-off as out of scope, not as kept.
-
 ### 2026-12-24: A cue reword removed the listed clues but left the key as the odd one out (#780, judge_content round 1, assessment)
 seven-twenty 01/04 quiz was reworded after a cheater run scored 6/6 on it. The re-test scored 6/6 again. Three keys
 still stand out without the theory: `ccd-camp-second-group-letters` a is the only option that repeats "второго
@@ -811,3 +801,13 @@ items a reader passes about half the time. Length, letter and word-overlap scrip
 Rule: After a cue reword, write down for each item the reason a reader without the theory would pick the key (echo,
 odd one out, only option with both stem features). Fix it by giving a wrong option the same feature, so that the pair
 differs only in the point the theory teaches. A green length or overlap script does not replace this pass.
+
+### 2026-12-23: A cue reword rewrote a Select TWO key and kept it the only option with a leading article (#693, judge_content round 1, pedagogy)
+seven-twenty 06/03 `ccd-phi-eval` key b was reworded ("An LLM yes/no grader ..." to "A binary LLM grader ...") and is
+still the only one of four options that starts with an article (a "Human review ...", c "Regex grading ...", d "Edge
+cases ..."). The author notes record it as "as before" and accepted it, although the same sweep fixed exactly this cue
+in Q4 (d "Logged requests" to "A logged request") and rejected the student's c wording because a leading article on c
+raised the oddness attack. A cue that already existed is still a cue when the option carrying it is rewritten.
+Rule: In a cue sweep, every option the diff touches is checked against the full form list (grammar, leading article,
+construction, closing phrase); "pre-existing" is accepted only for options the diff leaves untouched, and is named in
+the hand-off as out of scope, not as kept.

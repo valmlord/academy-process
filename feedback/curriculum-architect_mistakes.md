@@ -1633,17 +1633,6 @@ change hourly", and six more unchanged items have the same flaw (2.2 Q5, 2.3 Q5,
 Rule: Before writing "none is ruled out by its stem", read every option of every item with only its stem beside it and
 list each option that repeats an action the stem shows failing or breaks a constraint the stem states.
 
-### 2026-12-17: Forced content lines added for two new distractors, not for the other two that need one (#217 modules 02-03, judge_design round 4, pedagogy)
-Round 4 added forced content lines for the new 2.3 Q5 d3 (auto memory) and 3.1 Q1 d1 (`tool_uses` trigger), but not
-for two other changed items whose deciding fact no lesson teaches. 3.4 Q4: the stem was cut to name no window, and the
-explanation itself says the cache does not make prices stale, so d1 and d3 are wrong only because 2 million tokens exceed
-the current 1M-token windows. The 3.4 content says "size against the window" and gives no current size; no earlier
-lesson does either. 2.4 Q2 d2 ("Retry at the start of the next clock minute") is decided by the token bucket
-("continuously replenished ... rather than being reset at fixed intervals"), and the 2.4 content only lists `retry-after`.
-Rule: For every changed option, write down the sentence that decides it, then find that fact in the content bullets of
-the item's lesson or an earlier one. If it is only in the explanation, add a forced content line, for every item, not
-only for the ones a judge named.
-
 ### 2026-12-24: "One idea" claimed over topics that contradict it; a plot whose state breaks between sections (#780, judge_design round 1, pedagogy)
 The #780 design joined every section with a question and called that one idea, but the questions hid breaks:
 - 04 (idea: code enforces a mandatory rule) also taught `description`, which the model reads at its own discretion, and a
@@ -1688,3 +1677,14 @@ the design says the cost decides alone; "range" also stood only in the stem and 
 reached" without saying which limit, and read as the context limit it rules out the item's own diagnosis.
 Rule: After adding a sentence to a stem, redo the whole item check: delete the deciding fact and see whether the key still
 wins, compare the new words with the key, and read every "limit" or "it" in its other possible sense.
+
+### 2026-12-17: Forced content lines added for two new distractors, not for the other two that need one (#217 modules 02-03, judge_design round 4, pedagogy)
+Round 4 added forced content lines for the new 2.3 Q5 d3 (auto memory) and 3.1 Q1 d1 (`tool_uses` trigger), but not
+for two other changed items whose deciding fact no lesson teaches. 3.4 Q4: the stem was cut to name no window, and the
+explanation itself says the cache does not make prices stale, so d1 and d3 are wrong only because 2 million tokens exceed
+the current 1M-token windows. The 3.4 content says "size against the window" and gives no current size; no earlier
+lesson does either. 2.4 Q2 d2 ("Retry at the start of the next clock minute") is decided by the token bucket
+("continuously replenished ... rather than being reset at fixed intervals"), and the 2.4 content only lists `retry-after`.
+Rule: For every changed option, write down the sentence that decides it, then find that fact in the content bullets of
+the item's lesson or an earlier one. If it is only in the explanation, add a forced content line, for every item, not
+only for the ones a judge named.
