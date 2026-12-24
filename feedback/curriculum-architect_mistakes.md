@@ -1633,17 +1633,6 @@ change hourly", and six more unchanged items have the same flaw (2.2 Q5, 2.3 Q5,
 Rule: Before writing "none is ruled out by its stem", read every option of every item with only its stem beside it and
 list each option that repeats an action the stem shows failing or breaks a constraint the stem states.
 
-### 2026-12-17: Forced content lines added for two new distractors, not for the other two that need one (#217 modules 02-03, judge_design round 4, pedagogy)
-Round 4 added forced content lines for the new 2.3 Q5 d3 (auto memory) and 3.1 Q1 d1 (`tool_uses` trigger), but not
-for two other changed items whose deciding fact no lesson teaches. 3.4 Q4: the stem was cut to name no window, and the
-explanation itself says the cache does not make prices stale, so d1 and d3 are wrong only because 2 million tokens exceed
-the current 1M-token windows. The 3.4 content says "size against the window" and gives no current size; no earlier
-lesson does either. 2.4 Q2 d2 ("Retry at the start of the next clock minute") is decided by the token bucket
-("continuously replenished ... rather than being reset at fixed intervals"), and the 2.4 content only lists `retry-after`.
-Rule: For every changed option, write down the sentence that decides it, then find that fact in the content bullets of
-the item's lesson or an earlier one. If it is only in the explanation, add a forced content line, for every item, not
-only for the ones a judge named.
-
 ### 2026-12-24: The opening failure was never shown repaired, and exam facts were bolted onto sections with no case (#775, judge_design round 1, pedagogy)
 The module 03 redesign has good section chains, but lesson 01 opens with "why did it forget the cat?" and never shows an
 answer that remembers it. Its section 2 says 27 old listings are not needed, although the task is to choose among all 30.
@@ -1696,3 +1685,14 @@ fact that the main text never states (`system` goes with every request).
 Rule: In the stem sweep, put the official term in the stem only when it names the situation; when it names the answer, move it to
 the explanation. Compare each option's phrases with the stem word for word. For each distractor, name the main-text sentence
 that makes it wrong, not only the one that makes the key right.
+
+### 2026-12-17: Forced content lines added for two new distractors, not for the other two that need one (#217 modules 02-03, judge_design round 4, pedagogy)
+Round 4 added forced content lines for the new 2.3 Q5 d3 (auto memory) and 3.1 Q1 d1 (`tool_uses` trigger), but not
+for two other changed items whose deciding fact no lesson teaches. 3.4 Q4: the stem was cut to name no window, and the
+explanation itself says the cache does not make prices stale, so d1 and d3 are wrong only because 2 million tokens exceed
+the current 1M-token windows. The 3.4 content says "size against the window" and gives no current size; no earlier
+lesson does either. 2.4 Q2 d2 ("Retry at the start of the next clock minute") is decided by the token bucket
+("continuously replenished ... rather than being reset at fixed intervals"), and the 2.4 content only lists `retry-after`.
+Rule: For every changed option, write down the sentence that decides it, then find that fact in the content bullets of
+the item's lesson or an earlier one. If it is only in the explanation, add a forced content line, for every item, not
+only for the ones a judge named.
