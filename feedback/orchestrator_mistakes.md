@@ -3352,3 +3352,25 @@ an empty `$M` means the shared worktree). My rev-4 brief asked for guards on the
 Rule: any procedure split over several Bash calls sets and validates its own path variables at the top of every call
 (`${M:?}` plus the fixed-path check) before its first `cd`, `git -C` or write; the brief says so whenever it touches
 a per-call step.
+
+### 2026-12-23: My rev 2 brief let the architect drop the rule R0 existed for (#744, judge_design round 2, architecture)
+Round 1 architecture failed R0's stop rule because a median cost rule could call host load a product bug, and asked
+for it to be gated on the controls. My rev 2 brief said "gated on the control spread, or dropped if you judge it
+cannot be made robust". The architect dropped it, and round 2 failed: a quiet host where every second press shows
+content 2 s after its paired control (past the old 5 s window, #744's exact symptom) now prints R0-OK, so R0 can no
+longer tell "the second press is slow" from "the host is slow", which was its purpose.
+Rule: when a judge asks to gate a check, the brief never offers removal as an option; if a check misfires under
+noise, ask for a paired or relative form (each run against its adjacent control) and for one product-only log on a
+quiet host next to the noise-only logs, so the fix is seen catching what the check exists for.
+Round 3 (approved by the parent orchestrator session, not by Stepan) went 2/3 again: my rev 3 brief dictated the
+round 2 judge's paired rule as the fix without asking whether it can fire on a loaded host, #744's own condition. A
+pair counts only when its control is within 5 s, so with two or more controls at 5-8 s the rule cannot reach 9 of 10
+and R0 printed R0-OK ("trusted") for a constant 2 s second-press cost. Round 4 went to Stepan.
+Rule: a brief that dictates a stop rule asks for it to be run on a log that has both the noise and the effect at once
+(load plus product cost), and for an explicit "cannot decide" verdict whenever the rule's precondition fails, never a
+fall-through to OK.
+Outcome (#744): round 4 passed 3/3, code 3/3 in round 1. On a near-idle host R0 gave R0-OK (second presses 3112-3179 ms,
+controls 3095-3564 ms), so LD4's 3/3 local misses were host load, not the second press. Four design rounds were spent on
+a measurement script whose verdict could have been read off one quiet-host run first.
+Rule: when a flake's question is "product or load", run the cheapest direct measurement on a quiet host (a focused
+diagnostic run) before designing a stop rule for loaded hosts; design the stop rule only if that run is ambiguous.

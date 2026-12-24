@@ -9982,3 +9982,46 @@ Bash calls and 9.3 is now one call per sha, so an unset `$M` is likely; `cd ""` 
 task branch's HEAD in `$T` and installs and builds there (#714); the guard that exists only fires afterwards.
 Rule: Every Bash call of a procedure assigns its own path variables and validates them before the first `cd`, `git -C`
 or write (`cd "${M:?}"`, or the same check the cleanup uses), not only before `rm`.
+
+### 2026-12-23: R0's stop rule calls a slow host a product bug (#744, judge_design round 1, architecture)
+plans/744-design.md r0-read.sh checks `late["second-press"]` (STOP-PRODUCT late) before `late["control"]`
+(STOP-ENVIRONMENT), and the section 6 table says the same ("control > 8 000 (and no second press over it)"). On a
+loaded host, the very condition #744 is about, both kinds run slow: a hand-made log with 3 late controls, 2 late
+second presses and cost -45 ms prints `VERDICT STOP-PRODUCT late`. The cost rule has the same gap: it compares two
+medians with no check of the controls' own spread, so load noise alone can print STOP-PRODUCT cost. A STOP-PRODUCT
+goes to Stepan as evidence of a product bug.
+Rule: In a measurement's stop rule, every environment check (the control misbehaving, the control's spread) comes
+before any verdict that blames the product, and each verdict is run once on a log where only the environment is bad.
+
+### 2026-12-23: CI fallback verdict counted skipped tests as unexpected, and started from a clone the stack path had already edited or removed (#744, judge_design round 1, operations)
+plans/744-design.md ci-read.mjs prints `UNEXPECTED` for every test whose status is not "expected", and 5.3 CI step 6
+needs exactly one such line. CI's e2e job always skips tests (the shot specs, handover.spec.ts): on a real CI
+e2e.json (#714's artifact) the script prints 544 UNEXPECTED lines, 543 of them `(skipped)`, so the fallback can never
+give a verdict. Its step 1 also edits "C" without saying which C: after a stack run C5 has removed it, or it still
+holds C2's `test.only` and the appended proof block, which step 1 appends a second time. And Appendix A uses `P` and
+`FLOOR`, which 714-design defined outside the copied section.
+Rule: Run a report reader on a real artifact of the job it reads before writing its verdict rule, and give every
+fallback path its own starting state (fresh clone, files copied, hashes checked) and every name it uses.
+
+### 2026-12-23: R0 rev 2 dropped the cost rule instead of gating it, so a second press that alone reproduces #744 reads R0-OK (#744, judge_design round 2, architecture)
+Round 1 asked for the cost rule to be gated on the controls; rev 2 removed it. The extracted `r0-read.sh` (hash
+3189bbfa...) prints `VERDICT R0-OK` on a quiet-host log where every control has content at 3180-3300 ms and every
+interleaved second press at 5100-5600 ms (each past the old 5 s window, so old LD4 fails LD1a on the second press
+alone), and on one where every second press is 4.6 s slower (7750-7900 ms). The widened window then hides exactly
+the delay section 2 says "R0 decides whether that delay is the second press's own" before the window is trusted;
+section 6's residual admits the gap instead of closing it. "No stable spread of two medians under load" is an argument
+against comparing medians, not against a paired rule on adjacent runs with the controls already in time.
+Rule: When a judge says a product check is ungated, gate it (paired, after every environment check) and run it on a
+quiet-host product-only log; never drop the check the design's own goal statement relies on.
+
+### 2026-12-23: R0 rev 3 prints R0-OK on a host where its paired rule cannot fire (#744, judge_design round 3, architecture)
+`paired-slow` counts a pair only when its control is within 5 000 ms, so with 2 or more controls past 5 s (but under
+8 s, which no environment row catches) it cannot reach 9, and R0 falls through to `VERDICT R0-OK`, "the widened
+window is trusted". The extracted `r0-read.sh` (840012e2...) prints R0-OK on a log where every second press is
+exactly 2 s slower than its own control and the controls sit at 5100-5900 ms (0/10), on one with half the controls
+past 5 s (5/10), and on the quiet-host product log with two control spikes to 5.6-5.9 s (8/10). The same R0-OK comes
+from pure load (every run 5.9-7.2 s, pairs alike), so on a loaded host, the #650 condition, R0 says OK without having
+looked. Rev 3 listed such a load log as correct evidence, and section 2 / section 9 / the residual still claim R0
+decides whether the delay is the second press's own.
+Rule: A verdict that a check passed is a verdict too: before printing OK, test that the check could have fired on
+this log (enough decidable pairs), and send "could not decide" to an environment STOP, not to OK.
