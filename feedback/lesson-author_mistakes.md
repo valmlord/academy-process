@@ -366,6 +366,16 @@ while 07/04 ccd-bypass-still-denies is an Agent SDK agent in CI, the unmanaged s
 Rule: When a caveat narrows a rule, grep the lesson and the sibling drill for every restatement of that rule (theory,
 explanations, table rows) and qualify each one; if the quiz assumes the caveat away, say so once in "Что в квизе".
 
+### 2026-12-24: "у каждого поставщика за ним стоит своя версия" generalised the `haiku` row to every alias (#770, judge_content round 1, accuracy)
+
+02/03 theory.md:179, in the section about `sonnet`, says an alias has its own version at every provider. The alias table of
+Claude Code's Model configuration page gives Opus 5.6 and Sonnet 5.6 on the Anthropic API, Bedrock and the other cloud
+providers; only `haiku` differs, and there the clouds share one version (4.5). The design (section 1.3, S4) and the
+research (section 7, item 15) both said not to compare `opus` and `sonnet` across providers; the general sentence was
+added in front of the correct `haiku` example.
+Rule: Do not put a general sentence in front of a single documented example. Check "у каждого" against every row and
+column of the source table, or write "может" and let the example stand. Reread the "do NOT write" list after each edit.
+
 ### 2026-12-23: Round-2 rewording said an off-schema reply on 5.5 "приходит без stop reason" (#577, judge_content round 2, pedagogy)
 
 06/02 theory.md:103-104 and 06/03 theory.md:27 now say that on models 5.5 and lower a rare off-schema reply "приходит без
@@ -395,6 +405,15 @@ defaults". So `top_k` takes no value at all, `top_p` takes 0.99 (the page notes 
 together are a 400. "Only the defaults" is false for two of the three parameters and for the combination.
 Rule: When a sentence summarises a table cell by cell, write each cell's value (or drop the clause); never fold
 several cells into one category word ("default", "supported") the source does not use for every cell.
+
+### 2026-12-24: The bridge into the exam item was lost when the question-order part was moved to the section's end (#775, judge_content round 1, pedagogy)
+
+CCDV-F 03/04 theory.md:140-153. The design ended "Вложить всё или найти нужное" with "the same choice as an exam item".
+The final text ends that section with the order "документ, документ, вопрос", and the next section opens "То же самое на
+экзамене". The nearest "то же самое" is now the order of the request, but the item asks whether to attach the guide or
+search it. The other section joins of the module each raise the next question.
+Rule: After a paragraph is moved or added at the end of a section, reread the last sentence before every heading
+together with the first sentence after it, and check that "то же", "это", "такой" still point at the intended thing.
 
 ### 2026-12-24: 08/02 uses `published.log` as evidence for each run but never says it is cleared between runs (#772, judge_content round 1, pedagogy)
 

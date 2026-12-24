@@ -10199,3 +10199,46 @@ launches Chromium and fails without it (red run RB). It did not give the same st
 (README.md:187). A fresh clone that follows the README now goes red at `pnpm test` with `Executable doesn't exist`.
 Rule: When a design adds a CI step a test needs, it lists every documented local path that runs that test (README,
 scripts) and adds the same step there.
+
+### 2026-12-24: The tester procedure's timeout paths rely on a stop file the stack script does not read yet (#735, judge_design round 1, operations)
+Design 7.5 step 2 says that when no READY appears after two 9-minute polls the tester touches `$D/stop` and waits for
+the teardown. plans/735-measure/hold-stack.sh checks the stop file only in its last loop, after `up --build --wait`
+and `pnpm seed` have returned, so on the one path where the stop is needed (a hung build or seed) nothing tears down,
+the slot stays claimed by a live process, and the tester exits with BLOCKED and no pid to report. The same section
+has no action when `PW_EXIT=` never appears, none for the claim refusals other than "is claimed" (a planted file, a
+link with no record, an unreadable start time), and 7.4 step 3 both waits on any other stack and picks the free slot,
+so the "other slot" branch can never be taken.
+Rule: For each exit path of a dictated script, name the line of that script that ends it, and give every poll a
+terminal action (stop the process by a recorded pid, then the teardown) instead of a signal the script reads only later.
+
+### 2026-12-24: Mutant red sets name a row the mutant cannot reach and an e2e outcome a hard wait cuts off (#735, judge_design round 1, architecture)
+plans/735-design.md 6.1 lists "CB53 load row" as red under M8 (refresh on any readCheckState answer with a finished
+run), but a load with a `state` read issues no read (machine.ts `mount`, `case "state"` publishes with no
+`readCheckState`), so the row stays green and 7.3 makes the tester report "M8 survives". 6.2 expects M-E4
+(`window.location.reload()` in place of the refresh) to fail with exactly five soft messages, but step 6 calls
+`failRun`, whose last line is a hard `toHaveText(FAILED_RUN_TEXT)` (e2e/check-run-page.ts:87): the reloaded page's
+load line is empty, so the test usually stops there, before any soft assertion, and the result races the old
+document's last commit.
+Rule: For every mutant row, trace the mutated code against each named test's own setup and confirm the path is
+executed; for an e2e mutant, walk every hard wait before the soft assertions under that mutant too.
+
+### 2026-12-24: CI timeout sum put an uncapped step's test into the capped worst path (#735)
+Round 2 of the #735 design added "4 for #735's check end test" to the e2e job's capped worst-path sum in ci.yml
+(74.75 to 78.75) and to the build step's capped list. The new test runs inside `pnpm test:e2e` (ci.yml:432), which
+has no timeout-minutes; the file's own comments count such tests in the uncapped estimate (#467's check-run tests,
+#646's prefetch tests). The total came out the same, but the dictated comment would misclassify the step and say the
+capped steps sum to 78.75, which is false. The same round also kept line refs that #751 had moved
+(dashboard.spec.ts comment now :919-920, passed-once comment :438-442).
+Rule: Before editing a timeout sum, check whether the added work runs in a capped step (`timeout-minutes` on that
+step) and add it to the matching bucket; re-check every file:line ref after the branch moves to a new main.
+
+### 2026-12-24: Mutant red sets checked for one mutant only, not for every row (#735)
+Round 3 of the #735 design fixed M8's red set after round 1 and left M3 and M4 untraced. M3 (the call moved to
+`onView` on `idle` with a finished run) also fires on the mount publish of any test that mounts with a finished run
+and on the `#endRun` publish of any end read: CB53's summary-4 and visibility rows and CB55 (mount with a0, again,
+restore a1: 3 calls) go red besides the listed "CB53 load row, CB54". M4 (the call behind a 0 ms timer) turns every
+call-count test red that does not advance the fake timers (`answer` only resolves a deferred inside `act`), so
+CB54, CB55 and CB58 go red besides CB51 unless the design dictates a timer advance there. Section 7.3 tells the
+tester to report any extra red, so the procedure would bounce on a design gap.
+Rule: Trace every mutant row, not only the one a judge named, against every test that asserts the mutated
+behaviour, including each it.each row's mount fixture and whether the test advances fake timers.

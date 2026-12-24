@@ -792,6 +792,16 @@ consumer sends that work to the wrong file.
 Rule: A maintainer note that says "X expects Y" is checked by grepping X for Y before handover; an unresolved student
 note on the only new text of a change is fixed or explicitly accepted, never left as a note.
 
+### 2026-12-24: A cue reword removed the listed clues but left the key as the odd one out (#780, judge_content round 1, assessment)
+seven-twenty 01/04 quiz was reworded after a cheater run scored 6/6 on it. The re-test scored 6/6 again. Three keys
+still stand out without the theory: `ccd-camp-second-group-letters` a is the only option that repeats "второго
+отряда" from the stem; in `ccd-leaf-spots-never-called` a, c and d all mean "give it more" and only b does not; in
+`ccd-lab-cabinet-refusal` only b both words the refusal and names `check_badge`. With a coin on the other three
+items a reader passes about half the time. Length, letter and word-overlap scripts stayed at 3 of 6 or lower.
+Rule: After a cue reword, write down for each item the reason a reader without the theory would pick the key (echo,
+odd one out, only option with both stem features). Fix it by giving a wrong option the same feature, so that the pair
+differs only in the point the theory teaches. A green length or overlap script does not replace this pass.
+
 ### 2026-12-23: A cue reword rewrote a Select TWO key and kept it the only option with a leading article (#693, judge_content round 1, pedagogy)
 seven-twenty 06/03 `ccd-phi-eval` key b was reworded ("An LLM yes/no grader ..." to "A binary LLM grader ...") and is
 still the only one of four options that starts with an article (a "Human review ...", c "Regex grading ...", d "Edge
@@ -801,6 +811,24 @@ raised the oddness attack. A cue that already existed is still a cue when the op
 Rule: In a cue sweep, every option the diff touches is checked against the full form list (grammar, leading article,
 construction, closing phrase); "pre-existing" is accepted only for options the diff leaves untouched, and is named in
 the hand-off as out of scope, not as kept.
+
+### 2026-12-24: Softening a form cue turned a code-checkable field into a date in free text (#774, judge_content round 1, assessment)
+06/01 `ccd-invitation-code-checks` key a was "Поле `date` в приглашении равно дате из карточки праздника". After the
+cheater run flagged the backticks, it became "Дата в приглашении совпадает с датой в карточке праздника". The assistant
+writes the invitation as text, and the same fix round added to theory.md that in free text dates are written in any form
+("15.09", "пятнадцатого", "через два дня") and need judgment. The theory now argues against the key, the explanation
+("судить тут не о чем") contradicts it, and 06/03 `ccd-phi-eval` marks date patterns in free text as wrong.
+Rule: When a reword removes a form cue, keep the fact that makes the option right (here: a separate field), and re-run the
+option against the final theory.md, including sentences added in the same fix round.
+
+### 2026-12-24: A harder distractor became a second right answer once the stem's totals are used (#775, judge_content round 1, assessment)
+seven-twenty 03/02 `ccd-prompt-same-score`: the stem gives 8 of 10 before and 8 of 10 after and asks how to find out whether
+the edit broke anything (key d, compare which cases failed). To make the item harder, the weak option c was replaced with
+"Прогнать ещё раз два случая, упавшие до правки". With both totals known that answers the question too: if both still
+fail, they are the two failures after the edit and nothing broke; if k of them now pass, k others broke. The explanation
+says the opposite ("покажут починку, а сломаться мог любой из восьми остальных").
+Rule: After strengthening a distractor, carry it out with every number the stem gives and write down what each possible
+result tells. If the results separate "yes" from "no" on the question asked, it is a second key: replace it.
 
 ### 2026-12-24: Two stems left out the fact that separates the key from a near-miss (#772, judge_content round 1, assessment)
 seven-twenty 08/02 Q1 `ccd-ban-that-holds` was reworded after the student run to "Что без участия человека не даст Claude

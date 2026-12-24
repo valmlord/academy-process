@@ -1827,6 +1827,13 @@ holds a "q". Round 2 had to raise it.
 Rule: When failing one absence assertion for a token that occurs naturally, walk every absence assertion of the test
 file against the full text produced, in the same round.
 
+### 2026-12-24: Round 1 asked for stem conditions without saying how, and compared only one item with the mocks (#773, judge_design round 2, assessment)
+Round 1 A4 asked that the 03-3 stem say "one workspace and nothing else"; the architect copied it, and the stem now names the
+key. Round 1 also failed 01-6 for sharing two distractors with a mock B item, but did not put 04-1 beside mock A
+`ccd-mock1-misleading-tool-label`, which shares three.
+Rule: When a finding asks for an excluding condition, check that the proposed wording does not repeat the key's words. When
+one item fails for overlap with a mock, compare every item of the module with every mock item of the domain in that round.
+
 ### 2026-12-23: Round 2 prescribed a threshold-crossing paired rule without its power condition (#744, judge_design round 3, architecture)
 My round-2 fix for R0 (second press past 5 s while its control is within, in 9 of 10 pairs) was checked on quiet-host
 product logs and on noise logs, not on a log where load and the product cost act together. With controls past 5 s
@@ -1849,6 +1856,12 @@ In playwright-core 1.64.1 a goto on an already closed page fails before `gotoImp
 Round 3 had to raise it.
 Rule: A judge's replacement wording that keeps an "every" is checked against the library source for paths that fail
 before the line that produces the claimed text, not only against the measured table.
+
+### 2026-12-24: Round 1 checked seams between sections, not a table's rows or a closing program's output (#770, judge_design round 2, pedagogy)
+The settings rows in 03 S2 and the plain retry printed for letter 188 in 04 were both in the round-1 design. Round 1 did not
+raise them, and its way out for 04 dictated the `next_step` shape without asking what it prints for 188.
+Rule: In round 1, tick each table row against its section's question, and compare each line of a closing program's output with
+the section that decided that case.
 
 ### 2026-12-24: Rounds 2-3 passed "a page.goto that fails with a network error prints the full URL on line 1" (#732, judge_design round 4, architecture)
 The sentence stood in commit 2 and the PR body from rev 2 on. Rounds 2 and 3 read its second half (the call log) and
