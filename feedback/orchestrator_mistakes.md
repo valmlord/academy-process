@@ -3432,6 +3432,13 @@ Rule: a sweep for universals is a read of every sentence that states library beh
 dictate behaviour claims with "can" and one cited example, and keep commit and PR texts to what the change does, not to how
 the library behaves.
 
+### 2026-12-24: Page texts described task steps nobody had checked for visibility (#796 module 09)
+The design put the steps "after the exam" into task.md and three design judges approved it from the code of the buttons.
+The student found that the task block shows only beside question 1 and is gone once the quiz ends, so half of the steps
+could not be read when they were needed; leaving the page also drops the answers, while the page warned only of a reload.
+Rule: for a page that describes the platform, the researcher answers for each text "on which screen and in which state can
+the learner read it", and for each promise "what else causes the same loss", before the design is written.
+
 ### 2026-12-24: Quiz designers never saw a cheater before the student phase, so ten items were reworded twice (#771 module 04)
 The design judges approved the quiz map, the designers checked length, letters and word overlap by script, and the
 cheater run still passed all four quizzes by meaning: stems named the key's own property or ruled the distractors out.
