@@ -1813,3 +1813,10 @@ of the same case. "keeps no `q` in the message" was there too, and line 1 of the
 holds a "q". Round 2 had to raise it.
 Rule: When failing one absence assertion for a token that occurs naturally, walk every absence assertion of the test
 file against the full text produced, in the same round.
+
+### 2026-12-24: Round 1 asked for a 2-minute recheck without placing it against the build window (#464, judge_design round 2, operations)
+Round 1 copied "recheck two minutes after start" from tester_mistakes #467 into the fix. The window it guards lasts
+until `up -d --build` creates the run's first object, which can be longer than two minutes on an uncached build; round 2
+had to ask for a second recheck after `OK web answers`.
+Rule: When a fix prescribes a timed recheck, tie it to the event that closes the race (first object created), not only
+to a clock.
