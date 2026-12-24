@@ -3400,3 +3400,13 @@ Stepan read both theory drafts between the author and student phases and answere
 before the student, the judges and the parallel module rewrites depended on it, and later edits stayed at one line each.
 Rule: when the goal is readability, get the reader's answer on the first finished text, then freeze the structure: later
 phases may fix errors, not restructure.
+
+### 2026-12-24: Two design rounds spent on a local e2e run that CI already covers (#464 v2)
+The #464 v2 task was a merge of main with one import-list conflict. I briefed the architect to prove E-check-gave-up
+with a local whole-suite isolated-stack run. Round 1 failed on the slot guard, round 2 on `set -m` under the Bash
+tool's zsh and on a group kill that could hit another session; both slots were held by other sessions all along. The
+merge itself was simulated clean by two judges in round 1. Round 3, with the local run dropped and the PR's CI e2e job
+as evidence, passed 3/3 at once.
+Rule: for a merge-of-main follow-up whose e2e test body main did not touch, make the PR's own CI e2e job on the final
+head the e2e evidence from the first brief, and keep only cheap local checks (pinned merge checks, the unit red proof,
+lint, typecheck, unit suite). Brief a local stack run only when CI cannot run the test.

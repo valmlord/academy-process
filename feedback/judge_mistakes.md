@@ -1833,3 +1833,10 @@ product logs and on noise logs, not on a log where load and the product cost act
 the rule has no pairs to count and R0 prints R0-OK on a real 2 s cost; it surfaced in round 3, the last round.
 Rule: When a judge prescribes a statistical stop rule, run it in round 1 on the four arranges: neither, product only,
 load only, both, and name what it prints when it cannot decide.
+
+### 2026-12-24: Round 1 asked for a 2-minute recheck without placing it against the build window (#464, judge_design round 2, operations)
+Round 1 copied "recheck two minutes after start" from tester_mistakes #467 into the fix. The window it guards lasts
+until `up -d --build` creates the run's first object, which can be longer than two minutes on an uncached build; round 2
+had to ask for a second recheck after `OK web answers`.
+Rule: When a fix prescribes a timed recheck, tie it to the event that closes the race (first object created), not only
+to a clock.
