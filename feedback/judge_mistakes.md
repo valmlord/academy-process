@@ -1716,6 +1716,28 @@ without a pty, where the `line` reporter keeps its progress lines. In the learne
 Rule: When a band names a case (a failed test, no paste), feed that case through every 0 rule above it; measure
 reporter output in a sized pty as well as a pipe before accepting a "measured" claim about what a terminal shows.
 
+### 2026-12-23: Round-1 consumer finding named the files, not the assertions in them (#713, judge_design round 2, architecture)
+Round 1 A3 said PG2/PG4 would throw on the missing mock export and asked for every constructor and mock to be listed. It
+did not read the rest of course-pages.test.tsx (PG5 counts the shared `failingQuery`, :466) or the existing checks-tab
+tests against the harness default "empty loaded history" that was already in rev 3 (CE-4a asserts no h3, :1250). Rev 4
+listed the files and dictated fakes that turn both red; round 2 had to raise them.
+Rule: A consumer finding walks every existing assertion of each listed test file against the change's new calls and
+elements (call counts, single-element role queries, absence checks), not only whether the file compiles and imports.
+
+### 2026-12-23: Round 1 asked for a mutant scratch worktree's teardown without asking which verb and gate it meets (#713, judge_design round 2, operations)
+My round-1 O3 asked rev 4 to give the mutant worktree a ref, install, build and teardown. I did not check that
+`git worktree add`/`remove` is the shape orchestrator_mistakes #148 already ruled out, nor that the write gate treats a
+registered worktree with no state as "no-pipeline" and blocks the tester's edits there; rev 4 built the teardown I asked
+for on that base, and round 2 had to fail it.
+Rule: When a judge finding touches where a role writes files, it names the mechanism (clone, not worktree) and checks
+it against the write gate's owner rule and the feedback precedents in the same round.
+
+### 2026-12-23: Rounds 1-2 read the mutant column without walking M21 through AH-AD6's sequence (#713, judge_design round 3, architecture)
+AH-AD6 and its M21 row stood from rev 4. Rounds 1-2 checked the deep link rows and the tab gate but not that the
+dictated sequence makes `checkView` change while focus is off the target; it never does, so M21 survives. Found only
+in round 3, the last allowed round.
+Rule: In round 1, walk every row of a mutant column through its test's dictated steps (where focus is, which deps
+change, which elements exist at each step) and name the step at which the assertion first diverges.
 ### 2026-12-23: Rounds 1-2 accuracy passed "2023-06-01 accepts only the defaults" without reading the table row (#577, judge_content round 3, accuracy)
 06/02 theory.md:109-110 was in the round-1 diff. The Thinking configuration "Sampling parameters" table it cites gives
 `top_p` "Only 0.99" and `top_k` "None" for 4.7 and later, and a 400 for `temperature` with `top_p` even at defaults.
@@ -1743,6 +1765,26 @@ Round 1 caught A:676-681 ("Попыток пока нет" only-list) for `#stat
 lists naming its model `-row`; A:688 ("question 1 in `#state-quiz`, `-row`") surfaced only in round 2.
 Rule: For a new state, grep its model state's id in every short form (`#state-x`, `` `-x` ``) across design/ in round 1.
 
+### 2026-12-23: Round 1 prescribed "kill only our own process group" without checking the run's process tree (#715, judge_design round 2, operations)
+My round-1 O1 asked for a setpgrp launch and a group kill on a collision, and did not ask whether every stage stays
+in that group. turbo puts each task in a new process group, so the e2e suite survives the kill; round 2 found it by
+rehearsing turbo itself.
+Rule: Before prescribing a group kill, run the real launcher chain under setpgrp and list pid/ppid/pgid of every
+descendant; require the kill to cover each group that appears.
+
+### 2026-12-23: Rounds 1-2 accepted a saved PGID as the identity of our run without asking how fast pids recycle (#715, judge_design round 3, operations)
+Both rounds checked which groups K kills, not whether `$PG` read from the .pgid file is still our process when R, K
+or Normal end run, possibly an hour later (F18). On this Mac pids wrap in about 18 minutes, so a delayed K can hit
+another session's group leader; round 3 found it by measuring the pid rate.
+Rule: For every block that signals a pid saved earlier, ask what else that pid can be by the time the block runs, and
+require a start-time (lstart) match, as stack-claim.sh does.
+### 2026-12-23: Round 2 consistency passed the #723 retag with one Interactions row still on #36 (#719/#724, judge_design round 3, consistency)
+Round 2 checked that A1-A49 apply and that the content-word hits were edited or kept, not that every line naming
+`#state-history-quiz-open` carries the new release once the edits are applied. `acceptance.md:339` (F19.2 row)
+keeps "(from #36)" next to A15's "(from #723)" on `:338`; it surfaced in round 3.
+Rule: For a retag, apply the planned edits to a copy and grep every retagged state id in the result for the old
+release in round 1.
+
 ### 2026-12-23: Round 1 prescribed "kill -TERM the claim pid" without walking a TERM that lands inside the teardown (#714, judge_design round 2, operations)
 Round 1 asked for TERM as the only stop and for the EXIT trap to tear down "at every stage", but checked only the stages
 before and inside the main body. A TERM delivered while the EXIT trap runs kills bash 3.2 mid-teardown (measured), and
@@ -1765,6 +1807,32 @@ Rule: Before a note names a tool for another role, read that role's `tools:` fro
 My round-3 finding (2) took for granted that the Bash tool kills a call at its timeout, and rev 4 built its kill rows
 on that. One call with a 3 s timeout showed the tool moves it to the background and the script runs to its end.
 Rule: Before a finding states what a tool does at a limit, push one call past that limit and read the tool's answer.
+
+### 2026-12-23: Rounds 1-2 passed the 9.5/9.7 shot evidence without taking one shot (#723, judge_design round 3, operations)
+Rounds 1 and 2 checked the shot paths, names and counts of plans/723-design.md 9.5 and 9.7, but never opened a shot.
+One run of the 9.7 loop showed the full-page shots end at the first check row: the lesson pane scrolls inside a
+viewport-high layout, so the history the shots are meant to show is not in them.
+Rule: When a procedure's evidence is a screenshot, produce one and look at it before passing the step.
+### 2026-12-23: Round 1 asked how the startup wiring loads, not whether anything proves it runs (#78, judge_design round 2, operations)
+Round 1 found that the static import broke `startup.int.test.ts`, and checked the fix's loading only. Whether any test
+or CI step goes red when the new step is simply not called surfaced in round 2, though ci.yml already holds the #342
+startup-log guard for exactly this class.
+Rule: For every new startup or wiring step, ask in round 1 what goes red if the call is deleted, and grep ci.yml for
+the existing startup-log guards it should join.
+
+### 2026-12-23: Round 1 failed one absence word in case 3 and passed the `?token=q` letter beside it (#708, judge_design round 2, architecture)
+Round 1 A1 failed `/cookie/i` on `stack` for a common word in the text, but did not walk the other absence assertions
+of the same case. "keeps no `q` in the message" was there too, and line 1 of the real error ("apiRequestContext.get")
+holds a "q". Round 2 had to raise it.
+Rule: When failing one absence assertion for a token that occurs naturally, walk every absence assertion of the test
+file against the full text produced, in the same round.
+
+### 2026-12-23: Round 2 prescribed a threshold-crossing paired rule without its power condition (#744, judge_design round 3, architecture)
+My round-2 fix for R0 (second press past 5 s while its control is within, in 9 of 10 pairs) was checked on quiet-host
+product logs and on noise logs, not on a log where load and the product cost act together. With controls past 5 s
+the rule has no pairs to count and R0 prints R0-OK on a real 2 s cost; it surfaced in round 3, the last round.
+Rule: When a judge prescribes a statistical stop rule, run it in round 1 on the four arranges: neither, product only,
+load only, both, and name what it prints when it cannot decide.
 
 ### 2026-12-23: Round-1 finding said the call log holds the URL "in every case" from the research table alone (#732, judge_design round 3, architecture)
 My round-1 FAIL on the line-1 absolute said "Only the call log and `log` hold the URL in every case", taken from research
