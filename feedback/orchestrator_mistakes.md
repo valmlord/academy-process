@@ -3400,3 +3400,11 @@ Stepan read both theory drafts between the author and student phases and answere
 before the student, the judges and the parallel module rewrites depended on it, and later edits stayed at one line each.
 Rule: when the goal is readability, get the reader's answer on the first finished text, then freeze the structure: later
 phases may fix errors, not restructure.
+
+### 2026-12-24: The design took three judge rounds on claims the first brief could have ruled out (#782)
+judge_design round 1 failed on a renumbered history, a line hung on an unreachable predicate, a VPS rollback claim and
+e2e specs the research had already listed; round 2 failed on one e2e claim its no-JavaScript harness could not show.
+The storage, rules and key protection held from round 1.
+Rule: the first architect brief for a task that removes a rule asks for three things: for every changed text or predicate
+the state in which today's code reaches it; for every new or rewritten e2e claim how its harness produces the state
+(JavaScript, seed, environment); and a check of the design's file lists against the research report's lists before judging.

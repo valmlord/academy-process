@@ -3,6 +3,28 @@
 Methodology lessons for designing. Seeded with design-discipline lessons; append new
 project-specific ones as they are found.
 
+### 2026-12-24: A record inserted later with an earlier started_at renumbers the history (#782, judge_design round 1, architecture)
+plans/782-design.md 1.1 and 2.4 give a finished quiz attempt the time of its first check as `attempts.started_at`, but the
+row is inserted only at the last check. The same design opens practice during a quiz. toAttemptHistory numbers records
+by started_at and promises that a shown number never changes (lib/progress/attempt-history.ts:89-92, progress.md A72-10):
+a run made between the first and the last quiz check is shown as "№ 1" and becomes "№ 2" when the quiz finishes.
+Rule: When a design changes the value or insert time of a stored column, grep every reader that orders or numbers by it
+and check the invariants written there; a row must not appear in the past of rows already shown.
+
+### 2026-12-24: A rule change planned in one commit, the tests it breaks in a later one (#782, judge_design round 1, architecture)
+plans/782-design.md 9 says every commit passes its tests. Commit 2 makes quizzes of at most 12 questions never close, but
+quiz-send.int I-q3, I-q4, I-q11b, I-q18 and G4 (a 2-question quiz that must close) are changed only in commits 3 and 5,
+bare-target.test.ts (closed quiz opens practice) in commit 3, and rail-view.test.ts:109 in none.
+Rule: For each commit, run its rule change through every test that asserts the old result, unit and integration, and
+put those test edits into that same commit.
+
+### 2026-12-24: An existing predicate cited as the condition although it computes another one (#782, judge_design round 1, architecture)
+plans/782-design.md 7.5 shows "Проверки пройдены ..." "when every counted check except the quiz has passed" and cites
+isQuizLeftOpen, replacing copy.ts:542. That predicate runs only under isNothingToRun and never looks at the other checks.
+A passed command or bug-hunt check stays in the next run (rules.ts:302), so in green lessons it is not reached; it is
+reached when the run check is closed without a pass, where the new text is false (e2e quiz-open-reason.spec.ts QO1, QO2).
+Rule: Before reusing a predicate or a text slot, evaluate it on the target state and on every state that shows it today.
+
 ### 2026-12-23: R and K take a saved pid number as "our run" with no identity check (#715, judge_design round 3, security)
 plans/715-design.md rev 3 6.5 stores only the launch pid in `<LOG>.pgid`. R treats the run as alive and ours when
 `ps -o pgid= -p $PG` equals PG, and K's only guard is the same test. F18 hands R and K to the orchestrator "later" after a
@@ -10103,3 +10125,25 @@ looked. Rev 3 listed such a load log as correct evidence, and section 2 / sectio
 decides whether the delay is the second press's own.
 Rule: A verdict that a check passed is a verdict too: before printing OK, test that the check could have fired on
 this log (enough decidable pairs), and send "could not decide" to an environment STOP, not to OK.
+
+### 2026-12-24: A back-dated insert, a rollback the deploy tool refuses, and an e2e list shorter than the research's (#782, judge_design round 1, operations)
+plans/782-design.md 1.1 inserts a finished quiz attempt with `started_at` = its first check. The history numbers records
+by `started_at` order (lib/progress/attempt-history.ts:89, "a number never changes once it is shown"), and practice is
+now open during a quiz, so finishing the quiz turns a shown run from "№ 1" into "№ 2" (reproduced with toAttemptHistory).
+1.2 calls the image rollback safe, but `academy-vps rollback` refuses a release without an applied migration
+(scripts/vps/academyvps/guard.py:27-30); and its revert recipe restores schema.ts and drizzle/ but not
+migrate.int.test.ts, whose exact table list then fails CI. 7.5 swaps the "nothing to run" reason, which shows only when
+the run check is closed, for "Проверки пройдены". Section 9 omits quiz-open-reason.spec.ts, S-draft, leak.spec.ts:504 and
+step-shots.spec.ts:341, all named by the research, and edits e2e four commits after deleting the copy they import.
+Rule: Before a row is inserted with a past timestamp, grep every reader that orders by it; check a rollback claim
+against the deploy tool's guard and rehearse the revert's test list; and diff the design's test list against the
+research's, file by file.
+
+### 2026-12-24: A must-pass e2e test asserts a state the server render never has (#782, judge_design round 2, operations)
+plans/782-design.md:802 makes `QO3:` run with no JavaScript and expect "the run button without a reason", and :816 puts it
+on the ci.yml must-pass list. Without JavaScript the environment never reports, so lesson-layout.tsx:77 keeps "starting" and
+status-line.ts:291 disables the button with "Окружение запускается..." (rendered with renderToString; e2e/check-run-page.ts:63
+says the same). QO1 and QO2 work there only because the nothing-to-run reason is decided before the environment reason.
+Built as written, the e2e job is red on every run.
+Rule: Before copying a no-JavaScript harness to a new state, derive each asserted attribute from the server render's initial
+state; an assertion on an enabled control needs a running environment.
