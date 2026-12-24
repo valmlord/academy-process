@@ -526,6 +526,27 @@ reasons or the first two facts.
 Rule: Apply every New text verbatim; any word you change, however small, is named in the hand-off with its reason, or
 not made.
 
+### 2026-12-24: "from #712" markers on a ready page with no definition and no dev issue in design/ (#712, judge_ux round 1, consistency)
+The sign-in notes (acceptance.md:41, :51, :63-64, :77, :96, :101, :134, :179, :191, :195) and the prototype label
+"sign-up off (from #712)" (prototype.html:113) mark pending behaviour with the design issue #712. This file's own
+2026-12-01 rule says "from #n" in acceptance notes names the dev issue that ships the behaviour. The accepted
+exceptions (#525, #764, #220) always come with a sentence in a normative file saying what the marker means: ia.md:11-12,
+reference-structure.md:9, ia.md:1247. ia.md:11-12 covers "#525" only. Nothing in design/ defines "from #712" or names
+#805, the dev issue that builds it. The PR closes #712 on merge, so "from #712" will read as shipped while the app
+still shows "Зарегистрироваться" in every state until #805. A tester running AC16 on main before #805 would fail a
+correct app. The author applied the design's marker without raising the conflict with the 2026-12-01 rule.
+Rule: A "from #N" marker with a design issue N needs a sentence in design/ saying what it means and naming the dev
+issue that builds it. If there is none, use the dev issue's number or raise the conflict in the hand-off.
+
+### 2026-12-24: The new Status paragraph says "the rest holds now", and AC5 does not (#712, judge_ux round 2, usability)
+The sign-in Status paragraph (acceptance.md:49-53) ends "AC11's sign-up-off part, AC13's ... condition and AC16 apply
+from #805; the rest holds now." AC5 (acceptance.md:174-175, the seed hint "Пользователя создаёт скрипт seed, см.
+README") is one of "the rest", but the same file's States row (:98) says the hint is "until #223 ... dropped by #223",
+`auth.md` F1 empty states say "From #223 none", and `apps/web` has no such string (grep "seed" in `lib/copy.ts`: no
+hit). A tester who trusts the Status line runs AC5 on main and fails a correct app, the same failure the round-1
+finding was about. The paragraph's "every other check holds" was written without walking AC1-AC16 against the app.
+Rule: A sentence that says which checks hold now is a claim about each check; walk every AC against the app on main
+(or against the file's own "until"/"dropped by" rows) before writing it, or scope it to the checks it names.
 ### 2026-12-23: Release claims written against a main that had moved (#719/#724, judge_ux round 1, usability)
 The A-items were applied as judged, but #718 (fe914e9, "count the status text gap from the alert's set time") merged
 to origin/main at 20:51, after judge_design passed and before the author phase. The notes now tell dev that the gap

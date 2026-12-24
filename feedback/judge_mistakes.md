@@ -1808,6 +1808,21 @@ My round-3 finding (2) took for granted that the Bash tool kills a call at its t
 on that. One call with a 3 s timeout showed the tool moves it to the background and the script runs to its end.
 Rule: Before a finding states what a tool does at a limit, push one call past that limit and read the tool's answer.
 
+### 2026-12-23: Round 1 named "gate" and "operator" and passed "auth API" and "the visitor" beside them (#712, judge_design round 2, consistency)
+My round-1 C1 quoted "the same gate as the auth API" and named only "gate"; C2 named "operator" in auth.md but not
+"the visitor" in accounts.md F23 error states, a noun with no other hit in `design/`. Both stood in rev 1 and had to be
+raised in round 2. Round 1's C3 also stated "every issue-marked `data-state-label` reads (from #N)", which the note
+repeats; 151 labels in `design/pages` use the "#220, ..." / "#517, ..." prefix form instead.
+Rule: For a vocabulary finding, grep every noun of the quoted sentence and every actor noun of its paragraph against
+the base `design/` and list each zero; before a finding states a form "every" label uses, grep all labels for it.
+
+### 2026-12-24: judge_design rounds 1-5 checked the "(from #N)" label form, not what "#712" means there (#712, judge_ux round 1, consistency)
+Round 1's C3 asked for "(from #712)" in place of "(#712)" because the other labels use that form. No round asked
+whether N in those labels is a dev issue. The 2026-12-01 product-designer rule says it must be, and the design-issue
+exceptions (#525, #764, #220) each have a definition sentence in design/. Round 5 passed the rev 5 decision to name
+the dev build (#805) only in the PR.
+Rule: For every "from #N" marker a design adds, check whether N is a dev or a design issue. For a design issue,
+require a definition sentence in design/ that names the dev issue that builds it.
 ### 2026-12-23: Rounds 1-2 passed the 9.5/9.7 shot evidence without taking one shot (#723, judge_design round 3, operations)
 Rounds 1 and 2 checked the shot paths, names and counts of plans/723-design.md 9.5 and 9.7, but never opened a shot.
 One run of the 9.7 loop showed the full-page shots end at the first check row: the lesson pane scrolls inside a
