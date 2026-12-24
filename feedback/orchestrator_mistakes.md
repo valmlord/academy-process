@@ -3324,3 +3324,19 @@ reporter writes (test errors AND step errors, per reporter), verified on a scrat
 ### 2026-12-23: init TASK on a security fix that also needed two ADR amendments and a page change, and a prototype shot taken mid-transition (#574)
 I ran `init TASK 574` from the brief before sizing it. The design needed two ADR amendments, a page change on a `Status: ready` page with its ADR-0006 conformance, and pins in three test suites: 12 files. The architect re-tiered it to PROJECT, so a parked TASK state (574-1798027720) stays for the sync. judge_design then took three rounds, all on tester procedure or wording, never on the mechanism: a stack check the isolated-stack script cannot do, a scratchpad Playwright script with no runnable import path, a red mutant whose first failure was at another width. Later the first prototype shot of the dark scheme was captured mid-transition, and the tester had viewed only two of four pairs, so the conformance row claimed a match nobody had seen; the architecture code judge caught it.
 Rule: a fix that changes a decision recorded in an ADR and touches a `Status: ready` page is PROJECT from the start. Before judge_design, run any scratch script the design dictates once myself (I did for round 3, and it passed first time). Every prototype or app shot script sets `reducedMotion: "reduce"` and waits for `document.getAnimations().length === 0`, and the tester views every pair it marks as a match.
+
+### 2026-12-23: Three design rounds on the tester procedure, none on the product (#741)
+The product design passed security and architecture from round 1 (architecture's one round-1 FAIL was a missing
+boundary test). Operations failed rounds 1-3 on the tester procedure only: round 1 on the local isolated-stack run my
+brief had made primary, round 2 on the CI draft-PR route that replaced it (no place for the main merge, no action for
+a missing run, rerun steps, draft never marked ready), round 3 on cleanup after a red sha and a rerun that skips the
+local checks. My rev-1 brief asked for the local stack run first and CI only as a fallback, against the #662 rule.
+Rule: when ADR-0006 app shots are needed, the first architect brief dictates the CI draft-PR route and asks that
+every step of it (commits, main merge, push, wait, download, revert, check, rerun after a judge_code FAIL) has an
+action for every outcome, cleanup on every exit, and the same local checks for a fix commit as for the first commits.
+Round 4 (#741, approved by Stepan) went 2/3: security failed on `cd "$M"` / `git -C "$M"` with no check for an empty
+`$M`, which rev 4 made likely by splitting 9.3 into one Bash call per sha (variables do not persist between calls, and
+an empty `$M` means the shared worktree). My rev-4 brief asked for guards on the cleanup only.
+Rule: any procedure split over several Bash calls sets and validates its own path variables at the top of every call
+(`${M:?}` plus the fixed-path check) before its first `cd`, `git -C` or write; the brief says so whenever it touches
+a per-call step.
