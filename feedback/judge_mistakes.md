@@ -1773,3 +1773,11 @@ raised in round 2. Round 1's C3 also stated "every issue-marked `data-state-labe
 repeats; 151 labels in `design/pages` use the "#220, ..." / "#517, ..." prefix form instead.
 Rule: For a vocabulary finding, grep every noun of the quoted sentence and every actor noun of its paragraph against
 the base `design/` and list each zero; before a finding states a form "every" label uses, grep all labels for it.
+
+### 2026-12-24: judge_design rounds 1-5 checked the "(from #N)" label form, not what "#712" means there (#712, judge_ux round 1, consistency)
+Round 1's C3 asked for "(from #712)" in place of "(#712)" because the other labels use that form. No round asked
+whether N in those labels is a dev issue. The 2026-12-01 product-designer rule says it must be, and the design-issue
+exceptions (#525, #764, #220) each have a definition sentence in design/. Round 5 passed the rev 5 decision to name
+the dev build (#805) only in the PR.
+Rule: For every "from #N" marker a design adds, check whether N is a dev or a design issue. For a design issue,
+require a definition sentence in design/ that names the dev issue that builds it.
