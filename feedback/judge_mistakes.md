@@ -1827,6 +1827,13 @@ holds a "q". Round 2 had to raise it.
 Rule: When failing one absence assertion for a token that occurs naturally, walk every absence assertion of the test
 file against the full text produced, in the same round.
 
+### 2026-12-24: Round 1 asked for stem conditions without saying how, and compared only one item with the mocks (#773, judge_design round 2, assessment)
+Round 1 A4 asked that the 03-3 stem say "one workspace and nothing else"; the architect copied it, and the stem now names the
+key. Round 1 also failed 01-6 for sharing two distractors with a mock B item, but did not put 04-1 beside mock A
+`ccd-mock1-misleading-tool-label`, which shares three.
+Rule: When a finding asks for an excluding condition, check that the proposed wording does not repeat the key's words. When
+one item fails for overlap with a mock, compare every item of the module with every mock item of the domain in that round.
+
 ### 2026-12-23: Round 2 prescribed a threshold-crossing paired rule without its power condition (#744, judge_design round 3, architecture)
 My round-2 fix for R0 (second press past 5 s while its control is within, in 9 of 10 pairs) was checked on quiet-host
 product logs and on noise logs, not on a log where load and the product cost act together. With controls past 5 s
