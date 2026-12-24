@@ -3,6 +3,7 @@
 Lessons appended by judges when this role caused a FAIL. Load before working. Let it grow.
 
 Format:
+
 ### YYYY-MM-DD: Short description (#issue)
 
 What happened and why it is wrong.
@@ -1320,6 +1321,7 @@ well-known URI), the same as 2025-11-25.
 Rule: For every stem that names a scope or a unit (turn, request, loop, session), use the docs' own term and check it
 against the definition sentence on the keyed feature's page. A quiz key cites a primary-source sentence, never an
 earlier lesson of this course; when no sentence exists, take the fallback before the judge round.
+
 ### 2026-12-17: Theory openings that are an item's exact case; a drill item whose fact no theory teaches; a key that misses its stem (#217 m06-07, judge_design round 1, pedagogy)
 The design states "theory never solves an item's exact case" and then gives openings that do: 06 L2 recipe app (0
 errors, blank cards, HTTP 200 refusal) is Q2; 06 L3 "prompt B over A, 2 points, one run of 40 tasks" is Q1 (82 vs 84,
@@ -1361,6 +1363,7 @@ not to use the tool"; Anthropic's `web_search` server tool takes no description,
 the system prompt.
 Rule: A design keys and teaches only what a source says; a recommended reading of the guide is labelled as the course's
 reading. Scenario tools get names that no Anthropic-defined tool uses, unless the item is about that tool's own page.
+
 ### 2026-12-17: A theory "Проблема" and a quiz scenario built on behaviour the research contradicts; a scenario word that collides with an earlier lesson's term (#217, judge_design round 1, pedagogy)
 The module 08 design opened L3 with "a nightly script hangs on a permission prompt", and L3-Q6 asked for calls to be
 "refused at once rather than wait for approval". The research the design cites (R5.5) quotes the docs: in `-p`, "Calls
@@ -1433,6 +1436,7 @@ design treated "a different file" as a different example.
 Rule: A theory example that teaches an item's principle has to differ from the item in the decision it walks, not
 just the noun. Use a different tool, event or outcome branch. For each item, write down the decision the item asks
 for, then check that no example in the theory makes that decision.
+
 ### 2026-12-15: Outcome clauses named skills no quiz item checks (#217, judge_design round 1, pedagogy)
 Module 01 of seven-twenty: O1 says the learner identifies an item's domain "и сценарий", but no L01 item asks for a
 scenario (Q4 is about which scenarios appear, not mapping an item). O3 lists routing and parallelization among the
@@ -1572,6 +1576,7 @@ request with a user message asking the model to continue" and option b (partial 
 rule 9 text script would pass both.
 Rule: Grep decisive tokens over whole quiz.yaml files (ids, prompts, explanations), not option lines; and treat any hit
 whose item keys the same decision as a repeat to replace, even when the wording differs.
+
 ### 2026-12-17: Shortcut table claimed "every seed" for rows a random draw can skip (#217 modules 02-03, judge_design round 1, assessment)
 The stream-reader design drew S1's stop reason from {end_turn, stop_sequence} and S3's from {max_tokens,
 model_context_window_exceeded}, and let S1 have one text block. A mapping that forgets `stop_sequence` or
@@ -1643,6 +1648,41 @@ lesson does either. 2.4 Q2 d2 ("Retry at the start of the next clock minute") is
 Rule: For every changed option, write down the sentence that decides it, then find that fact in the content bullets of
 the item's lesson or an earlier one. If it is only in the explanation, add a forced content line, for every item, not
 only for the ones a judge named.
+
+### 2026-12-24: Rules without a worked case, the two-call round before the one-call round, a demo signal that broken loops also print (#765, judge_design round 1, pedagogy)
+Lesson 01 section 6 packs a table, six rules and a worked case into 150 words; rule 6 ("minute 115") has no example, and
+the catch-up case needs 1:20 per item while rule 2 still allows 1:43. Lesson 02 section 3 walks round 2 (two results)
+before the reader has seen one `tool_result`, which first appears as data in section 4. Section 6 (failed tool) answers a
+question section 5 does not raise and only asserts what an empty string does. The task.md plan says "run the demo after
+each step", but `FakeClient` ignores what it is sent: after step 2 the demo prints `model calls: 4` and `end_turn` with no
+gate, no cap, and even with no history appended.
+Rule: For every row of a section chain, write the last sentence of the previous section and check that it raises this
+row's question; for every rule, name its worked case or cut the rule; show the one-item case as data before the many-item
+case. For every self-check a task gives, run it against the solution with that step missing: the output must differ.
+
+### 2026-12-24: One reason written for two different mistakes, true for only one of them (#765, judge_design round 1, accuracy)
+Section 6 dictates for task.md: an empty string instead of the result, and a caught exception without `is_error: true`,
+"В обоих случаях модель не узнает, что произошло". With the flag missing the model still reads the error text in
+`content` (requirement 4 sends `str(exc)`); what it lacks is the mark that the call failed. The sentence is true for the
+empty string only.
+Rule: When one sentence explains several mistakes, check it against each mistake separately, using the data the model
+would actually receive in that case.
+
+### 2026-12-24: The scripted model's behaviour was attributed to the real API, in a case the API rejects (#765, judge_design round 2, accuracy)
+Lesson 02 section 4 says that without either `append` the model does not see that the recipe was read, and that a real
+model "скорее всего попросит рецепт снова". That holds only when both `append` lines are gone. With one gone, `tool_use` and
+`tool_result` are no longer a pair, and the real API answers with a 400 error instead of a model response. The dry run
+could not show this: `kitchen.py` counts roles and does not check pairs.
+Rule: For every "a real model would ..." next to a scripted stand-in, write out the exact `messages` of each case and check
+them against the API's formatting requirements first. A dry run on the stand-in is no evidence about the real API.
+
+### 2026-12-24: A log line added to rule out distractors also stated the key (#765, judge_design round 2, assessment)
+Lesson 02 Q2 gained "The log: one request to the model, no run of `save_note`" and its key is "The program never ran the
+function": the stem says the answer, so no knowledge of who runs a tool is needed. Lesson 01 Q1 has the same shape: the stem
+says the finished text was saved under the category name and the other kettles got it, the key repeats that detail, and none
+of the three distractor details is in the stem, so the key is found by matching words.
+Rule: After adding evidence to a stem, read the key against the stem alone. The evidence may rule out a distractor through one
+inference, but it must not name the key's fact. In a "which detail explains it" item all options are details of the stem.
 
 ### 2026-12-24: One running example gave two sizes for the same text, and a drill used a lever before explaining it (#771 module 04, judge_design round 1, pedagogy)
 Lesson 01 section 1 sets "four sentences = about 100 tokens". Sections 4-5 then call 100 tokens of text a cut answer, 200
