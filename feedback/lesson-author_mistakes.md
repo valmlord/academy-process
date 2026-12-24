@@ -366,6 +366,16 @@ while 07/04 ccd-bypass-still-denies is an Agent SDK agent in CI, the unmanaged s
 Rule: When a caveat narrows a rule, grep the lesson and the sibling drill for every restatement of that rule (theory,
 explanations, table rows) and qualify each one; if the quiz assumes the caveat away, say so once in "Что в квизе".
 
+### 2026-12-24: "у каждого поставщика за ним стоит своя версия" generalised the `haiku` row to every alias (#770, judge_content round 1, accuracy)
+
+02/03 theory.md:179, in the section about `sonnet`, says an alias has its own version at every provider. The alias table of
+Claude Code's Model configuration page gives Opus 5.6 and Sonnet 5.6 on the Anthropic API, Bedrock and the other cloud
+providers; only `haiku` differs, and there the clouds share one version (4.5). The design (section 1.3, S4) and the
+research (section 7, item 15) both said not to compare `opus` and `sonnet` across providers; the general sentence was
+added in front of the correct `haiku` example.
+Rule: Do not put a general sentence in front of a single documented example. Check "у каждого" against every row and
+column of the source table, or write "может" and let the example stand. Reread the "do NOT write" list after each edit.
+
 ### 2026-12-23: Round-2 rewording said an off-schema reply on 5.5 "приходит без stop reason" (#577, judge_content round 2, pedagogy)
 
 06/02 theory.md:103-104 and 06/03 theory.md:27 now say that on models 5.5 and lower a rare off-schema reply "приходит без

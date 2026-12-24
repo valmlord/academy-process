@@ -3395,6 +3395,20 @@ Rule: a fix brief passes on the finding and the condition for "fixed", not the r
 sentence, check that sentence against the whole lesson (story, quiz, task) and the real API first. After two failed rounds,
 ask, also when the fix looks obvious.
 
+### 2026-12-24: The architect's prototype was judged before anyone compared its closing program with the lesson (#770, judge_design rounds 1-4)
+The design of module 02 needed four rounds (the fourth approved by the parent orchestrator session, not by Stepan). Two of the
+three late findings could be read off the design in minutes: the closing program printed "retry" for a case an earlier section
+had settled differently, and a table had rows for files the reader had not met. My round 1 brief asked for a run of every
+program, but not for its output to be set beside the section that decided each case.
+Rule: before the first judge_design of a story-shaped module, the brief to the architect asks for one table per lesson:
+case, section that decides it, decision, what the closing program or table prints for it. I read that table myself.
+
+### 2026-12-24: The practice check was declared "unchanged" without a cheater run on it (#770, student)
+The plan kept `02-stream-reader/checks` as it was because the task did not change. The cheater then passed it with the
+demo's own error type (32 of 300 seeds) and with readers that match event names by pattern (227 to 300 of 300).
+Rule: a lesson rewrite that keeps its check still sends the check to the cheater, and the plan says "unchanged unless the
+cheater passes", so the fix is in scope from the start.
+
 ### 2026-12-24: Show the learner two finished texts before the pipeline ends (#765)
 Stepan read both theory drafts between the author and student phases and answered "Да, понятно". The style was settled
 before the student, the judges and the parallel module rewrites depended on it, and later edits stayed at one line each.

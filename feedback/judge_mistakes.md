@@ -1850,6 +1850,12 @@ Round 3 had to raise it.
 Rule: A judge's replacement wording that keeps an "every" is checked against the library source for paths that fail
 before the line that produces the claimed text, not only against the measured table.
 
+### 2026-12-24: Round 1 checked seams between sections, not a table's rows or a closing program's output (#770, judge_design round 2, pedagogy)
+The settings rows in 03 S2 and the plain retry printed for letter 188 in 04 were both in the round-1 design. Round 1 did not
+raise them, and its way out for 04 dictated the `next_step` shape without asking what it prints for 188.
+Rule: In round 1, tick each table row against its section's question, and compare each line of a closing program's output with
+the section that decided that case.
+
 ### 2026-12-24: Rounds 2-3 passed "a page.goto that fails with a network error prints the full URL on line 1" (#732, judge_design round 4, architecture)
 The sentence stood in commit 2 and the PR body from rev 2 on. Rounds 2 and 3 read its second half (the call log) and
 asked for a sweep of "every/always/never/all/any". Neither checked the first half against research section 1's "page
