@@ -547,3 +547,53 @@ hit). A tester who trusts the Status line runs AC5 on main and fails a correct a
 finding was about. The paragraph's "every other check holds" was written without walking AC1-AC16 against the app.
 Rule: A sentence that says which checks hold now is a claim about each check; walk every AC against the app on main
 (or against the file's own "until"/"dropped by" rows) before writing it, or scope it to the checks it names.
+### 2026-12-23: Release claims written against a main that had moved (#719/#724, judge_ux round 1, usability)
+The A-items were applied as judged, but #718 (fe914e9, "count the status text gap from the alert's set time") merged
+to origin/main at 20:51, after judge_design passed and before the author phase. The notes now tell dev that the gap
+clause of AC117, AC120, AC123 and AC125 "is expected to fail in the re-set case until #718", that the app "counts the
+gap from the event's dispatch" (ia.md FU39 item 1), lists #718 as open (ia.md FU39 "Open after it",
+lesson-environment.md :534, :871), and cites environment-panel.tsx lines (:345-350, :410) that #718 moved. A tester
+on main would read a passing check as an expected failure.
+Rule: Before writing "until #N", "in the app since #N" or a code line reference, `git fetch` and check each named
+issue's state and each cited line on the current origin/main; a claim the fetch contradicts goes back to the
+orchestrator, not into the notes.
+
+### 2026-12-23: New states left out of the R6 "drawn only in" list of Accessibility notes (#734, judge_ux round 1, consistency)
+The nine `#state-key-*` states were added to the States table, the Prototype paragraph and line 69, but the R6
+bullet of the lesson acceptance Accessibility notes (acceptance.md:1794-1799) still says the history is drawn only
+in the `history-*` and `checks-weak` states and a quiz row only in `#state-quiz`, `#state-quiz-*` and the two
+history quiz states. Seven key states draw the history and `#state-key-long-title` draws the quiz row
+`analysis-quiz`, and the bullet names no "before #613 no key block" boundary, unlike #36, #37, #39 and #40.
+Rule: For new states, grep every "only ... states" and "drawn only in" sentence of the page notes (the R6 bullet
+first) and add the new states or the new release boundary there.
+
+### 2026-12-24: The rail's disabled "Сбросить" on practice is not in the README's `.rail-reason` (#764, judge_ux round 2, consistency)
+README "Frame, steps and workspace" says a disabled own control of the rail, "exam mode, practice while the environment
+is down" by name, stands with its reason in `.rail-reason`, and the type scale gives that reason `text-xs`. lesson-quiz
+`exam` does it; lesson-practice `starting` and `env-error` put `p.disabled-reason` straight into `.rail-own`. Measured at
+1440px: 14px text 16px below the button on practice, 12px text 6px below it on quiz.
+Rule: When the README names a wrapper for a control, grep that wrapper on every page the sentence names, in the state that
+shows it, before setting `Status: ready`.
+
+### 2026-12-24: "Повторить" of the theory error Alert became outline (#764, judge_ux round 3, consistency)
+The redrawn lesson-theory `text-error` Alert has "Повторить" with `data-variant="outline"` (prototype.html:70). Before #764 the
+same button was `secondary`, as it still is in the error Alert of dashboard, catalog, my-courses, account, sign-in and sign-up.
+The notes state no reason, so a dev building the ready page would give one Alert a different button.
+Rule: When a page is redrawn, copy a shared component's markup from another ready page and grep its `data-variant` and
+`data-size` across `design/pages/` before setting `Status: ready`.
+
+### 2026-12-24: The theory load error Alert lost its heading title (#764, judge_ux round 4, consistency)
+The redrawn lesson-theory `text-error` Alert has `<p class="alert-title">` (prototype.html:69) with no `text-sm`, no `tabindex="-1"`
+and no id. Before #764 it was `h2.alert-title.text-sm#text-error-title[tabindex="-1"]`, as README "Alert" (which names the lesson
+text load error), `ia.md` R2 ("Fails again" focuses that h2) and the error Alerts of dashboard, catalog and my-courses still require.
+A dev building the ready page would have nowhere to put focus after a failed retry.
+Rule: When a page is redrawn, diff each shared component against the version on `main`, tag, id, tabindex and class included, not
+only its variant; a load error title is always the heading README "Alert" describes.
+
+### 2026-12-24: The exam scrolls its focused heading out of the window when the strip does not stick (#764, judge_ux round 4, accessibility)
+`focusInView` in lesson-quiz (prototype.html:599-605) puts the target under the bottom edge of `.quiz-progress`, stuck or not. Since
+the strip became `position: static` below 30rem of height (proto.css:1096), that edge is far above the window. At 320x256 and
+1280x480 each "Следующий вопрос", "К отправке" and "Отправить ответы" leaves the focused element 299 to 1206 px above the window
+(WCAG 2.4.7, 2.4.11). "К отправке" also fails at 375x667, where the strip has scrolled away with its card.
+Rule: When a sticky element changes, grep every script that measures it; after each control that moves focus, measure the target's
+box at 320x256, 375x667 and 1280x480: it must be inside the window.
