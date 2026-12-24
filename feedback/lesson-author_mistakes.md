@@ -395,3 +395,12 @@ defaults". So `top_k` takes no value at all, `top_p` takes 0.99 (the page notes 
 together are a 400. "Only the defaults" is false for two of the three parameters and for the combination.
 Rule: When a sentence summarises a table cell by cell, write each cell's value (or drop the clause); never fold
 several cells into one category word ("default", "supported") the source does not use for every cell.
+
+### 2026-12-24: The bridge into the exam item was lost when the question-order part was moved to the section's end (#775, judge_content round 1, pedagogy)
+
+CCDV-F 03/04 theory.md:140-153. The design ended "Вложить всё или найти нужное" with "the same choice as an exam item".
+The final text ends that section with the order "документ, документ, вопрос", and the next section opens "То же самое на
+экзамене". The nearest "то же самое" is now the order of the request, but the item asks whether to attach the guide or
+search it. The other section joins of the module each raise the next question.
+Rule: After a paragraph is moved or added at the end of a section, reread the last sentence before every heading
+together with the first sentence after it, and check that "то же", "это", "такой" still point at the intended thing.
