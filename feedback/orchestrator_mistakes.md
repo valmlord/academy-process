@@ -3438,3 +3438,12 @@ cheater run still passed all four quizzes by meaning: stems named the key's own 
 Two extra designer passes followed, and the last ten rewordings reached the judges untested by a student.
 Rule: the quiz brief asks the designer to answer each item from the stem and options alone and to write down which words
 rule out every distractor, before handing over. Scripts for length and overlap do not find this leak.
+
+### 2026-12-24: "Make it less obvious" in two fix briefs broke quiz items that were right (#774)
+judge_design round 2 failed in two judges on 06/01 `ccd-lamp-set`: my round 1 brief asked to make the item less obvious, the
+symptom in the stem became vague, and two distractors became defensible. After the student run I again asked to soften form cues;
+`ccd-invitation-code-checks` lost the separate date field, contradicted a theory sentence added in the same round, and failed
+judge_content round 1. The other fixes of both rounds held.
+Rule: never ask for a harder question by hiding facts. Ask for more evidence in the stem and for more tempting distractors, and
+have every reworded option put to the exact stem and to the current theory. When theory and quiz are edited in parallel, compare
+the changed options with the changed sentences before the judges do.
