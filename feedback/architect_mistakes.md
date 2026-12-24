@@ -10502,3 +10502,13 @@ says the same). QO1 and QO2 work there only because the nothing-to-run reason is
 Built as written, the e2e job is red on every run.
 Rule: Before copying a no-JavaScript harness to a new state, derive each asserted attribute from the server render's initial
 state; an assertion on an enabled control needs a running environment.
+
+### 2026-12-24: The tester's full web suite is a plain `npx vitest run` with "exit 0", red on this host at base (#805, judge_design round 1, operations)
+plans/805-design.md section 5 step 1 ends with a plain `npx vitest run`: exit 0. Under the usual load here (32 to 110, other
+sessions running) it exited 1 in every full run: at base in the worktree, and on a scratch build of the design. Each red was a
+`Hook timed out` / `Test timed out`, always including `fragment-scan.test.ts` ("the repository course", its own 50 s hook, so
+`--hookTimeout` alone does not help). `npx vitest run --maxWorkers=4 --testTimeout=60000 --hookTimeout=60000` was green at base.
+The step gives no rule for a timeout, so a tester following it stops on a red that is not the change's. Same lesson as #106
+(2026-11-10, 2026-11-11).
+Rule: Before writing "exit 0" for a full suite in a tester procedure, run that literal command at base on this host; write the
+form that passes (worker cap and timeouts) and the rule for a timed-out file.
