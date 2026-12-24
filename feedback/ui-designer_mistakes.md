@@ -188,3 +188,34 @@ draw it after question 6's card when that view carries the result block. A dev f
 step end in `failed`.
 Rule: When a system rule restates a flow decision, copy its exact condition ("a question with no result block") and
 check it against every drawn state that uses the component.
+
+### 2026-12-24: The #764 redraw left README text and CSS classes of the old frame behind (#764, judge_ux round 1, consistency)
+`.sidebar` lost its surface, border and `sidebar-*` colours in proto.css, but README line 38 still says it is coloured by
+`sidebar`, `sidebar-foreground`, `sidebar-accent`, `sidebar-border`, and "Contrast runs" still measures that look, so a dev
+following the README would build another sidebar. `.item-actions`, `.item-note` and `.topbar-label` lost their last user in
+the same redraw; the CSS stayed and the README says "lesson" uses them, which no prototype does. Three pointers name the
+removed section "Frame and step layout".
+Rule: After a redraw, grep every class of proto.css in all prototypes, the gallery and proto.js (0 hits: delete it and its
+README mentions), and grep the README for each changed selector, token and renamed section title in the same change.
+
+### 2026-12-24: At 400 % zoom the new dialogs and the "Клавиши" panel cut their content off with no scroll (#764, judge_ux round 2, accessibility)
+`dialog.dialog` is `overflow: hidden` with a fixed-height flex column: header and link keep their size, only `.dialog-text`
+or `.dialog-body` scrolls. At 320x256 (1280x1024 at 400 %) the header of "Теория" takes 144px of 174px, so none of the lesson
+text is visible and the wheel does nothing. The narrow `.popover` is `position: fixed` from 64px to 322px, so its last key is
+below the window and no scroll reaches it. The renders were taken at normal heights only (WCAG 1.4.10).
+Rule: Open every dialog, Sheet and popover at 320x256 and check that all its content can be reached by wheel and by
+keyboard; below a height of 30rem the whole overlay scrolls, not a strip inside it.
+
+### 2026-12-24: Tooltips in the Sheet "Файлы" are kept inside the window, not inside the Sheet that clips them (#764, judge_ux round 4, accessibility)
+`keepInWindow` in `proto.js` limits a tip by the window's width. Below 64rem the tree's tools stand in `dialog.sheet`, which is
+75 % of the window (at most 24rem) with `overflow-y: auto`, so it cuts everything past its own edge. At 320, 375, 427 and 768 px
+the reason "Доступно, когда окружение работает" is cut on four of the five tools, "Обновить" is cut in `default` too at 320 and
+427, and the Sheet gets a horizontal scroll (WCAG 1.4.10). The check covered the tool strip, not the moved toolbar.
+Rule: Limit a tooltip by its nearest clipping ancestor (the open dialog or Sheet), not only by the window, and measure every
+tooltip in each place its trigger can stand, with its longest text.
+
+### 2026-12-24: README and gallery still put the exam's "Пройти заново" in the result block (#764, judge_ux round 4, consistency)
+A764-17, `quiz.md` "Pre-send summary" and the drawn `exam` rail move the button to the rail in exam mode too, and `main` then has no
+filled button. README "Exam screen" (:829, :1011-1013) and the gallery's result block (components.html:1863, note :1893, "in both
+modes") still give it as the default Button in the result block's `.alert-actions`, so a dev would build a second, filled one.
+Rule: When a control moves, grep its label in README and every gallery sample and note, and fix each hit in the same change.

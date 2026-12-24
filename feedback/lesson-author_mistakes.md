@@ -366,6 +366,16 @@ while 07/04 ccd-bypass-still-denies is an Agent SDK agent in CI, the unmanaged s
 Rule: When a caveat narrows a rule, grep the lesson and the sibling drill for every restatement of that rule (theory,
 explanations, table rows) and qualify each one; if the quiz assumes the caveat away, say so once in "Что в квизе".
 
+### 2026-12-24: "у каждого поставщика за ним стоит своя версия" generalised the `haiku` row to every alias (#770, judge_content round 1, accuracy)
+
+02/03 theory.md:179, in the section about `sonnet`, says an alias has its own version at every provider. The alias table of
+Claude Code's Model configuration page gives Opus 5.6 and Sonnet 5.6 on the Anthropic API, Bedrock and the other cloud
+providers; only `haiku` differs, and there the clouds share one version (4.5). The design (section 1.3, S4) and the
+research (section 7, item 15) both said not to compare `opus` and `sonnet` across providers; the general sentence was
+added in front of the correct `haiku` example.
+Rule: Do not put a general sentence in front of a single documented example. Check "у каждого" against every row and
+column of the source table, or write "может" and let the example stand. Reread the "do NOT write" list after each edit.
+
 ### 2026-12-23: Round-2 rewording said an off-schema reply on 5.5 "приходит без stop reason" (#577, judge_content round 2, pedagogy)
 
 06/02 theory.md:103-104 and 06/03 theory.md:27 now say that on models 5.5 and lower a rare off-schema reply "приходит без
@@ -395,3 +405,30 @@ defaults". So `top_k` takes no value at all, `top_p` takes 0.99 (the page notes 
 together are a 400. "Only the defaults" is false for two of the three parameters and for the combination.
 Rule: When a sentence summarises a table cell by cell, write each cell's value (or drop the clause); never fold
 several cells into one category word ("default", "supported") the source does not use for every cell.
+
+### 2026-12-24: The bridge into the exam item was lost when the question-order part was moved to the section's end (#775, judge_content round 1, pedagogy)
+
+CCDV-F 03/04 theory.md:140-153. The design ended "Вложить всё или найти нужное" with "the same choice as an exam item".
+The final text ends that section with the order "документ, документ, вопрос", and the next section opens "То же самое на
+экзамене". The nearest "то же самое" is now the order of the request, but the item asks whether to attach the guide or
+search it. The other section joins of the module each raise the next question.
+Rule: After a paragraph is moved or added at the end of a section, reread the last sentence before every heading
+together with the first sentence after it, and check that "то же", "это", "такой" still point at the intended thing.
+
+### 2026-12-24: 08/02 uses `published.log` as evidence for each run but never says it is cleared between runs (#772, judge_content round 1, pedagogy)
+
+02-permissions-modes/theory.md:79 says the allowed run added a line to `published.log`. The next run (:106) is refused and
+the text says "журнала нет", and :151 proves the bypass by "в `published.log` есть строка". The script only appends, and no
+sentence says the file was removed, so the reader sees a file vanish without a cause, and the line at :151 could be the
+old one. A learner who repeats the commands still has the log after the refused run.
+Rule: When several runs share a folder and a file is the evidence, say in the text how the folder is reset before the next
+run, then walk the runs in order and check that each "file is there" or "file is not there" follows from what was said.
+
+### 2026-12-24: "Хранится только разговор" says less than a resumed session restores (#772, judge_content round 1, accuracy)
+
+03-sessions-headless-ci/theory.md:195 gives "Хранится только разговор" as the reason to pass flags again. The cited sessions
+page ("What a resumed session restores") says a resumed session restores "the conversation along with the state saved in it",
+and lists the model for `--resume` and `--continue`. The advice is right (the page lists `--tools`, `--allowedTools`,
+`--settings` and others under "Flags to pass again when you resume"), the reason given for it is not.
+Rule: A "только" added to explain a rule is a claim of its own. Check it against the whole section it comes from, or give the
+rule without the reason.

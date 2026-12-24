@@ -47,6 +47,18 @@ saying the POST threw although no request was sent, against the design's own K5 
 Rule: When a guard is a try around an async call, dictate `await` inside the try and give the review a check that fails on
 the dropped-await form; evaluate every argument that can throw before the try, as K5 does for the setup.
 
+### 2026-12-24: The "PGID is not ours" fallback pointed at the group kill, and the group kill had no liveness check (#464 v2, judge_design round 2, security)
+plans/464-checks-tab-space-v2-design.md T4 step 2 says: when the started run's PGID differs from its PID, "kill that
+pid's run at once (step 4 kill)". The only kill literal in the design is step 4's `kill -KILL -- -<our PGID>`, and in
+that branch the PGID is the group of the tool shell, Claude Code or the app that spawned it, which can hold other
+sessions. The Bash tool runs zsh here, where `set -m` in a non-interactive shell may not give the job its own group, so
+this branch is a likely path, not a corner. Step 4 ("noticed later") also sends the group kill without checking that the
+group still exists and is led by our isolated-stack.sh, so a finished run's reused PGID would be hit.
+Rule: Every kill in a procedure is a literal: a single positive pid where the group is not proven ours, a negative pid
+only after `ps -axo pid=,pgid=,command= | awk '$2 == <pgid>'` shows our script as leader (pid = pgid) in that same
+step, never a pointer to
+another step's kill.
+
 ### 2026-12-23: Mutant rows that a second guard in the same design also catches, and a conformance block that skipped the practice page (#723, judge_design round 1, architecture)
 plans/723-design.md 2.3.7 checks "panel shown" twice: at the failure (container absent or `visibility: hidden`) and again
 at the timer (the node seen at `announce` still attached, not hidden). SW-3 (a) mounts the container after a failure seen
@@ -10138,3 +10150,311 @@ it between the title and the table. The design followed the README row, so the b
 that section 7 did not list; the pixels were equal and only the tester's DOM comparison found it.
 Rule: For every shared component in a design, read its order from the prototype's markup, not from the inventory row.
 When the two disagree, name the contradiction in the design, take the prototype and file a DESIGN issue.
+
+### 2026-12-24: The design leaned on the slot claim alone for an isolated-stack run (#464, judge_design round 1, operations)
+plans/464-checks-tab-space-v2-design.md T4 and section 5 say "the lock refuses collisions" and stop there. The claim
+from #704 (stack-claim.sh) only refuses a second run that also takes it. A run started from a worktree on an older main
+takes no claim, its preflight passes during the image build, and the two runs share one compose project, so either
+teardown removes the other session's stack. tester_mistakes (#653 update) keeps the `ps` check for exactly this. The
+design also gave no step for a collision: kill only your own run's process group before its teardown, tell the other
+session.
+Rule: When a test plan runs isolated-stack.sh, write the pre-start `ps` check, the recheck after start and the
+own-process-group kill for a collision into the plan; do not cite the claim as the whole collision answer.
+
+### 2026-12-24: T4 started the stack with `set -m` in the tool's zsh, where it aborts the call (#464, judge_design round 2, operations)
+Rev 2 T4 step 2 dictates `set -m; bash .../isolated-stack.sh t3<n> --e2e > log 2>&1 & echo $! > pid`. The Bash tool
+runs the command through `eval` in a non-interactive zsh, which answers `set: can't change option: -m` and aborts the
+eval: nothing starts and no pid file is written (measured). The PGID != PID branch then says to use "the step 4 kill",
+which is a group kill and would hit the caller's group. The 2-minute recheck can also fall inside `up --build`, the
+window in which an unclaimed run's preflight still passes, and no recheck follows once the stack's objects exist.
+Rule: Run every process-control line of a test procedure once in the tool's own shell with a stand-in script before
+dictating it, and place each collision recheck after the step that closes the window it guards.
+
+### 2026-12-23: Dictated header said every failed goto names the URL on line 1; the design's own F6 and the research table say not (#732, judge_design round 1, architecture)
+Rev 1 of plans/732-design.md 2.1 dictates the navigation-error.ts why-comment "a failed `page.goto` names the full URL
+on line 1 (`net::<code> at <url>` ...)". Research section 1 measured line 1 without the URL for a timeout, a download,
+a closed page and an invalid URL, and the design's own F6 says "No URL on line 1". Only the call log and `log` hold the
+URL in every case. K3 and 2.1 also give `Omit<TokenLink, "url">` as "the error cannot be handed the URL" / "never
+receives the URL", while `gotoWithToken` passes the whole `link`, url included. TypeScript accepts that because only a
+fresh object literal gets the excess-property check. What the type actually guarantees is that the constructor body
+cannot read `url`.
+Rule: Before handing on a dictated comment or a key-decision reason, check each absolute against the research table and
+the design's own failure-mode rows, and state a type's guarantee as what the code can read, not what it is passed.
+
+### 2026-12-23: Renamed unit case 1 to claim the call log names the url with the token, but no assertion checks it (#732, judge_design round 2, architecture)
+Rev 2 of plans/732-design.md 2.3 renamed case 1 to "a goto to the target port names the url with the token on line one
+and in its call log" while fixing A1. Its assertions count the token on line 1 and check only that `String(raw)`
+contains `Call log` and that `raw` has an own `log`; nothing checks that the text after line 1 or `log` holds the
+token. If Playwright dropped the URL from the call log, the case would stay green under a name that says otherwise,
+which is the #657 lesson (a dictated text claiming coverage no test has) in a test name.
+Rule: When a revision rewords a test name, match every clause of the new name to an assertion in the same case, and
+either add the assertion or drop the clause.
+
+### 2026-12-23: The round-1 fix moved the "every failed goto" absolute from line 1 to the call log, which is also false (#732, judge_design round 3, architecture)
+Rev 3 of plans/732-design.md dictates "Every failure names the URL in its call log and in its own `log` property" (2.1
+header), "(the call log and `.log` hold the URL on every failure)" (section 1), and "every failed goto prints it in its
+call log and log property" (commit 2 body, PR body). Research section 1 measured 11 cases and wrote "always"; the
+round-1 judge repeated "in every case". playwright-core 1.64.1 logs `navigating to` only inside `gotoImpl`
+(coreBundle.js:24901). A goto on a page that is already closed fails earlier: the server answers with a bare
+TargetClosedError and no log when the dispatcher is gone (:20140-20142) or replaced (:20188-20189), and the client then
+sets `log = []` with no "Call log" section (:65448-65449). That error names the URL nowhere. So the dictated text claims a
+universal that the installed source contradicts. Same class as round 1, now on the other half of the sentence.
+Rule: When a fix moves an absolute ("every", "always") from one claim to another, check the new claim against the
+library source for failures that happen before the logging line, not only against the measured cases.
+
+### 2026-12-24: The rev-4 sweep looked for "every/always/never/all/any" and missed the generic-article universal (#732, judge_design round 4, architecture)
+Rev 4 of plans/732-design.md keeps "a page.goto that fails with a network error prints the full URL on line 1" (commit 2
+body; PR body "A page.goto ... prints its full URL on line 1"; 2.1 header "names"; K1 "has the URL on line 1"), plus
+"a failed goto ... put the reset token into" (PR body) and "printed the reset token when they failed" (commit 3).
+Research section 1's own "page closed" row has line 1 `page.goto: net::ERR_ABORTED; maybe frame was detached?`, a
+network error with no URL. That shape comes from `requestFailed` -> `frameAbortedNavigation` (coreBundle.js:24619-24626,
+:24565-24580), which carries only `errorText`. Only Chromium's navigate step appends ` at ${url}` (:39090). A goto on an
+already-closed page (round 3) prints the token nowhere. "A X does Y" with a generic article claims the same as "every X
+does Y", and the keyword sweep cannot find it.
+Rule: A claim sweep also reads every sentence whose subject is a generic "a/an <case>" or a bare plural, and scopes it
+("can", "such as <measured cases>") unless the source shows it holds on every path.
+
+### 2026-12-24: Dictated committed comments cite "research section 1", "the research harness" and an unversioned bundle line (#732, judge_code round 1, architecture)
+plans/732-design.md 2.1 and 2.3 dictate the navigation-error.ts header "(`net::<code> at <url>`, Chromium's navigate,
+research section 1)", the withoutToken doc "(its source, coreBundle.js:24931; not reproduced)" and the test's
+TARGET_ORIGIN comment "measured in the research harness". The coder copied them word for word. The research is
+plans/732-research.md, under the git-ignored `/plans/` (.gitignore:5), gone when the worktree is archived, and no issue
+or PR number points to it; `coreBundle.js:24931` names no package or version, and the line moves on the next
+Playwright upgrade. So three committed comments send a later reader to a source that does not exist for them. The
+same facts are checked by committed code: case 1 of test/navigation-error.test.ts asserts the URL with the token on
+line 1, case 2 asserts `net::ERR_`. The #273 entry above already says "never cites a file under `plans/`".
+Rule: A comment the design dictates for committed code cites only what the repo or GitHub holds (a committed file or
+test case, an issue or PR, a vendor path with its package version), never plans/, "the research" or a bare bundle line.
+
+### 2026-12-24: The first unit test that needs a browser shipped without the README's getting-started line (#732, judge_code round 1, operations)
+Design 2.4 gave the CI `checks` job a Playwright install before `pnpm test`, because test/navigation-error.test.ts
+launches Chromium and fails without it (red run RB). It did not give the same step to the other place that runs
+`pnpm test` on a fresh machine: README "Getting started" (README.md:44-45) runs `pnpm install` then
+`pnpm lint && pnpm typecheck && pnpm test`, and the browser install appears only later, in the e2e section
+(README.md:187). A fresh clone that follows the README now goes red at `pnpm test` with `Executable doesn't exist`.
+Rule: When a design adds a CI step a test needs, it lists every documented local path that runs that test (README,
+scripts) and adds the same step there.
+
+### 2026-12-24: The tester procedure's timeout paths rely on a stop file the stack script does not read yet (#735, judge_design round 1, operations)
+Design 7.5 step 2 says that when no READY appears after two 9-minute polls the tester touches `$D/stop` and waits for
+the teardown. plans/735-measure/hold-stack.sh checks the stop file only in its last loop, after `up --build --wait`
+and `pnpm seed` have returned, so on the one path where the stop is needed (a hung build or seed) nothing tears down,
+the slot stays claimed by a live process, and the tester exits with BLOCKED and no pid to report. The same section
+has no action when `PW_EXIT=` never appears, none for the claim refusals other than "is claimed" (a planted file, a
+link with no record, an unreadable start time), and 7.4 step 3 both waits on any other stack and picks the free slot,
+so the "other slot" branch can never be taken.
+Rule: For each exit path of a dictated script, name the line of that script that ends it, and give every poll a
+terminal action (stop the process by a recorded pid, then the teardown) instead of a signal the script reads only later.
+
+### 2026-12-24: Mutant red sets name a row the mutant cannot reach and an e2e outcome a hard wait cuts off (#735, judge_design round 1, architecture)
+plans/735-design.md 6.1 lists "CB53 load row" as red under M8 (refresh on any readCheckState answer with a finished
+run), but a load with a `state` read issues no read (machine.ts `mount`, `case "state"` publishes with no
+`readCheckState`), so the row stays green and 7.3 makes the tester report "M8 survives". 6.2 expects M-E4
+(`window.location.reload()` in place of the refresh) to fail with exactly five soft messages, but step 6 calls
+`failRun`, whose last line is a hard `toHaveText(FAILED_RUN_TEXT)` (e2e/check-run-page.ts:87): the reloaded page's
+load line is empty, so the test usually stops there, before any soft assertion, and the result races the old
+document's last commit.
+Rule: For every mutant row, trace the mutated code against each named test's own setup and confirm the path is
+executed; for an e2e mutant, walk every hard wait before the soft assertions under that mutant too.
+
+### 2026-12-24: CI timeout sum put an uncapped step's test into the capped worst path (#735)
+Round 2 of the #735 design added "4 for #735's check end test" to the e2e job's capped worst-path sum in ci.yml
+(74.75 to 78.75) and to the build step's capped list. The new test runs inside `pnpm test:e2e` (ci.yml:432), which
+has no timeout-minutes; the file's own comments count such tests in the uncapped estimate (#467's check-run tests,
+#646's prefetch tests). The total came out the same, but the dictated comment would misclassify the step and say the
+capped steps sum to 78.75, which is false. The same round also kept line refs that #751 had moved
+(dashboard.spec.ts comment now :919-920, passed-once comment :438-442).
+Rule: Before editing a timeout sum, check whether the added work runs in a capped step (`timeout-minutes` on that
+step) and add it to the matching bucket; re-check every file:line ref after the branch moves to a new main.
+
+### 2026-12-24: Mutant red sets checked for one mutant only, not for every row (#735)
+Round 3 of the #735 design fixed M8's red set after round 1 and left M3 and M4 untraced. M3 (the call moved to
+`onView` on `idle` with a finished run) also fires on the mount publish of any test that mounts with a finished run
+and on the `#endRun` publish of any end read: CB53's summary-4 and visibility rows and CB55 (mount with a0, again,
+restore a1: 3 calls) go red besides the listed "CB53 load row, CB54". M4 (the call behind a 0 ms timer) turns every
+call-count test red that does not advance the fake timers (`answer` only resolves a deferred inside `act`), so
+CB54, CB55 and CB58 go red besides CB51 unless the design dictates a timer advance there. Section 7.3 tells the
+tester to report any extra red, so the procedure would bounce on a design gap.
+Rule: Trace every mutant row, not only the one a judge named, against every test that asserts the mutated
+behaviour, including each it.each row's mount fixture and whether the test advances fake timers.
+
+### 2026-12-23: The second-origin rationale claimed Better Auth refuses the editor origin; its allowedHosts trust it (#40, judge_design round 1, security)
+Design 3.1 (`plans/40-editor-design.md:86-87`) says "Better Auth checks trusted origins, so code-server's script cannot
+drive the platform", and ADR-0012's MVP cut item 1 rests on it. `lib/auth/options.ts:19,75` gives Better Auth
+`allowedHosts` `localhost:*`, `127.0.0.1:*`, `[::1]:*`; Better Auth 1.7.14 turns them into trusted origins
+(`context/helpers.mjs:60-68`), and `matchesOriginPattern("http://localhost:3081", "http://localhost:*")` is true
+(run). The editor port is same-site with the platform, so the Lax session cookie rides along, and a body-less POST
+(`/api/auth/sign-out`, no preflight, `getBody` returns before the media-type check) passes the origin check from any
+script on the editor origin. Next's server actions do refuse it (action-handler.js:442-456); only that half was true.
+Rule: When a design relies on a library's origin check, read the project's actual config of that check and run the
+library's matcher on the new origin before writing that the check refuses it.
+
+### 2026-12-23: One bridge exec per editor WebSocket with no cap (#40, judge_design round 1, security)
+Design 5.1 (`:207-223`) and the MVP cut item 4 give each editor upgrade its own `docker exec` through the Docker socket
+and bound only the HTTP pool (6). Nothing limits upgrades per workspace or per user, so any script on the editor
+origin (a webview, a file the agent wrote) can loop WebSocket opens into unbounded exec creates on the daemon every
+workspace shares (#574). The terminal is bounded by takeover and check streams by `CHECK_STREAMS_PER_USER`
+(`lib/check-run/stream.ts:19`); the editor got neither.
+Rule: Every path where a browser request turns into a Docker exec gets a stated per-workspace cap, its refusal code
+and a test that the cap+1st is refused.
+
+### 2026-12-23: Bridge transport written against Node and Fastify behaviour nobody ran (#40, judge_design round 1, architecture)
+Design 5.1 (`:207-224`) gives the upgrade `http.request(..., {agent:false, createConnection: openBridge})` and the
+HTTP pool an `http.Agent({keepAlive:true})` whose sockets are a plain `Duplex`. On Node 22 `agent:false` makes a new
+Agent and ignores `createConnection` (the request resolves the host over DNS: `getaddrinfo ENOTFOUND` in a run), and a
+keep-alive Agent calls `socket.setKeepAlive` when the first response ends (`TypeError`, uncaught, the service dies).
+The dispatcher also "takes the plugin's upgrade listeners off" without seeing that `http/drain.ts:84,89-94` adds its
+own and that both are removed at preClose by reference, so the dispatcher would stay installed through the close.
+The stop seam was hand-wired into three manager calls while `#stopping` (manager.ts:322) already fans out every stop,
+the trust stops included, through `StopHooks`.
+Rule: For each library or runtime call a design names at a seam (agent options, socket shape, listener removal), run
+a ten-line script of exactly that call before writing it, and wire new cleanup into the existing fan-out the code
+already uses for the same event.
+
+### 2026-12-23: Image growth planned without reading the CI size gate it trips (#40, judge_design round 1, operations)
+Design 4.2 estimates +550-700 MB for code-server and step 1 says "maybe scan_layers allowlist", but never reads
+`images/workspace/test/scan_layers.py:30` (`LAYER_BYTES_BUDGET = 1_300_000_000`), which workspace-image.yml:65 runs
+with no `--budget`. The layers are about 1.15 GB today (`docker history` of academy-workspace:dev), so any build with
+code-server fails the SIZE line in CI. The same design added `E2E_COMPOSE_PROJECT`/`E2E_WORKSPACE_INSTANCE` to the
+turbo-run `pnpm test:e2e` step, which turbo's strict env drops (ci.yml:429-431 says so), so E-ED-6 cannot find its
+container in CI.
+Rule: For every input a design grows or adds (image size, env var, job time), grep the CI workflows and scripts for
+the gate or filter that reads it and say in the design how that gate changes.
+
+### 2026-12-23: Tester table mapped lines the script never ends with (#40, judge_design round 1, operations)
+Section 8.3 routes `<PREFIX> STOP postgres:17.6-alpine absent` to BLOCKED, but isolated-stack.sh installs
+`trap teardown EXIT` at :636 before that exit at :659, so the log ends with `RESULT FAIL (run rc=1, ...)` and the
+tester reports a code FAIL. A set -e abort in :657-672 (pull, up --build, a taken editor port) ends the same way with
+no `<PREFIX> FAIL` line, which no row handles; the teardown row greps `<PREFIX> FAIL` while `tfail` prints
+`<PREFIX> TEARDOWN FAIL` (:316); and the stats cross-check uses `docker stats --filter`, a flag Docker 29.9.2 refuses.
+Rule: Build the end-line table from the script: for each exit, note whether a trap runs after it and what it prints
+last; run every new command once before dictating it.
+
+### 2026-12-23: Capped live bridges but not the rate of bridge execs from the pool (#40, judge_design round 2, security)
+Rev 2 closed S2 for upgrades (8 live, 30 opens a minute) and stated "pooled requests reuse bridges (no exec per
+request)" (design 2.2 row, 12; ADR MVP item 4). A keep-alive `http.Agent` destroys the socket of every request
+aborted before its answer ends, and the next request calls `createConnection` again: 20 aborted requests gave 20
+`createConnection` calls, 20 completed ones gave 1 (Node 22.23.1). A fetch-and-abort loop in the editor origin
+therefore creates bridge execs without limit, 6 at a time; the 4 s idle close adds churn too. The new write guard
+and the refusal lines of the relay and the service also log once per request, with no limiter, from a loop the same
+script can drive (web on loopback has no log rotation).
+Rule: For every cap on a resource an attacker loop can reach, cap both the live count and the creation rate at the
+point of creation (here `openBridge`), and run the claim "this path creates none" once with aborted requests; every
+log line a refused request triggers goes through the existing log limiter.
+
+### 2026-12-23: Tester slot and cleanup steps checked by prose, not against the script's own tests (#40, judge_design round 2, operations)
+Rev 2 8.3 step 5 calls a slot free when the claim lock "does not exist", but the claim is a dangling symlink
+(stack-claim.sh:59), so `test -e` reads a live claim as free (measured on t31). Its free test also lists only
+containers by project label, while the preflight (isolated-stack.sh:131-153) also refuses volumes, networks, the
+instance label, the t31/t32 images and probe objects, so the "STOP leftovers ... back to step 5" row loops with no
+sleep on a non-container leftover. Step 8 prescribes `docker network ls --format '{{.Names}}'`, a template error on
+any matching network, and step 3 routes only three of build-workspace-image.sh's FAIL lines, so a FAIL that leaves
+`-candidate` (:236, :240, on_exit) has no cleanup.
+Rule: A tester check that stands in for a script's own check uses the same test (`-L` for a symlink claim, the
+preflight's full list); every `--format` is run once against a matching object; every FAIL line a script can print
+gets a row or a default row with its cleanup.
+
+### 2026-12-23: Pool cap built on an Agent whose bridge is created asynchronously (#40, judge_design round 2, architecture)
+Rev 2 bounds pooled HTTP bridges at 6 with `http.Agent({maxSockets: 6})` and a `createConnection` that "opens a
+bridge and returns a BridgeSocket" (design 5.1), but a bridge is an exec create plus a hijacked start, both async
+(`engine.ts:420-439`). Node 22's Agent counts a socket toward `maxSockets` only once `createConnection`'s callback
+delivers it, so with an async callback 30 parallel requests created 30 connections (6 when returned synchronously;
+Node 22.23.1, scratch run). SP1's fake bridge is a synchronous `net.connect`, so no planned test could see it, and the
+"14 bridges per workspace" bound behind S2 and the pids threshold did not hold. The same rev counted upgrade slots
+"until the pipe closes" with no release for an upgrade that never forms a pipe, and moved the e2e tab assertion into
+step 5 while the CI overlay that offers the tab lands in step 6.
+Rule: A spike's fake must have the real dependency's timing (async attach for an exec); state the release of every
+counted slot on each failure path; check that each step's commit passes the e2e that step changes on the CI config of
+that same commit.
+
+### 2026-12-24: Shell primitives' no-follow and output claims probed on one case only (#40 in-page, judge_design round 1, security)
+The in-page design (plans/40-inpage-design.md 4.3, rows write/create and "Why these tools"; ADR-0012 item 4) makes
+plain `ln "$t" ./$name` the no-clobber step and says it "fails on any existing entry, also a symlink" and "does not
+follow a link". Run A tried a link to a file only. With `name` a symlink to a directory (or a directory), `ln` in both
+images exits 0 and creates `<dir>/.academy-save.XXXXXX` inside the link's target (judge probe, academy-workspace:dev
+and node:22.23.4-alpine, uid 1000), so a link swapped in after the existence check makes the op report success while
+the content lands elsewhere: a write through a symlink, the exact thing 5.2 says never happens. `ln -T` refuses both
+cases in both images. The same section parses `sha256sum -- ./$name`, whose GNU form (real image only) prefixes the
+line with `\` when the name holds a backslash, so stat and the write's compare-and-swap never match for such a name;
+F-INT runs on alpine by default (busybox does not escape), so no planned test sees it.
+Rule: Every claimed property of a shell tool (does not follow, fails on existing, output format) is probed on each
+operand kind it can meet (file, directory, link to file, link to directory, odd bytes in the name) in both images,
+and the integration test covers the real image's GNU behaviour, not only busybox.
+
+### 2026-12-24: Exec deadline frees the slot while the process lives on; timeout chain not traced (#40 in-page, judge_design round 1, architecture)
+plans/40-inpage-design.md 4.4 and 5.6-5.7 end a file op by destroying the attach stream at its deadline, on a stop or
+when the client went away, and release the live slot right then. A judge probe (dockerode, node:22.23.4-alpine)
+showed the exec keeps running after the stream is destroyed and finishes with exit 0, its side effects done. So the
+"4 live" cap counts streams, not processes; the list op runs four `timeout 5 find` passes (up to 20 s) under a 5 s
+deadline; the write row's "writes are serial, so no temp is live" is false after an abort; and an aborted write that
+still renames makes the page report a failed save, retry with the old base and get `file-changed` against its own
+text. Web's timeouts for the five calls are not given at all, while a queued write can wait about 50 s in the lane.
+The same design also routes session expiry to a 401 from the handler, but `proxy.ts` redirects a cookieless POST to
+`/sign-in` with 307 before any handler runs, and leaves the web leg of the byte-exact BOM round trip without a test.
+Rule: For every exec the design ends early, state what happens to the process in the container (it is not killed by
+closing the stream) and hold the slot until the process is known to have ended; trace the timeout chain hop by hop
+(browser, web client, service queue, exec deadline, every inner `timeout`) with numbers, inner sums below outer.
+
+### 2026-12-24: In-page editor design checked against CI but not against the isolated stack and the daemon (#40, judge_design round 1, operations)
+`plans/40-inpage-design.md` 9.6 has the tester read the main e2e stage's JSON report, but `isolated-stack.sh:170` runs
+`pnpm test:e2e` under `env -i` with no `CI`, so `playwright.config.ts:123` uses the list reporter and no report is
+written. E-FILES-2 needs a grader run, and graders are python3 (`apps/web/lib/pass-run-gate.ts:1-3`), which the
+stack's alpine image lacks; the design gave it neither a skip rule nor a row in the CI title check (`ci.yml:443-445`).
+9.6 also reused 8.3's `sleep 290` waits and long foreground runs without explicit Bash timeouts. The 5 s stat poll
+leaves one exec record per call in dockerd until the container is removed (measured: still there after a stop, about
+2.6 KB each), yet section 7 says "nothing resident". The page's own fan-out (refresh of every expanded folder) has no
+limit, while 5.6 answers a fifth live read with 429 and lets refreshes use up the per-minute budget that saves need.
+Rule: Trace every tester step and e2e assertion through the harness that will run it (env, reporter, image tools),
+give each long tester call an explicit timeout, count the daemon-side cost of each poll, and check the page's
+worst-case call pattern against every server cap.
+
+### 2026-12-24: The "own text means saved" rule rests on a `current` the write script never defines (#40 in-page rev 2, judge_design round 2, security)
+Rev 2 added 5.16: a 409 `file-changed` whose `current` equals the hash of the text being saved is answered as saved.
+But the write row of 4.3 never says what the script prints on exit 13 or how the service gets `current`. The only hash
+on stdout at the re-check is the temp file's, which is by construction the hash of the text being saved, and the
+128-byte `maxStdout` cannot hold that line plus a second hash line (2 x 65 = 130). Read naturally, a terminal write
+in the window between the first base check and the re-check is reported as "saved", the file keeps the terminal's
+text, and the next stat silently reloads it over the learner's edit: the lost update 5.3 exists to stop.
+Rule: When a rule trusts a value from a script's output, define that output for every exit code that carries it
+(lines, order, byte cap) and test the value at each point the code can be produced, not only the first.
+
+### 2026-12-24: #40 rev 2 fixed the slot and lane rules but not the claims and tests built on the old ones (judge_design round 2, architecture)
+4.5 now holds the write lane until the earlier write's process ended, but still says "four stuck slots" cause 429:
+one stuck write already blocks every save and create of the workspace until the next stop, and the page sees only
+a generic 429 after a 20 s wait, then "Не удалось сохранить файл". 4.5 "The page's side" says the retry carries the
+same text, while nothing in 5b or U-FM-1 says so; a learner typing during the 1-2-4 s backoff makes the retry carry
+newer text, and the page's own late-landed save shows as "Файл изменился в терминале". F-INT-4 still expects a
+deadline-killed write to leave a temp file, though rev 2's deadline kills nothing and the EXIT trap removes the temp
+(probe on both images: exit 16, no temp left). F-INT-8 tests `FileOps` and the write lane but sits in step 1, before
+`FileOps` exists in step 2.
+Rule: After changing a lifetime rule, re-read every claim, residual, test and coder step that mentions it, and
+re-derive each against the new rule.
+
+### 2026-12-24: #40 rev 2 bounded the dockerd exec records per hour and called that a bound (judge_design round 2, operations)
+5b and O6 give 0.3 / 1.6-2.3 / 14 MB per page-hour and recommend accepting because "the page queue bounds it". A rate
+is not a memory bound: records of every workspace that is never reset add up for the life of dockerd (probe on 29.9.2:
+records survive stop and start, gone only on container removal), so on the VPS about 250 working hours fill the
+512 MiB that docs/deploy-vps.md K4 leaves as headroom, outside every compose cap. The design also left E-FILES-2
+(passes a lesson) and E-FILES-6 (restarts an environment) without the DESTRUCTIVE_E2E gate every such spec has.
+Rule: For memory that grows with use, give the total over the host's lifetime against the host's stated headroom,
+and name what frees it; and for a new e2e spec, list which of its tests change progress or environments and gate them
+like the existing specs that do.
+
+### 2026-12-24: The write output contract was not walked through its third exit-13 point (#40, judge_design round 3, security)
+Rev 3 closed JS1 by "exit 13 prints exactly one line", but step 6 prints `$th` before `ln -T` and check C then prints
+`$c` too. Measured on both images (new-file write, file created during the copy): exit 13, two lines, 130 B, first
+line = the request's own hash. That is over `maxStdout` 128 B and "two lines" in S-PARSE-1, so F-INT-3d cannot pass as
+written, ADR-0012 item 4 states a false property, and a first-line parse would bring back the JS1 lost update.
+Appendix B says point C was not probed.
+Rule: For an output contract stated per exit, trace every exit point through the script's print order (and probe the
+one not yet probed) before writing "exactly one line".
+
+### 2026-12-24: The dockerd ops check re-baselines at every deploy, so it cannot see growth across deploys (#40, judge_design round 3, operations)
+Rev 3 closed JO1 with "after each deploy note `ps -o rss= -C dockerd`; check it monthly; when it grew by 128 MiB,
+restart Docker" (design 4.6, ADR-0012 Consequences). A deploy only stops workspaces (`deploy.py` C2) and recreates a
+container only when its image id or spec changes (`docker/runtime.ts:116-122`), so exec records survive most deploys,
+while each deploy moves the baseline. Every deploy also builds web and the service in dockerd's BuildKit, so the note
+is taken at a build peak. At about 70 MB of records a month, a deploy at least every two months keeps the check from
+ever reaching 128 MiB, and the 512 MiB headroom fills in about 440 working hours without one alarm.
+Rule: For a check that compares against a recorded value, say when the baseline is taken and what resets it, and
+make sure the events in between (deploys, builds) neither reset nor inflate it.
