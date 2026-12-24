@@ -3408,3 +3408,10 @@ The storage, rules and key protection held from round 1.
 Rule: the first architect brief for a task that removes a rule asks for three things: for every changed text or predicate
 the state in which today's code reaches it; for every new or rewritten e2e claim how its harness produces the state
 (JavaScript, seed, environment); and a check of the design's file lists against the research report's lists before judging.
+
+### 2026-12-24: I shortened the test report for the judges and cut the evidence they need (#782)
+The tester had walked the acceptance list. I handed the judges my own short summary without it, so judge_code round 1
+failed on evidence alone and cost a full second round of three judges.
+Rule: the judges get the tester's own report file, written by the tester with every required section. The orchestrator
+adds a pointer to it, never a summary in its place. Before the round, compare the file with the sections ADR-0006 item 5
+names when the diff touches a page under design/pages/.
