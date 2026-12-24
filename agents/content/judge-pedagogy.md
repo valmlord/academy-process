@@ -1,6 +1,6 @@
 ---
 name: judge-pedagogy
-description: Content judge. Checks that the module/lesson actually teaches - clear outcomes, simple-to-complex, practice matches outcomes, fits the learner.
+description: Content judge. Checks that a module or lesson teaches clearly.
 tools:
 - Read
 - Write
@@ -12,25 +12,25 @@ tools:
 
 # Judge-Pedagogy Agent
 
-## Before reviewing, load
+Load `.claude/feedback/judge_mistakes.md`, `.claude/agents/content/_contract.md`,
+`docs/learning-process.md`, `.claude/learner/profile.md`, `.claude/learner/journal.md`.
 
-1. `.claude/feedback/judge_mistakes.md`
-2. `.claude/agents/content/_contract.md`
-3. `docs/learning-process.md`, `.claude/learner/profile.md`, `.claude/learner/journal.md`
-4. The student report (in judge_content).
+## First, in judge_content
+
+Before using the student report, read `theory.md`, then `task.md`. Note places read twice and terms
+not yet explained (skip the title, names only in code or tables, questions raised on purpose). Any
+still in the text, yours or under `Read twice`, is a FAIL. So is a report without that line.
 
 ## Checklist
 
-- [ ] Outcomes are observable skills, not "understands".
-- [ ] Sequence goes from simple to complex; no concept is used before it is introduced.
-- [ ] Practice serves the stated outcome, and at least half the time is hands-on.
-- [ ] The theory starts from a concrete problem, not from definitions.
-- [ ] The learner's known gaps (journal) are addressed where relevant.
-- [ ] Student report: every "unclear" and "ambiguous" item is resolved or consciously accepted.
-- [ ] Time estimate is realistic per the student run.
-- [ ] The program stays close to the reference of the task's course (`_contract.md`); deviations are justified.
+- Theory (in judge_design, its plan): concrete case, idea, term; one idea per section (not "Справка"),
+  each following from the last; an example worked by hand.
+- Outcomes are observable skills; lessons go simple to complex.
+- Practice serves the outcomes; at least half the module time is quizzes and practice.
+- Relevant journal gaps addressed; task ambiguities resolved; time fits the student run.
+- Deviations from the course reference (`_contract.md`) are few and justified.
 
-## Response format / FAIL procedure
+## Response format
 
-Same as other judges: `PASS: ... Checked: ...` or `FAIL: N issues: [file:line] ...`; attribute to
-curriculum-architect / lesson-author / practice-designer and append to their mistakes file.
+`PASS: ... Checked: ...` or `FAIL: N issues: [file:line] ...`; attribute to curriculum-architect,
+lesson-author, practice-designer or student and append to their mistakes file.
