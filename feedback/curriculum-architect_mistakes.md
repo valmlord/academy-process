@@ -1643,3 +1643,27 @@ lesson does either. 2.4 Q2 d2 ("Retry at the start of the next clock minute") is
 Rule: For every changed option, write down the sentence that decides it, then find that fact in the content bullets of
 the item's lesson or an earlier one. If it is only in the explanation, add a forced content line, for every item, not
 only for the ones a judge named.
+
+### 2026-12-24: One running example gave two sizes for the same text, and a drill used a lever before explaining it (#771 module 04, judge_design round 1, pedagogy)
+Lesson 01 section 1 sets "four sentences = about 100 tokens". Sections 4-5 then call 100 tokens of text a cut answer, 200
+the full one, and 100 the result of "не больше двух предложений". Lesson 04 item 1 offers batch as an option and section 2
+rejects it "because the host is waiting", but that batch results come later is first said in section 3; the item also
+gives token counts without the prices its split needs.
+Rule: Walk every number of the running example through all sections against the first equivalence the reader is given.
+For a worked item, list what each option and the split need (term, price) and put it in the stem or an earlier line.
+
+### 2026-12-24: Two cache quiz plots contradict the cache lifetime and the per-prefix match (#771, judge_design round 1, accuracy)
+03 q1 shows the symptom "next morning everything is written again" and keys the fix "rules first, two points". Overnight
+the record has expired (5 minutes, 1 hour at most), so the keyed fix does not remove the symptom. 03 q5 puts only the
+user's name into a tool description and says nobody gets reads, but that beginning is the same in every request of one
+user, so the user's second request within the lifetime does read. The old stem also had the current time there.
+Rule: For every cache plot, write the times of two consecutive requests and the exact beginning of each, then derive
+written/read from match and lifetime. The stem's symptom must follow, and the key must remove it.
+
+### 2026-12-24: Quiz map items fall to the stem alone, or to a cheaper method than the one they check (#771, judge_design round 1, assessment)
+In plans/771-module-04.md both distractors of 02 q6 restate what the stem already denies (the plan under correction, the
+date three months away), and 02 q5 and 03 q4 print the cause in the stem (old default high / new medium; 300 tokens / minimum 512).
+02 q3 checks cost per completed task, but the cheapest total above the bar ($2.64) is the same option, so nobody has to divide.
+03 q1 and q5 describe symptoms the key does not repair (records expire overnight; a user's own prefix repeats).
+Rule: For every item, solve it three ways before fixing the map: from the stem without the theory, by the nearest wrong
+method, and by applying the key to the stem's timeline. The first two must not reach the key, the third must remove the symptom.

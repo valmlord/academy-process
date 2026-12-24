@@ -3384,3 +3384,10 @@ controls 3095-3564 ms), so LD4's 3/3 local misses were host load, not the second
 a measurement script whose verdict could have been read off one quiet-host run first.
 Rule: when a flake's question is "product or load", run the cheapest direct measurement on a quiet host (a focused
 diagnostic run) before designing a stop rule for loaded hosts; design the stop rule only if that run is ambiguous.
+
+### 2026-12-24: Quiz designers never saw a cheater before the student phase, so ten items were reworded twice (#771 module 04)
+The design judges approved the quiz map, the designers checked length, letters and word overlap by script, and the
+cheater run still passed all four quizzes by meaning: stems named the key's own property or ruled the distractors out.
+Two extra designer passes followed, and the last ten rewordings reached the judges untested by a student.
+Rule: the quiz brief asks the designer to answer each item from the stem and options alone and to write down which words
+rule out every distractor, before handing over. Scripts for length and overlap do not find this leak.
