@@ -3384,3 +3384,11 @@ controls 3095-3564 ms), so LD4's 3/3 local misses were host load, not the second
 a measurement script whose verdict could have been read off one quiet-host run first.
 Rule: when a flake's question is "product or load", run the cheapest direct measurement on a quiet host (a focused
 diagnostic run) before designing a stop rule for loaded hosts; design the stop rule only if that run is ambiguous.
+
+### 2026-12-24: Module 05 rewrite: what paid off and one shared-folder slip (#776)
+Two lesson authors ran in parallel with one scratchpad path in the brief, and one overwrote the other's `ed.py`. No
+lesson text was lost. A second blind reader, spawned fresh after the fix pass and told not to open the first report,
+found gaps the first one and the authors had not seen: how a stdio server becomes an HTTP one, "token" used for both
+text size and a pass, and an opening that ignored the server built two lessons earlier.
+Rule: a brief for parallel roles gives each role its own scratchpad subfolder. After a fix pass on lesson texts, run one
+more blind read with a new agent on all lessons of the module in order, before the content judges.

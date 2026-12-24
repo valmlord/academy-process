@@ -1643,3 +1643,29 @@ lesson does either. 2.4 Q2 d2 ("Retry at the start of the next clock minute") is
 Rule: For every changed option, write down the sentence that decides it, then find that fact in the content bullets of
 the item's lesson or an earlier one. If it is only in the explanation, add a forced content line, for every item, not
 only for the ones a judge named.
+
+### 2026-12-24: Main idea of lesson 01 covered five of its eight sections (#776, judge_design round 1, pedagogy)
+The stated idea was "the model knows only what you wrote and what you returned". Sections 6 (who runs the tool) and 7
+(ask a person first) are about what the program decides, and section 6 opened with a question the parcel story does not
+raise. Section 8 gave three techniques (names, `action`, tool search) in 110 words, the last one with no example, although
+a quiz item asks for it. The design saw the length (open doubt 2) but not the mismatch.
+Rule: Beside each section row write which words of the main idea it proves. A row with none is merged, moved to
+"Справка", or the idea is reworded. A technique that a quiz item keys gets an example in the text, not only a sentence.
+
+### 2026-12-24: Simplified examples contradicted the lesson's own later facts (#776 module 05, judge_design round 1, accuracy)
+Four examples said more or less than is true. 01 s3 concludes a schema cannot stop "Казань" because it is a string, but
+`pattern` is supported with `strict` and the module's own practice contract uses one. 02 s1 presents a `tools/call`
+without `_meta` as a normal request, and s6 of the same lesson says such a request must be refused. 03 s1 keeps only the
+variable name `DUTY_KEY` in the file, and s2 says copying the folder copied the key. 04 s1 gives Claude Code its own custom
+tool, but the tools reference says "To add custom tools, connect an MCP server".
+Rule: For every example, write the general conclusion a reader will take from it, then check that conclusion against the
+docs and against every later section, config and practice contract of the module. If the example is shortened, dictate the
+sentence that says what was left out.
+
+### 2026-12-24: A planned demo proved a quiz distractor right (#776 module 05, judge_design round 1, assessment)
+02/1 keys stderr for a stray `print`; option 3 prints `{"log": ...}` as JSON and option 4 prints after the first answer.
+Section 3 plays the client with `json.tool`, which accepts that JSON line (exit 0), and its row says only that the client
+"gets clean JSON". No row holds the sentence that refutes options 3 and 4, and the design's list of deciding sentences omits it.
+In 01/3 and 04/2 the key was the longest option and the only one repeating the stem's nouns.
+Rule: Run each distractor through the section's own demo. If the demo accepts it, dictate the sentence that refutes it.
+Measure word overlap with the stem next to length: a key that is both longest and the only match is reworded.
