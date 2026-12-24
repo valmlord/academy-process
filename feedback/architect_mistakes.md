@@ -3,6 +3,37 @@
 Methodology lessons for designing. Seeded with design-discipline lessons; append new
 project-specific ones as they are found.
 
+### 2026-12-24: "A notice only scrolls the page" ignored the page scrollbar's own width (#797, judge_design round 1, security)
+plans/797-design.md section 2 says "a notification appears: no frames", because `main` keeps its height and the page scrolls.
+From 64rem the page has no scrollbar until the idle warning makes it overflow. With classic scrollbars (macOS with a mouse,
+Windows, Linux) the new scrollbar narrows the page and the terminal, the ResizeObserver sends a resize, the service counts it
+as activity, the warning clears, the scrollbar goes and the box changes again: the idle stop is postponed on every warning.
+No `scrollbar-gutter` exists in the app, and the design names no test with visible scrollbars.
+Rule: A claim that a box does not change when the page starts to scroll is checked in both axes with classic scrollbars, and
+its test runs with scrollbars that take width.
+
+### 2026-12-24: A blanket test edit named a spec that must not do it (#797, judge_design round 1, security)
+plans/797-design.md section 9 says `leak` needs "Терминал 1" selected first. leak.spec.ts opens practice with JavaScript off
+(`IS_PRACTICE_JAVASCRIPT_ENABLED = false`) and its afterEach fails on any practice server action (#205), so no tab can be
+pressed there. What that spec really needs, `checkRowTitles` without the quiz (e2e/course.ts:108), was not named.
+Rule: Before listing a spec under a shared edit, read its setup and its guards, and name the assertion that changes.
+
+### 2026-12-24: "Only the expected rows change" missed a locator the new page makes ambiguous (#797, judge_design round 2, security)
+Revision 2 says of leak.spec.ts "Only the expected rows change". The design also adds a second tab "Задание" in "Окружение", and
+that panel is in the server HTML. leak.spec.ts:431 finds the tab on the whole page (`page.getByRole("tab", { name: taskTabLabel })`),
+so `toHaveAttribute` meets two tabs and fails by Playwright's strict mode in every practice leak test, before any scan runs.
+Rule: When a design adds a second element with an existing role and name, grep every page-wide locator of that name in
+`e2e/` and list each one to scope, before writing that a spec changes in one place only.
+
+### 2026-12-24: Deleted a shared focus fallback whose last branch serves other pages (#797, judge_design round 1, architecture)
+plans/797-design.md section 7 says `notifications.tsx` "loses `shownPaneLanding` (347-356)" and replaces it with practice
+targets only ("Проверить", else the selected lesson tab). `Notifications` stands in the app layout, and theory and quiz mount
+`StepIdleWatch`, which sends the same warning and `IDLE_CLEARED_EVENT`. They have no pane, run button or lesson tab: their
+landing is that function's last line, `#main`. With it gone, focus drops to `body` there when the warning leaves with focus
+in it. No test in notifications.test.tsx covers the `#main` branch, so nothing would go red.
+Rule: Before deleting a function of a component the app layout mounts, list the pages that reach each of its branches and
+name the replacement and a test for every page the task does not touch.
+
 ### 2026-12-24: A retry moved into a Radix dialog kept the page's focus guard block (#781, judge_design round 1, architecture)
 plans/781-learner-screens-design.md section 3 (and plans/781-issue-rail.md "Theory dialog") puts `LessonTextError` with its
 `RetryButton` inside the theory dialog and says focus goes to the text container after a successful retry. No
@@ -10458,3 +10489,27 @@ is taken at a build peak. At about 70 MB of records a month, a deploy at least e
 ever reaching 128 MiB, and the 512 MiB headroom fills in about 440 working hours without one alarm.
 Rule: For a check that compares against a recorded value, say when the baseline is taken and what resets it, and
 make sure the events in between (deploys, builds) neither reset nor inflate it.
+
+### 2026-12-24: "No resize when a notice appears" ignored the width a classic scrollbar takes (#797, judge_design round 1, operations)
+plans/797-design.md section 2 promised no resize frame when a notification shows, because `main` keeps its height and the page
+scrolls. A page that starts to scroll gets a scrollbar; where scrollbars take layout space (macOS with a mouse, Windows, Linux) every
+region gets narrower, the observer fires, and the frame counts as activity: the cancelled idle stop the rule was written against.
+Hiding the bottom panel below 64rem does the same in reverse. Playwright's headless Chromium starts with `--hide-scrollbars`, so the
+planned E-stable test stays green.
+Rule: For a "this box never changes" promise, check width as well as height, treat page scroll appearing or going as a width change, and
+test it with scrollbars that take space.
+
+### 2026-12-24: Tester steps named a stage and a time at which the stack cannot run them (#797, judge_design round 1, operations)
+Plan 9 took the pictures in step 5, after `isolated-stack.sh` (step 3) had already torn the stack down, and sent the failed-state
+picture to the service-down stage, which runs `e2e/service-down.spec.ts` by name only. The e2e mutants, the only proof of the main
+invariant, had no command: "the orchestrator decides when".
+Rule: Walk a tester procedure against the script it calls: what is alive at each step, which spec files each stage runs, and one
+command per mutant.
+
+### 2026-12-24: A CSS mutant put `flex: 1` on an element whose parent is a grid, so it survives (#797, judge_design round 2, operations)
+The "fixed `main` height" mutant in plans/797-design.md section 9 sets the app shell to 100dvh and `main` to `height: auto; flex: 1; min-height: 0`,
+and expects `notice`. `main` is not a child of the shell: StepFrame's wrapper between them is a grid with `items-start` (step-frame.tsx:52),
+so `flex` does nothing, `main` gets its content height and the notice sends no frame. A static copy of the page in Chromium reported no
+`notice` violation. A failed test in the `terminal` project also skips `terminal-webkit` and `terminal-firefox` in the one full run.
+Rule: For a mutant that restores another layout, list every element between the changed ones and the declarations each needs, and check
+that the parent's display makes each property apply.
