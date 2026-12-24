@@ -1755,6 +1755,59 @@ Rule: For every row of a section chain, write the last sentence of the previous 
 row's question; for every rule, name its worked case or cut the rule; show the one-item case as data before the many-item
 case. For every self-check a task gives, run it against the solution with that step missing: the output must differ.
 
+### 2026-12-24: "Leaves open" cells that import a new incident instead of a question the section raised (#770, judge_design round 1, pedagogy)
+The section chain was checked by "each leaves-open cell is the next section's question", which is true by construction.
+Lesson 03 kept going by adding news at each seam (Игорь, "a month later", "yet once Claude edited `prices.csv`"), and so
+held three ideas: what each place gets, what moves with time, request against ban. 01 S5 (history unchanged), 02 S4 (a tool
+nobody had mentioned) and 04 S4 (a cut answer, a timeout and batches under one heading) have the same seam. 04 S3 also asked an
+exam item about `document` and `image` blocks before showing either.
+Rule: For each seam, point to the line of output, log or snippet in the previous section that makes the reader ask the next
+question. If the question needs a new fact, plant that fact in the opening, or the section belongs to another idea: move it out.
+
+### 2026-12-24: "I ran every step" while two shown steps were not in the prototype or not what a learner would see (#770, judge_design round 1, pedagogy)
+`t1.py` never runs the refusal of 01 S3. In `house.py` that refusal has empty `content`, so the old program would die with the same
+`IndexError` that S4 presents as its discovery. In the 02 task, step 1 promises that `dropped` matches, but only a reader
+that already returns an empty text for `incomplete` gets that, and step 1 does not ask for it.
+Rule: Run each promised output with the program as the reader has it at that point, and with the most natural reading of the step
+text, not with the reference that already knows the later steps.
+
+### 2026-12-24: A documented error attached to a different cause, and a version range moved from a plugin dependency to a plugin (#770, judge_design round 1, accuracy)
+01 S5 and `ccd-api-filtered-blocks` show a 400 after a filter that drops every `thinking` block. "Thinking with tool use" gives
+the 400 for editing, reordering or dropping some blocks of a run; for dropping all of them it says "Claude loses that reasoning, even
+when there's no error". The design read only the Errors page, which says a mismatch "can" give 400. Item `ccd-config-moves-by-itself`
+gives a plugin the version `=2.1.0`; the docs have that range only on a dependency declared by a plugin.
+Rule: For every error a story or stem shows, find the doc row whose cause is the story's exact action (all, some, edited), on the
+feature's own page and not only on the errors list. In an option, name the object the doc puts the setting on.
+
+### 2026-12-24: Keys pushed off both length ends piled up on one inner rank; items replayed the lesson's own case; an outcome clause met only by a distractor (#770, judge_design round 1, assessment)
+The length rule forbade the longest and shortest key, so in `resilience-drill-quiz` six of eight single keys became the second
+longest option and both Select TWO keys the middle pair: "take the second longest, for TWO the middle two" scores 8 of 10, a pass
+with no knowledge. `ccd-res-prompt-from-chat` is the opening of lesson 03 (tables in claude.ai, plain paragraphs through the API), and
+`ccd-config-everyone-and-hard` is 03 S5 with another file name, and its stem says that the text request fails. The 04 outcome says a
+timeout and a 429 with `retry-after` are waited out and repeated; the only timeout item keys streaming and marks a retry wrong, and
+`retry-after` is only in a distractor.
+Rule: Score every fixed length-rank and position strategy against K for each quiz, not only the two ends. Set each item beside every
+theory case of the module, not only its own lesson. For each verb and object of an outcome, name the item whose KEY shows it.
+
+### 2026-12-24: The closing program gives the answer an earlier section rejected (#770, judge_design round 2, pedagogy)
+04 S5 says that the 504 of letter 188 may simply time out again, so take the answer as a stream or send it as a batch. S6 then runs
+`next_step` on 188, prints "wait with growing pauses, then retry" and calls it right, while quiz item 6 marks "Retry the same
+request" wrong. The seam says "all four lines have an answer, put them into the program", but 101 is in no version of it.
+Rule: When a last section collects the earlier answers in a program or table, put its real output for each case beside the
+section that decided that case. Every case is there, with the same decision, or the text says where it is handled.
+
+### 2026-12-24: A reference table brings names the story has not shown (#770, judge_design round 2, pedagogy)
+03 S2 asks why CI missed the rating, which needs only `CLAUDE.md` and `CLAUDE.local.md`. Its table also lists `settings.json` and
+`settings.local.json`, and one sentence says whose key wins, but the first settings key is shown in S3.
+Rule: A table holds only rows that answer its section's question. A row whose file or term is shown later moves to that section.
+
+### 2026-12-24: A docs heading for an error shown as the text of its `message` field (#770, judge_design round 3, accuracy)
+04 S2 shows the 400 body of letter 047 with `message`: "Invalid file type". The Files API page uses these words only as the name of a
+list entry ("Invalid file type (400): ..."). On the same page the entry "File not found (404)" has the body `message` "File `file_...`
+not found.", so an entry's name is not the text the API sends. No page checked gives the real `message` of this 400.
+Rule: A value shown inside an API body comes from a body printed in the docs or from a real response. A name from a list of errors
+goes in the prose ("the docs call this error ..."), not into a field.
+
 ### 2026-12-24: One reason written for two different mistakes, true for only one of them (#765, judge_design round 1, accuracy)
 Section 6 dictates for task.md: an empty string instead of the result, and a caught exception without `is_error: true`,
 "В обоих случаях модель не узнает, что произошло". With the flag missing the model still reads the error text in
