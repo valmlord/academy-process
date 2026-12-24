@@ -2638,6 +2638,7 @@ own coder run and stack run. One pass that compared computed size, gap, colour a
 the prototype found the rest at once.
 Rule: for a page with a prototype, the first coder brief asks for a measured element-by-element comparison in every
 drawn state, and the brief says up front which size of difference is fixed and which is only listed.
+
 ### 2026-12-18: A full design round on a product fix the task's scope did not need (#36 AC68 follow-up)
 Research showed the AC68 red came from the CI job alone: e2e-handover starts web without the workspace service, and
 the runner's resolver hung on `workspace`, queueing web's DB connects. My architect brief still asked for a product
@@ -3152,6 +3153,7 @@ was locked and the shot run had to be repeated.
 Rule: run `pipeline-advance.sh <phase>` in the same message as the spawn of that phase's role, every time. A size
 estimate for a UI slice counts formatted JSX and helpers at about 1.6x the architect's product lines. A design for
 temporary e2e seeds names the gate state each seeded learner needs (quiz record or run) before the first CI run.
+
 ### 2026-12-23: Four content rounds on doc lines nobody re-read whole after an overnight docs restructure (#577)
 The #577 batch (seven-twenty 06 and 07) needed four judge_content rounds (0/3, 1/3, 2/3, 3/3). Round 1 failed on a
 quiz explanation copied from a research proposal that quoted only the first half of a doc paragraph (the second
@@ -3200,6 +3202,7 @@ local kill, a local collision just fails the run, CI is the e2e gate. The local 
 Rule: in the first architect brief of a test-only e2e task, name CI (job e2e, fixture_checks) as the e2e done gate and
 the local isolated-stack run as evidence that never signals any process: check the slot is free, start, wait for exit,
 and on a collision report the run void. Never ask for a collision kill.
+
 ### 2026-12-23: Author phase started without re-checking main after a related merge (#719/#724, judge_ux round 1)
 #718 merged to origin/main one minute after judge_design passed; the plan's A-items (written while #718 was open)
 were applied unchanged, so the notes call a shipped fix open and cite pre-#718 line numbers.
@@ -3302,6 +3305,7 @@ Rule: before judge_design, run any dictated tester script once on what exists (p
 one output of each kind; a procedure step that produces evidence is judged by its output, not its text. When a coder
 reports a plan note as untestable, ask for one more try at an isolating test (act off, real host tasks) before
 accepting it.
+
 ### 2026-12-23: A parallel DESIGN PR took the flow id this task had claimed, found only at commit time (#734)
 #734 claimed F39 from the ia.md registry at architect time. While its judges ran, #742 merged with its own F39
 (dashboard mentor remarks), and #740 rewrote nearby lesson acceptance lines. I saw it only when I fetched main
@@ -3427,6 +3431,13 @@ line 1") that no keyword grep sees; the research's own "page closed" row (net::E
 Rule: a sweep for universals is a read of every sentence that states library behaviour, not a keyword grep. Cheaper still:
 dictate behaviour claims with "can" and one cited example, and keep commit and PR texts to what the change does, not to how
 the library behaves.
+
+### 2026-12-24: Quiz designers never saw a cheater before the student phase, so ten items were reworded twice (#771 module 04)
+The design judges approved the quiz map, the designers checked length, letters and word overlap by script, and the
+cheater run still passed all four quizzes by meaning: stems named the key's own property or ruled the distractors out.
+Two extra designer passes followed, and the last ten rewordings reached the judges untested by a student.
+Rule: the quiz brief asks the designer to answer each item from the stem and options alone and to write down which words
+rule out every distractor, before handing over. Scripts for length and overlap do not find this leak.
 
 ### 2026-12-24: "Make it less obvious" in two fix briefs broke quiz items that were right (#774)
 judge_design round 2 failed in two judges on 06/01 `ccd-lamp-set`: my round 1 brief asked to make the item less obvious, the
