@@ -23,8 +23,8 @@ tools:
 
 - [ ] `pnpm content:validate` passes (run it).
 - [ ] Every outcome in the assessment map has a check, and the check matches the outcome.
-- [ ] Command checks: run them on the untouched starter (must FAIL) and on `checks/reference/`
-  (must PASS). Report both runs.
+- [ ] Command checks: untouched starter FAILs, `solution/` (older lessons: `checks/reference/`)
+  PASSes. Report both runs.
 - [ ] Hidden-task checks: verify script is deterministic; budget/timeout set; the hidden task tests
   the skill rather than the specific example.
 - [ ] No cheat from the student report passes.
