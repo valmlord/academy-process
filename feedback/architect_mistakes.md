@@ -10131,3 +10131,10 @@ header block stands in `main` before the rail nav, so at 768 the first trigger i
 broken code passes. Only 768 to 1280 makes the first trigger the hidden one.
 Rule: For a guard over "the first drawn of several", put the hidden copy first in DOM order in the test, and say which
 element the broken code would pick.
+
+### 2026-12-24: Two contract texts disagreed on the DOM order of a control (#781, tester round 1)
+design/system/README.md says the Dialog's "Закрыть" is "as in the Sheet" (last in DOM). The prototype and A764-4 put
+it between the title and the table. The design followed the README row, so the built order was a structural difference
+that section 7 did not list; the pixels were equal and only the tester's DOM comparison found it.
+Rule: For every shared component in a design, read its order from the prototype's markup, not from the inventory row.
+When the two disagree, name the contradiction in the design, take the prototype and file a DESIGN issue.
