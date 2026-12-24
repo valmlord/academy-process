@@ -18,7 +18,7 @@ Talk to him in Russian, short and direct. No em dashes; straight double quotes.
 |------|----------|--------|--------|
 | dev | `apps/`, `services/`, `packages/`, `images/`, infra, CI | `.claude/agents/dev/`: researcher, architect, coder, tester, mentor | security, architecture, operations |
 | content (methodologists) | `course/`, `docs/courses/`, `docs/check-exit-codes.md`, `.claude/learner/` notes | `.claude/agents/content/`: content-researcher, curriculum-architect, lesson-author, practice-designer, student | accuracy, pedagogy, assessment |
-| design (UX/UI) | `design/` | `.claude/agents/design/`: ux-researcher, product-designer, ui-designer | usability, accessibility, visual consistency |
+| design (UX/UI) | `design/` | `.claude/agents/design/`: ux-researcher, product-designer, ui-designer | usability, accessibility, visual quality (`judge-consistency.md`) |
 
 **The contract between the teams** is the lesson format: `packages/lesson-schema` + ADR-0001.
 CI (`pnpm content:validate`) enforces it. Neither team changes it alone: a contract change is a
@@ -98,11 +98,11 @@ role can verify the previous one. Don't set `model=` unless deliberately needed.
 | planner | you, inline: write `plans/<issue>-<slug>.md` | you: per-lesson work items | you: per-page work items |
 | coder | dev/coder.md | - | - |
 | learner (LEARN) | Stepan codes; you may spawn dev/mentor.md on request | - | - |
-| author | - | content/lesson-author.md + content/practice-designer.md in parallel | design/ui-designer.md first (only when tokens or components change), then design/product-designer.md |
+| author | - | content/lesson-author.md + content/practice-designer.md in parallel | design/ui-designer.md first (when the visual language, a scale or a component look changes), then design/product-designer.md; both deliver screenshots in `plans/<issue>-shots/` |
 | student | - | content/student.md (honest run + cheater run) | - |
 | tester | dev/tester.md | - | - |
 | validate | - | run `pnpm content:validate` yourself, it must be green | - |
-| judge_code / judge_content / judge_ux | 3 judges, ONE message, review diff + test/student report | | judge_ux: 3 design judges review prototypes, tokens, acceptance notes and the validator output you pass |
+| judge_code / judge_content / judge_ux | 3 judges, ONE message, review diff + test/student report | | judge_ux: 3 design judges review the screenshots first (every changed page at 1440 and 375 px, both themes, key states), then prototypes, acceptance notes and the validator output you pass. The DESIGN PR body carries the screenshots or links to them |
 
 ### Hooks enforce
 Threat model: the hooks are a guardrail against the mistakes of an honest agent, not a sandbox.
