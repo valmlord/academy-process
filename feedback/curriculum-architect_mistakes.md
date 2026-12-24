@@ -1893,6 +1893,30 @@ user, so the user's second request within the lifetime does read. The old stem a
 Rule: For every cache plot, write the times of two consecutive requests and the exact beginning of each, then derive
 written/read from match and lifetime. The stem's symptom must follow, and the key must remove it.
 
+### 2026-12-24: A replacement exam item repeats a lesson quiz item option by option, and a "fixed" stem keeps its defect (#796 module 09, judge_design round 1, assessment)
+plans/796-module-mock-exams.md part 5 gives A14 a new story (filing season, release freeze), but its four options are the four
+of `ccd-deprecation-response` in 04/02 (works until the date; test the replacement early; old id redirects; same effort carries
+over). A learner who remembers that quiz gets both keys without reading the freeze, which the design calls the deciding constraint.
+B12 adds a cost per ticket "at those settings" to exclude Opus at a low effort, but option a names no effort, so it is still open.
+Rule: For a new item, map each option to the nearest lesson quiz item, not only the story; two or more matches mean a new item is
+needed, and the keys must change when the deciding constraint is removed. After a stem fix, retry the exact objection it answers.
+
+### 2026-12-24: The check for forbidden phrases lists the few phrases already seen (#796, judge_design round 1, assessment)
+Part 7.1 expects 0 of "частая ошибка", "урок называет", "правило курса" in the module. "урок прямо называет", "Урок называет", "Порядок
+урока", "как требует урок 02/01" (B19, also missing from table 4.4) and every inline "(урок NN/NN)" pass it, and so does a phrase
+broken by a YAML line wrap. The words of 4.3 are listed in one form, while the explanations use other cases.
+Rule: A text check parses the file, joins the lines, and searches stems (`урок`, `курс`, `сегмент`) in a named scope with named
+exceptions. Run it on today's text first: it must find every known case.
+
+### 2026-12-24: Task steps never reach the pace rule, and a reading of 32 "Справка" parts has no stated time (#796 module 09, judge_design round 1, pedagogy)
+plans/796-module-mock-exams.md 3.2 sends the learner to page B up to "Сложить две попытки", then to one row of "Записываться
+или повторить", then to registration. The rule for 4 or more late items stands in the next section, which no step names, and
+the row passed/passed says "nothing more". So a learner who follows the task registers without the timed run, while the
+old page applied it in every row. 3.1 step 1 asks for "Справка" of all module 01-08 lessons in one list with the 60-minute
+sitting; the lesson still says 85 minutes and the old line about what the 85 minutes cover was dropped.
+Rule: Walk the task steps alone, without the theory, through every row of the decision table, with and without each extra
+condition; a step must reach every rule. Every reading a step asks for is inside the stated minutes or named as extra time.
+
 ### 2026-12-24: Quiz map items fall to the stem alone, or to a cheaper method than the one they check (#771, judge_design round 1, assessment)
 In plans/771-module-04.md both distractors of 02 q6 restate what the stem already denies (the plan under correction, the
 date three months away), and 02 q5 and 03 q4 print the cause in the stem (old default high / new medium; 300 tokens / minimum 512).
