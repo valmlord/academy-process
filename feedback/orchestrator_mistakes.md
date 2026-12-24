@@ -3410,3 +3410,20 @@ as evidence, passed 3/3 at once.
 Rule: for a merge-of-main follow-up whose e2e test body main did not touch, make the PR's own CI e2e job on the final
 head the e2e evidence from the first brief, and keep only cheap local checks (pinned merge checks, the unit red proof,
 lint, typecheck, unit suite). Brief a local stack run only when CI cannot run the test.
+
+### 2026-12-23: Three design rounds on dictated sentences that generalised a measured table (#732, judge_design rounds 1-3, architecture)
+Security and operations passed all three rounds; architecture failed each on one dictated text: r1 "every failed goto names
+the URL on line 1" (the table had timeouts without it), r2 a test name claiming a call-log check no assertion made, r3
+"every failure names the URL in its call log" (a goto on an already-closed page fails before Playwright logs the URL,
+coreBundle.js:20140-20142). Each fix rewrote one half of a sentence and left the other half's universal standing. The
+research said "always" over 11 measured cases, and my briefs passed that word on.
+Rule: in the first architect brief for a design that dictates comments, test names or PR text about a library's
+behaviour, ask that every "every/always/never" claim be either scoped to the measured cases or backed by the library line
+that makes it universal, and list each such sentence with its source before round 1. A test name states only what its
+assertions check.
+Round 4 (#732, 2026-12-24) failed the same way: my rev 4 brief asked for a keyword sweep (every/always/never/all/any), and
+the architecture judge found generic-article universals ("a page.goto that fails with a network error prints the URL on
+line 1") that no keyword grep sees; the research's own "page closed" row (net::ERR_ABORTED with no URL) disproves them.
+Rule: a sweep for universals is a read of every sentence that states library behaviour, not a keyword grep. Cheaper still:
+dictate behaviour claims with "can" and one cited example, and keep commit and PR texts to what the change does, not to how
+the library behaves.

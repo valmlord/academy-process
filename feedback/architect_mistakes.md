@@ -10134,3 +10134,68 @@ which is a group kill and would hit the caller's group. The 2-minute recheck can
 window in which an unclaimed run's preflight still passes, and no recheck follows once the stack's objects exist.
 Rule: Run every process-control line of a test procedure once in the tool's own shell with a stand-in script before
 dictating it, and place each collision recheck after the step that closes the window it guards.
+
+### 2026-12-23: Dictated header said every failed goto names the URL on line 1; the design's own F6 and the research table say not (#732, judge_design round 1, architecture)
+Rev 1 of plans/732-design.md 2.1 dictates the navigation-error.ts why-comment "a failed `page.goto` names the full URL
+on line 1 (`net::<code> at <url>` ...)". Research section 1 measured line 1 without the URL for a timeout, a download,
+a closed page and an invalid URL, and the design's own F6 says "No URL on line 1". Only the call log and `log` hold the
+URL in every case. K3 and 2.1 also give `Omit<TokenLink, "url">` as "the error cannot be handed the URL" / "never
+receives the URL", while `gotoWithToken` passes the whole `link`, url included. TypeScript accepts that because only a
+fresh object literal gets the excess-property check. What the type actually guarantees is that the constructor body
+cannot read `url`.
+Rule: Before handing on a dictated comment or a key-decision reason, check each absolute against the research table and
+the design's own failure-mode rows, and state a type's guarantee as what the code can read, not what it is passed.
+
+### 2026-12-23: Renamed unit case 1 to claim the call log names the url with the token, but no assertion checks it (#732, judge_design round 2, architecture)
+Rev 2 of plans/732-design.md 2.3 renamed case 1 to "a goto to the target port names the url with the token on line one
+and in its call log" while fixing A1. Its assertions count the token on line 1 and check only that `String(raw)`
+contains `Call log` and that `raw` has an own `log`; nothing checks that the text after line 1 or `log` holds the
+token. If Playwright dropped the URL from the call log, the case would stay green under a name that says otherwise,
+which is the #657 lesson (a dictated text claiming coverage no test has) in a test name.
+Rule: When a revision rewords a test name, match every clause of the new name to an assertion in the same case, and
+either add the assertion or drop the clause.
+
+### 2026-12-23: The round-1 fix moved the "every failed goto" absolute from line 1 to the call log, which is also false (#732, judge_design round 3, architecture)
+Rev 3 of plans/732-design.md dictates "Every failure names the URL in its call log and in its own `log` property" (2.1
+header), "(the call log and `.log` hold the URL on every failure)" (section 1), and "every failed goto prints it in its
+call log and log property" (commit 2 body, PR body). Research section 1 measured 11 cases and wrote "always"; the
+round-1 judge repeated "in every case". playwright-core 1.64.1 logs `navigating to` only inside `gotoImpl`
+(coreBundle.js:24901). A goto on a page that is already closed fails earlier: the server answers with a bare
+TargetClosedError and no log when the dispatcher is gone (:20140-20142) or replaced (:20188-20189), and the client then
+sets `log = []` with no "Call log" section (:65448-65449). That error names the URL nowhere. So the dictated text claims a
+universal that the installed source contradicts. Same class as round 1, now on the other half of the sentence.
+Rule: When a fix moves an absolute ("every", "always") from one claim to another, check the new claim against the
+library source for failures that happen before the logging line, not only against the measured cases.
+
+### 2026-12-24: The rev-4 sweep looked for "every/always/never/all/any" and missed the generic-article universal (#732, judge_design round 4, architecture)
+Rev 4 of plans/732-design.md keeps "a page.goto that fails with a network error prints the full URL on line 1" (commit 2
+body; PR body "A page.goto ... prints its full URL on line 1"; 2.1 header "names"; K1 "has the URL on line 1"), plus
+"a failed goto ... put the reset token into" (PR body) and "printed the reset token when they failed" (commit 3).
+Research section 1's own "page closed" row has line 1 `page.goto: net::ERR_ABORTED; maybe frame was detached?`, a
+network error with no URL. That shape comes from `requestFailed` -> `frameAbortedNavigation` (coreBundle.js:24619-24626,
+:24565-24580), which carries only `errorText`. Only Chromium's navigate step appends ` at ${url}` (:39090). A goto on an
+already-closed page (round 3) prints the token nowhere. "A X does Y" with a generic article claims the same as "every X
+does Y", and the keyword sweep cannot find it.
+Rule: A claim sweep also reads every sentence whose subject is a generic "a/an <case>" or a bare plural, and scopes it
+("can", "such as <measured cases>") unless the source shows it holds on every path.
+
+### 2026-12-24: Dictated committed comments cite "research section 1", "the research harness" and an unversioned bundle line (#732, judge_code round 1, architecture)
+plans/732-design.md 2.1 and 2.3 dictate the navigation-error.ts header "(`net::<code> at <url>`, Chromium's navigate,
+research section 1)", the withoutToken doc "(its source, coreBundle.js:24931; not reproduced)" and the test's
+TARGET_ORIGIN comment "measured in the research harness". The coder copied them word for word. The research is
+plans/732-research.md, under the git-ignored `/plans/` (.gitignore:5), gone when the worktree is archived, and no issue
+or PR number points to it; `coreBundle.js:24931` names no package or version, and the line moves on the next
+Playwright upgrade. So three committed comments send a later reader to a source that does not exist for them. The
+same facts are checked by committed code: case 1 of test/navigation-error.test.ts asserts the URL with the token on
+line 1, case 2 asserts `net::ERR_`. The #273 entry above already says "never cites a file under `plans/`".
+Rule: A comment the design dictates for committed code cites only what the repo or GitHub holds (a committed file or
+test case, an issue or PR, a vendor path with its package version), never plans/, "the research" or a bare bundle line.
+
+### 2026-12-24: The first unit test that needs a browser shipped without the README's getting-started line (#732, judge_code round 1, operations)
+Design 2.4 gave the CI `checks` job a Playwright install before `pnpm test`, because test/navigation-error.test.ts
+launches Chromium and fails without it (red run RB). It did not give the same step to the other place that runs
+`pnpm test` on a fresh machine: README "Getting started" (README.md:44-45) runs `pnpm install` then
+`pnpm lint && pnpm typecheck && pnpm test`, and the browser install appears only later, in the e2e section
+(README.md:187). A fresh clone that follows the README now goes red at `pnpm test` with `Executable doesn't exist`.
+Rule: When a design adds a CI step a test needs, it lists every documented local path that runs that test (README,
+scripts) and adds the same step there.
