@@ -3352,3 +3352,14 @@ an empty `$M` means the shared worktree). My rev-4 brief asked for guards on the
 Rule: any procedure split over several Bash calls sets and validates its own path variables at the top of every call
 (`${M:?}` plus the fixed-path check) before its first `cd`, `git -C` or write; the brief says so whenever it touches
 a per-call step.
+
+### 2026-12-24: Four design rounds on predicted mutant red sets, none on the product (#735)
+The mechanism (router.refresh on a check run's end) passed all three judges from round 1. Rounds 1-3 failed on the
+tester procedure and on mutant tables that predicted the full set of red tests for each mutant: every round a judge
+traced one more mutant and found a row the set missed or a row that depended on fixture or fake-timer details the
+design never fixed. Round 4 dropped the predicted sets for one named anchor test per mutant that must go red, the
+tester recording the actual reds, and passed 3/3; the tester then found extra reds for M3, M4 and M8, as expected.
+Rounds 3 and 4 ran on Stepan's standing rule, relayed by the parent session, not on his review of #735.
+Rule: the first architect brief asks for one anchor test per mutant (what it breaks, which test must go red, traced
+in the source) and tells the tester to record every actual red; never a predicted full red set. Judges are told
+that extra reds are not a failure.
