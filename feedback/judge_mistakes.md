@@ -1765,6 +1765,19 @@ Round 1 caught A:676-681 ("Попыток пока нет" only-list) for `#stat
 lists naming its model `-row`; A:688 ("question 1 in `#state-quiz`, `-row`") surfaced only in round 2.
 Rule: For a new state, grep its model state's id in every short form (`#state-x`, `` `-x` ``) across design/ in round 1.
 
+### 2026-12-23: Round 1 prescribed "kill only our own process group" without checking the run's process tree (#715, judge_design round 2, operations)
+My round-1 O1 asked for a setpgrp launch and a group kill on a collision, and did not ask whether every stage stays
+in that group. turbo puts each task in a new process group, so the e2e suite survives the kill; round 2 found it by
+rehearsing turbo itself.
+Rule: Before prescribing a group kill, run the real launcher chain under setpgrp and list pid/ppid/pgid of every
+descendant; require the kill to cover each group that appears.
+
+### 2026-12-23: Rounds 1-2 accepted a saved PGID as the identity of our run without asking how fast pids recycle (#715, judge_design round 3, operations)
+Both rounds checked which groups K kills, not whether `$PG` read from the .pgid file is still our process when R, K
+or Normal end run, possibly an hour later (F18). On this Mac pids wrap in about 18 minutes, so a delayed K can hit
+another session's group leader; round 3 found it by measuring the pid rate.
+Rule: For every block that signals a pid saved earlier, ask what else that pid can be by the time the block runs, and
+require a start-time (lstart) match, as stack-claim.sh does.
 ### 2026-12-23: Round 2 consistency passed the #723 retag with one Interactions row still on #36 (#719/#724, judge_design round 3, consistency)
 Round 2 checked that A1-A49 apply and that the content-word hits were edited or kept, not that every line naming
 `#state-history-quiz-open` carries the new release once the edits are applied. `acceptance.md:339` (F19.2 row)
@@ -1813,6 +1826,13 @@ of the same case. "keeps no `q` in the message" was there too, and line 1 of the
 holds a "q". Round 2 had to raise it.
 Rule: When failing one absence assertion for a token that occurs naturally, walk every absence assertion of the test
 file against the full text produced, in the same round.
+
+### 2026-12-23: Round 2 prescribed a threshold-crossing paired rule without its power condition (#744, judge_design round 3, architecture)
+My round-2 fix for R0 (second press past 5 s while its control is within, in 9 of 10 pairs) was checked on quiet-host
+product logs and on noise logs, not on a log where load and the product cost act together. With controls past 5 s
+the rule has no pairs to count and R0 prints R0-OK on a real 2 s cost; it surfaced in round 3, the last round.
+Rule: When a judge prescribes a statistical stop rule, run it in round 1 on the four arranges: neither, product only,
+load only, both, and name what it prints when it cannot decide.
 
 ### 2026-12-24: Round 1 asked for a 2-minute recheck without placing it against the build window (#464, judge_design round 2, operations)
 Round 1 copied "recheck two minutes after start" from tester_mistakes #467 into the fix. The window it guards lasts

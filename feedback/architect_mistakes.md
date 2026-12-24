@@ -3,6 +3,38 @@
 Methodology lessons for designing. Seeded with design-discipline lessons; append new
 project-specific ones as they are found.
 
+### 2026-12-23: R and K take a saved pid number as "our run" with no identity check (#715, judge_design round 3, security)
+plans/715-design.md rev 3 6.5 stores only the launch pid in `<LOG>.pgid`. R treats the run as alive and ours when
+`ps -o pgid= -p $PG` equals PG, and K's only guard is the same test. F18 hands R and K to the orchestrator "later" after a
+killed wrapper, and "VERDICT collision -> K at once" is not excluded when `exit=` is already in the log. Once the run is
+gone and macOS reuses that pid for another session's group leader (a turbo task, a shell), R walks the foreign tree as
+OURS and K SIGSTOPs and SIGKILLs every group of it. A pid number is not an identity after its process exits.
+Rule: A saved pid used to signal is paired with an identity recorded at launch (start time `ps -o lstart=`), every block
+that signals re-checks it first, and no kill step runs once the run's end (`exit=`, group gone) has been observed.
+
+### 2026-12-23: A fixed-string grep for a line the formatter breaks, and an argument check that covers one file of four (#715, judge_design round 2, architecture)
+plans/715-design.md rev 2 6.4 checks the A1 fix with `grep -c 'return await db.delete(sessions)'` -> 1. The dictated
+statement sits at indent 8 in environment-actions.spec.ts and is 105 characters; biome.json has lineWidth 100 and
+`pnpm lint` is `biome check .`, so the coder must format it, and biome (like prettier, the head `db` is not merged in a
+return) breaks it to `return await db` / `.delete(sessions)` / ... as practice-locked.spec.ts:183 already shows. The
+grep then reads 0 on the correct code and 0 on the bare-return regression, so it cannot tell them apart. The A2 check
+also covers only auth.setup.ts: a `const options = { headers: authHeaders(address) }` moved inside the try in
+fixtures.ts still matches the `response = await ...(path, options);` regex, and the TypeError is again wrapped as a
+POST that threw, the F15 failure the check is named for.
+Rule: Before dictating a grep on a source line, measure that line at its indentation against the formatter's lineWidth
+and grep a form the formatter cannot split; a check for "X before the try" covers every site that has an X.
+
+### 2026-12-23: A try around a returned Drizzle query with no dictated `await`, and try blocks that wrap argument setup (#715, judge_design round 1, architecture)
+plans/715-design.md 2.7 puts the try/catch "inside the withDatabase callback, around db.delete(...)" without saying
+`return await`. Drizzle's query builder is a QueryPromise, so `try { return db.delete(...)... } catch` compiles, passes
+biome (preset none) and the 6.4 grep, and catches nothing: the rejection settles after the callback returned, and the raw
+DrizzleQueryError with the token on line 2 reaches the test error. No step of section 6 can fail on that form (unit test
+covers only the class, e2e covers only the success path). 2.6 and 2.5 also put `request.post(..., { data: credentials(),
+headers: authHeaders(address) })` whole inside the try, so a MissingSeedCredentialsError becomes a RequestFailedError
+saying the POST threw although no request was sent, against the design's own K5 rule (setup errors keep their types).
+Rule: When a guard is a try around an async call, dictate `await` inside the try and give the review a check that fails on
+the dropped-await form; evaluate every argument that can throw before the try, as K5 does for the setup.
+
 ### 2026-12-24: The "PGID is not ours" fallback pointed at the group kill, and the group kill had no liveness check (#464 v2, judge_design round 2, security)
 plans/464-checks-tab-space-v2-design.md T4 step 2 says: when the started run's PGID differs from its PID, "kill that
 pid's run at once (step 4 kill)". The only kill literal in the design is step 4's `kill -KILL -- -<our PGID>`, and in
@@ -9488,6 +9520,52 @@ the only failure the re-read can actually catch (`readyState` not OPEN).
 Rule: For every red build a design names, trace it through the test's own arrange (cookies, held routes) to the first
 observable it changes, and give each read a message that names the event that read detects.
 
+### 2026-12-23: Tester procedure trusted the slot claim alone and checked languages on an empty commit range (#715, judge_design round 1, operations)
+plans/715-design.md 6.5 told the tester not to pre-check the t31/t32 slot and to rely on isolated-stack.sh's own claim,
+but 53 of 66 worktrees on this machine, the main checkout included, carry an isolated-stack.sh without stack_claim, so
+their runs are invisible to it (tester_mistakes #467 keeps the `pgrep` check for exactly this; orchestrator #491/#471
+add the notes-folder claim and "kill only your own process group" on a collision). The log name was fixed, so a rerun
+overwrites its evidence, and the local run was the only "e2e green" evidence although #467 says CI proves green. 6.2.5
+grepped `git diff 5cd9e1c..HEAD`, which is empty while the coder's diff is uncommitted (commit comes after judge_code)
+and never shows the untracked new files, so the language check passes on nothing; 6.3's "git status shows no change by
+the tester" had no pre-state to compare with.
+Rule: A tester procedure that starts a shared stack carries the pgrep/container precheck, the notes-folder claim, a new
+log name per attempt and the collision action, and names CI as the green gate; every diff-based check is written for the
+state the tester actually sees (uncommitted and untracked files) with a pre/post snapshot.
+
+### 2026-12-23: K kills only the launch's process group, but turbo runs each task in a new one (#715, judge_design round 2, operations)
+6.5 K sends SIGKILL to `-$PG` and says every child of the script shares that group. The main suite and the seed run
+through `pnpm test:e2e` / `pnpm seed`, i.e. `turbo run`, and turbo 2.11.10 starts each task (pnpm -> playwright test,
+workers, browsers) as the leader of its own process group. Rehearsed here: a setpgrp'd `turbo run slp` with a
+`sleep 40` task, `kill -KILL -- -<PG>` killed turbo, the task group survived (re-parented), and K's `pgrep -g <PG>`
+printed an empty `LEFT`. On a real collision the orphaned Playwright run keeps signing in, creating workspaces and
+deleting session rows on ports 53080/55432, which then belong to the other session's stack, and the report says
+nothing is left.
+Rule: A kill of "our own process group" first snapshots the launch's whole descendant tree (ps pid/ppid/pgid), kills
+every group led by one of those pids, and checks LEFT over all of them; prove it on the real launcher chain (turbo,
+pnpm, Playwright), not on sleep.
+
+### 2026-12-23: R, K and Normal end trust a bare pid that this Mac recycles in about 18 minutes (#715, judge_design round 3, operations)
+6.5 stores only `$PG` in the .pgid file, and R/K/Normal end take "a process with pid PG whose pgid is PG" as our run.
+Measured on this Mac during the review: about 93 new pids per second (928 in 10 s, 2950 in 30 s), so the 99999 pid
+space wraps in about 18 minutes, and 517 of 657 live processes are group leaders (every Bash tool shell is one). The
+design sends K after the run can be over: R's "collision" outcome applies on the poll where `exit=` already shows,
+and F18 tells the orchestrator to run R or K "later" for a run whose wrapper was killed. Once PG is recycled by
+another session's group leader, R walks that session's tree as OURS and K SIGSTOPs and SIGKILLs it and every group
+under it. stack-claim.sh already solved this with pid plus `LC_ALL=C TZ=UTC ps -o lstart=`.
+Rule: Any block that signals a saved pid or group stores the pid's start time at launch and refuses (or treats the run
+as gone) when the live pid's start time differs; a kill block also refuses once the run's log has its exit line.
+
+### 2026-12-23: The "environmental failure" void rule counted the probe stage's expected ECONNREFUSED lines (#715, judge_design round 4, operations)
+Rev 4's void rule calls a run void when `grep -c` of `ECONNREFUSED`, `No such container`, `is not running` or
+`connection refused` over the whole `<LOG>.plain` is non-zero "together with failing tests". Every `--e2e` run goes on
+to the network probe and the red runs after the e2e stages, and those print `UNREACHABLE (ECONNREFUSED)` as their
+passing result: the green reference log 646/r-c1-t31-1798022844.log has 63 such lines (from line 1781 on) and 0 before
+`T31 OK e2e-cleanup`. So any failing test made the run "void", it was rerun and then handed to CI, and the rule
+"a non-void failure is never rerun" could not be reached. The rule was written from the error words, not checked
+against a real green log.
+Rule: A log-classification grep is run against a real green log of the same script first and must count 0 there;
+scope it to the stage it judges (here the lines before `<P> (OK|FAIL) e2e-cleanup`).
 ### 2026-12-23: Stacked PR designed without its merge procedure (#718, judge_design, operations)
 The #718 design stacks the PR on #725's branch but never says how it reaches main. The repo has
 delete_branch_on_merge false, so after #725 squash-merges GitHub does not retarget the #718 PR: merged as is, the fix
@@ -9994,6 +10072,49 @@ Bash calls and 9.3 is now one call per sha, so an unset `$M` is likely; `cd ""` 
 task branch's HEAD in `$T` and installs and builds there (#714); the guard that exists only fires afterwards.
 Rule: Every Bash call of a procedure assigns its own path variables and validates them before the first `cd`, `git -C`
 or write (`cd "${M:?}"`, or the same check the cleanup uses), not only before `rm`.
+
+### 2026-12-23: R0's stop rule calls a slow host a product bug (#744, judge_design round 1, architecture)
+plans/744-design.md r0-read.sh checks `late["second-press"]` (STOP-PRODUCT late) before `late["control"]`
+(STOP-ENVIRONMENT), and the section 6 table says the same ("control > 8 000 (and no second press over it)"). On a
+loaded host, the very condition #744 is about, both kinds run slow: a hand-made log with 3 late controls, 2 late
+second presses and cost -45 ms prints `VERDICT STOP-PRODUCT late`. The cost rule has the same gap: it compares two
+medians with no check of the controls' own spread, so load noise alone can print STOP-PRODUCT cost. A STOP-PRODUCT
+goes to Stepan as evidence of a product bug.
+Rule: In a measurement's stop rule, every environment check (the control misbehaving, the control's spread) comes
+before any verdict that blames the product, and each verdict is run once on a log where only the environment is bad.
+
+### 2026-12-23: CI fallback verdict counted skipped tests as unexpected, and started from a clone the stack path had already edited or removed (#744, judge_design round 1, operations)
+plans/744-design.md ci-read.mjs prints `UNEXPECTED` for every test whose status is not "expected", and 5.3 CI step 6
+needs exactly one such line. CI's e2e job always skips tests (the shot specs, handover.spec.ts): on a real CI
+e2e.json (#714's artifact) the script prints 544 UNEXPECTED lines, 543 of them `(skipped)`, so the fallback can never
+give a verdict. Its step 1 also edits "C" without saying which C: after a stack run C5 has removed it, or it still
+holds C2's `test.only` and the appended proof block, which step 1 appends a second time. And Appendix A uses `P` and
+`FLOOR`, which 714-design defined outside the copied section.
+Rule: Run a report reader on a real artifact of the job it reads before writing its verdict rule, and give every
+fallback path its own starting state (fresh clone, files copied, hashes checked) and every name it uses.
+
+### 2026-12-23: R0 rev 2 dropped the cost rule instead of gating it, so a second press that alone reproduces #744 reads R0-OK (#744, judge_design round 2, architecture)
+Round 1 asked for the cost rule to be gated on the controls; rev 2 removed it. The extracted `r0-read.sh` (hash
+3189bbfa...) prints `VERDICT R0-OK` on a quiet-host log where every control has content at 3180-3300 ms and every
+interleaved second press at 5100-5600 ms (each past the old 5 s window, so old LD4 fails LD1a on the second press
+alone), and on one where every second press is 4.6 s slower (7750-7900 ms). The widened window then hides exactly
+the delay section 2 says "R0 decides whether that delay is the second press's own" before the window is trusted;
+section 6's residual admits the gap instead of closing it. "No stable spread of two medians under load" is an argument
+against comparing medians, not against a paired rule on adjacent runs with the controls already in time.
+Rule: When a judge says a product check is ungated, gate it (paired, after every environment check) and run it on a
+quiet-host product-only log; never drop the check the design's own goal statement relies on.
+
+### 2026-12-23: R0 rev 3 prints R0-OK on a host where its paired rule cannot fire (#744, judge_design round 3, architecture)
+`paired-slow` counts a pair only when its control is within 5 000 ms, so with 2 or more controls past 5 s (but under
+8 s, which no environment row catches) it cannot reach 9, and R0 falls through to `VERDICT R0-OK`, "the widened
+window is trusted". The extracted `r0-read.sh` (840012e2...) prints R0-OK on a log where every second press is
+exactly 2 s slower than its own control and the controls sit at 5100-5900 ms (0/10), on one with half the controls
+past 5 s (5/10), and on the quiet-host product log with two control spikes to 5.6-5.9 s (8/10). The same R0-OK comes
+from pure load (every run 5.9-7.2 s, pairs alike), so on a loaded host, the #650 condition, R0 says OK without having
+looked. Rev 3 listed such a load log as correct evidence, and section 2 / section 9 / the residual still claim R0
+decides whether the delay is the second press's own.
+Rule: A verdict that a check passed is a verdict too: before printing OK, test that the check could have fired on
+this log (enough decidable pairs), and send "could not decide" to an environment STOP, not to OK.
 
 ### 2026-12-24: The design leaned on the slot claim alone for an isolated-stack run (#464, judge_design round 1, operations)
 plans/464-checks-tab-space-v2-design.md T4 and section 5 say "the lock refuses collisions" and stop there. The claim
