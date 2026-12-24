@@ -3384,3 +3384,10 @@ controls 3095-3564 ms), so LD4's 3/3 local misses were host load, not the second
 a measurement script whose verdict could have been read off one quiet-host run first.
 Rule: when a flake's question is "product or load", run the cheapest direct measurement on a quiet host (a focused
 diagnostic run) before designing a stop rule for loaded hosts; design the stop rule only if that run is ambiguous.
+
+### 2026-12-24: My brief asked for harder distractors without asking to prove them wrong (#775, judge_content round 1, assessment)
+After the cheater run I asked the practice designer to replace weak distractors in lesson 02, with no check attached. One new
+option (`ccd-prompt-same-score` c) became a second right answer. When round 1 forced a check of every distractor against its
+stem, three more reworded items turned out to be arguable, although the judge had passed them.
+Rule: a brief that asks for stronger distractors also asks to carry each one out with the facts and numbers of its stem and to
+report, per option, the sentence or number that makes it wrong, before the judges are spawned.

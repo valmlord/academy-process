@@ -1643,3 +1643,56 @@ lesson does either. 2.4 Q2 d2 ("Retry at the start of the next clock minute") is
 Rule: For every changed option, write down the sentence that decides it, then find that fact in the content bullets of
 the item's lesson or an earlier one. If it is only in the explanation, add a forced content line, for every item, not
 only for the ones a judge named.
+
+### 2026-12-24: The opening failure was never shown repaired, and exam facts were bolted onto sections with no case (#775, judge_design round 1, pedagogy)
+The module 03 redesign has good section chains, but lesson 01 opens with "why did it forget the cat?" and never shows an
+answer that remembers it. Its section 2 says 27 old listings are not needed, although the task is to choose among all 30.
+Facts kept for an outcome were attached to a section about something else, with no case of their own: a model as grader in
+02 s6, system placement and input screening together in 02 s7, all-or-none citations in 04 s3, documents-first in 04 s2. 03 s6 took
+its reason from the next lesson and switched the fields of the example. 03 s3 showed code with the hours check one section before
+the problem that check solves.
+Rule: For each lesson, write the repaired version of the opening answer and the section that shows it. For each fact in a section,
+name the line of the example that shows it; a fact with no such line gets its own case, moves to where a case exists, or goes to
+"Справка". Code shown in a section contains nothing whose reason comes in a later section.
+
+### 2026-12-24: The worked example broke the rule its own lesson teaches (#775, judge_design round 1, accuracy)
+In lesson 02 the prompt says "Факты бери из <context>", yet the prepared answer that passes every check (`letters.py` `REFUND`)
+demands a receipt the memo never mentions, so an invented fact is shown as a 4 of 4 result. In lesson 03 `phone` may be `null`
+because the model may make a value up, but `hours`, taken from "в прошлый раз чинили два часа", is a required plain integer:
+a first-time customer gets an invented number, and 1-8 passes the range check.
+Rule: Check every prepared "good" answer fact by fact against the data it is given, and apply each rule a lesson teaches to
+every field and answer of that lesson's own example, not only to the one that illustrates it.
+
+### 2026-12-24: Quiz sketches decided by the stem, and an outcome half with no key (#775, judge_design round 1, assessment)
+The map gave "O3 schema or `strict`" one item (03 Q5), whose key is `strict`; the answer schema, the main fix of the lesson, is
+never a key. In 02 Q3, 03 Q4, 04 Q9 and others the distractors repeat what the stem shows failing or contradict its words, and
+in 01 Q4, 03 Q6, 04 Q8 the key repeats the stem. In 01 Q2 "turn clearing off" is wrong only by a fact (the essays do not fit)
+missing from the stem. 03 Q5, 03 Q8 and 01 Q6 reuse the theory's own plot, against the design's own rule.
+Rule: For "A or B" in an outcome, name one item keyed on A and one keyed on B. Then read each item without the theory: strike
+every option the stem alone kills and every key that quotes the stem; at least two live distractors must remain, and each
+must be wrong by a fact taught in the named section and not by a fact that only the "why wrong" column holds.
+
+### 2026-12-24: A section's motive taught the false belief that a later distractor tests (#775, judge_design round 2, pedagogy)
+02 s6 ends with "every letter makes us paste all of it again" and s7 answers with `system` ("only `user` changes"), so a beginner
+concludes that `system` is sent once. 04 Q6 option a (move the catalogue into `system`) is wrong only because `system` goes with
+every request, and that fact stood only in "Справка" of 01. In 03 s4 "a person will call" Pavel, whose printed `phone` is `null`,
+and s6 sends an order to a person for a missing `phone`, although s4 stores Oleg's order with the same `phone: null`.
+Rule: Read each bridge sentence as a claim: write down what a beginner will believe after it, and check that against the research
+list of false shortcuts and every distractor in the module. For each sentence about what happens to a record, reread that record's
+printed fields, and apply one decision rule to the same field in every section.
+
+### 2026-12-24: A program signal was given a meaning that the same program's output refutes (#775, judge_design round 2, accuracy)
+04 s4 says the program "relies on the missing citation" to recognise "not found". One section earlier the same `rules.py` prints
+"цитаты нет" under a correct answer, because the rules were sent as a photo. The citations page also says the API does not
+guarantee a citation for each value. So a missing citation means "not confirmed by the document", not "the answer is not there".
+Rule: When a text says that code recognises state A by signal S, list every case in the lesson's own output that shows S. If one
+of them is not A, name what S really proves and what the program does with it.
+
+### 2026-12-24: The bracketed English term and an echoed phrase still gave keys away after the stem sweep (#775, judge_design round 2, assessment)
+02 Q8 asks "Какую защиту добавить (input sanitization)?" and s8 glosses that term as "проверка ввода", so the only option that
+checks the letter is named by the question. In 03 Q5 the key repeats the stem's "в описании инструмента", is the only option that
+names the tool and is the longest. 03 Q8 c adds a field that the stem leaves out of the needed ones. 04 Q6 a is wrong only by a
+fact that the main text never states (`system` goes with every request).
+Rule: In the stem sweep, put the official term in the stem only when it names the situation; when it names the answer, move it to
+the explanation. Compare each option's phrases with the stem word for word. For each distractor, name the main-text sentence
+that makes it wrong, not only the one that makes the key right.
