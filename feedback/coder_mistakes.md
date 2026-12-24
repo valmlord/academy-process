@@ -828,3 +828,10 @@ page.clock.fastForward or the CDP session's newCDPSession and detach. A list wri
 an incomplete one tells the next reader that the rest is bounded.
 Rule: Before writing a list of unbounded waits, walk every await of the test and its helpers (one level into
 e2e helpers such as expectFocusKept and waitForHydration) and check each call's timeout default; name every one.
+
+### 2026-12-23: A Python test change was verified with unittest only (#574)
+test_config.py called `self.write_config(**{key: None})` to drop one key per subtest. unittest was green, but the CI
+`vps` job also runs `mypy --strict` over scripts/vps, and `write_config` has typed keyword parameters (`extra_lines`,
+`line_end`) besides `**overrides`, so a `**dict[str, None]` fails with two arg-type errors.
+Rule: before handing back a change under scripts/vps, run the vps job's mypy line from .github/workflows/ci.yml, not
+only unittest; pass overrides as explicit keywords instead of unpacking a dict built at runtime.
