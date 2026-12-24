@@ -1643,3 +1643,48 @@ lesson does either. 2.4 Q2 d2 ("Retry at the start of the next clock minute") is
 Rule: For every changed option, write down the sentence that decides it, then find that fact in the content bullets of
 the item's lesson or an earlier one. If it is only in the explanation, add a forced content line, for every item, not
 only for the ones a judge named.
+
+### 2026-12-24: "One idea" claimed over topics that contradict it; a plot whose state breaks between sections (#780, judge_design round 1, pedagogy)
+The #780 design joined every section with a question and called that one idea, but the questions hid breaks:
+- 04 (idea: code enforces a mandatory rule) also taught `description`, which the model reads at its own discretion, and a
+  budget limit. The design said all of them are "taken away from the model's discretion". The budget story was a repeated
+  call, which `max_turns` stops, while its program showed something else. About 14 new names against about 10 in sample 02.
+- 05 section 1 ended with "Все 300 фото подписаны", then sections 3 and 4 went on with unfinished photos. Section 5
+  (resume or new) stood between the fourth breakdown and the recap of four, so the recap did not follow from it.
+- 03 section 5 opened with a table of four unknown products. Its deciding requirement failed for the named custom tool
+  `partner_search`, which our own code runs in any environment. Section 1 said a code check catches a date the model
+  misread, but the code compares that same misread date.
+- The 03 outcome named "цена ошибки" and "затраты", and no item was decided by either (the 2026-12-17 O3 lesson again).
+Rule: For each section write the sentence "this is the lesson's idea because ..." and test it against how the mechanism
+works. Keep a line of plot state after each section (what is done, what is left, who knows what) and check the next section
+against it. For each failure shown, confirm that the named fix stops that exact failure. A table comes after the case that
+needs it.
+
+### 2026-12-24: Outcomes named choices no item decides, a stem gave away its diagnosis, and a "mixed" drill was grouped by topic (#780, judge_design round 1, assessment)
+Outcome 03 claimed a choice by cost ("затраты"), but no item of 03 or 05 turns on cost; outcome 05 claimed "продолжить или
+начать новую", but the only item keys resume. 05 item 4 asked "which two changes reduce what fills the window?", so the
+stem named the context-window cause and no item checked that diagnosis. The 12 items ran breakdowns 1-6, architecture
+7-9, hooks 10-12, while task.md promised that the order does not hint at the topic.
+Rule: For every word in an outcome's list, name the item whose key flips when that word's fact changes; else cut the
+word. In a diagnosis item the stem gives symptoms and never the pattern's name. For a mixed drill, write the topic
+sequence in one line and check that no topic forms a block before task.md claims it is mixed.
+
+### 2026-12-24: "Only reachable from the inside" keyed a self-hosted sandbox although the docs give two other ways in (#780, judge_design round 1, accuracy)
+Lesson 03 section 5 and 05 item 9 key the self-hosted sandbox on "the service is reachable only from its own network". The
+docs name two ways to reach such a service from a cloud environment: an MCP tunnel (self-hosted-sandboxes, "Self-hosted
+sandboxes and MCP tunnels") and a custom tool, which the application runs itself (managed-agents/tools). The old item was
+tight because it said that the built-in bash tool must run inside the network; the rewrite dropped that condition. The
+03 "Справка" also said `omitClaudeMd` exists "только в TypeScript"; that holds for the SDK's `AgentDefinition` only, and
+the field is also in subagent file frontmatter and `--agents` JSON (code.claude.com/docs/en/sub-agents). The research had
+the same gap.
+Rule: When a rewrite shortens an item, list the conditions that ruled out each old distractor and keep them. Before writing
+"only in X", check the feature's page for every other place it can be set, and name the scope of the "only".
+
+### 2026-12-24: Sentences added to fix round 1 opened new holes in three stems (#780, judge_design round 2, assessment)
+Revision 2 added one sentence to each of three items, and each addition weakened its item. 03 Q3 got "Работа посильна одному
+агенту", which repeats the key "один агент" and makes it right even without the shared teachers. 05 #4 got "always does
+three steps", so "fixed steps -> workflow" finds the only workflow option without the cost of an error, while section 3 of
+the design says the cost decides alone; "range" also stood only in the stem and the key. 05 #10 got "The limit was not
+reached" without saying which limit, and read as the context limit it rules out the item's own diagnosis.
+Rule: After adding a sentence to a stem, redo the whole item check: delete the deciding fact and see whether the key still
+wins, compare the new words with the key, and read every "limit" or "it" in its other possible sense.

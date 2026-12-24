@@ -801,3 +801,13 @@ raised the oddness attack. A cue that already existed is still a cue when the op
 Rule: In a cue sweep, every option the diff touches is checked against the full form list (grammar, leading article,
 construction, closing phrase); "pre-existing" is accepted only for options the diff leaves untouched, and is named in
 the hand-off as out of scope, not as kept.
+
+### 2026-12-24: A cue reword removed the listed clues but left the key as the odd one out (#780, judge_content round 1, assessment)
+seven-twenty 01/04 quiz was reworded after a cheater run scored 6/6 on it. The re-test scored 6/6 again. Three keys
+still stand out without the theory: `ccd-camp-second-group-letters` a is the only option that repeats "второго
+отряда" from the stem; in `ccd-leaf-spots-never-called` a, c and d all mean "give it more" and only b does not; in
+`ccd-lab-cabinet-refusal` only b both words the refusal and names `check_badge`. With a coin on the other three
+items a reader passes about half the time. Length, letter and word-overlap scripts stayed at 3 of 6 or lower.
+Rule: After a cue reword, write down for each item the reason a reader without the theory would pick the key (echo,
+odd one out, only option with both stem features). Fix it by giving a wrong option the same feature, so that the pair
+differs only in the point the theory teaches. A green length or overlap script does not replace this pass.
