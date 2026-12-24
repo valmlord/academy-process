@@ -3516,3 +3516,12 @@ round 5 passed.
 Rule: after a redraw and before the first judge round, each author runs that sweep on their own pages and reports it.
 Rule: every brief says that scratch files go into the agent's own subfolder. A judge deleted *.py, *.mjs and *.txt of
 the shared scratchpad by wildcard; only throwaway files were there.
+
+### 2026-12-24: The deletion list named code, not the comments that lean on it (#793, judge_code round 1, architecture)
+The design listed every component and export to delete, with a grep per name, and the coder ran it. Two surviving comments
+still gave a reason or an "only" that was true only of the deleted or replaced code, and the round was lost on them. The
+sweep I asked for afterwards also found citations of the old acceptance numbers in several more files, because the page's
+acceptance notes had been rewritten before the page was built.
+Rule: when a design deletes components or implements rewritten acceptance notes, the first coder brief asks for a comment
+sweep over the files that import or mention the deleted names and over every AC or Copy citation of that page, before the
+first judge round.
