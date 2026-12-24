@@ -3374,3 +3374,25 @@ controls 3095-3564 ms), so LD4's 3/3 local misses were host load, not the second
 a measurement script whose verdict could have been read off one quiet-host run first.
 Rule: when a flake's question is "product or load", run the cheapest direct measurement on a quiet host (a focused
 diagnostic run) before designing a stop rule for loaded hosts; design the stop rule only if that run is ambiguous.
+
+### 2026-12-24: I let "ours does the job" pass as a reason to differ from the reference (#764, before judge_design round 2)
+The task was to copy the structure of a reference. My first decisions kept three of our own solutions because they
+"already do the job" and nobody had a picture of the reference's version. Stepan's rule is the opposite: build it as
+it is there, differ only when there is no data or an accepted ADR forbids it. The flows were rewritten.
+Rule: in a "make it like X" task the brief fixes the list of allowed reasons to differ first (no data; accepted
+ADR), and every other difference goes to Stepan as an open question, not into the design as a decision.
+
+### 2026-12-24: The reflow check covered widths only, so two dialogs failed at 400% zoom (#764, judge_ux round 2)
+My render script and judge brief used 320 to 1440 px widths at a height of 800. At 320x256 the theory dialog showed no
+text. Round 1 passed it, because the brief said "no horizontal scroll" and nothing about height.
+Rule: a page with a dialog, a popover or a sticky part is also rendered at 320x256 and 427x240, before the first
+judge round, and the brief names these sizes.
+
+### 2026-12-24: The prototype review took five rounds because each fix covered only the quoted line (#764, judge_ux)
+Rounds 2 to 4 each found one or two small local defects of kinds that existed before: a lost attribute, a stale README
+sentence, content cut on a low window. Only before round 5 did I ask every author for a sweep of their own pages
+(against HEAD, against the README attribute by attribute, scripted focus at low sizes); it found six more defects and
+round 5 passed.
+Rule: after a redraw and before the first judge round, each author runs that sweep on their own pages and reports it.
+Rule: every brief says that scratch files go into the agent's own subfolder. A judge deleted *.py, *.mjs and *.txt of
+the shared scratchpad by wildcard; only throwaway files were there.

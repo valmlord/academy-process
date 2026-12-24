@@ -1820,3 +1820,22 @@ product logs and on noise logs, not on a log where load and the product cost act
 the rule has no pairs to count and R0 prints R0-OK on a real 2 s cost; it surfaced in round 3, the last round.
 Rule: When a judge prescribes a statistical stop rule, run it in round 1 on the four arranges: neither, product only,
 load only, both, and name what it prints when it cannot decide.
+
+### 2026-12-24: Round 1 checked reflow by width only, so a dialog with no visible text passed (#764, judge_ux round 2, accessibility)
+The accessibility round 1 PASS covered 320px width at normal heights. At 320x256, which is 1280x1024 at 400 %, the "Теория"
+dialog shows its title and link and no text, and the "Клавиши" panel loses its last row. Neither was changed after round 1.
+Rule: In judge_ux, measure 1.4.10 at 320x256 as well, with every overlay open: visible height of the scrolling part above 0,
+and its end reachable by wheel and by keyboard.
+
+### 2026-12-24: Round 3 failed the variant of "Повторить" and passed the title beside it (#764, judge_ux round 4, consistency)
+Round 3 compared the button of the lesson-theory error Alert with the other pages and did not compare the Alert's title: a plain `p`
+where README "Alert" and four pages have a focusable heading. The earlier rounds also missed "Пройти заново" in the README and
+gallery result block of exam mode. Both surfaced only in round 4.
+Rule: When one part of a component differs, compare the whole element (tag, class, id, tabindex, aria) with its twins and with `main`
+in the same round; for a moved control grep its label across README and the gallery.
+
+### 2026-12-24: Low windows were checked for overlays, not for focus moved by a script (#764, judge_ux round 4, accessibility)
+After the exam strip stopped sticking on a low window, the round 3 accessibility review measured overlays and tooltips there, but
+did not catch that the exam's own buttons then scroll the focused heading out of the window. It surfaced in round 4.
+Rule: In judge_ux, press every control that moves focus (next, summary, send, error link, retry, restart, F6) at 320x256 and
+1280x480 and measure `document.activeElement` against the window; a Tab walk alone does not show it.
