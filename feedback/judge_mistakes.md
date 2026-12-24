@@ -1840,3 +1840,42 @@ product logs and on noise logs, not on a log where load and the product cost act
 the rule has no pairs to count and R0 prints R0-OK on a real 2 s cost; it surfaced in round 3, the last round.
 Rule: When a judge prescribes a statistical stop rule, run it in round 1 on the four arranges: neither, product only,
 load only, both, and name what it prints when it cannot decide.
+
+### 2026-12-24: Round 1 asked for a 2-minute recheck without placing it against the build window (#464, judge_design round 2, operations)
+Round 1 copied "recheck two minutes after start" from tester_mistakes #467 into the fix. The window it guards lasts
+until `up -d --build` creates the run's first object, which can be longer than two minutes on an uncached build; round 2
+had to ask for a second recheck after `OK web answers`.
+Rule: When a fix prescribes a timed recheck, tie it to the event that closes the race (first object created), not only
+to a clock.
+
+### 2026-12-23: Round-1 finding said the call log holds the URL "in every case" from the research table alone (#732, judge_design round 3, architecture)
+My round-1 FAIL on the line-1 absolute said "Only the call log and `log` hold the URL in every case", taken from research
+section 1's 11 measured cases. Rev 2 and rev 3 kept that universal in the header, section 1, commit 2 and the PR body.
+In playwright-core 1.64.1 a goto on an already closed page fails before `gotoImpl` logs `navigating to`
+(coreBundle.js:20140-20142, :20188-20189) and reaches the caller with `log = []` and no call log (:65448-65449).
+Round 3 had to raise it.
+Rule: A judge's replacement wording that keeps an "every" is checked against the library source for paths that fail
+before the line that produces the claimed text, not only against the measured table.
+
+### 2026-12-24: Rounds 2-3 passed "a page.goto that fails with a network error prints the full URL on line 1" (#732, judge_design round 4, architecture)
+The sentence stood in commit 2 and the PR body from rev 2 on. Rounds 2 and 3 read its second half (the call log) and
+asked for a sweep of "every/always/never/all/any". Neither checked the first half against research section 1's "page
+closed" row (`net::ERR_ABORTED; maybe frame was detached?`, no URL), and the sweep did not cover a generic-article
+universal. Round 4 had to raise it.
+Rule: When a judge asks for a sweep of absolutes, it names generic "a/an <case> does Y" sentences as part of the class,
+and checks both halves of every sentence it rewrites against the measured table.
+
+### 2026-12-24: Design rounds dictated and passed committed comments that cite "research section 1" (#732, judge_code round 1, architecture)
+Round 4's replacement text for the navigation-error.ts header ended its first clause with "research section 1", and
+rounds 1-5 passed the test's TARGET_ORIGIN comment ("measured in the research harness") and the unversioned
+`coreBundle.js:24931` in the withoutToken doc. The research lives in git-ignored `/plans/` and goes with the worktree,
+and the bundle line moves on the next Playwright upgrade, so the committed comments point a later reader at nothing.
+The coder copied them word for word; judge_code round 1 had to FAIL them.
+Rule: A judge's dictated comment text cites only what a later reader can open from the repo (a committed file or test,
+an issue or PR number, a versioned vendor path), never `plans/` or "the research"; check every source pointer in the
+dictated comments before PASS.
+
+### 2026-12-24: Design rounds passed a new CI prerequisite of `pnpm test` without its local twin (#732, judge_code round 1, operations)
+Operations rounds 1-5 measured the checks-job install step (duration, placement, cache path) and never asked who
+else runs `pnpm test`. README "Getting started" (README.md:44-45) does, on a fresh clone with no browser, and goes red.
+Rule: For a new CI step that a test needs, grep README and scripts for the command the step precedes and check each.
