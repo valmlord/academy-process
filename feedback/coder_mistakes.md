@@ -850,3 +850,12 @@ test_config.py called `self.write_config(**{key: None})` to drop one key per sub
 `line_end`) besides `**overrides`, so a `**dict[str, None]` fails with two arg-type errors.
 Rule: before handing back a change under scripts/vps, run the vps job's mypy line from .github/workflows/ci.yml, not
 only unittest; pass overrides as explicit keywords instead of unpacking a dict built at runtime.
+
+### 2026-12-24: Deleting components made two surviving comments false, one of them reworded in the same diff (#793, judge_code round 1, architecture)
+lib/course/line-text.ts:3-5 was narrowed from "the course, module and lesson lines" to the course line, but kept the
+reason "Playwright's loader cannot load a component module: it resolves `next/link`". That reason belonged to
+lesson-line.tsx, which the diff deletes; course-line.tsx and what it imports (icon-note, status-icon, ui/progress) import
+no `next/link`. components/course/course-line.tsx:22-23 still calls its bar "the only exposed progressbar of a course",
+while the new LeadCard draws an exposed "Прогресс курса" and "Прогресс проекта" bar.
+Rule: when a diff deletes or adds a component, reread the comment of every file that served it or its sibling, and check
+each "because" and each "only" against the code that is left, not only the nouns that changed.
