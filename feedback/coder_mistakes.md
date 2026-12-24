@@ -829,6 +829,21 @@ an incomplete one tells the next reader that the rest is bounded.
 Rule: Before writing a list of unbounded waits, walk every await of the test and its helpers (one level into
 e2e helpers such as expectFocusKept and waitForHydration) and check each call's timeout default; name every one.
 
+### 2026-12-24: N1's retry snapshot is consumed by whichever effect runs next, so the stale effect N1 targets eats it (#723, judge_code round 1, architecture)
+Plan note N1 said: store the press snapshot at the retry answer and compare it "in the effect of the `loaded` render".
+use-attempt-history.ts:128-129 reads and nulls `retryAnswerBaselinesRef` on every effect run, whatever `statusKind`
+is. N1 exists because a view commit's passive effect can still be pending when the retry's promise resolves: in
+react-dom 19.3.1 only sync-lane commits flush passive effects at the end of commit (`pendingEffectsLanes & 3`,
+react-dom-client.development.js:20016); others flush in a scheduler task or at the start of the next render
+(`flushPendingEffects()` in performWorkOnRootViaSchedulerTask :20653 and performSyncWorkOnRoot :20677). That pending
+effect has `statusKind === "error"` in its closure, runs before the `loaded` render's effect, takes the snapshot,
+updates the baseline refs and reads nothing (error). The `loaded` effect then sees no snapshot and no new record, so the
+AC66 follow-up read is lost in exactly the window N1 was meant to close. act/jsdom flushes effects inside act, which is
+why no test sees it. The comments at :102-104 and :131 ("compared by the effect of the render that shows it") describe
+the prescribed behaviour, not the built one.
+Rule: When a fix exists to survive React's effect ordering, write down which effect runs first in the window it
+targets (read the installed react-dom's commit and flush code) and make every other effect run leave the shared ref
+untouched; a ref meant for one render's effect is read and cleared only under that render's condition.
 ### 2026-12-23: A Python test change was verified with unittest only (#574)
 test_config.py called `self.write_config(**{key: None})` to drop one key per subtest. unittest was green, but the CI
 `vps` job also runs `mypy --strict` over scripts/vps, and `write_config` has typed keyword parameters (`extra_lines`,

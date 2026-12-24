@@ -3280,6 +3280,18 @@ rubric grader messages by recommendation, the deviation stated in F39 and the de
 Rule: when a design or dev issue names a table or field as its data source, the researcher brief asks for
 the code paths that write it (not only the schema), and the brief to the architect carries that answer.
 
+### 2026-12-24: judge_design took five rounds, four of them on the one-off tester procedure (#723)
+The product design was settled by round 2; rounds 2 to 5 failed on the tester's sweep and screenshot procedure: shell
+variables across Bash calls, grep prefix collisions, screenshots that never showed the history because the lesson
+pane is one viewport high with overflow hidden, then a frame comparison against a shot scrolled past the header. Each
+was found only when a judge actually ran the commands or opened a shot. I checked the facts the architect listed as
+unverified, but not the procedure's outputs. In judge_code, N1 (a passive-effect race the plan named) was built
+against the wrong render and only an architecture judge's walk of react-dom found it; the coder had reported it as
+"not testable", and an isolating test turned out to be possible.
+Rule: before judge_design, run any dictated tester script once on what exists (prototypes, a scratch clone) and open
+one output of each kind; a procedure step that produces evidence is judged by its output, not its text. When a coder
+reports a plan note as untestable, ask for one more try at an isolating test (act off, real host tasks) before
+accepting it.
 ### 2026-12-23: A parallel DESIGN PR took the flow id this task had claimed, found only at commit time (#734)
 #734 claimed F39 from the ia.md registry at architect time. While its judges ran, #742 merged with its own F39
 (dashboard mentor remarks), and #740 rewrote nearby lesson acceptance lines. I saw it only when I fetched main

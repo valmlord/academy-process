@@ -3,6 +3,19 @@
 Methodology lessons for designing. Seeded with design-discipline lessons; append new
 project-specific ones as they are found.
 
+### 2026-12-23: Mutant rows that a second guard in the same design also catches, and a conformance block that skipped the practice page (#723, judge_design round 1, architecture)
+plans/723-design.md 2.3.7 checks "panel shown" twice: at the failure (container absent or `visibility: hidden`) and again
+at the timer (the node seen at `announce` still attached, not hidden). SW-3 (a) mounts the container after a failure seen
+with no container, so under M20 (no check at the failure) the timer's identity check still drops the write and the row
+stays green; SW-3 (b) keeps the container hidden from before the failure to the end, so removing either visibility check
+alone stays green. Likewise `latestAttemptRecordIdOf` filters `status !== "running"` and `finishedAt !== null`, and the
+row "only a running attempt" (finishedAt null) stays green under M6. Section 9.7 listed design/pages/lesson only, while
+the design edits practice/page.tsx, the route of design/pages/lesson-practice (Status: ready). Section 10 also said AH-1
+and AH-2 turn green at C2, though both assert "Верно 0 из 1.", which 2.3.9 adds in C3.
+Rule: For every mutant row, list every other guard in the design that stops the same effect and build the arrange so
+that only the mutated guard stands between the input and the effect (state differs at the failure and at the write);
+map each changed app file to its design page before writing the conformance block.
+
 ### 2026-12-23: Settle dropped the attach wait its cited precedent has, and a red proof's expected failure point skipped an earlier assert (#673, judge_design round 1, architecture)
 plans/673-design.md section 1 runs `waitUntilRunnable` then `settle()` and drops the old `waitForShell`. The run button
 and the running text already show in `connecting` (lib/terminal/state.ts:76-91, status-view.ts:95-113), and a new
@@ -9668,6 +9681,59 @@ Backs" and the bare "#658" (case B now a follow-up) went into the code as writte
 Rule: When a design dictates a comment's wording, check each claim against the tests that will exist, and recheck
 every dictated comment when a revision removes a test.
 
+### 2026-12-23: Tester procedure reused another task's stack blocks "verbatim" with a wrong count and an AND slot check (#723, judge_design round 1, operations)
+Design 9.5 ran 714's C0/C3/C4/C5 "verbatim" with deltas, but left 714-only lines that cannot hold for #723 (C4's
+714-PROOF greps, C5's `shasum -c "$S/714-spec.sha256"` of a file never written, C5's unguarded `rm -rf "$C"`, and a
+pre-teardown STOP that removes the clone, here M with its install and builds, before a retry on the other slot). Its
+slot check took t31 unless "a live lock AND containers", although 27 worktrees run a pre-#704 script that takes no
+lock, and the preflight STOPs on any leftover object. The sweep promised 24 shots and marker lines for 9 states at 3
+widths (27). 10 also dropped 713's "the feature is pushed after C1's run concluded", which ci.yml's
+`cancel-in-progress: true` makes load-bearing, and the copied language gate has a dead `^` alternative that passes
+JSDoc lines.
+Rule: When a procedure imports another design's blocks, list every line kept, changed or dropped, recount every
+expected number from the design's own list, and treat any one busy signal (live lock, any listed object) as busy.
+
+### 2026-12-23: Rev 2 mutant walk named a row the section's own absence masks, and kept a redundant cause guard (#723, judge_design round 2, architecture)
+plans/723-design.md rev 2 maps M24 (announce on every failed background read) to SW-5, a recovery read that fails while
+the history is `unread`. ChecksPanel renders AttemptHistory only for a status other than `unread`
+(checks-panel.tsx:53), so the container is not mounted at that failure and G1 returns: SW-5 stays green under M24
+although 8.0 says "none left". The same fact makes `cause === "record"` in the announce condition redundant: a recovery
+read starts only from `unread` (use-attempt-history.ts:80-82) and the status stays `unread` until it answers, so the
+held-status condition ("loaded, no attempts") already excludes it; deleting the cause check fails no row (M14 only
+mutates the argument the dead check reads). This repeats the round-1 lesson one guard further down.
+Rule: For every mutant row, write down which component renders the mutated path's target in the row's arrange state
+(here: is the section mounted in `unread`?), and drop any condition the other conditions already imply.
+
+### 2026-12-23: Rev 2 stack readout greps a marker that is a prefix of another, and the sweep inherits a 30 s test budget (#723, judge_design round 2, operations)
+plans/723-design.md rev 2 E3 counts `grep -F "$P OK e2e"` as "1 line" and reads `$P FAIL e2e` as "the sweep failed",
+but isolated-stack.sh:629/:631 also print `$P OK e2e-cleanup` / `$P FAIL e2e-cleanup`, so a clean run gives 2 lines and a
+cleanup failure reads as a sweep failure. The sweep tests (3 practice page loads, sign-up, 66 key presses, 3 full-page
+shots each) get no `test.setTimeout`, while the same design budgets about 22 s per load for AH-2 (110 s for five). The
+9.5 commands also rely on R, M and S being set in each Bash call; an unset R silently runs the default slot t31 (:57).
+Rule: Grep every marker a readout uses against the script for longer markers it prefixes, give each dictated e2e test a
+timeout from the design's own per-load budget, and make every dictated Bash fragment fail on an unset name (`${R:?}`).
+
+### 2026-12-23: Rev 3 shot evidence is a full-page shot of a page whose history scrolls inside a pane (#723, judge_design round 3, operations)
+plans/723-design.md rev 3 9.7 takes the prototype shots with `playwright screenshot --full-page` and 9.5 E1 takes the
+app shots with a full-page `page.screenshot`, then compares the two "for structure, order, words, icons and spacing"
+of the history. Both pages keep the document at the viewport height and scroll the lesson pane inside it
+(globals.css `.step-main > .lesson-layout` height calc(100vh - ...) with overflow hidden above 30rem; all sweep heights
+are above it). Running the 9.7 loop as dictated gave 10 files, and at 375 and 1280 none shows the history: the shot
+ends at the first check row, and `history-quiz` and `history-quiz-open` are the same picture. The counts (10, 27) pass
+on shots that cannot show what they are counted for.
+Rule: Before dictating a screenshot as evidence for an element, take one and check that the element is in it; on a page
+with an inner scroll pane, scroll the element into view or shoot the element (`locator.screenshot()`), not the page.
+
+### 2026-12-24: Rev 4 compares the LP frame against a shot scrolled past the frame's top (#723, judge_design round 4, operations)
+plans/723-design.md rev 4 9.7 compares the LP prototype shots (h1, crumbs, tabs with Проверки selected, check rows,
+check bar) with the 9.5 heading shot `ah-history-<w>.png` "for the frame only (panes, check bar, rail, Проверки
+selected)", and the LP AC1 row calls it "a viewport shot of the whole frame (checkBarRatio >= 0.99)". The heading shot
+is taken after `scrollIntoView({ block: "start" })` on the history heading, which scrolls the lesson pane's ScrollArea;
+practice/page.tsx:112-125 puts the header and PracticeTabs inside that ScrollArea, so the h1 and the tabs are scrolled
+out of the shot. Running the 9.7 script showed it on the prototype: lesson-history-quiz-1280.png has no h1, no tabs and
+no top bar. `checkBarRatio` guards only the bottom of the frame, so it cannot make the shot "the whole frame".
+Rule: A guard that makes a shot valid evidence must cover every part the comparison names; when a scroll brings one
+element in, list what the same scroll takes out and take a separate unscrolled shot for those parts.
 ### 2026-12-23: Stack reruns overwrite the first run's log, and the E1 rerun re-applies mutants still applied (#650, judge_design round 1, operations)
 Section 3.4 writes every stack run to `e1-<run>.log` / `e2-<run>.log` with `>`, so a rerun on the same slot destroys
 the first run's evidence, while E2-3 asks the tester to report both runs' failure lists and E1-7 to report after a
