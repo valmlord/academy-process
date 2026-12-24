@@ -395,3 +395,13 @@ defaults". So `top_k` takes no value at all, `top_p` takes 0.99 (the page notes 
 together are a 400. "Only the defaults" is false for two of the three parameters and for the combination.
 Rule: When a sentence summarises a table cell by cell, write each cell's value (or drop the clause); never fold
 several cells into one category word ("default", "supported") the source does not use for every cell.
+
+### 2026-12-24: "у каждого поставщика за ним стоит своя версия" generalised the `haiku` row to every alias (#770, judge_content round 1, accuracy)
+
+02/03 theory.md:179, in the section about `sonnet`, says an alias has its own version at every provider. The alias table of
+Claude Code's Model configuration page gives Opus 5.6 and Sonnet 5.6 on the Anthropic API, Bedrock and the other cloud
+providers; only `haiku` differs, and there the clouds share one version (4.5). The design (section 1.3, S4) and the
+research (section 7, item 15) both said not to compare `opus` and `sonnet` across providers; the general sentence was
+added in front of the correct `haiku` example.
+Rule: Do not put a general sentence in front of a single documented example. Check "у каждого" against every row and
+column of the source table, or write "может" and let the example stand. Reread the "do NOT write" list after each edit.

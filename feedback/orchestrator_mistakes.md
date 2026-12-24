@@ -3384,3 +3384,17 @@ controls 3095-3564 ms), so LD4's 3/3 local misses were host load, not the second
 a measurement script whose verdict could have been read off one quiet-host run first.
 Rule: when a flake's question is "product or load", run the cheapest direct measurement on a quiet host (a focused
 diagnostic run) before designing a stop rule for loaded hosts; design the stop rule only if that run is ambiguous.
+
+### 2026-12-24: The architect's prototype was judged before anyone compared its closing program with the lesson (#770, judge_design rounds 1-4)
+The design of module 02 needed four rounds (the fourth approved by the parent orchestrator session, not by Stepan). Two of the
+three late findings could be read off the design in minutes: the closing program printed "retry" for a case an earlier section
+had settled differently, and a table had rows for files the reader had not met. My round 1 brief asked for a run of every
+program, but not for its output to be set beside the section that decided each case.
+Rule: before the first judge_design of a story-shaped module, the brief to the architect asks for one table per lesson:
+case, section that decides it, decision, what the closing program or table prints for it. I read that table myself.
+
+### 2026-12-24: The practice check was declared "unchanged" without a cheater run on it (#770, student)
+The plan kept `02-stream-reader/checks` as it was because the task did not change. The cheater then passed it with the
+demo's own error type (32 of 300 seeds) and with readers that match event names by pattern (227 to 300 of 300).
+Rule: a lesson rewrite that keeps its check still sends the check to the cheater, and the plan says "unchanged unless the
+cheater passes", so the fix is in scope from the start.

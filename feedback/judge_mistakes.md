@@ -1833,3 +1833,9 @@ product logs and on noise logs, not on a log where load and the product cost act
 the rule has no pairs to count and R0 prints R0-OK on a real 2 s cost; it surfaced in round 3, the last round.
 Rule: When a judge prescribes a statistical stop rule, run it in round 1 on the four arranges: neither, product only,
 load only, both, and name what it prints when it cannot decide.
+
+### 2026-12-24: Round 1 checked seams between sections, not a table's rows or a closing program's output (#770, judge_design round 2, pedagogy)
+The settings rows in 03 S2 and the plain retry printed for letter 188 in 04 were both in the round-1 design. Round 1 did not
+raise them, and its way out for 04 dictated the `next_step` shape without asking what it prints for 188.
+Rule: In round 1, tick each table row against its section's question, and compare each line of a closing program's output with
+the section that decided that case.
