@@ -3,6 +3,19 @@
 Methodology lessons for designing. Seeded with design-discipline lessons; append new
 project-specific ones as they are found.
 
+### 2026-12-23: Mutant rows that a second guard in the same design also catches, and a conformance block that skipped the practice page (#723, judge_design round 1, architecture)
+plans/723-design.md 2.3.7 checks "panel shown" twice: at the failure (container absent or `visibility: hidden`) and again
+at the timer (the node seen at `announce` still attached, not hidden). SW-3 (a) mounts the container after a failure seen
+with no container, so under M20 (no check at the failure) the timer's identity check still drops the write and the row
+stays green; SW-3 (b) keeps the container hidden from before the failure to the end, so removing either visibility check
+alone stays green. Likewise `latestAttemptRecordIdOf` filters `status !== "running"` and `finishedAt !== null`, and the
+row "only a running attempt" (finishedAt null) stays green under M6. Section 9.7 listed design/pages/lesson only, while
+the design edits practice/page.tsx, the route of design/pages/lesson-practice (Status: ready). Section 10 also said AH-1
+and AH-2 turn green at C2, though both assert "Верно 0 из 1.", which 2.3.9 adds in C3.
+Rule: For every mutant row, list every other guard in the design that stops the same effect and build the arrange so
+that only the mutated guard stands between the input and the effect (state differs at the failure and at the write);
+map each changed app file to its design page before writing the conformance block.
+
 ### 2026-12-23: Settle dropped the attach wait its cited precedent has, and a red proof's expected failure point skipped an earlier assert (#673, judge_design round 1, architecture)
 plans/673-design.md section 1 runs `waitUntilRunnable` then `settle()` and drops the old `waitForShell`. The run button
 and the running text already show in `connecting` (lib/terminal/state.ts:76-91, status-view.ts:95-113), and a new
@@ -13,6 +26,33 @@ T1's `pnpm --filter @academy/web typecheck` skips turbo's `^build`, and the work
 packages/lesson-schema/dist, so it cannot exit 0 as written.
 Rule: A settle borrowed from a precedent copies every wait of it, and each red proof's expected failure is walked
 through every assertion that runs before the one it names.
+
+### 2026-12-23: An absence regex applied to `stack` and `util.inspect()`, which carry the worktree path (#708, judge_design round 1, architecture)
+plans/708-design.md 6 case 3 asserts that the RequestFailedError's `stack` and `util.inspect()` hold no `/cookie/i`. A V8
+stack holds the absolute path of every frame, and the tester's worktree is `.../test-708-e2e-cookie-leak-116908/`, so the
+green run fails case 3 on the correct code. Case 1 also left open whether its "line 1" is computed with `firstLineOf`,
+which decides whether red run A reads 3 or 4 failed.
+Rule: An absence assertion on a stack, an inspect dump or any text that embeds file paths checks only the secret value
+and the leaked structure (the call-log marker), never a common word; and a precondition case never calls the code a red
+run mutates.
+
+### 2026-12-23: A commit's comment states the effect of a later commit, and an ADR amendment rewrites the text it amends (#708, judge_design round 1, architecture)
+The 708 commit plan put the check-run-page.ts:602 comment ("CI records none") in commit 2, while CI stops recording traces
+only in commit 3. K6 rewrote ADR-0008 :160-170 in place and added a Proposed amendment after #32, although every amendment
+of ADR-0008 says "the text above stays, and the text here wins once accepted" (:186, :214, :283) and the bullets run in
+date order, #457 last.
+Rule: Put each comment in the commit that makes it true, and amend an ADR only by a new dated bullet at the end that
+leaves the amended text untouched.
+
+### 2026-12-23: A one-letter literal as the absent secret, while the message holds "apiRequestContext" (#708, judge_design round 2, architecture)
+plans/708-design.md rev2 6 case 3 says "A URL with `?token=q` keeps no `q` in the message". The message is
+`<METHOD> <pathname> <failure>: <firstLineOf(error)>`, and line 1 of the test's real error is
+`Error: apiRequestContext.get: connect ECONNREFUSED 127.0.0.1:1` (research F8), which contains "q" (Re-q-uest). Built
+with that error, the correct code fails case 3, so the green `4 passed` cannot happen. It also breaks the design's own
+"assertions take the value from beforeAll, never a literal". Fixed in round 1 for `/cookie/i`, the same class came back
+one assertion lower.
+Rule: Every absence assertion checks a random token that cannot occur in the rest of the text (randomUUID), never a
+letter or a common word; walk each one against the full text the code under test produces.
 
 ### 2026-12-23: ADR-0006 block reasoned "no rendered file changed, so no other AC can differ" for a server-side fix of a 401 path (#649, judge_design round 1, architecture)
 plans/649-design.md section 6 answered AC117 (a) and said every other AC of the lesson pages "cannot differ because no
@@ -9641,6 +9681,59 @@ Backs" and the bare "#658" (case B now a follow-up) went into the code as writte
 Rule: When a design dictates a comment's wording, check each claim against the tests that will exist, and recheck
 every dictated comment when a revision removes a test.
 
+### 2026-12-23: Tester procedure reused another task's stack blocks "verbatim" with a wrong count and an AND slot check (#723, judge_design round 1, operations)
+Design 9.5 ran 714's C0/C3/C4/C5 "verbatim" with deltas, but left 714-only lines that cannot hold for #723 (C4's
+714-PROOF greps, C5's `shasum -c "$S/714-spec.sha256"` of a file never written, C5's unguarded `rm -rf "$C"`, and a
+pre-teardown STOP that removes the clone, here M with its install and builds, before a retry on the other slot). Its
+slot check took t31 unless "a live lock AND containers", although 27 worktrees run a pre-#704 script that takes no
+lock, and the preflight STOPs on any leftover object. The sweep promised 24 shots and marker lines for 9 states at 3
+widths (27). 10 also dropped 713's "the feature is pushed after C1's run concluded", which ci.yml's
+`cancel-in-progress: true` makes load-bearing, and the copied language gate has a dead `^` alternative that passes
+JSDoc lines.
+Rule: When a procedure imports another design's blocks, list every line kept, changed or dropped, recount every
+expected number from the design's own list, and treat any one busy signal (live lock, any listed object) as busy.
+
+### 2026-12-23: Rev 2 mutant walk named a row the section's own absence masks, and kept a redundant cause guard (#723, judge_design round 2, architecture)
+plans/723-design.md rev 2 maps M24 (announce on every failed background read) to SW-5, a recovery read that fails while
+the history is `unread`. ChecksPanel renders AttemptHistory only for a status other than `unread`
+(checks-panel.tsx:53), so the container is not mounted at that failure and G1 returns: SW-5 stays green under M24
+although 8.0 says "none left". The same fact makes `cause === "record"` in the announce condition redundant: a recovery
+read starts only from `unread` (use-attempt-history.ts:80-82) and the status stays `unread` until it answers, so the
+held-status condition ("loaded, no attempts") already excludes it; deleting the cause check fails no row (M14 only
+mutates the argument the dead check reads). This repeats the round-1 lesson one guard further down.
+Rule: For every mutant row, write down which component renders the mutated path's target in the row's arrange state
+(here: is the section mounted in `unread`?), and drop any condition the other conditions already imply.
+
+### 2026-12-23: Rev 2 stack readout greps a marker that is a prefix of another, and the sweep inherits a 30 s test budget (#723, judge_design round 2, operations)
+plans/723-design.md rev 2 E3 counts `grep -F "$P OK e2e"` as "1 line" and reads `$P FAIL e2e` as "the sweep failed",
+but isolated-stack.sh:629/:631 also print `$P OK e2e-cleanup` / `$P FAIL e2e-cleanup`, so a clean run gives 2 lines and a
+cleanup failure reads as a sweep failure. The sweep tests (3 practice page loads, sign-up, 66 key presses, 3 full-page
+shots each) get no `test.setTimeout`, while the same design budgets about 22 s per load for AH-2 (110 s for five). The
+9.5 commands also rely on R, M and S being set in each Bash call; an unset R silently runs the default slot t31 (:57).
+Rule: Grep every marker a readout uses against the script for longer markers it prefixes, give each dictated e2e test a
+timeout from the design's own per-load budget, and make every dictated Bash fragment fail on an unset name (`${R:?}`).
+
+### 2026-12-23: Rev 3 shot evidence is a full-page shot of a page whose history scrolls inside a pane (#723, judge_design round 3, operations)
+plans/723-design.md rev 3 9.7 takes the prototype shots with `playwright screenshot --full-page` and 9.5 E1 takes the
+app shots with a full-page `page.screenshot`, then compares the two "for structure, order, words, icons and spacing"
+of the history. Both pages keep the document at the viewport height and scroll the lesson pane inside it
+(globals.css `.step-main > .lesson-layout` height calc(100vh - ...) with overflow hidden above 30rem; all sweep heights
+are above it). Running the 9.7 loop as dictated gave 10 files, and at 375 and 1280 none shows the history: the shot
+ends at the first check row, and `history-quiz` and `history-quiz-open` are the same picture. The counts (10, 27) pass
+on shots that cannot show what they are counted for.
+Rule: Before dictating a screenshot as evidence for an element, take one and check that the element is in it; on a page
+with an inner scroll pane, scroll the element into view or shoot the element (`locator.screenshot()`), not the page.
+
+### 2026-12-24: Rev 4 compares the LP frame against a shot scrolled past the frame's top (#723, judge_design round 4, operations)
+plans/723-design.md rev 4 9.7 compares the LP prototype shots (h1, crumbs, tabs with Проверки selected, check rows,
+check bar) with the 9.5 heading shot `ah-history-<w>.png` "for the frame only (panes, check bar, rail, Проверки
+selected)", and the LP AC1 row calls it "a viewport shot of the whole frame (checkBarRatio >= 0.99)". The heading shot
+is taken after `scrollIntoView({ block: "start" })` on the history heading, which scrolls the lesson pane's ScrollArea;
+practice/page.tsx:112-125 puts the header and PracticeTabs inside that ScrollArea, so the h1 and the tabs are scrolled
+out of the shot. Running the 9.7 script showed it on the prototype: lesson-history-quiz-1280.png has no h1, no tabs and
+no top bar. `checkBarRatio` guards only the bottom of the frame, so it cannot make the shot "the whole frame".
+Rule: A guard that makes a shot valid evidence must cover every part the comparison names; when a scroll brings one
+element in, list what the same scroll takes out and take a separate unscrolled shot for those parts.
 ### 2026-12-23: Stack reruns overwrite the first run's log, and the E1 rerun re-applies mutants still applied (#650, judge_design round 1, operations)
 Section 3.4 writes every stack run to `e1-<run>.log` / `e2-<run>.log` with `>`, so a rerun on the same slot destroys
 the first run's evidence, while E2-3 asks the tester to report both runs' failure lists and E1-7 to report after a
@@ -9709,6 +9802,186 @@ web` cannot tell "sweep running, idle" from "sweep never started". The repo alre
 Rule: For a step added to a startup or wiring path that no test calls, give it an unconditional log line and a guard
 that goes red when the call is removed (a CI log check like #342's), and name that removal as a mutant; "a throw stops
 web" covers only a throw.
+
+### 2026-12-23: Traces turned off, but the HTML report's step titles still carry the seed password (#708, judge_design round 1, security)
+The design rewrites ADR-0008's residual (which names the seed password in traces) to "CI records no traces" and lists
+the evidence left in `e2e-report`, but never asked what else the uploaded `playwright-report` holds. Playwright 1.64.1
+titles every `pw:api` step with `renderTitleForCall`, and `Frame.fill` is `Fill "{value}"` (coreBundle.js:4275,
+playwright/lib/index.js:102); the HTML reporter serializes every step of every test, passed ones included
+(runner/index.js:3924, 4041, 4061). So `sign-in.spec.ts` / `sign-out.spec.ts` filling `credentials().password` put
+`Fill "<SEED_PASSWORD>"` into the report uploaded on any failure, with traces off. The channel is neither closed nor
+listed, and the amended ADR would read as if it were gone.
+Rule: When a design closes one artifact channel for a secret, enumerate every file each uploaded path holds (reports,
+step titles, attachments, snapshots) and the reporter code that writes it, and close or list each one.
+
+### 2026-12-23: Tester commands skipped the workspace-package build a fresh worktree needs (#708, judge_design round 1, operations)
+Section 6 runs `pnpm --filter @academy/web exec vitest run ...` and `pnpm --filter @academy/web typecheck` right after
+`pnpm install --frozen-lockfile`. Neither goes through turbo's `^build`, and a fresh worktree has no
+packages/*/dist: importing e2e/check-run-page.ts fails with `Cannot find package '@academy/lesson-schema/schema'`
+and typecheck fails with TS2307 on `@academy/db`. The coder's "check the import first" (F-g) would hit the same
+error and could take the fallback for an environment cause. Typecheck's `next typegen` also creates apps/web/.next,
+which the cleanup line tied to a build only.
+Rule: Run the dictated command list in a fresh worktree before handing it over, and build the package's workspace
+dependencies (`pnpm turbo run build --filter='<pkg>^...'`) before any filtered exec, typecheck or test.
+
+### 2026-12-23: The security-relevant config switch shipped with no guard and no observed evidence (#708, judge_design round 1, operations)
+The whole artifact fix rests on `trace: isCi ? "off" : "retain-on-failure"`, yet section 6 checks it "by the diff"
+and defers evidence to some later failing CI run, and section 7 drops a config unit test without a reason. Reverting
+the ternary passes every check and quietly puts the cookie back into a public artifact; lib/disposable-stack.test.ts
+already imports playwright.config.ts under stubbed env, so a guard is ten lines.
+Rule: When a design's protection is a single config value, give it a test that can go red (import the config under
+the env it protects) or name the reason it cannot have one.
+
+### 2026-12-23: The artifact inventory marked test errors password-free by the log mask, and missed a password derived from the email (#708, judge_design round 2, security)
+Rev 2's section 4a says the test-error rows (e2e.json, html report errors, error-context.md error part, `::error`
+annotation) carry no password "because SEED_PASSWORD is add-masked in the log". The mask covers the job log only, not
+uploaded files, and the errors do carry passwords: `toHaveValue("")` on a password field prints the received value
+(sign-in.spec.ts:184 after filling `${password}-wrong`, account.spec.ts:157-158 with the throwaway password). Also,
+`newTestUser` builds the password as `e2e-password-<id>` from the same UUID as the email `e2e-<id>@example.com`
+(fixtures.ts:73-74), and that email is printed in the public annotation by `sign-in status of ${user.email}`
+(fixtures.ts:94, :111), where no mask applies. K6 item 3 then names only the Fill titles and the page snapshot.
+Rule: For each secret, check every channel by what the code prints (assertion "Received" values, custom expect
+messages, values derived from printed ones), and never mark a file clean because of a log mask that does not apply to it.
+
+### 2026-12-23: An "unchanged acceptance" sentence claimed more than the ADR accepts (#708, judge_design round 3, operations)
+Rev 3's K6 item 3, the text the coder writes into ADR-0008, says "the acceptance above of the per-job seed password and
+the throwaway users' passwords in uploaded artifacts and logs is unchanged". ADR-0008 :160-170 accepts only that run's
+seed password, and only in the uploaded trace artifacts (`e2e-report`, `e2e-handover-report`). It says nothing about
+throwaway users' passwords (fixtures.ts:74 `e2e-password-<id>`), and it accepts nothing in logs (:103 the seed never
+prints the password; CI add-masks it). Recording the sentence would put an acceptance Stepan never made into the ADR,
+labelled as pre-existing.
+Rule: A sentence that says an earlier decision is "unchanged" quotes that decision's own scope (which secret, which
+channel, which line); anything wider is a new decision and is either stated as one or left out.
+
+### 2026-12-23: Wrapped the test error, but the html report keeps the failed API call's own step error (#708, judge_design round 3, security)
+Rev 3 section 4a checks the html report's pw:api step titles and the test errors, and says the four guarded sites
+"print line 1". A failed Playwright API call is also a pw:api step of the running test, route-handler calls included:
+`csiListener.onApiCallBegin` adds the step for `globals.currentTestInfo()` (playwright/lib/index.js:84-112), the
+client stores the full error, call log and cookie included, as `apiZone.error` (coreBundle.js:58913, after :65449
+appended the call log), `step.complete({ error })` keeps it (workerProcessEntry.js:1018-1025), and the html reporter
+writes `error: step.error?.message` for every step of every test (runner/index.js:4077). So the uploaded
+`playwright-report` holds the cookie for each failed `route.fetch` / `page.request.*` at the guarded sites too, even
+when the wrapper caught it and the test passed. The design never asked what else the reporter serializes per step.
+Rule: When a fix rewrites the error a caller sees, trace the original error through every recorder the tool keeps
+beside the caller (steps, events, traces) to each reporter's serializer, and close or name each one.
+
+### 2026-12-23: A call site dismissed because "set-cookie is not in the call log", which the call log does hold (#708, judge_design round 4, security)
+Rev 4 section 7 and 4a name the unguarded request sites of #715 from research F2, which ruled out e2e/auth.setup.ts:9
+(`request.post` sign-in of the seeded user) with "the response's set-cookie is not in the call log". playwright-core
+1.64.1 logs every response header into the same call log as soon as the headers arrive, before the body is read
+(coreBundle.js:27927-27929, `fetchLog` = `progress.log` at :27832-27835). A timeout or socket reset while the sign-in
+body is read throws an error whose call log holds `set-cookie: better-auth.session_token=<value>`, the very cookie
+STORAGE_STATE saves, into the github annotation, e2e.json and error-context.md. The site is neither guarded nor named,
+4a's "only from the unguarded sites of #715" row is false, and ADR item 2's residual list would be incomplete.
+Rule: Before excluding a call site from a leak inventory, read what the tool logs on both sides of the exchange
+(request headers and response headers, each redirect hop) in the installed source, not only what the request sends.
+
+### 2026-12-23: Tester check prescribed an isolated stack that cannot be configured that way, and no disk cleanup (#574, judge_design round 1, operations)
+Design 4.5 T4 asks for "an isolated stack started without --e2e and with ACADEMY_PUBLIC_ORIGIN in compose's
+environment" and curl against it. isolated-stack.sh builds every compose environment with `env -i` from a fixed list
+(:170-174) that has no origin and no option to add one, and its EXIT trap tears the stack down once its own checks end
+(:636), so there is no stack to curl. Doing it by hand means a compose run on a t31/t32 slot outside the script, which
+the script exists to forbid. T1, T2 and T4 also build apps/web/.next and T4 builds images, with no free-space check and
+no step deleting .next afterwards (tester_mistakes 2026-11-04).
+Rule: Every tester check that starts a stack or process names the exact existing command (or a proven new flag) that
+can run it, says how it is stopped, and ends with the disk cleanup (.next, images) the tester rules require.
+
+### 2026-12-23: Sign-up "off on the VPS" ignored that a rollback or older-commit deploy runs a release without the switch (#574, judge_design round 1, security)
+The design closes sign-up by code in the release, and its ADR texts say the VPS's one account is the operator's, with
+residual 16 covering only accounts "created before a release with #574 was deployed". ADR-0014 items 4-5 keep the
+previous release and make `rollback` (and recovery by "a deploy of a commit the operator chooses", `--restore-db`) a
+normal operation. Right after the #574 deploy the previous release is pre-#574, so a rollback runs a web with sign-up
+open, and accounts made then (or brought back by a dump restore) arrive after #574 and are listed by no runbook step.
+Rule: When a security property lives in the release's code, walk every way the deploy tool can run another release
+(rollback, deploy of an older commit, restore of an older dump) and state each window in the residuals and runbook.
+
+### 2026-12-23: ADR "Why" claimed every stack without a public origin is loopback-only, but `pnpm dev` listens on all interfaces (#574, judge_design round 1, security)
+The dictated ADR-0008 amendment says "a stack without it is published on loopback only, so its accounts are its
+owner's", and design 1.1 lists `pnpm dev` in that row. `next dev` (apps/web/package.json:6) passes no hostname, and
+Next's start-server.js:251/430 calls `server.listen(port, undefined)`, i.e. every interface. Better Auth's
+`allowedHosts` checks the client-sent `Host` header, which a non-browser LAN client sets to `localhost:3000`, so
+sign-up there is reachable from the LAN. That is a DNS-rebinding defence, not access control.
+Rule: Before an ADR sentence says a stack is reachable only from loopback, read the listen address of every way it
+runs (compose publish, next dev, next start, custom server), and never count a `Host` allowlist as a reachability bound.
+
+### 2026-12-23: U-signup-page (d) said it pins "env read after connection()" but leaves the build-time path unguarded (#574, judge_design round 1, architecture)
+Design 4.2 (d) makes `connection` reject and expects the page to reject, and claims this pins that the env is read after
+`connection()`. It does not: reading the env before the call also passes. Worse, (d) does not say which origin it runs
+with. With the origin set, the mutant `if (isSignUpClosed(o)) { await connection(); redirect(...) }` passes (a)-(d). At
+`next build` the origin is unset, so that page is prerendered static and the VPS serves the baked form (F1). Only the
+one-off T4 route-table check would see it, and CI never would.
+Rule: A test that guards a build-time or prerender failure runs in the state the build has (here the origin unset), and
+its stated purpose is checked against a mutant that moves the guarded call into another branch.
+
+### 2026-12-23: The conformance raw-colour grep diffs tracked files only, so new files are never scanned (#574, judge_design round 1, architecture)
+Design 4.4 gives `git diff dd129fb -- apps/web | rg ...` as the empty raw colour grep. The tester runs before the commit
+phase, so the new sign-up-gate.ts and page.test.tsx are untracked and `git diff` never shows them, which makes the check
+pass whatever they hold. The same block marks AC6 ("no horizontal scroll at 375, 768, 1280") as passing on shots at
+375 and 1280 only. This is the same gap as the #38 language-check entry in judge_mistakes.
+Rule: Every diff-based check in a tester procedure also covers `git ls-files -o --exclude-standard`, and every AC marked
+pass names evidence for each width, state or case the AC itself lists.
+
+### 2026-12-23: Tester steps dictated by description, not by a command that was run (#574, judge_design round 2, operations)
+Rev 2 of the #574 design left T9 as "a scratch Playwright script in the scratchpad". Node resolves imports from the
+script's own directory, so such a script fails with ERR_MODULE_NOT_FOUND for `@playwright/test` even when started from
+apps/web; it needs `createRequire(<worktree>/apps/web/package.json)` after T1's install. The same revision gave the
+optional AC6 red as `min-w-[800px]` with the expected failure "/sign-up at 768, light", but the sweep measures 320 first
+(scroll-sweep.ts SWEEP_WIDTHS, light first), so the first and only failure names 320.
+Rule: Every tester step is a command with its real paths, and every red procedure's expected failure text is derived
+from the order the helper actually iterates, not from the row the mutant was meant to hit.
+
+### 2026-12-23: The excerpt boundary decision had no test that can fail, and the mutant table claimed one (#741, judge_design round 1, architecture)
+Design 4.3 settled the research's open question (a space at index 160 is not a cut point; a space at index 159 is)
+and 8 step 5 listed M4 `lastIndexOf(" ", MAX)` -> E3 red. E3 (`"a".repeat(160) + " b"`) has no earlier space, so the
+rule and the mutant both keep 160 `a` and add "...": identical output, M4 stays green (run in node). No example has a
+space at index 159 either, so an off-by-one the other way (`MAX - 2`) also survives E4 and P-EX1. The one boundary
+the issue and the research singled out was unguarded on both sides.
+Rule: For a boundary decision, write the two examples whose outputs differ across it (an earlier space plus a space
+exactly at the boundary, and exactly one past it), and run the claimed mutant against each before listing it as killed.
+
+### 2026-12-23: Tester procedure restores mutants with `git checkout` on files the clone does not track, and the local stack stop has no observable teardown marker (#741, judge_design round 1, operations)
+Rev 1 section 8 step 5 restores each mutant with `git -C "$M" checkout -- <file>`, but the new modules (remark-excerpt.ts,
+mentor-remarks.ts) are copied into the clone untracked, so 7 of 9 mutants (M1-M5, M7, M8) cannot be restored
+("pathspec did not match", measured) and the next mutant runs on top of the last one. Step 7 sends `kill -TERM` "only
+while the log has no teardown line yet", but isolated-stack.sh prints no line when teardown() starts (the first
+teardown-only lines come after compose down), re-reads the claim link only once at 2 minutes and not at kill time, and
+gives no action for a `T32 STOP ...` line or for objects left under the academy-t32 label, while step 9 removes the
+clone anyway. The orchestrator's #662 rule already asks for the CI route first when the slots are shared. Step 6's
+language grep covers new non-test files only (#569).
+Rule: Walk every restore and stop command against the clone's real git state and the script's real log lines; when
+the isolated slots are shared, make the CI draft-PR route primary and give every script outcome line an action.
+
+### 2026-12-23: The CI draft-PR route has no place for the origin/main merge, no ready step, and a rerun that skips its own push (#741, judge_design round 2, operations)
+Rev 2 section 8 step 9 checks the T1 restore with `git diff "$F4" HEAD`, fixed to the fourth feature commit. The
+branch must merge origin/main before the final PR (three commits already on main, #744 still editing
+dashboard.spec.ts), and the design never says where: a merge or a judge_code fix between F4 and the revert makes the
+check non-empty, a default merge message lacks `#741` so `pipeline-advance.sh pr` refuses (rule 6, last commit), and a
+conflicting PR gets no `pull_request` run, which step 4 waits for with no action. The fix rerun "repeats 2, 4, 5, 6",
+so T1 is never pushed (the push is in 3), `$F4` is stale and `mkdir "$S/741-shots"` fails on the existing directory.
+The PR stays a draft, which GitHub refuses to merge, and no step runs `gh pr ready`. The green proof cites
+"MR-E passed in its JSON", a file a green run never uploads, and says the upload runs after every test step while
+service-down, several-courses and fixture-check run after it and are skipped when it fails.
+Rule: For a CI route on a draft PR, walk it once through a main merge, a fix rerun and the final merge: base each
+restore check on the commit right before the temporary one, give each run-less, draft and stale-base state an action,
+and cite only evidence the run actually uploads or logs.
+
+### 2026-12-23: Rev 3 CI route leaves the clone on a red sha and a fix rerun that cannot pass step 1 (#741, judge_design round 3, operations)
+Section 8 step 9.3 typechecks each feature sha in the clone, "then step 8's cleanup", and a red sha means "stop";
+step 8 is scoped to "every outcome of steps 2-7", so a red sha leaves `$M` with its node_modules, and the next round's
+step 2 (`[ ! -e "$M" ]`) refuses. The judge_code rerun "commits the coder's fix, then repeats 4-8": it never says the
+fix gets steps 1-8 and 9.3 first, and if the tester runs step 1 anyway, `[ -s 741-new.txt ]` (and step 6's
+`${#files[@]} -gt 0`) is false for a fix that only edits existing files, the likeliest kind, with no action given.
+Rule: Give every cleanup a scope that names each step that creates the resource, and walk the rerun path through
+each guard of the first run with a fix that adds no new file.
+
+### 2026-12-23: Rev 4 guards the clone's `rm -rf` against an empty `$M` but not its `cd` and `git -C` (#741, judge_design round 4, security)
+Section 8 guards the cleanup (`[ -n "$S" ] && [ "$M" = "$S/741-clone" ]`), but steps 3, 4 and the per-sha calls of
+9.3 run `cd "$M" && git -C "$M" checkout --detach "$sha" && pnpm install ...`. Shell variables do not survive between
+Bash calls and 9.3 is now one call per sha, so an unset `$M` is likely; `cd ""` succeeds in zsh, bash and sh, and
+`git -C ""` means the current directory, which for an agent is the shared worktree `$T`. The call then detaches the
+task branch's HEAD in `$T` and installs and builds there (#714); the guard that exists only fires afterwards.
+Rule: Every Bash call of a procedure assigns its own path variables and validates them before the first `cd`, `git -C`
+or write (`cd "${M:?}"`, or the same check the cleanup uses), not only before `rm`.
 
 ### 2026-12-23: R0's stop rule calls a slow host a product bug (#744, judge_design round 1, architecture)
 plans/744-design.md r0-read.sh checks `late["second-press"]` (STOP-PRODUCT late) before `late["control"]`

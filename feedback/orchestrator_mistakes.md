@@ -3280,6 +3280,18 @@ rubric grader messages by recommendation, the deviation stated in F39 and the de
 Rule: when a design or dev issue names a table or field as its data source, the researcher brief asks for
 the code paths that write it (not only the schema), and the brief to the architect carries that answer.
 
+### 2026-12-24: judge_design took five rounds, four of them on the one-off tester procedure (#723)
+The product design was settled by round 2; rounds 2 to 5 failed on the tester's sweep and screenshot procedure: shell
+variables across Bash calls, grep prefix collisions, screenshots that never showed the history because the lesson
+pane is one viewport high with overflow hidden, then a frame comparison against a shot scrolled past the header. Each
+was found only when a judge actually ran the commands or opened a shot. I checked the facts the architect listed as
+unverified, but not the procedure's outputs. In judge_code, N1 (a passive-effect race the plan named) was built
+against the wrong render and only an architecture judge's walk of react-dom found it; the coder had reported it as
+"not testable", and an isolating test turned out to be possible.
+Rule: before judge_design, run any dictated tester script once on what exists (prototypes, a scratch clone) and open
+one output of each kind; a procedure step that produces evidence is judged by its output, not its text. When a coder
+reports a plan note as untestable, ask for one more try at an isolating test (act off, real host tasks) before
+accepting it.
 ### 2026-12-23: A parallel DESIGN PR took the flow id this task had claimed, found only at commit time (#734)
 #734 claimed F39 from the ia.md registry at architect time. While its judges ran, #742 merged with its own F39
 (dashboard mentor remarks), and #740 rewrote nearby lesson acceptance lines. I saw it only when I fetched main
@@ -3308,6 +3320,38 @@ Rule: when a design adds a startup step or a background loop, the first architec
 graph of every file a test imports, with the server-only marker checked, and (2) a log line plus a CI log grep that
 goes red when the step is removed, modelled on the #342 step. At session start in a worktree, check `git -C .claude
 status` and the state's branch before init; commit and push any leftover process work on its own branch first.
+
+### 2026-12-23: Three design rounds lost on a password inventory outside the issue, and a scope sentence I dictated (#708)
+#708 asks to keep the session cookie out of CI logs and artifacts. Round 1 security asked where the seed password
+goes once traces are off; I answered by asking the architect for a per-channel password list, which round 2 found
+incomplete (toHaveValue diffs, a password derived from the email). For round 3 I dictated "ADR-0008's acceptance of
+per-job seed and throwaway-user passwords in artifacts and logs is unchanged"; ADR-0008:160-170 accepts only the seed
+password in the uploaded trace and report artifacts, so two judges failed it. Round 3 security also found that the html
+report keeps every failed pw:api step's own error (with the call log), so wrapping the test error does not clean the
+html report; nobody had checked step errors.
+Rule: when a judge raises something outside the issue's scope, answer with one scope sentence copied from the ADR's own
+words, never a paraphrase that widens it. For a leak fix, ask the researcher from the start for every field each
+reporter writes (test errors AND step errors, per reporter), verified on a scratch run, before any design.
+
+### 2026-12-23: init TASK on a security fix that also needed two ADR amendments and a page change, and a prototype shot taken mid-transition (#574)
+I ran `init TASK 574` from the brief before sizing it. The design needed two ADR amendments, a page change on a `Status: ready` page with its ADR-0006 conformance, and pins in three test suites: 12 files. The architect re-tiered it to PROJECT, so a parked TASK state (574-1798027720) stays for the sync. judge_design then took three rounds, all on tester procedure or wording, never on the mechanism: a stack check the isolated-stack script cannot do, a scratchpad Playwright script with no runnable import path, a red mutant whose first failure was at another width. Later the first prototype shot of the dark scheme was captured mid-transition, and the tester had viewed only two of four pairs, so the conformance row claimed a match nobody had seen; the architecture code judge caught it.
+Rule: a fix that changes a decision recorded in an ADR and touches a `Status: ready` page is PROJECT from the start. Before judge_design, run any scratch script the design dictates once myself (I did for round 3, and it passed first time). Every prototype or app shot script sets `reducedMotion: "reduce"` and waits for `document.getAnimations().length === 0`, and the tester views every pair it marks as a match.
+
+### 2026-12-23: Three design rounds on the tester procedure, none on the product (#741)
+The product design passed security and architecture from round 1 (architecture's one round-1 FAIL was a missing
+boundary test). Operations failed rounds 1-3 on the tester procedure only: round 1 on the local isolated-stack run my
+brief had made primary, round 2 on the CI draft-PR route that replaced it (no place for the main merge, no action for
+a missing run, rerun steps, draft never marked ready), round 3 on cleanup after a red sha and a rerun that skips the
+local checks. My rev-1 brief asked for the local stack run first and CI only as a fallback, against the #662 rule.
+Rule: when ADR-0006 app shots are needed, the first architect brief dictates the CI draft-PR route and asks that
+every step of it (commits, main merge, push, wait, download, revert, check, rerun after a judge_code FAIL) has an
+action for every outcome, cleanup on every exit, and the same local checks for a fix commit as for the first commits.
+Round 4 (#741, approved by Stepan) went 2/3: security failed on `cd "$M"` / `git -C "$M"` with no check for an empty
+`$M`, which rev 4 made likely by splitting 9.3 into one Bash call per sha (variables do not persist between calls, and
+an empty `$M` means the shared worktree). My rev-4 brief asked for guards on the cleanup only.
+Rule: any procedure split over several Bash calls sets and validates its own path variables at the top of every call
+(`${M:?}` plus the fixed-path check) before its first `cd`, `git -C` or write; the brief says so whenever it touches
+a per-call step.
 
 ### 2026-12-23: My rev 2 brief let the architect drop the rule R0 existed for (#744, judge_design round 2, architecture)
 Round 1 architecture failed R0's stop rule because a median cost rule could call host load a product bug, and asked
