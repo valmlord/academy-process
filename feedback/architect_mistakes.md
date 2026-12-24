@@ -3,6 +3,18 @@
 Methodology lessons for designing. Seeded with design-discipline lessons; append new
 project-specific ones as they are found.
 
+### 2026-12-24: A retry moved into a Radix dialog kept the page's focus guard block (#781, judge_design round 1, architecture)
+plans/781-learner-screens-design.md section 3 (and plans/781-issue-rail.md "Theory dialog") puts `LessonTextError` with its
+`RetryButton` inside the theory dialog and says focus goes to the text container after a successful retry. No
+`guardBlockSelector` is named, so the guard's block is the error's Alert. The refresh removes the Alert with the focused
+button; Radix FocusScope's MutationObserver (react-focus-scope 1.3.1 `handleMutations`) sees focus on `body` and focuses the
+dialog content in a microtask, before the passive effect of `FocusOnMount`. `isFocusLeftToRetry` then finds focus neither on
+`body` nor inside the Alert and answers "stay", so focus ends on the dialog, not on the text. The guard's "focus is on
+`body`" premise (retry-button.tsx:68-70) does not hold inside a focus trap. The research note "works in a dialog" checked only
+that `closest()` finds the Alert, and no test of section 9 covers the retry.
+Rule: Before reusing a focus mechanism inside a modal, walk the commit that removes the focused element through the focus
+trap's own handlers (focusin, focusout, MutationObserver) and name the guard block and a test for that commit.
+
 ### 2026-12-23: R and K take a saved pid number as "our run" with no identity check (#715, judge_design round 3, security)
 plans/715-design.md rev 3 6.5 stores only the launch pid in `<LOG>.pgid`. R treats the run as alive and ours when
 `ps -o pgid= -p $PG` equals PG, and K's only guard is the same test. F18 hands R and K to the orchestrator "later" after a
@@ -10103,3 +10115,19 @@ looked. Rev 3 listed such a load log as correct evidence, and section 2 / sectio
 decides whether the delay is the second press's own.
 Rule: A verdict that a check passed is a verdict too: before printing OK, test that the check could have fired on
 this log (enough decidable pairs), and send "could not decide" to an environment STOP, not to OK.
+
+### 2026-12-24: The per-issue lists of e2e tests to change miss or misplace specs that press a course-page lesson line, the crumb or the Card link (#781, judge_design round 1, operations)
+plans/781-learner-screens-design.md section 9 gives `lesson:106` to issue C as "the dashboard step", but that test (I3)
+opens the course page and presses a lesson line, so #781 breaks it; the dashboard one is `:219-243`. #781 also breaks
+`lesson:246` (E-nv3-catalog), `leak.spec.ts:645` and `several-courses` E1 and E7, C breaks `frame-states` S-PE-D and
+the Card region of the shot specs, and D breaks `several-courses` E4 and `lesson:282` (E-nv3-tab); none is in its list.
+Rule: Build a "tests that change" list by grepping e2e/ for every locator and copy constant the part removes
+(`main a[href`, listitem rows, breadcrumbLabel, startLessonLabel, nextLessonHeading, the banner's link list), and open
+each hit to see which page it loads.
+
+### 2026-12-24: T9's named break stays green in the direction the test runs (#781, judge_design round 1, operations)
+T9 opens the dialog at 1280, resizes to 768 and names "take the first trigger without `isRendered`" as the break. The
+header block stands in `main` before the rail nav, so at 768 the first trigger in the DOM is the drawn one and the
+broken code passes. Only 768 to 1280 makes the first trigger the hidden one.
+Rule: For a guard over "the first drawn of several", put the hidden copy first in DOM order in the test, and say which
+element the broken code would pick.
