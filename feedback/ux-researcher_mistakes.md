@@ -3102,3 +3102,13 @@ the #712 dev follow-up ships only after #574, so every such tab has the pre-#712
 stack), and note section 9's planned ADR amendment ("the late submit shows "Регистрация выключена"") would be false.
 Rule: For an error state a new release adds for a request made from an already-open page, ask which build's client
 code handles the answer in the scenario named, and state the old-tab case as a residual when that code predates the fix.
+
+### 2026-12-24: #712 design text points at a follow-up that is recorded only in the git-ignored note (#712, judge_design round 4, consistency)
+Rev 4 `accounts.md` F23 error states ends "The false hint is the server-message follow-up of #712, not this flow",
+but that follow-up exists only in `plans/712-closed-sign-up-design.md` section 10 (`plans/` is git-ignored) as an
+issue the orchestrator will file. `ia.md` "Open follow-ups" exists "so it survives the task's PR", and the
+precedent is an FU item or a cited issue number (FU45 and FU46 from #742, FU44 for the #525 build). After the PR
+merges, a reader of `accounts.md` has nothing to follow, and nothing in `design/` tracks the dev build that the
+"from #712" markers wait for.
+Rule: Every follow-up a design text names gets an `ia.md` "Open follow-ups" FU item (title, owner, the statement
+it implements) or the filed issue's number in the same PR; a pointer to a working note is a dangling reference.
