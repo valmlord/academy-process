@@ -10014,3 +10014,14 @@ capped steps sum to 78.75, which is false. The same round also kept line refs th
 (dashboard.spec.ts comment now :919-920, passed-once comment :438-442).
 Rule: Before editing a timeout sum, check whether the added work runs in a capped step (`timeout-minutes` on that
 step) and add it to the matching bucket; re-check every file:line ref after the branch moves to a new main.
+
+### 2026-12-24: Mutant red sets checked for one mutant only, not for every row (#735)
+Round 3 of the #735 design fixed M8's red set after round 1 and left M3 and M4 untraced. M3 (the call moved to
+`onView` on `idle` with a finished run) also fires on the mount publish of any test that mounts with a finished run
+and on the `#endRun` publish of any end read: CB53's summary-4 and visibility rows and CB55 (mount with a0, again,
+restore a1: 3 calls) go red besides the listed "CB53 load row, CB54". M4 (the call behind a 0 ms timer) turns every
+call-count test red that does not advance the fake timers (`answer` only resolves a deferred inside `act`), so
+CB54, CB55 and CB58 go red besides CB51 unless the design dictates a timer advance there. Section 7.3 tells the
+tester to report any extra red, so the procedure would bounce on a design gap.
+Rule: Trace every mutant row, not only the one a judge named, against every test that asserts the mutated
+behaviour, including each it.each row's mount fixture and whether the test advances fake timers.
