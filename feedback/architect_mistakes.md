@@ -3,6 +3,29 @@
 Methodology lessons for designing. Seeded with design-discipline lessons; append new
 project-specific ones as they are found.
 
+### 2026-12-24: A rewritten role file kept a storage path that a feedback rule had banned (#811, judge_design round 1, security)
+plans/811-readable-role-rules-design.md:155 keeps "your solution in `checks/reference/`". practice-designer_mistakes.md:450-457
+(#217) records that the platform ships all of `checks/` into the container, where learner code imported the reference and
+passed; its rule puts the reference in lesson-root `solution/`. The role file and its own feedback file now disagree.
+Rule: When rewriting a role file, grep that role's feedback file for every path and command the text keeps, and take the
+newer rule.
+
+### 2026-12-24: A shortened role rule dropped the student's list of allowed files (#811, judge_design round 1, security)
+The old student.md:16-17 named what the student gets: `theory.md`, `task.md`, `starter/`. plans/811-readable-role-rules-design.md:181
+says only "what the learner gets" and forbids only `checks/`. Lessons also keep a reference answer in `solution/` (for
+example seven-twenty 01/02 `solution/harness.py`), which the new text never mentions, so the honest run may open it. The
+before/after table of section 2 does not list the change.
+Rule: When shortening an access rule, keep the allowlist or name every answer-bearing path (list the real lesson
+directories first), and give each dropped restriction its own row in the before/after table.
+
+### 2026-12-24: Role rules that consume something no other role produces (#811, judge_design round 1, architecture)
+In plans/811-readable-role-rules-design.md the student skips questions raised on purpose but the judge does not (:187, :236);
+the judge tests the module plan for "an example to follow by hand" that the architect never plans (:242, :97); section 5
+says author and practice designer "both report" plot and step signs, but the author text asks for no such report (:62-65).
+The walk of section 3 also missed "Tools and MCP" in lesson 01 (theory.md:131), a term never explained.
+Rule: For a set of role files, write a table "produced by / consumed by / exemptions" and quote the producing line for
+every consumed item; walk the strictest rule over every line of the sample, tables and the closing section included.
+
 ### 2026-12-24: A retry moved into a Radix dialog kept the page's focus guard block (#781, judge_design round 1, architecture)
 plans/781-learner-screens-design.md section 3 (and plans/781-issue-rail.md "Theory dialog") puts `LessonTextError` with its
 `RetryButton` inside the theory dialog and says focus goes to the text container after a successful retry. No
@@ -10502,3 +10525,10 @@ says the same). QO1 and QO2 work there only because the nothing-to-run reason is
 Built as written, the e2e job is red on every run.
 Rule: Before copying a no-JavaScript harness to a new state, derive each asserted attribute from the server render's initial
 state; an assertion on an enabled control needs a running environment.
+
+### 2026-12-24: Shortened role text lost a boundary, and two checks went to a role that cannot run them (#811, judge_design round 1, operations)
+The new student.md dropped the list `theory.md`, `task.md`, `starter/` and forbids only `checks/`, while four lessons keep the
+answer in `solution/` (the sample 02-agentic-loop among them). judge-pedagogy.md fails a report without `Read twice` but its
+attribution list has no student, so nobody is named to re-run. Checks 8 and 9 need fresh readers, and tester.md has no Agent tool.
+Rule: When shortening a role file, list each boundary the old text set and test it against the real folders; name an owner for
+every new FAIL, and match each check to the tools of the role that runs it.
