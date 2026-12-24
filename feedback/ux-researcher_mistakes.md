@@ -3094,3 +3094,31 @@ API key, and the quiz copy (ia.md:145) says "Ниже верные ответы 
 покажет...". The design did not grep the Russian word forms before writing "only" and "always".
 Rule: Before a vocabulary row says a word is "only" or "always" one thing, grep design/ for every form of the word
 (rg -i 'ключ|пояснени') and reword the row around each existing use.
+
+### 2026-12-24: Moved status texts and marks without their live element or text name (#764, judge_design round 1, accessibility)
+`reference-structure.md` A764-9 moves the environment status into region 3 "while it lasts" and reduces "Окружение
+работает" to the description of an icon, so nothing says that the environment is ready, and region 3 can be hidden.
+A764-14 adds file messages (save failed, changed in the terminal) with no live container, although `ia.md` R2 lists
+the page's live containers as "nothing else". A764-2 and A764-4 add an arrow and check icons that carry meaning and
+give a text only to the dots. A764-8 did it right for the run status, but the rule was not applied to the others.
+Rule: For every status text that is moved or added, name its live container and where it stays mounted when its
+region is hidden; for every icon that carries meaning, write its text next to it.
+
+### 2026-12-24: "Replaced statements" missed focus and landing rules outside the edited sections (#764, judge_design round 1, consistency)
+`reference-structure.md` lists the earlier statements it replaces, "each with a pointer where it stands", but three
+groups had neither. (1) A764-13 focuses the module's button for `#<module>`; `ia.md` NV6 and :1172 still focus the
+module heading. (2) F32 lands `F6` on the collapse button when no Card shows; `ia.md` :617, :1295 and `progress.md`
+:929 still say "Мои курсы". (3) `quiz.md` "Ordinary mode" lost its bullets Sending and Blocked send and moved the
+result off question Q's view; :511, :680, :697, :936 and :1057 still state the old behaviour.
+Rule: For every focus target, landing and named bullet a design changes, grep `design/flows` for the old target, the
+link that leaves and the bullet's name, and give each hit a pointer or a row in "Replaced statements".
+
+### 2026-12-24: Removed links without walking the flows that used them, and claimed the source is silent (#764, judge_design round 1, usability)
+A764-4 and A764-5 took away every link to the theory step of a started lesson: the "Теория" row opens a dialog, and
+the lesson name opens the bare URL, which derives quiz or practice. A764-5 said the source does not show what the row
+does, while `plans/hexlet-reference.md:42` calls it "a link back", and the difference was not in the deviations table.
+The breadcrumb also went, so F22.1 (see the course name) has no element on any step page, yet `courses.md:16` says F22
+holds on all of them. F32 gave "the Card course cannot be read" a whole-block error, but an unreadable course is never
+the Card course (`view.ts` `toDashboardHome`), and A764-12 gives the same case another form.
+Rule: For every link or label a design removes, walk each flow step that used it from a started lesson and name the
+new element; before writing "the source does not show", grep the source notes; check an error condition can occur.
