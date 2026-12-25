@@ -3544,6 +3544,13 @@ Rule: after a redraw and before the first judge round, each author runs that swe
 Rule: every brief says that scratch files go into the agent's own subfolder. A judge deleted *.py, *.mjs and *.txt of
 the shared scratchpad by wildcard; only throwaway files were there.
 
+### 2026-12-24: My plan listed the tester's work and left out the Design conformance section (#794, judge_code round 1)
+The task asked for pictures at 1440 and 375, and I passed those on as T1 to T4. ADR-0006 item 5 and tester.md step 7 ask for more
+whenever the diff touches a page of `design/pages/`: every `AC<n>`, 375 and 1280 pairs, the token diff, the contrast. The round failed
+on that alone and cost one more stack and three more judges.
+Rule: when a dev task touches a page of `design/pages/`, the plan names those pages and "Design conformance per tester.md step 7" as a
+tester item, and I check that the section exists before I advance to judge_code.
+
 ### 2026-12-24: The design took three judge rounds on claims the first brief could have ruled out (#782)
 judge_design round 1 failed on a renumbered history, a line hung on an unreachable predicate, a VPS rollback claim and
 e2e specs the research had already listed; round 2 failed on one e2e claim its no-JavaScript harness could not show.

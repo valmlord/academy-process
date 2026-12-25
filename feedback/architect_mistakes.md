@@ -10535,6 +10535,37 @@ ever reaching 128 MiB, and the 512 MiB headroom fills in about 440 working hours
 Rule: For a check that compares against a recorded value, say when the baseline is taken and what resets it, and
 make sure the events in between (deploys, builds) neither reset nor inflate it.
 
+### 2026-12-24: The mutation named for the rail leak guard leaves the test green (#794, judge_design round 1, security)
+Section 7 says to watch `lib/course/leak.test.ts` red "by adding the lesson directory to `StepRailView`". The test only
+asserts that the rendered views hold no `CANARY-`, and the fixture directories are `fixture-course/00-basics/01-first`
+and `02-second`, so a leaked directory passes. The step cannot be done as written, and no guard covers the directory.
+Rule: For a named mutation, put the mutated value beside the assertion's own literal and check that they meet.
+
+### 2026-12-24: A new e2e spec that types into a terminal came without its gate and user, again (#794, judge_design round 1, security)
+`e2e/step-rail.spec.ts` starts a workspace and types an `echo`, but the design names no `DESTRUCTIVE_E2E` skip and no
+fresh user. The defaults are the seeded user and `http://127.0.0.1:3080`, the learner's own stack. The #40 round 2 rule
+already asks for this.
+Rule: Every new spec in a design has a line with its gate, its user and its Playwright project.
+
+### 2026-12-24: Commit 3 as designed does not compile and turns an unlisted unit test red (#794, judge_design round 1, architecture)
+Section 4 lists "New copy: `moduleProgressLabel`", but `lib/copy.ts:381` already exports a function of that name, which `module-line.tsx` (kept
+by D8), `course-line.test.tsx` and `e2e/dashboard.spec.ts` use; research line 191 says it stays. Section 7 changes `railStrings` in
+`test/fragment-scan.ts` and does not name row F7 of `test/fragment-scan.test.ts`, which expects "lesson page" findings for the joined
+"01. First lesson of the basics" that the module dialog no longer serves.
+Rule: Grep every new exported name in the merged tree before listing it, and for each changed test helper list the tests that assert on its output.
+
+### 2026-12-24: A named mutation in the provider cannot turn a child's own unit test red (#794, judge_design round 1, operations)
+Section 7 row 9 proves "a warning sent before opening shows" in `theory-dialog.test`, with the mutation "mount `TheoryDialog`
+only when open". That condition lives in `StepRailProvider`; a test that renders `TheoryDialog` itself with `isOpen={false}`
+stays green under it, so the wiring that loses the warning ships unseen.
+Rule: A mutation must sit inside the tree the named test renders; when it is in the parent, the test renders the parent.
+
+### 2026-12-24: An e2e step waits for a response after the event that sends it (#794, judge_design round 1, operations)
+E-nv3-check-end says "After the run end: wait for the page's own refresh response". The panel enables the button and calls
+`router.refresh()` in the same machine step, and Playwright sees the button enabled at its next poll, up to 1 s later. The
+response can be gone by then, `waitForResponse` never settles, and CI requires this test by name.
+Rule: For a one-shot network event, the procedure says where the wait is registered, and that is before the press that causes it.
+
 ### 2026-12-24: "No resize when a notice appears" ignored the width a classic scrollbar takes (#797, judge_design round 1, operations)
 plans/797-design.md section 2 promised no resize frame when a notification shows, because `main` keeps its height and the page
 scrolls. A page that starts to scroll gets a scrollbar; where scrollbars take layout space (macOS with a mouse, Windows, Linux) every

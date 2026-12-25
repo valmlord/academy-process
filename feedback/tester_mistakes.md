@@ -138,3 +138,12 @@ The judge accepted it as an evidence gap, not a product defect, but the dark sho
 Rule: after switching the colour scheme or theme for a shot, wait for transitions to settle (or emulate
 prefers-reduced-motion / disable transitions for the shot) before taking it, and check one computed background
 against the dark token before trusting the set.
+
+### 2026-12-24: Three redesigned pages tested thoroughly, but no AC of their acceptance notes answered (#794, judge_code round 1, architecture)
+#794 rebuilds the rail of the theory, quiz and practice steps, each with a ready `design/pages/<slug>/acceptance.md`. The
+report compares pictures at 1440 and 375 and runs every mutation, but has no "Design conformance" section: no `AC<n>` is
+named, the token block diff and the destructive button contrast are absent, and no 1280 pair is recorded. Most of the
+evidence was in the run and was never mapped. The plan's T1 to T4 did not ask for the section either; tester.md step 7
+applies whatever the plan lists.
+Rule: Before writing the verdict, list the design pages the diff touches and answer every `AC<n>` of each (test name,
+picture, or the reason and owning issue), with the other items of ADR-0006 item 5; a picture gallery does not replace it.
